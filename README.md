@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="docs/assets/hero.svg" alt="TripWise — AI trip planner" width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/hero-mobile.svg">
+    <img src="docs/assets/hero.svg" alt="TripWise — AI trip planner" width="100%">
+  </picture>
 </div>
 
 <h1 align="center">TripWise</h1>
@@ -94,7 +97,10 @@
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary" width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/journey-mobile.svg">
+    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary" width="100%">
+  </picture>
 </p>
 
 TripWise is a ten-screen wizard. You answer three quick questions; the agent plans up to six steps from that brief; the last screen brings everything together.
@@ -194,7 +200,10 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 ## Under the hood
 
 <p align="center">
-  <img src="docs/assets/architecture-v5.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three planning modes" width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/architecture-mobile.svg">
+    <img src="docs/assets/architecture-v5.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three planning modes" width="100%">
+  </picture>
 </p>
 
 **Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash). Live weather, exchange rates, geocoding and some images come from public internet services.

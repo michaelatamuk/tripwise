@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 635" width="390" height="635" role="img" aria-label="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary">
+  <title>TripWise planning flow (mobile)</title>
+  <desc>Ten screens in three groups: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; the Summary brings it together.</desc>
+  <defs>
+    <linearGradient id="jmbg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0D1017"/>
+      <stop offset="1" stop-color="#111722"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="389" height="634" rx="24" fill="url(#jmbg)" stroke="#2A2D37"/>
+
+  <text x="24" y="40" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" font-weight="700" letter-spacing="2" fill="#A9A39B">TEN SCREENS  ·  ONE TRIP</text>
+
+  <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A9A39B">
+    <circle cx="28" cy="64" r="4.5" fill="#6F6A65"/>
+    <text x="39" y="68.5">You fill in</text>
+    <circle cx="140" cy="64" r="4.5" fill="#E76F51"/>
+    <text x="151" y="68.5">Agent plans</text>
+    <circle cx="264" cy="64" r="4.5" fill="#2A9D8F"/>
+    <text x="275" y="68.5">Summary</text>
+  </g>
+
+  <!-- YOU FILL IN -->
+  <text x="24" y="112" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.8" fill="#8F8981">YOU FILL IN</text>
+  <line x1="99" y1="150" x2="171" y2="150" stroke="#4A4E5A" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <line x1="218" y1="150" x2="290" y2="150" stroke="#4A4E5A" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">
+    <circle cx="76" cy="150" r="23" fill="#141923" stroke="#3A3E4A" stroke-width="2"/>
+    <text x="76" y="157" font-size="20">👤</text>
+    <text x="76" y="193" font-size="15.5" font-weight="600" fill="#E4DFD6">Travelers</text>
+
+    <circle cx="195" cy="150" r="23" fill="#141923" stroke="#3A3E4A" stroke-width="2"/>
+    <text x="195" y="157" font-size="20">💰</text>
+    <text x="195" y="193" font-size="15.5" font-weight="600" fill="#E4DFD6">Budget</text>
+
+    <circle cx="314" cy="150" r="23" fill="#141923" stroke="#3A3E4A" stroke-width="2"/>
+    <text x="314" y="157" font-size="20">🎯</text>
+    <text x="314" y="193" font-size="15.5" font-weight="600" fill="#E4DFD6">Preferences</text>
+  </g>
+
+  <!-- AGENT PLANS -->
+  <text x="24" y="238" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.8" fill="#8F8981">AGENT PLANS</text>
+  <line x1="99" y1="276" x2="171" y2="276" stroke="#6A3A2E" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <line x1="218" y1="276" x2="290" y2="276" stroke="#6A3A2E" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <line x1="99" y1="362" x2="171" y2="362" stroke="#6A3A2E" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <line x1="218" y1="362" x2="290" y2="362" stroke="#6A3A2E" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">
+    <circle cx="76" cy="276" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="76" y="283" font-size="20">🌍</text>
+    <text x="76" y="319" font-size="15.5" font-weight="600" fill="#F1EDE6">Destinations</text>
+
+    <circle cx="195" cy="276" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="195" y="283" font-size="20">✈️</text>
+    <text x="195" y="319" font-size="15.5" font-weight="600" fill="#F1EDE6">Flights</text>
+
+    <circle cx="314" cy="276" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="314" y="283" font-size="20">🏨</text>
+    <text x="314" y="319" font-size="15.5" font-weight="600" fill="#F1EDE6">Hotels</text>
+
+    <circle cx="76" cy="362" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="76" y="369" font-size="20">🚗</text>
+    <text x="76" y="405" font-size="15.5" font-weight="600" fill="#F1EDE6">Car Rental</text>
+
+    <circle cx="195" cy="362" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="195" y="369" font-size="20">🎭</text>
+    <text x="195" y="405" font-size="15.5" font-weight="600" fill="#F1EDE6">Attractions</text>
+
+    <circle cx="314" cy="362" r="23" fill="#261712" stroke="#E76F51" stroke-width="2"/>
+    <text x="314" y="369" font-size="20">📅</text>
+    <text x="314" y="405" font-size="15.5" font-weight="600" fill="#F1EDE6">Itinerary</text>
+  </g>
+
+  <!-- SUMMARY -->
+  <text x="24" y="452" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.8" fill="#8F8981">SUMMARY</text>
+  <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">
+    <circle cx="195" cy="492" r="26" fill="#0F211E" stroke="#2A9D8F" stroke-width="2"/>
+    <text x="195" y="500" font-size="22">🗺️</text>
+    <text x="195" y="538" font-size="16.5" font-weight="700" fill="#F1EDE6">Summary</text>
+  </g>
+
+  <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A9A39B" text-anchor="middle">
+    <text x="195" y="578">You answer three quick questions. The agent plans</text>
+    <text x="195" y="598">up to six steps — skip flights, stays, car or attractions</text>
+    <text x="195" y="618">if you don't need them. The summary brings it together.</text>
+  </g>
+</svg>
