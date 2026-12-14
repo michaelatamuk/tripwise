@@ -201,7 +201,7 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/architecture-mobile.svg">
+    <source media="(max-width: 640px)" srcset="docs/assets/architecture-mobile-v2.svg">
     <img src="docs/assets/architecture-v5.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three planning modes" width="100%">
   </picture>
 </p>
