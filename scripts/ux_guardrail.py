@@ -749,7 +749,7 @@ def run_rich_demo_flow(browser):
     page.wait_for_selector("#summaryToolsStrip", timeout=5000)
     page.wait_for_timeout(300)
 
-    page.locator(".summary-tool-btn", has_text="Review board").click()
+    page.locator(".summary-tool-btn", has_text="Check trip").click()
     page.wait_for_selector("#reviewRunBtn", timeout=5000)
     page.locator("#reviewRunBtn").click()
     page.wait_for_selector("[data-testid=review-findings]", timeout=20000)

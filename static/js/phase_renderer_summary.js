@@ -204,7 +204,7 @@ function renderSummary(){
     <span class="summary-tools-label">Trip tools</span>
     <div class="summary-tools-btns">
       <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">Change trip</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">Review board</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">Check trip</button>
       <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('arena')">Plan Arena</button>
       <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">Booking Inbox</button>
       <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">Today &amp; Watch</button>
@@ -249,7 +249,7 @@ function renderSummary(){
     <div class="summary-manage-head">
       <div>
         <div class="summary-manage-title">Manage your trip</div>
-        <div class="muted summary-manage-sub">Change plans, stress-test the itinerary, reconcile bookings and run the trip day to day. The Overview stays a clean view.</div>
+        <div class="muted summary-manage-sub">Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view.</div>
       </div>
       <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} Back to overview</button>
     </div>

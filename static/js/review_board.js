@@ -15,13 +15,14 @@
 
   function renderReviewBoard() {
     const u = ui();
+    const btnLabel = u.running ? 'Checking…' : (u.review ? 'Check again' : 'Check my trip');
     return `<div class="card review-bar" id="reviewBar" data-testid="review-bar">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">Trip Review Board</div>
-          <div class="muted review-sub">Stress-test this plan: budget, logistics, weather, fit and evidence — then apply safe fixes.</div>
+          <div class="review-title">Trip check</div>
+          <div class="muted review-sub">Checks this trip for budget overruns, tight timing, weather risk, too much walking and unconfirmed prices. It only checks — your plan changes only if you click Apply safe fixes, and you can undo that.</div>
         </div>
-        <button type="button" class="btn small primary" id="reviewRunBtn" onclick="runTripReview()" ${u.running || u.busy ? 'disabled' : ''}>Stress-test my trip</button>
+        <button type="button" class="btn small primary" id="reviewRunBtn" onclick="runTripReview()" ${u.running || u.busy ? 'disabled' : ''}>${btnLabel}</button>
       </div>
       <div id="reviewStatus" aria-live="polite">${_reviewStatusHtml()}</div>
     </div>`;
@@ -97,7 +98,10 @@
     if (el) el.innerHTML = _reviewStatusHtml();
     const btn = document.getElementById('reviewRunBtn');
     const u = ui();
-    if (btn) btn.disabled = !!(u.running || u.busy);
+    if (btn) {
+      btn.disabled = !!(u.running || u.busy);
+      btn.textContent = u.running ? 'Checking…' : (u.review ? 'Check again' : 'Check my trip');
+    }
   }
 
   async function runTripReview() {
@@ -138,8 +142,13 @@
             _refreshReview();
           } else if (evt.type === 'findings') {
             u.review = evt; u.running = false; sawFindings = true; _refreshReview();
+            const nFix = (evt.findings || []).filter(f => f.fixable && f.fixPatch).length;
+            if (typeof showToast === 'function') {
+              showToast(`Check complete · Score ${evt.scoreBefore}/100 · ${nFix} safe fix${nFix === 1 ? '' : 'es'} available`);
+            }
           } else if (evt.type === 'error') {
             u.error = { message: evt.message || 'Review failed' }; u.running = false; _refreshReview();
+            if (typeof showToast === 'function') showToast(u.error.message, 'error');
           } else if (evt.type === 'done') {
             u.running = false; _refreshReview();
           }
