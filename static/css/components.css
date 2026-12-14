@@ -267,3 +267,24 @@
 .arena-metric strong{color:var(--fg);font-weight:600;text-align:right}
 .arena-win{font-size:12.5px;line-height:1.5;color:var(--fg-dim)}
 @media (max-width:640px){.arena-bar{padding:14px}.arena-cards{grid-template-columns:1fr}.review-head .btn{width:100%}}
+
+/* -- S3 Booking Inbox ----------------------------------------------- */
+.booking-inbox-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.booking-inbox-modal{display:flex;flex-direction:column;gap:10px}
+.booking-inbox-modal textarea{width:100%;box-sizing:border-box;min-height:150px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 13px/1.5 'DM Sans','Segoe UI',system-ui,sans-serif;resize:vertical}
+.booking-inbox-modal textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(231,111,81,.2)}
+.booking-inbox-controls{display:flex;gap:8px;flex-wrap:wrap}
+.booking-file-label{display:inline-flex;align-items:center;cursor:pointer}
+.booking-parsed{display:flex;flex-direction:column;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px;background:rgba(255,255,255,.025)}
+.booking-parsed-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.booking-redact-badge{font-size:12px;color:#57C7B8;border:1px solid rgba(42,157,143,.45);border-radius:999px;padding:2px 8px;background:rgba(42,157,143,.08)}
+.booking-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.booking-fields label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--fg-dim);min-width:0}
+.booking-fields input{width:100%;box-sizing:border-box;min-height:38px;padding:7px 9px;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--fg);font:500 13px/1.4 'DM Sans','Segoe UI',system-ui,sans-serif}
+.booking-conflicts{display:flex;flex-direction:column;gap:6px}
+.booking-conflict-row{display:flex;flex-direction:column;gap:2px;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:9px;border:1px solid rgba(233,196,106,.35);background:rgba(233,196,106,.06)}
+.booking-conflict-row.sev-blocker{border-color:rgba(231,111,81,.45);background:rgba(231,111,81,.07)}
+.booking-conflict-type{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent-soft)}
+.booking-match{font-size:12.5px;color:#57C7B8;border:1px solid rgba(42,157,143,.35);border-radius:9px;padding:8px 10px;background:rgba(42,157,143,.06)}
+.booking-confirmed{font-size:12px;font-weight:700;color:#57C7B8;margin-top:3px}
+@media (max-width:640px){.booking-fields{grid-template-columns:1fr}.booking-inbox-bar{padding:14px}.review-head .btn{width:100%}}

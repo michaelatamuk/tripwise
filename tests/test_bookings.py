@@ -1,0 +1,138 @@
+"""S3 Booking Inbox tests: redaction, deterministic parsing, reconciliation, apply."""
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import booking_service, checker, sample_v2, store
+from fastapi.testclient import TestClient
+
+FIX = Path(__file__).resolve().parent.parent / "services" / "fixtures"
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_DB", str(tmp_path / "tripwise.db"))
+    monkeypatch.setenv("TRIPWISE_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:00Z")
+    store.init_db()
+    return tmp_path
+
+
+@pytest.fixture()
+def sample_trip(env):
+    store.create_trip(sample_v2.build_sample_state("t_booking"))
+    return "t_booking"
+
+
+def test_redaction_helper():
+    text = "Card 4111 1111 1111 1111 CVV 123 password: secret"
+    out, n = booking_service.redact_payment(text)
+    assert "4111" not in out and "123" not in out and "secret" not in out
+    assert "[REDACTED CARD]" in out and n >= 3
+
+
+def test_ingest_hotel_parses_and_redacts(env, sample_trip):
+    text = (FIX / "booking_hotel_arts.txt").read_text(encoding="utf-8")
+    res = booking_service.ingest_document(sample_trip, text, "booking_hotel_arts.txt")
+    assert res["redactions"] >= 2
+    b = res["booking"]
+    assert b["type"] == "hotel" and b["provider"] == "Hotel Arts Barcelona"
+    assert b["confirmation"] == "HA-7Q4K2M"
+    assert b["checkIn"] == "2027-06-13" and b["checkOut"] == "2027-06-16"
+    assert b["price"] == 1745.0 and b["currency"] == "USD"
+    assert b["sourceDocumentId"] == res["document"]["id"]
+    assert "4111" not in res["document"]["textExcerpt"] and "123" not in res["document"]["textExcerpt"]
+    # DB never stores payment digits
+    conn = store.connect()
+    row = conn.execute("SELECT text_excerpt FROM trip_documents WHERE id=?", (res["document"]["id"],)).fetchone()
+    conn.close()
+    assert "4111" not in row["text_excerpt"]
+    # stored upload redacted
+    stored = store.uploads_dir() / sample_trip
+    files = list(stored.glob("*"))
+    assert files and all("4111" not in p.read_text(encoding="utf-8") for p in files)
+
+
+def test_malformed_document_rejected_without_storing(env, sample_trip):
+    text = (FIX / "booking_malformed.txt").read_text(encoding="utf-8")
+    from services.errors import TripWiseError
+    with pytest.raises(TripWiseError) as ei:
+        booking_service.ingest_document(sample_trip, text, "bad.txt")
+    assert ei.value.code == "unrecognized_booking" and ei.value.status_code == 422
+    assert store.row_count("trip_documents") == 0
+
+
+def test_reconcile_and_apply_hotel_conflicts(env, sample_trip):
+    text = (FIX / "booking_hotel_arts.txt").read_text(encoding="utf-8")
+    res = booking_service.ingest_document(sample_trip, text, "hotel.txt")
+    b = res["booking"]
+    rec = booking_service.reconcile_booking(sample_trip, b)
+    types = {c["conflictId"] for c in rec["conflicts"]}
+    assert types == {"hotel-checkin", "hotel-nights", "hotel-price"}
+    price_conf = next(c for c in rec["conflicts"] if c["conflictId"] == "hotel-price")
+    assert price_conf["deltaMoney"] == 65
+    patch = rec["proposedPatch"]
+    assert patch and patch["ops"][0]["op"] == "swap_hotel"
+    # apply reconciliation
+    applied = booking_service.apply_booking(sample_trip, b, base_revision_seq=1, legacy_snapshot={"marker": "booking-ui"})
+    assert applied["status"] == "applied"
+    trip = applied["trip"]
+    hotel = trip["selections"]["hotel"]
+    assert hotel["checkIn"] == "2027-06-13" and hotel["nights"] == 3
+    assert hotel["total"] == 1745.0 and hotel["confirmation"] == "HA-7Q4K2M"
+    assert trip["legacySnapshot"]["marker"] == "booking-ui"
+    assert any(x["id"] == b["id"] and x["status"] == "confirmed" for x in trip["bookings"])
+    # warning that hotel covers 3 of 4 trip nights
+    assert hotel.get("_warning")
+    assert applied["revisionSeq"] >= 2
+    # booking row saved
+    conn = store.connect()
+    row = conn.execute("SELECT * FROM bookings WHERE id=?", (b["id"],)).fetchone()
+    conn.close()
+    assert row and row["status"] == "confirmed" and row["confirmation"] == "HA-7Q4K2M"
+
+
+def test_flight_confirmation_matches_and_confirms(env, sample_trip):
+    text = (FIX / "booking_flight_af.txt").read_text(encoding="utf-8")
+    res = booking_service.ingest_document(sample_trip, text, "flight.txt")
+    b = res["booking"]
+    assert b["type"] == "flight"
+    assert b["provider"] == "Air France" and b["price"] == 640.0
+    rec = booking_service.reconcile_booking(sample_trip, b)
+    assert rec["conflicts"] == [] and rec["proposedPatch"] is None
+    applied = booking_service.apply_booking(sample_trip, b, base_revision_seq=1)
+    assert applied["status"] == "applied" and applied["revisionSeq"] == 2
+    assert any(x["type"] == "flight" and x["confirmation"] == "AF-X9P2LM" for x in applied["trip"]["bookings"])
+
+
+def test_booking_api_flow_and_errors(env, sample_trip):
+    from main import app
+    with TestClient(app) as client:
+        hotel_text = (FIX / "booking_hotel_arts.txt").read_text(encoding="utf-8")
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={"text": hotel_text, "filename": "booking_hotel_arts.txt"})
+        assert r.status_code == 201
+        data = r.json()
+        assert data["booking"]["confirmation"] == "HA-7Q4K2M"
+        doc_id = data["document"]["id"]
+        assert client.get(f"/api/trips/{sample_trip}/documents").json()["documents"][0]["id"] == doc_id
+        r = client.post(f"/api/trips/{sample_trip}/bookings/reconcile", json={"booking": data["booking"]})
+        assert r.status_code == 200 and len(r.json()["conflicts"]) == 3
+        r = client.post(f"/api/trips/{sample_trip}/bookings/apply", json={
+            "booking": data["booking"], "baseRevisionSeq": 1, "legacySnapshot": {"ok": True},
+        })
+        assert r.status_code == 200 and r.json()["booking"]["status"] == "confirmed"
+        # malformed -> 422 error shape
+        bad = (FIX / "booking_malformed.txt").read_text(encoding="utf-8")
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={"text": bad, "filename": "bad.txt"})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "unrecognized_booking"
+        # empty -> 422
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={"text": "  "})
+        assert r.status_code == 422
+        # delete doc
+        assert client.delete(f"/api/trips/{sample_trip}/documents/{doc_id}").status_code == 204
+        assert client.get(f"/api/trips/{sample_trip}/documents").json()["documents"] == []

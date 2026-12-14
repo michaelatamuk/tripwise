@@ -101,16 +101,17 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
         if "pricePerNight" in data and float(data["pricePerNight"]) < 0:
             raise PatchError("pricePerNight must be >= 0")
         nights = int(hotel.get("nights") or _trip_nights(state) or 0)
-        if nights < 0 or nights > _trip_nights(state):
-            raise PatchError("Hotel nights must be between 0 and trip nights")
+        if nights < 0 or nights > 60:
+            raise PatchError("Hotel nights must be between 0 and 60")
         hotel["nights"] = nights
         if "total" not in data:
             if "pricePerNight" in data or "nights" in data:
                 hotel["total"] = round(float(hotel.get("pricePerNight") or 0) * nights, 2)
         if float(hotel.get("total") or 0) < 0:
             raise PatchError("Hotel total must be >= 0")
-        if nights < _trip_nights(state):
-            hotel.setdefault("_warning", f"Hotel covers {nights} of {_trip_nights(state)} nights")
+        trip_nights = _trip_nights(state)
+        if nights != trip_nights:
+            hotel["_warning"] = f"Hotel covers {nights} of {trip_nights} trip night(s)"
         else:
             hotel.pop("_warning", None)
         return old != hotel

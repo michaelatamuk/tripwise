@@ -44,6 +44,7 @@ function renderSummary(){
         <div style="min-width:0">
           <div class="booking-title">${esc(fl?.airline||"Flight")}</div>
           <div class="muted" style="font-size:12px">${esc(fl?.route||"No flight selected")}</div>
+          ${fl?.confirmedCode?`<div class="booking-confirmed">Confirmed · ${esc(fl.confirmedCode)}</div>`:""}
         </div>
       </div>
       <div class="booking-price">${fmtMoney(b.flights)}</div>
@@ -84,6 +85,7 @@ function renderSummary(){
         <div style="min-width:0">
           <div class="booking-title">${esc(ht?.name||"Hotel")}</div>
           <div class="muted" style="font-size:12px">${esc(ht?.neighborhood||"No hotel selected")}</div>
+          ${ht?.confirmedCode?`<div class="booking-confirmed">Confirmed · ${esc(ht.confirmedCode)}</div>`:""}
         </div>
       </div>
       <div class="booking-price">${fmtMoney(b.hotels)}</div>
@@ -205,6 +207,7 @@ function renderSummary(){
   ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
   ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
   ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
+  ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
   <div class="summary-grid">
     <div class="summary-main">
       ${renderMapCard()}

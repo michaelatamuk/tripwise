@@ -269,6 +269,59 @@ def arena_merge(trip_id: str, body: dict[str, Any] = Body(...)):
     )
 
 
+@router.post("/trips/{trip_id}/documents", status_code=201)
+def upload_document(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import booking_service
+    store.init_db()
+    text = body.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise TripWiseError("Body must include non-empty text", code="invalid_schema", status_code=422)
+    return booking_service.ingest_document(
+        trip_id, text,
+        filename=body.get("filename") or "confirmation.txt",
+        mime=body.get("mime"),
+    )
+
+
+@router.get("/trips/{trip_id}/documents")
+def get_documents(trip_id: str):
+    from services import booking_service
+    store.init_db()
+    return {"documents": booking_service.list_documents(trip_id)}
+
+
+@router.delete("/trips/{trip_id}/documents/{doc_id}", status_code=204)
+def remove_document(trip_id: str, doc_id: str):
+    from services import booking_service
+    store.init_db()
+    booking_service.delete_document(trip_id, doc_id)
+    return None
+
+
+@router.post("/trips/{trip_id}/bookings/reconcile")
+def reconcile_booking(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import booking_service
+    store.init_db()
+    booking = body.get("booking")
+    if not isinstance(booking, dict):
+        raise TripWiseError("Body must include booking object", code="invalid_schema", status_code=422)
+    return booking_service.reconcile_booking(trip_id, booking)
+
+
+@router.post("/trips/{trip_id}/bookings/apply")
+def apply_booking(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import booking_service
+    store.init_db()
+    booking = body.get("booking")
+    if not isinstance(booking, dict):
+        raise TripWiseError("Body must include booking object", code="invalid_schema", status_code=422)
+    return booking_service.apply_booking(
+        trip_id, booking,
+        base_revision_seq=body.get("baseRevisionSeq"),
+        legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()
