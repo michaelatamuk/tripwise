@@ -71,7 +71,7 @@ graph TB
     end
 
     subgraph Backends["⚡ Backend Integration"]
-        J["🧠 JiuwenClaw\nLive Agent — WebSocket"]
+        J["🧠 JiuwenSwarm\nLive Agent — WebSocket"]
         O["OpenJiuwen\nYour Private Agent — REST"]
     end
 
@@ -92,7 +92,7 @@ Key architectural principles:
 
 | Principle | Implementation |
 |-----------|---------------|
-| **Backend agnostic** | Same workflow runs on JiuwenClaw (live agent) or your own OpenJiuwen-hosted agent |
+| **Backend agnostic** | Same workflow runs on JiuwenSwarm (live agent) or your own OpenJiuwen-hosted agent |
 | **Schema-first outputs** | Every agent is instructed to return validated JSON — enabling reliable chaining |
 | **Accumulated context** | Each step receives all prior decisions as structured input |
 | **Streaming by default** | Real-time SSE delivery to any consumer |
@@ -152,7 +152,7 @@ Dates: 2026-07-10 – 2026-07-15. Preferences: Culture, Food.
 Selected Destination: Kyoto, Japan.
 ```
 
-This architecture enables **complete backend portability**: the same workflow executes identically on JiuwenClaw or your own OpenJiuwen-hosted agent with zero code changes.
+This architecture enables **complete backend portability**: the same workflow executes identically on JiuwenSwarm or your own OpenJiuwen-hosted agent with zero code changes.
 
 ### Results
 

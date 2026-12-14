@@ -7,6 +7,7 @@ Huawei Developer Conference style:
   - Professional, structured, enterprise tone
 """
 
+import os
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -143,7 +144,7 @@ rect(s, 0, 0, W, Inches(0.2), RED)
 # Huawei-style diagonal red accent bottom strip
 rect(s, 0, Inches(6.9), W, Inches(0.6), RED)
 
-txt(s, "OpenJiuwen Community  ·  JiuwenClaw Platform", Inches(0.7), Inches(0.4),
+txt(s, "OpenJiuwen Community  ·  JiuwenSwarm Platform", Inches(0.7), Inches(0.4),
     Inches(11.9), Inches(0.5), size=14, color=LGRAY, align=PP_ALIGN.LEFT)
 
 txt(s, "Building the Intelligent Foundation",
@@ -153,7 +154,7 @@ txt(s, "for the Next Decade",
     Inches(0.7), Inches(2.55), Inches(11.9), Inches(1.0),
     size=46, color=RED, bold=True, align=PP_ALIGN.LEFT)
 
-txt(s, "JiuwenClaw: Architect AND Intelligence Engine",
+txt(s, "JiuwenSwarm: Architect AND Intelligence Engine",
     Inches(0.7), Inches(3.75), Inches(11.9), Inches(0.55),
     size=20, color=LGRAY, italic=True, align=PP_ALIGN.LEFT)
 
@@ -199,13 +200,13 @@ txt(s, "One agent. Two roles. Continuous evolution.",
 # ---------------------------------------------------------------------------
 s = add_slide()
 section_header(s, "The Two-Role Architecture",
-               "JiuwenClaw and TripWise — a working demonstration")
+               "JiuwenSwarm and TripWise — a working demonstration")
 
 # Left: text explanation
 txt(s, "Phase 1: Creation", Inches(0.7), Inches(1.7), Inches(5.5), Inches(0.5),
     size=18, color=RED, bold=True)
 add_multiline(s, [
-    "JiuwenClaw engineers the thin client",
+    "JiuwenSwarm engineers the thin client",
     "Backend · Frontend · Prompts · Schemas",
     "Complete architecture — zero domain logic in client",
 ], Inches(0.7), Inches(2.25), Inches(5.5), size=15, color=WHITE,
@@ -214,8 +215,8 @@ add_multiline(s, [
 txt(s, "Phase 2: Runtime", Inches(0.7), Inches(3.85), Inches(5.5), Inches(0.5),
     size=18, color=ORANGE, bold=True)
 add_multiline(s, [
-    "Thin client calls JiuwenClaw on every action",
-    "JiuwenClaw: multi-step reasoning, tools, memory",
+    "Thin client calls JiuwenSwarm on every action",
+    "JiuwenSwarm: multi-step reasoning, tools, memory",
     "Returns schema-validated JSON — rendered by client",
 ], Inches(0.7), Inches(4.4), Inches(5.5), size=15, color=WHITE,
    line_height=Inches(0.5))
@@ -223,7 +224,7 @@ add_multiline(s, [
 # Right: diagram
 jcx = Inches(7.5); jcy = Inches(2.2); jcw = Inches(4.5); jch = Inches(1.0)
 rect(s, jcx, jcy, jcw, jch, RED,
-     "🧠 JiuwenClaw\nArchitect AND Intelligence Engine",
+     "🧠 JiuwenSwarm\nArchitect AND Intelligence Engine",
      tsize=15, tcolor=WHITE, bold=True)
 
 twx = Inches(7.5); twy = Inches(4.8); tww = Inches(4.5); twh = Inches(1.0)
@@ -249,16 +250,16 @@ txt(s, "② Calls for intelligence", mid_x2 + Inches(0.1), Inches(3.75),
     Inches(2.5), Inches(0.35), size=12, color=ORANGE, italic=True)
 
 # ---------------------------------------------------------------------------
-# SLIDE 4 — JiuwenClaw Capabilities
+# SLIDE 4 — JiuwenSwarm Capabilities
 # ---------------------------------------------------------------------------
 s = add_slide()
-section_header(s, "JiuwenClaw: Full-Stack Intelligent Agent Infrastructure")
+section_header(s, "JiuwenSwarm: Full-Stack Intelligent Agent Infrastructure")
 
 caps = [
     ("Architect",            "Designs and engineers complete thin-client applications\n— from architecture to prompt schemas to UI",                                        RED),
     ("Power",                "Provides multi-step reasoning, tool use, and browser\nautomation when called by the products it built",                                      ORANGE),
     ("Evolve",               "Skills Autonomous Evolution — captures failures\nand self-improves continuously without redeployment",                                       TEAL),
-    ("Integrate",            "WebSocket (JiuwenClaw) and REST (OpenJiuwen) interfaces\nfor seamless integration into any platform",                                        BLUE),
+    ("Integrate",            "WebSocket (JiuwenSwarm) and REST (OpenJiuwen) interfaces\nfor seamless integration into any platform",                                        BLUE),
 ]
 bw = Inches(5.5); bh = Inches(1.15)
 by_start = Inches(1.75); gap = Inches(0.2)
@@ -282,13 +283,13 @@ section_header(s, "2026 Trend Convergence",
                "Eight industry trends — all pointing at one architecture")
 
 trends = [
-    ("Harnessing Agents",        "Thin clients call JiuwenClaw via structured prompts + context"),
-    ("Agent Substrate",          "Remove JiuwenClaw and the application is an empty shell"),
+    ("Harnessing Agents",        "Thin clients call JiuwenSwarm via structured prompts + context"),
+    ("Agent Substrate",          "Remove JiuwenSwarm and the application is an empty shell"),
     ("Self-Refining Systems",    "Skills Autonomous Evolution — improves without human redeployment"),
     ("Ambient Agents",           "Operates real browsers: cookies, sessions, authenticated interfaces"),
     ("Executable Intelligence",  "Schema-validated JSON, directly parsed into application state"),
-    ("Business-Native Agents",   "JiuwenClaw IS the domain logic — built by agent, called by thin client"),
-    ("Agentic Operating Layers", "Applications call JiuwenClaw — the intelligence layer between app and system"),
+    ("Business-Native Agents",   "JiuwenSwarm IS the domain logic — built by agent, called by thin client"),
+    ("Agentic Operating Layers", "Applications call JiuwenSwarm — the intelligence layer between app and system"),
     ("Autonomous Verticalization","One architecture. Any domain. Zero structural changes."),
 ]
 by_start = Inches(1.75)
@@ -307,14 +308,14 @@ for i, (trend, impl) in enumerate(trends):
 # ---------------------------------------------------------------------------
 s = add_slide()
 section_header(s, "Scenario Demonstration: TripWise",
-               "Zero domain logic in the client — all intelligence called from JiuwenClaw")
+               "Zero domain logic in the client — all intelligence called from JiuwenSwarm")
 
 txt(s, "Key insight:",
     Inches(0.7), Inches(1.7), Inches(11.9), Inches(0.4),
     size=15, color=RED, bold=True)
 rect(s, Inches(0.7), Inches(2.1), Inches(11.9), Inches(0.75),
      DARK2, "TripWise is a pure thin client. It has no domain logic. "
-            "JiuwenClaw built it. TripWise calls JiuwenClaw at runtime for every answer.",
+            "JiuwenSwarm built it. TripWise calls JiuwenSwarm at runtime for every answer.",
      tsize=15, tcolor=WHITE, border_color=RED, border_w=1)
 
 # 6-step flow
@@ -335,7 +336,7 @@ for i, (step, col) in enumerate(zip(steps, cols)):
         a.line.color.rgb = LGRAY; a.line.width = Pt(1.5)
 
 # Call annotation below flow
-txt(s, "Each → = TripWise calls JiuwenClaw  ·  JiuwenClaw returns JSON  ·  TripWise renders",
+txt(s, "Each → = TripWise calls JiuwenSwarm  ·  JiuwenSwarm returns JSON  ·  TripWise renders",
     Inches(0.7), Inches(4.1), Inches(11.9), Inches(0.45),
     size=13, color=LGRAY, italic=True, align=PP_ALIGN.CENTER)
 
@@ -344,9 +345,9 @@ txt(s, "The openJiuwen Ecosystem — Two Equal Integration Paths:",
     Inches(0.7), Inches(4.55), Inches(11.9), Inches(0.4),
     size=14, color=WHITE, bold=True)
 
-# JiuwenClaw box
+# JiuwenSwarm box
 rect(s, Inches(0.7), Inches(5.0), Inches(5.7), Inches(0.8),
-     RED, "🧠 JiuwenClaw\nLive hosted agent  ·  WebSocket  ·  No setup needed",
+     RED, "🧠 JiuwenSwarm\nLive hosted agent  ·  WebSocket  ·  No setup needed",
      tsize=13, tcolor=WHITE, bold=True)
 txt(s, "Use the live community agent", Inches(0.7), Inches(5.85), Inches(5.7), Inches(0.35),
     size=11, color=LGRAY, italic=True, align=PP_ALIGN.CENTER)
@@ -389,7 +390,7 @@ for i, (domain, items) in enumerate(domains):
          f"{domain}\n{items}", tsize=14, tcolor=WHITE,
          border_color=RED, border_w=1)
 
-txt(s, "One agent architecture. Any domain. Built by JiuwenClaw. Powered by JiuwenClaw.",
+txt(s, "One agent architecture. Any domain. Built by JiuwenSwarm. Powered by JiuwenSwarm.",
     Inches(0.7), Inches(6.5), Inches(11.9), Inches(0.5),
     size=17, color=RED, bold=True, align=PP_ALIGN.CENTER)
 
@@ -403,7 +404,7 @@ section_header(s, "The Opportunity", "For developers and enterprises")
 txt(s, "For Developers", Inches(0.7), Inches(1.75), Inches(5.8), Inches(0.5),
     size=20, color=RED, bold=True)
 dev_points = [
-    "No hardcoded logic — JiuwenClaw holds it all",
+    "No hardcoded logic — JiuwenSwarm holds it all",
     "Change behavior by changing the prompt",
     "Unified intelligence across all devices + HarmonyOS",
     "Open-source — full transparency, full control",
@@ -427,7 +428,7 @@ add_multiline(s, ent_points, Inches(7.2), Inches(2.35), Inches(5.8),
 rect(s, Inches(0.7), Inches(6.1), Inches(11.9), Inches(0.8),
      RED,
      "By 2030, intelligent orchestration will be foundational for every digital enterprise.\n"
-     "JiuwenClaw positions organizations to lead that transition today.",
+     "JiuwenSwarm positions organizations to lead that transition today.",
      tsize=15, tcolor=WHITE, bold=False)
 
 # ---------------------------------------------------------------------------
@@ -450,9 +451,9 @@ gap3 = Inches(0.27)
 total3 = 3 * bw3 + 2 * gap3
 bx3_start = (W - total3) / 2
 for i, (label, col) in enumerate([
-    ("🏗️  JiuwenClaw\nBuilds the Thin Client",  DRED),
-    ("⚡  Thin Client\nCalls JiuwenClaw",         DARK2),
-    ("🔄  JiuwenClaw\nSelf-Evolves",              TEAL),
+    ("🏗️  JiuwenSwarm\nBuilds the Thin Client",  DRED),
+    ("⚡  Thin Client\nCalls JiuwenSwarm",         DARK2),
+    ("🔄  JiuwenSwarm\nSelf-Evolves",              TEAL),
 ]):
     bx3 = bx3_start + i * (bw3 + gap3)
     r3 = rect(s, bx3, by_b, bw3, bh3, col, label, tsize=15, tcolor=WHITE, bold=True)
@@ -477,6 +478,6 @@ txt(s, "🌐 openjiuwen.com/en   ·   💻 github.com/openJiuwen-ai   ·   🧠 
 # ---------------------------------------------------------------------------
 # Save
 # ---------------------------------------------------------------------------
-out = "/Users/mishka/PycharmProjects/openjiuwen/michael-agent-studio/backend/openjiuwen_studio/core/dsl_converter/demos/TripwisePython/blog/jiuwenclaw_first/BLOGPOST-KeyNote-Huawei.pptx"
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLOGPOST-KeyNote-Huawei.pptx")
 prs.save(out)
 print(f"Saved: {out}")

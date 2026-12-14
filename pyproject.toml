@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Deck-generation scripts under blog/jiuwenclaw_first/
+# Deck-generation scripts under blog/jiuwenswarm_first/
 pptx = ["python-pptx>=0.6.23"]
 
 [dependency-groups]

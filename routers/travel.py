@@ -7,18 +7,30 @@ from pydantic import BaseModel
 
 from services.claude_service import get_claude_text, stream_claude
 from services.debug_service import stream_debug
-from services.jiuwenclaw_service import stream_jiuwenclaw
+from services.jiuwenswarm_service import stream_jiuwenswarm
 from services.openclaw_service import stream_openclaw
 from services.openjiuwen_service import call_openjiuwen, stream_openjiuwen
 from utils.prompts import build_system_prompt
 
 router = APIRouter(prefix="/api/travel")
 
+# Only active backends are accepted; unknown or disabled legacy values fall back
+# to the default JiuwenSwarm backend instead of the disabled Claude branch.
+ACTIVE_SERVER_MODES = ("jiuwenswarm", "openjiuwen", "debug")
+DEFAULT_SERVER_MODE = "jiuwenswarm"
+
+
+def resolve_server_mode(raw_mode: Optional[str]) -> str:
+    """Return a supported active backend mode, defaulting to JiuwenSwarm."""
+    mode = (raw_mode or "").strip().lower()
+    return mode if mode in ACTIVE_SERVER_MODES else DEFAULT_SERVER_MODE
+
 
 class TravelRequest(BaseModel):
     task: str
-    serverMode: Optional[str] = "jiuwenclaw"
-    jiuwenclaw_mode: Optional[str] = None  # agent.plan | agent.fast | team | code.plan | code.normal
+    serverMode: Optional[str] = "jiuwenswarm"
+    # agent | agent.fast | team | code.normal (legacy approval-gated *.plan modes are auto-mapped)
+    jiuwenswarm_mode: Optional[str] = None
     openclaw_agent_id: Optional[str] = None  # Optional: specific OpenClaw agent to route to
     openclaw_model: Optional[str] = None     # Optional: model override (e.g., "anthropic/claude-sonnet-4.5")
     # Travel context (profile, budget, preferences, selections)
@@ -73,11 +85,11 @@ async def stream_travel(req: TravelRequest):
     async def generator():
         yield _sse({"event": "connection.start", "payload": {"status": "connecting"}})
 
-        mode = req.serverMode or "claude"
+        mode = resolve_server_mode(req.serverMode)
 
         try:
-            if mode == "jiuwenclaw":
-                async for evt in stream_jiuwenclaw(system_prompt, user_message, req.task, req.jiuwenclaw_mode):
+            if mode == "jiuwenswarm":
+                async for evt in stream_jiuwenswarm(system_prompt, user_message, req.task, req.jiuwenswarm_mode):
                     yield _sse(evt)
                     if evt.get("_type") in ("done", "error"):
                         return
@@ -140,16 +152,16 @@ async def travel_non_streaming(req: TravelRequest):
         num_attractions=req.num_attractions,
     )
     user_message = _build_user_message(req)
-    mode = req.serverMode or "claude"
+    mode = resolve_server_mode(req.serverMode)
 
     try:
-        if mode == "jiuwenclaw":
-            async for evt in stream_jiuwenclaw(system_prompt, user_message, req.task, req.jiuwenclaw_mode):
+        if mode == "jiuwenswarm":
+            async for evt in stream_jiuwenswarm(system_prompt, user_message, req.task, req.jiuwenswarm_mode):
                 if evt.get("_type") == "done":
                     return {"ok": True, "task": req.task, "mode": mode, "data": evt.get("data", "")}
                 if evt.get("_type") == "error":
                     return {"ok": False, "error": evt.get("message")}
-            return {"ok": False, "error": "No response from JiuwenClaw"}
+            return {"ok": False, "error": "No response from JiuwenSwarm"}
 
         elif mode == "openclaw":
             async for evt in stream_openclaw(

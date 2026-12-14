@@ -136,9 +136,9 @@ Under the hood, Tripwise connects to **two AI backends from the openJiuwen ecosy
 
 ---
 
-### Slide: Two logos. JiuwenClaw. OpenJiuwen.
+### Slide: Two logos. JiuwenSwarm. OpenJiuwen.
 
-**JiuwenClaw** — The live openJiuwen agent. Multi-step reasoning, tool use, memory — running on your own infrastructure. Connect and go.
+**JiuwenSwarm** — The live openJiuwen agent. Multi-step reasoning, tool use, memory — running on your own infrastructure. Connect and go.
 
 **OpenJiuwen** — The platform where *you* build and run your own private agent. Your model. Your tools. Your logic. Tripwise just talks to it.
 

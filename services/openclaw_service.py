@@ -11,15 +11,15 @@ from config import settings
 # ──────────────────────────────────────────────────────────────────────────────
 # OpenClaw WebSocket service  —  gateway protocol v3
 #
-# Key differences vs. JiuwenClaw:
+# Key differences vs. JiuwenSwarm:
 #   1. MANDATORY "connect" handshake must complete before any other call.
 #   2. chat.send uses  "sessionKey" + "message" + "idempotencyKey"
-#      (not session_id / content as in JiuwenClaw).
+#      (not session_id / content as in JiuwenSwarm).
 #   3. Streaming arrives as  event:"chat"  with  payload.state = "delta"|"final"|"error"
 #      (not separate event-name strings like "chat.delta" / "chat.final").
 #   4. Agent progress arrives as  event:"agent"  with
 #      payload.stream = "assistant" | "tool" | "lifecycle".
-#   5. Default gateway port: 18789  (JiuwenClaw uses 19000).
+#   5. Default gateway port: 18789  (JiuwenSwarm uses 19000).
 #
 # Reference:
 #   https://docs.openclaw.ai/gateway/protocol
@@ -168,7 +168,7 @@ async def stream_openclaw(
             chunks: list[str] = []
             msg_count = 0
 
-            # Delta log aggregation (mirrors jiuwenclaw_service pattern)
+            # Delta log aggregation (mirrors jiuwenswarm_service pattern)
             delta_buf: list[str] = []
             delta_raw_bytes = 0
             delta_start_num = 0
@@ -235,7 +235,7 @@ async def stream_openclaw(
 
                 # ── event:"chat"  (delta / final / error) ─────────────────
                 # OpenClaw uses a single "chat" event name with payload.state,
-                # NOT separate "chat.delta" / "chat.final" names like JiuwenClaw.
+                # NOT separate "chat.delta" / "chat.final" names like JiuwenSwarm.
                 if msg_event == "chat":
                     # Filter cross-session noise (gateway broadcasts to all operator clients)
                     evt_session = payload.get("sessionKey", "")

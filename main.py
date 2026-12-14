@@ -38,7 +38,7 @@ if os.path.isdir(_static_dir):
 async def get_config():
     return {
         "show_agent_timer": settings.show_agent_timer,
-        "jiuwenclaw_mode": settings.default_jiuwenclaw_mode,
+        "jiuwenswarm_mode": settings.default_jiuwenswarm_mode,
     }
 
 
@@ -47,7 +47,7 @@ async def health():
     return {
         "status": "ok",
         "claude_key_set": bool(settings.anthropic_api_key),
-        "jiuwenclaw_ws": settings.jiuwenclaw_ws_url,
+        "jiuwenswarm_ws": settings.jiuwenswarm_ws_url,
         "openjiuwen_url": settings.openjiuwen_url,
     }
 
@@ -85,4 +85,10 @@ if __name__ == "__main__":
         print(f"   • Local:   http://localhost:{settings.port}")
     print("="*60 + "\n")
 
-    uvicorn.run("main:app", host=settings.host, port=settings.port, reload=True)
+    uvicorn.run(
+        "main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=True,
+        reload_excludes=[".venv/*", "logs/*", ".idea/*", "**/__pycache__/*"],
+    )

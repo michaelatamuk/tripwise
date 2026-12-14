@@ -10,8 +10,10 @@ venv/
 # Local secrets — keep .env.example tracked, never .env
 .env
 
-# Runtime logs
+# Runtime logs / tool caches
 logs/
+.pytest_cache/
+.ruff_cache/
 
 # IDE
 .idea/

@@ -1,8 +1,8 @@
 # TripWise — AI-Powered Trip Planning Demo
 
-TripWise is a full-stack demo application that walks a user through every step of planning a trip — from traveler profile to a day-by-day itinerary — by calling an AI backend at each stage. The project is designed to showcase **five interchangeable AI backends** (Claude, JiuwenClaw, OpenClaw, OpenJiuwen, and Debug) behind a single, polished browser UI.
+TripWise is a full-stack demo application that walks a user through every step of planning a trip — from traveler profile to a day-by-day itinerary — by calling an AI backend at each stage. The project is designed to showcase **five interchangeable AI backends** (Claude, JiuwenSwarm, OpenClaw, OpenJiuwen, and Debug) behind a single, polished browser UI.
 
-> **Note:** Claude and OpenClaw backends are currently **disabled** as their integration is not yet finalized. Active backends: **JiuwenClaw**, **OpenJiuwen**, and **Debug**.
+> **Note:** Claude and OpenClaw backends are currently **disabled** as their integration is not yet finalized. Active backends: **JiuwenSwarm**, **OpenJiuwen**, and **Debug**.
 
 ## Table of Contents
 
@@ -40,8 +40,8 @@ Visit `http://localhost:3025` and select **Debug** mode for instant testing with
 
 ## Key Features
 
-- **5 Interchangeable AI Backends** - Architected to support Claude, JiuwenClaw, OpenClaw, OpenJiuwen, and Debug mode (currently: **JiuwenClaw**, **OpenJiuwen**, and **Debug** active)
-- **Zero Build Step** - Pure vanilla JavaScript SPA (39 modular files, no bundler required)
+- **5 Interchangeable AI Backends** - Architected to support Claude, JiuwenSwarm, OpenClaw, OpenJiuwen, and Debug mode (currently: **JiuwenSwarm**, **OpenJiuwen**, and **Debug** active)
+- **Zero Build Step** - Pure vanilla JavaScript SPA (40 modular files, no bundler required)
 - **Real-Time Streaming** - Server-Sent Events (SSE) for live agent status and token-by-token responses
 - **Complete Trip Planning** - Destinations → Flights → Hotels → Car Rentals → Attractions → Day-by-day itinerary
 - **Rich Feature Set** - Interactive map, budget tracking, weather forecasts, currency conversion, packing lists, countdown timers
@@ -76,7 +76,7 @@ Browser (Vanilla JS SPA)
 FastAPI backend (Python)  ── port 3025
         │
         ├── Claude service      (Anthropic API, claude-haiku-4 + web_search)
-        ├── JiuwenClaw service  (local WebSocket agent  ws://localhost:19000/ws)
+        ├── JiuwenSwarm service  (local WebSocket agent  ws://localhost:19000/ws)
         ├── OpenClaw service    (local WebSocket gateway ws://localhost:18789/ws)
         ├── OpenJiuwen service  (local REST agent        http://localhost:8080)
         └── Debug service       (mock data for testing — no external calls)
@@ -101,7 +101,7 @@ Router builds system_prompt + user_message
        ↓
 Delegate to selected service:
        ├─→ claude_service.py    → Anthropic API → streaming tokens
-       ├─→ jiuwenclaw_service.py → WebSocket → chat.delta frames
+       ├─→ jiuwenswarm_service.py → WebSocket → chat.delta frames
        ├─→ openclaw_service.py   → Gateway WS → event:"chat" + state:"delta"
        ├─→ openjiuwen_service.py → HTTP POST → response stream
        └─→ debug_service.py      → In-memory → instant mock JSON
@@ -136,7 +136,7 @@ python main.py
 
 Single route: `POST /api/travel/stream`
 
-Reads `serverMode` from the request (`claude` / `jiuwenclaw` / `openclaw` / `openjiuwen` / `debug`), builds the prompt, delegates to the matching service, and forwards each yielded event as an SSE frame. Terminates on `_type: "done"` or `_type: "error"`.
+Reads `serverMode` from the request (`claude` / `jiuwenswarm` / `openclaw` / `openjiuwen` / `debug`), builds the prompt, delegates to the matching service, and forwards each yielded event as an SSE frame. Terminates on `_type: "done"` or `_type: "error"`.
 
 ### Services — The AI Backends Are the Brain
 
@@ -177,7 +177,7 @@ The router (`routers/travel.py`) assembles both strings, then hands them off to 
 ```python
 system_prompt = build_system_prompt(task, currency, dest_name, num_days)
 user_message  = build_context_text(data)   # profile + budget + prefs + all prior selections
-# → delegate to stream_claude / stream_jiuwenclaw / stream_openjiuwen / ...
+# → delegate to stream_claude / stream_jiuwenswarm / stream_openjiuwen / ...
 ```
 
 #### Claude (`services/claude_service.py`)
@@ -188,9 +188,9 @@ Calls the **Anthropic API** directly using the Python SDK with the `claude-haiku
 
 The service streams the response token by token. Each token is forwarded to the browser as a `chat.delta` SSE event so the user sees the text building live. When the stream closes, the accumulated text is yielded as `_type: "done"` and the frontend parses it.
 
-#### JiuwenClaw (`services/jiuwenclaw_service.py`)
+#### JiuwenSwarm (`services/jiuwenswarm_service.py`)
 
-Connects to a **locally running JiuwenClaw agent** over a persistent WebSocket (`ws://localhost:19000/ws`). JiuwenClaw is an agent framework that can run multi-step reasoning internally — tool calls, sub-agents, memory, loops — all invisible to TripWise. TripWise simply sends a single `chat.send` message and streams back whatever the agent produces:
+Connects to a **locally running JiuwenSwarm agent** over a persistent WebSocket (`ws://localhost:19000/ws`). JiuwenSwarm is an agent framework that can run multi-step reasoning internally — tool calls, sub-agents, memory, loops — all invisible to TripWise. TripWise simply sends a single `chat.send` message and streams back whatever the agent produces:
 
 ```
 TripWise  →  {
@@ -201,9 +201,9 @@ TripWise  →  {
   }
 }
 
-JiuwenClaw →  { "event": "chat.delta", "payload": { "content": "[\n  {\n    \"airline\"..." } }
+JiuwenSwarm →  { "event": "chat.delta", "payload": { "content": "[\n  {\n    \"airline\"..." } }
                ... many more delta frames ...
-JiuwenClaw →  { "event": "chat.final", "payload": { "content": "<complete JSON>" } }
+JiuwenSwarm →  { "event": "chat.final", "payload": { "content": "<complete JSON>" } }
 ```
 
 The system prompt and user message are concatenated into the single `content` field, prefixed with `[Task: flights]` so the agent knows which task it is handling without needing a separate API parameter. The service accumulates all `chat.delta` frames silently and emits one summarised log line when the stream ends, avoiding hundreds of noisy console prints per response.
@@ -245,7 +245,7 @@ python -m connect.adapters.channels.run webhook
 
 > ⚠️ **Currently Disabled** - Integration not finalized.
 
-Connects to a **locally running OpenClaw gateway** over WebSocket (`ws://localhost:18789/ws`). OpenClaw is a next-generation agent framework with a standardized gateway protocol v3. Key differences from JiuwenClaw:
+Connects to a **locally running OpenClaw gateway** over WebSocket (`ws://localhost:18789/ws`). OpenClaw is a next-generation agent framework with a standardized gateway protocol v3. Key differences from JiuwenSwarm:
 
 1. **Mandatory "connect" handshake** must complete before any other call
 2. Uses `sessionKey` + `message` + `idempotencyKey` (not `session_id` / `content`)
@@ -298,7 +298,7 @@ Every backend must respond with a **raw JSON string** that matches the schema de
 | File | Backend | How it connects | Streaming protocol |
 |------|---------|----------------|--------------------|
 | `services/claude_service.py` | Anthropic Claude Haiku 4 + web_search | HTTPS (Anthropic SDK) | Token-by-token via SDK stream |
-| `services/jiuwenclaw_service.py` | JiuwenClaw agent (local) | WebSocket `chat.send` | `chat.delta` → `chat.final` |
+| `services/jiuwenswarm_service.py` | JiuwenSwarm agent (local) | WebSocket `chat.send` | `chat.delta` → `chat.final` |
 | `services/openclaw_service.py` | OpenClaw gateway (local) | WebSocket gateway protocol v3 | `event:"chat"` with `state:"delta"|"final"` |
 | `services/openjiuwen_service.py` | OpenJiuwen agent (local) | HTTP POST | Response body / streaming |
 | `services/debug_service.py` | Mock data (no external calls) | In-memory | Simulated SSE events |
@@ -310,7 +310,7 @@ All five implement the same Python async-generator contract: yield `{event, payl
 | Backend | Best For | Pros | Cons | Status |
 |---------|----------|------|------|--------|
 | **Claude** | Production use | Web search built-in, high quality, reliable | Requires API key, costs per request | ⚠️ **Disabled** |
-| **JiuwenClaw** | Multi-step agent workflows | Advanced reasoning, tool usage, persistent memory | Requires local setup | ✅ **Active** |
+| **JiuwenSwarm** | Multi-step agent workflows | Advanced reasoning, tool usage, persistent memory | Requires local setup | ✅ **Active** |
 | **OpenClaw** | Next-gen agent routing | Agent selection, model overrides, gateway architecture | Requires OpenClaw gateway running | ⚠️ **Disabled** |
 | **OpenJiuwen** | Agent studio integration | Full OpenJiuwen platform features | Requires full agent studio setup | ✅ **Active** |
 | **Debug** | Testing & development | Zero setup, instant responses, offline | Mock data only (not real results) | ✅ **Active** |
@@ -332,8 +332,8 @@ All tuneable values are in environment variables with sensible defaults. Copy `.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ANTHROPIC_API_KEY` | — | Required for Claude mode |
-| `JIUWENCLAW_WS_URL` | `ws://localhost:19000/ws` | JiuwenClaw WebSocket |
-| `DEFAULT_JIUWENCLAW_MODE` | `agent.plan` | Mode: `agent.plan`, `agent.fast`, `team`, `code.plan`, `code.normal` |
+| `JIUWENSWARM_WS_URL` | `ws://localhost:19000/ws` | JiuwenSwarm WebSocket |
+| `DEFAULT_JIUWENSWARM_MODE` | `agent` | Mode: `agent`, `agent.fast`, `team`, `code.normal` (approval-gated `*.plan` modes such as `agent.plan` / `code.plan` are auto-mapped to non-plan equivalents) |
 | `OPENCLAW_WS_URL` | `ws://localhost:18789/ws` | OpenClaw gateway WebSocket |
 | `OPENCLAW_GATEWAY_TOKEN` | — | Auth token (leave blank if gateway auth disabled) |
 | `OPENCLAW_SESSION_KEY` | `agent:main:main` | Format: `agent:<agentId>:<channelId>` or `main` |
@@ -350,6 +350,7 @@ All tuneable values are in environment variables with sensible defaults. Copy `.
 | `PORT` | `3025` | HTTP server port |
 | `WS_TIMEOUT` | `1800` | WebSocket timeout in seconds |
 | `SHOW_AGENT_TIMER` | `true` | Show elapsed-time counter in UI |
+| `VERBOSE_LOGS` | `false` | Log full prompts and raw JiuwenSwarm events to stdout |
 
 #### Default Result Counts
 
@@ -367,7 +368,7 @@ User can override these in the Settings UI:
 
 ## Frontend
 
-A single-page application written in plain JavaScript — no build step, no framework. `index.html` loads 39 modular JS files in dependency order; each file is self-contained and adds functions to the global scope.
+A single-page application written in plain JavaScript - no build step, no framework. `index.html` loads 40 modular JS files in dependency order; each file is self-contained and adds functions to the global scope.
 
 ### State
 
@@ -454,12 +455,12 @@ Server-Sent Events (SSE) endpoint for streaming AI responses.
 ```json
 {
   "task": "destinations" | "flights" | "hotels" | "carrental" | "attractions" | "itinerary",
-  "serverMode": "claude" | "jiuwenclaw" | "openclaw" | "openjiuwen" | "debug",
+  "serverMode": "claude" | "jiuwenswarm" | "openclaw" | "openjiuwen" | "debug",
   "context": "string",
   "currency": "USD",
   "dest_name": "string",
   "num_days": 7,
-  "jiuwenclaw_mode": "agent.plan" | "agent.fast" | "team" | "code.plan" | "code.normal",
+  "jiuwenswarm_mode": "agent" | "agent.fast" | "team" | "code.normal",
   "openclaw_agent_id": "string (optional)",
   "openclaw_model": "string (optional)",
   "num_destinations": 2,
@@ -498,7 +499,7 @@ Returns UI configuration settings.
 ```json
 {
   "show_agent_timer": true,
-  "jiuwenclaw_mode": "agent.plan"
+  "jiuwenswarm_mode": "agent"
 }
 ```
 
@@ -511,7 +512,7 @@ Health check endpoint.
 {
   "status": "ok",
   "claude_key_set": true,
-  "jiuwenclaw_ws": "ws://localhost:19000/ws",
+  "jiuwenswarm_ws": "ws://localhost:19000/ws",
   "openjiuwen_url": "http://localhost:8080/agents/execute"
 }
 ```
@@ -571,7 +572,7 @@ uv run main.py                # starts on http://localhost:3025
 
 Open `http://localhost:3025` in a browser. Select the AI backend in the settings dropdown:
 
-- **JiuwenClaw** ✅ - Requires JiuwenClaw agent running on `ws://localhost:19000/ws`
+- **JiuwenSwarm** ✅ - Requires JiuwenSwarm agent running on `ws://localhost:19000/ws`
 - **OpenJiuwen** ✅ - Requires OpenJiuwen agent running on `http://localhost:8080`
 - **Debug** ✅ - No setup required; returns mock data instantly (perfect for testing)
 - **Claude** ⚠️ **(Disabled)** - Integration not finalized
@@ -582,10 +583,10 @@ For a quick test without any backend setup, select **Debug** mode and start plan
 ### One session + team mode
 
 - **One session** — every request reuses a single stable session id
-  (`JIUWENCLAW_SESSION_ID`, default `tripwise`), so later steps (flights, hotels,
+  (`JIUWENSWARM_SESSION_ID`, default `tripwise`), so later steps (flights, hotels,
   itinerary) can reference the context of earlier ones. Parallelism is NOT done via
   parallel pages; it comes from team mode.
-- **Team mode** — in the JiuwenClaw settings pick **Cluster** (`mode: "team"`). The
+- **Team mode** — in the JiuwenSwarm settings pick **Cluster** (`mode: "team"`). The
   request is sent with `"mode": "team"`; the server spawns a team inside that session
   (members work in parallel) and the leader's final answer arrives as the normal
   `chat.final` stream, with teammate activity surfacing as `team.*` / status events.
@@ -597,7 +598,7 @@ Each AI backend has specific setup requirements:
 | Backend | Status | Setup Required | Configuration |
 |---------|--------|---------------|---------------|
 | **Debug** | ✅ Active | None | No configuration needed - instant mock data |
-| **JiuwenClaw** | ✅ Active | Local agent process | 1. Start JiuwenClaw: see JiuwenClaw docs<br>2. Set `JIUWENCLAW_WS_URL=ws://localhost:19000/ws`<br>3. Optional: Set `DEFAULT_JIUWENCLAW_MODE` (this can be changed in the Settings UI) |
+| **JiuwenSwarm** | ✅ Active | Local agent process | 1. Start JiuwenSwarm: see JiuwenSwarm docs<br>2. Set `JIUWENSWARM_WS_URL=ws://localhost:19000/ws`<br>3. Optional: Set `DEFAULT_JIUWENSWARM_MODE` (this can be changed in the Settings UI) |
 | **OpenJiuwen** | ✅ Active | Local agent studio | 1. Start OpenJiuwen on port 8080: see OpenJiuwen docs<br>2. Set `OPENJIUWEN_URL=http://localhost:8080/agents/execute`<br>3. Configure `OPENJIUWEN_AGENT_ID`<br>4. Optional: change `OPENJIUWEN_CONV_ID` to join a past conversation |
 | **Claude** | ⚠️ Disabled | Anthropic API key | *Integration not finalized* |
 | **OpenClaw** | ⚠️ Disabled | Local gateway process | *Integration not finalized* |
@@ -608,13 +609,21 @@ Each AI backend has specific setup requirements:
 
 ### Backend Not Responding
 
-**JiuwenClaw:** Ensure WebSocket server is running on port 19000. Test with: `curl ws://localhost:19000/ws`
+**JiuwenSwarm:** Ensure WebSocket server is running on port 19000. Test with: `curl ws://localhost:19000/ws`
 
 **OpenJiuwen:** Verify that the agent studio backend is accessible at `http://localhost:8000`. Check agent ID matches. Verify that you are authenticated via Webhook Server. Make sure the paths to `agent-studio` and to `agent-core` are in your `PYTHONPATH`.
 
 **Claude:** ⚠️ Currently disabled - integration not finalized.
 
 **OpenClaw:** ⚠️ Currently disabled - integration not finalized.
+
+### Empty Response from JiuwenSwarm
+
+Current JiuwenSwarm versions treat `*.plan` modes (e.g. `agent.plan`) as interactive
+Plan mode: the agent proposes a plan, emits `chat.ask_user_question` and returns an
+empty `chat.final` until a human approves it. TripWise is a headless one-shot client,
+so `agent.plan` / `code.plan` / `team.plan` are automatically mapped to `agent` /
+`code.normal` / `team`. For best speed pick **Performance** (`agent.fast`) in Settings.
 
 ### WebSocket Timeout
 
@@ -642,7 +651,7 @@ TripwisePython/
 │   └── travel.py                  POST /api/travel/stream (SSE endpoint)
 ├── services/
 │   ├── claude_service.py          Anthropic API streaming adapter
-│   ├── jiuwenclaw_service.py      JiuwenClaw WebSocket adapter (delta aggregation)
+│   ├── jiuwenswarm_service.py      JiuwenSwarm WebSocket adapter (delta aggregation)
 │   ├── openclaw_service.py        OpenClaw gateway protocol v3 adapter
 │   ├── openjiuwen_service.py      OpenJiuwen HTTP adapter
 │   └── debug_service.py           Mock data service (no external calls)
@@ -655,7 +664,7 @@ TripwisePython/
     ├── index.html                 App shell
     ├── style.css                  All styles + print media query
     ├── pics/                      Logo and images
-    └── js/                        39 modular feature files (see table above)
+    └── js/                        40 modular feature files (see table above)
 ```
 
 ---
@@ -678,7 +687,7 @@ TripWise is a demonstration project showcasing the OpenJiuwen agentic infrastruc
 **Technologies:**
 - Backend: FastAPI, Uvicorn, Anthropic SDK, WebSockets, Pydantic
 - Frontend: Vanilla JavaScript, Leaflet.js, Open-Meteo, Wikipedia API
-- AI: OpenJiuwen, JiuwenClaw, OpenClaw, Anthropic Claude
+- AI: OpenJiuwen, JiuwenSwarm, OpenClaw, Anthropic Claude
 
 **Purpose:** Educational demo for building agent-powered applications with interchangeable backends.
 

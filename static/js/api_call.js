@@ -12,7 +12,7 @@ async function callBackend(task){
     body:JSON.stringify({
       task,
       serverMode: S.serverMode,
-      jiuwenclaw_mode: S.jiuwenclaw_mode,
+      jiuwenswarm_mode: S.jiuwenswarm_mode,
       context: buildContextText(),
       currency: S.budget.currency,
       dest_name: d?`${d.name}, ${d.country}`:"",
@@ -46,7 +46,7 @@ async function callBackend(task){
         const e=JSON.parse(raw);
         if(e._type==="done"){ finalData=e.data; }
         else if(e._type==="error"){ throw new Error(e.message||"Stream error"); }
-        else{ const {icon,text}=parseSSEEvent(e); updateStatus(icon,text,e.event); }
+        else{ const {icon,text,streamKey}=parseSSEEvent(e); updateStatus(icon,text,streamKey||e.event); }
       }catch(err){
         if(err.message&&!err.message.includes("JSON")) throw err;
       }

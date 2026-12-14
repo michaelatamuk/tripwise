@@ -3,6 +3,7 @@ Generate BLOGPOST-KeyNote-SteveJobs.pptx from the Steve Jobs keynote script.
 Apple dark aesthetic: #1d1d1f bg, #f5f5f7 text, #0071e3 accent.
 """
 
+import os
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -138,7 +139,7 @@ add_text(s, "There's Something in the Air…",
 add_text(s, "Intelligence.",
          Inches(1), Inches(3.0), Inches(11.33), Inches(1.2),
          size=64, color=BLUE, bold=True, align=PP_ALIGN.CENTER)
-add_text(s, "JiuwenClaw  ·  openJiuwen Community  ·  2026",
+add_text(s, "JiuwenSwarm  ·  openJiuwen Community  ·  2026",
          Inches(1), Inches(6.5), Inches(11.33), Inches(0.6),
          size=14, color=GRAY, align=PP_ALIGN.CENTER)
 
@@ -188,20 +189,20 @@ add_text(s, "This is a new architecture.",
          size=26, color=BLUE, bold=True, align=PP_ALIGN.CENTER)
 
 # ---------------------------------------------------------------------------
-# Slide 4 — Introducing JiuwenClaw
+# Slide 4 — Introducing JiuwenSwarm
 # ---------------------------------------------------------------------------
 s = add_slide()
-add_text(s, "Introducing JiuwenClaw",
+add_text(s, "Introducing JiuwenSwarm",
          Inches(1), Inches(0.3), Inches(11.33), Inches(0.8),
          size=36, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 divider_line(s, Inches(1.2))
 
-# Central JiuwenClaw box
+# Central JiuwenSwarm box
 cx = Inches(4.9); cy = Inches(1.5); cw = Inches(3.5); ch = Inches(0.95)
 add_rect(s, cx, cy, cw, ch, DARK,
-         "🧠 JiuwenClaw\n— Architect AND Intelligence Engine —",
+         "🧠 JiuwenSwarm\n— Architect AND Intelligence Engine —",
          txt_size=15, txt_color=WHITE, bold=True)
-# Add a visible border to the JiuwenClaw box
+# Add a visible border to the JiuwenSwarm box
 jc_shape = s.shapes[-1]
 jc_shape.line.color.rgb = BLUE
 jc_shape.line.width = Pt(2)
@@ -227,9 +228,9 @@ connector2 = s.shapes.add_connector(1, Inches(8.4), Inches(1.97),
 connector2.line.color.rgb = BLUE
 connector2.line.width = Pt(2)
 
-# Product box at bottom — calls JiuwenClaw for intelligence
+# Product box at bottom — calls JiuwenSwarm for intelligence
 add_rect(s, Inches(4.4), Inches(5.1), Inches(4.5), Inches(0.85),
-         RGBColor(0x00, 0x40, 0x80), "🖥️ The Product\n(Calls JiuwenClaw for all intelligence)",
+         RGBColor(0x00, 0x40, 0x80), "🖥️ The Product\n(Calls JiuwenSwarm for all intelligence)",
          txt_size=13, txt_color=WHITE)
 # arrow from Build branch to product (JC built it)
 s.shapes.add_connector(1, Inches(2.95), Inches(4.05), Inches(5.3), Inches(5.1)).line.color.rgb = ORANGE
@@ -261,7 +262,7 @@ add_text(s, "ZERO", Inches(1), Inches(3.9), Inches(11.33), Inches(0.9),
 add_text(s, "travel logic.", Inches(1), Inches(4.85), Inches(11.33), Inches(0.6),
          size=24, color=WHITE, align=PP_ALIGN.CENTER)
 
-add_text(s, "JiuwenClaw built it.   TripWise calls it for every decision.   Same agent.",
+add_text(s, "JiuwenSwarm built it.   TripWise calls it for every decision.   Same agent.",
          Inches(0.5), Inches(6.3), Inches(12.33), Inches(0.7),
          size=20, color=BLUE, bold=True, align=PP_ALIGN.CENTER)
 
@@ -309,7 +310,7 @@ for i, (icon, label) in enumerate(steps):
         arr.line.color.rgb = GRAY
         arr.line.width = Pt(2)
 
-add_text(s, "Each step: JiuwenClaw reasons from everything decided so far.",
+add_text(s, "Each step: JiuwenSwarm reasons from everything decided so far.",
          Inches(0.5), Inches(3.75), Inches(12.33), Inches(0.55),
          size=16, color=GRAY, italic=True, align=PP_ALIGN.CENTER)
 
@@ -330,7 +331,7 @@ add_text(s, "The Pattern Scales",
 divider_line(s, Inches(1.15))
 
 lines_left = [
-    "If JiuwenClaw can build and power one experience —",
+    "If JiuwenSwarm can build and power one experience —",
     "If it can reason about one domain —",
     "If it can power one workflow —",
 ]
@@ -349,7 +350,7 @@ for i, (l, r) in enumerate(zip(lines_left, lines_right)):
 # Three-layer diagram
 layers = [
     ("Any Application\nTravel · Work · Creativity · Communication", WHITE,    RGBColor(0x2a, 0x2a, 0x2c)),
-    ("🧠 JiuwenClaw\nArchitect · Intelligence Engine · Evolver",    WHITE,    DARK),
+    ("🧠 JiuwenSwarm\nArchitect · Intelligence Engine · Evolver",    WHITE,    DARK),
     ("System Resources\nBrowser · Files · APIs",                    GRAY,     RGBColor(0x1a, 0x1a, 0x1c)),
 ]
 lw = Inches(7.5); lh = Inches(0.85)
@@ -379,7 +380,7 @@ add_text(s, "But Here's What's Bigger.",
          size=32, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 divider_line(s, Inches(1.15))
 
-add_text(s, "JiuwenClaw is part of the openJiuwen ecosystem.",
+add_text(s, "JiuwenSwarm is part of the openJiuwen ecosystem.",
          Inches(1), Inches(1.3), Inches(11.33), Inches(0.6),
          size=22, color=WHITE, align=PP_ALIGN.CENTER)
 add_text(s, "And the ecosystem gives you a choice.",
@@ -394,10 +395,10 @@ tw_shape = s.shapes[-1]
 tw_shape.line.color.rgb = GRAY
 tw_shape.line.width = Pt(1.5)
 
-# JiuwenClaw box (left)
+# JiuwenSwarm box (left)
 jc_x = Inches(1.0); jc_y = Inches(4.3); jc_w = Inches(3.8); jc_h = Inches(1.3)
 add_rect(s, jc_x, jc_y, jc_w, jc_h, DARK,
-         "🧠 JiuwenClaw\nLive openJiuwen Agent\nWebSocket — ready now", txt_size=14, txt_color=WHITE)
+         "🧠 JiuwenSwarm\nLive openJiuwen Agent\nWebSocket — ready now", txt_size=14, txt_color=WHITE)
 jc_eco = s.shapes[-1]
 jc_eco.line.color.rgb = BLUE
 jc_eco.line.width = Pt(2)
@@ -410,7 +411,7 @@ oj_eco = s.shapes[-1]
 oj_eco.line.color.rgb = TEAL
 oj_eco.line.width = Pt(2)
 
-# Arrows: TripWise → JiuwenClaw
+# Arrows: TripWise → JiuwenSwarm
 s.shapes.add_connector(1, Inches(5.2), Inches(3.07), Inches(2.9), Inches(4.3)).line.color.rgb = BLUE
 # Arrows: TripWise → OpenJiuwen
 s.shapes.add_connector(1, Inches(8.2), Inches(3.07), Inches(10.3), Inches(4.3)).line.color.rgb = TEAL
@@ -445,7 +446,7 @@ add_text(s, "One more thing.",
          Inches(1), Inches(1.6), Inches(11.33), Inches(0.9),
          size=52, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 
-add_text(s, "JiuwenClaw doesn't just build the product and power its intelligence.",
+add_text(s, "JiuwenSwarm doesn't just build the product and power its intelligence.",
          Inches(1), Inches(2.8), Inches(11.33), Inches(0.6),
          size=22, color=WHITE, align=PP_ALIGN.CENTER)
 add_text(s, "It evolves it.",
@@ -455,7 +456,7 @@ add_text(s, "It evolves it.",
 add_text(s, "Skills Autonomous Evolution",
          Inches(2), Inches(4.35), Inches(9.33), Inches(0.65),
          size=22, color=GREEN, bold=True, align=PP_ALIGN.CENTER)
-add_text(s, "When JiuwenClaw encounters a failure — it captures it, studies it,\nand improves itself. Automatically. Without a single line of human code.",
+add_text(s, "When JiuwenSwarm encounters a failure — it captures it, studies it,\nand improves itself. Automatically. Without a single line of human code.",
          Inches(1.5), Inches(5.05), Inches(10.33), Inches(0.9),
          size=18, color=GRAY, align=PP_ALIGN.CENTER)
 
@@ -526,13 +527,13 @@ add_text(s, "🌐  openjiuwen.com/en",
 add_text(s, "💻  github.com/openJiuwen-ai",
          Inches(7.0), Inches(5.5), Inches(5.8), Inches(0.5),
          size=18, color=GRAY, align=PP_ALIGN.CENTER)
-add_text(s, "JiuwenClaw  ·  openJiuwen Community  ·  2026",
+add_text(s, "JiuwenSwarm  ·  openJiuwen Community  ·  2026",
          Inches(0.5), Inches(6.8), Inches(12.33), Inches(0.5),
          size=13, color=RGBColor(0x48, 0x48, 0x4a), align=PP_ALIGN.CENTER)
 
 # ---------------------------------------------------------------------------
 # Save
 # ---------------------------------------------------------------------------
-out = "/Users/mishka/PycharmProjects/openjiuwen/michael-agent-studio/backend/openjiuwen_studio/core/dsl_converter/demos/TripwisePython/blog/jiuwenclaw_first/BLOGPOST-KeyNote-SteveJobs.pptx"
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLOGPOST-KeyNote-SteveJobs.pptx")
 prs.save(out)
 print(f"Saved: {out}")

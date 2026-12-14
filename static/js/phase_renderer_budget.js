@@ -16,8 +16,14 @@ function renderBudget(){return `<div class="column">
   <div><div class="label" style="margin-bottom:8px">Date Flexibility</div>
     <div class="pill-row">${["exact","±3 days","±1 week","flexible month"].map(f=>`<button class="pill ${S.budget.flexibility===f?"selected":""}" onclick="S.budget.flexibility='${esc(f)}';render()">${esc(f)}</button>`).join("")}</div>
   </div>
+  ${dateRangeError()?`<div style="font-size:12px;color:#e76f51;line-height:1.5">⚠️ ${esc(dateRangeError())}</div>`:""}
   <div class="btn-row">
     <button class="btn" onclick="setPhase(0)">← Back</button>
-    <button class="btn primary" onclick="setPhase(2)" ${(!S.budget.total||!S.budget.dateFrom||!S.budget.dateTo)?"disabled":""}>Continue →</button>
+    <button class="btn primary" onclick="setPhase(2)" ${(!S.budget.total||!S.budget.dateFrom||!S.budget.dateTo||dateRangeError())?"disabled":""}>Continue →</button>
   </div>
 </div>`;}
+function dateRangeError(){
+  const from=S.budget.dateFrom, to=S.budget.dateTo;
+  if(!from||!to) return "";
+  return new Date(to)<=new Date(from) ? "The trip end date must be after the start date." : "";
+}

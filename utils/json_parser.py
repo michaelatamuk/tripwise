@@ -3,7 +3,7 @@ import re
 
 
 def extract_json(text: str):
-    """Extract the first JSON array or object from LLM response text."""
+    """Extract the first valid JSON array or object from LLM response text."""
     if not isinstance(text, str):
         return text
 
@@ -19,20 +19,15 @@ def extract_json(text: str):
         except json.JSONDecodeError:
             pass
 
-    # Find outermost JSON array
-    match = re.search(r"(\[[\s\S]*\])", text)
-    if match:
-        try:
-            return json.loads(match.group(1))
-        except json.JSONDecodeError:
-            pass
-
-    # Find outermost JSON object
-    match = re.search(r"(\{[\s\S]*\})", text)
-    if match:
-        try:
-            return json.loads(match.group(1))
-        except json.JSONDecodeError:
-            pass
+    # Scan for the first position that starts a valid JSON value. This handles
+    # prose around the payload and avoids matching nested arrays inside an object.
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch in "[{":
+            try:
+                value, _ = decoder.raw_decode(text, i)
+                return value
+            except json.JSONDecodeError:
+                continue
 
     return None

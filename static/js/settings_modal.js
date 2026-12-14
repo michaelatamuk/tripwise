@@ -6,8 +6,15 @@ function _loadSettings(){
     const s=localStorage.getItem(_SETTINGS_LS);
     if(!s) return;
     const d=JSON.parse(s);
-    if(d.serverMode)        S.serverMode=d.serverMode;
-    if(d.jiuwenclaw_mode)  S.jiuwenclaw_mode=d.jiuwenclaw_mode;
+    if(d.serverMode){
+      const known=['jiuwenswarm','openjiuwen','debug'];
+      S.serverMode=known.includes(d.serverMode)?d.serverMode:'jiuwenswarm';
+    }
+    if(d.jiuwenswarm_mode){
+      // Legacy approval-gated plan modes are mapped to their autonomous equivalents
+      const legacy={'agent.plan':'agent','code.plan':'code.normal','team.plan':'team'};
+      S.jiuwenswarm_mode=legacy[d.jiuwenswarm_mode]||d.jiuwenswarm_mode;
+    }
     if(d.numDestinations)   S.numDestinations=d.numDestinations;
     if(d.numFlights)        S.numFlights=d.numFlights;
     if(d.numHotels)         S.numHotels=d.numHotels;
@@ -20,7 +27,7 @@ function _saveSettings(){
   try{
     localStorage.setItem(_SETTINGS_LS,JSON.stringify({
       serverMode:        S.serverMode,
-      jiuwenclaw_mode:  S.jiuwenclaw_mode,
+      jiuwenswarm_mode:  S.jiuwenswarm_mode,
       numDestinations: S.numDestinations,
       numFlights:      S.numFlights,
       numHotels:       S.numHotels,
@@ -45,8 +52,8 @@ function setServerMode(mode){
   renderSettingsModal();
 }
 
-function setJiuwenClawMode(mode){
-  S.jiuwenclaw_mode=mode;
+function setJiuwenSwarmMode(mode){
+  S.jiuwenswarm_mode=mode;
   _saveSettings();
   renderSettingsModal();
 }
@@ -66,22 +73,21 @@ function renderSettingsModal(){
       <div>
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--fg-dim);margin-bottom:10px">Backend Engine</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="server-pill${S.serverMode==='jiuwenclaw'?' active':''}" onclick="setServerMode('jiuwenclaw')">JiuwenClaw</button>
+          <button class="server-pill${S.serverMode==='jiuwenswarm'?' active':''}" onclick="setServerMode('jiuwenswarm')">JiuwenSwarm</button>
           <button hidden class="server-pill${S.serverMode==='openclaw'?' active':''}" onclick="setServerMode('openclaw')" title="OpenClaw gateway — protocol v3, port 18789">OpenClaw</button>
           <button class="server-pill${S.serverMode==='openjiuwen'?' active':''}" onclick="setServerMode('openjiuwen')">OpenJiuwen</button>
           <button class="server-pill${S.serverMode==='debug'?' active':''}" onclick="setServerMode('debug')" title="Returns instant mock data — no external API calls">🐛 Debug</button>
         </div>
         ${S.serverMode==='debug'?`<div style="font-size:11px;color:#e9c46a;margin-top:8px;line-height:1.5">⚡ Debug mode: returns pre-canned mock data instantly with no external calls. Useful for UI testing.</div>`:''}
       </div>
-      ${S.serverMode==='jiuwenclaw'?`
+      ${S.serverMode==='jiuwenswarm'?`
       <div>
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--fg-dim);margin-bottom:10px">Chat Mode</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="server-pill${S.jiuwenclaw_mode==='agent.plan'?' active':''}" onclick="setJiuwenClawMode('agent.plan')" title="Planning Mode">Planning</button>
-          <button class="server-pill${S.jiuwenclaw_mode==='agent.fast'?' active':''}" onclick="setJiuwenClawMode('agent.fast')" title="Performance Mode">Performance</button>
-          <button class="server-pill${S.jiuwenclaw_mode==='team'?' active':''}" onclick="setJiuwenClawMode('team')" title="Cluster Mode">Cluster</button>
-          <button class="server-pill${S.jiuwenclaw_mode==='code.plan'?' active':''}" onclick="setJiuwenClawMode('code.plan')" title="Code + Planning">Code+Plan</button>
-          <button class="server-pill${S.jiuwenclaw_mode==='code.normal'?' active':''}" onclick="setJiuwenClawMode('code.normal')" title="Code + Normal">Code+Normal</button>
+          <button class="server-pill${S.jiuwenswarm_mode==='agent'?' active':''}" onclick="setJiuwenSwarmMode('agent')" title="General Agent Mode">Agent</button>
+          <button class="server-pill${S.jiuwenswarm_mode==='agent.fast'?' active':''}" onclick="setJiuwenSwarmMode('agent.fast')" title="Performance Mode">Performance</button>
+          <button class="server-pill${S.jiuwenswarm_mode==='team'?' active':''}" onclick="setJiuwenSwarmMode('team')" title="Multi-Agent Cluster Mode">Cluster</button>
+          <button class="server-pill${S.jiuwenswarm_mode==='code.normal'?' active':''}" onclick="setJiuwenSwarmMode('code.normal')" title="Code Agent Mode">Code</button>
         </div>
       </div>`:''}
       <div style="border-top:1px solid var(--border)"></div>

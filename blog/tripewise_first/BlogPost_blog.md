@@ -84,14 +84,14 @@ graph TB
     end
 
     subgraph Backends["🧠 AI Backends — Swappable"]
-        JiuwenClaw["🧠 JiuwenClaw\nWebSocket — Live Agent ws://19000"]
+        JiuwenSwarm["🧠 JiuwenSwarm\nWebSocket — Live Agent ws://19000"]
         OpenJiuwen["OpenJiuwen\nYour Private Agent REST :8080"]
     end
 
     Wizard -->|"SSE stream"| Route
     Route --> Prompt
     Route --> Ctx
-    Prompt & Ctx -->|system_prompt + user_message| JiuwenClaw
+    Prompt & Ctx -->|system_prompt + user_message| JiuwenSwarm
     Prompt & Ctx -->|system_prompt + user_message| OpenJiuwen
 ```
 
@@ -139,7 +139,7 @@ sequenceDiagram
 
 | Backend | What it is | Protocol |
 |---------|-----------|----------|
-| **JiuwenClaw** | The live hosted agent from openJiuwen — connect and go | WebSocket `chat.delta` → `chat.final` |
+| **JiuwenSwarm** | The live hosted agent from openJiuwen — connect and go | WebSocket `chat.delta` → `chat.final` |
 | **OpenJiuwen** | Build and run your own private agent on the platform | HTTP POST |
 
 The backend doesn't care which is answering. Same prompt in, same JSON schema out. Swap at will.

@@ -6,7 +6,7 @@ load_dotenv()
 
 class Settings(BaseSettings):
     anthropic_api_key: str = ""
-    jiuwenclaw_ws_url: str = "ws://localhost:19000/ws"
+    jiuwenswarm_ws_url: str = "ws://localhost:19000/ws"
     openclaw_ws_url: str = "ws://localhost:18789/ws"
     openclaw_gateway_token: str = ""           # OPENCLAW_GATEWAY_TOKEN — leave blank if none
     openclaw_session_key: str = "agent:main:main"  # OPENCLAW_SESSION_KEY
@@ -16,8 +16,9 @@ class Settings(BaseSettings):
     # One stable session id for the whole planning flow — every request reuses it,
     # so later steps can reference earlier context. Parallelism comes from team
     # mode (the server spawns members within this session), not from parallel pages.
-    jiuwenclaw_session_id: str = "tripwise"
-    default_jiuwenclaw_mode: str = "agent.plan"  # agent.plan | agent.fast | team | code.plan | code.normal
+    jiuwenswarm_session_id: str = "tripwise"
+    # agent | agent.fast | team | code.normal (approval-gated *.plan modes are auto-mapped)
+    default_jiuwenswarm_mode: str = "agent"
     openjiuwen_url: str = "http://localhost:8080/agents/execute"
     openjiuwen_agent_id: str = "react_agent_id"
     openjiuwen_conv_id: str = "tripwise_demo_id"
@@ -35,6 +36,9 @@ class Settings(BaseSettings):
 
     # UI options
     show_agent_timer: bool = True
+
+    # Logging: print full prompts and raw JiuwenSwarm events to stdout
+    verbose_logs: bool = False
 
     class Config:
         env_file = ".env"

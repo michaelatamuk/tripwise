@@ -59,7 +59,7 @@ This is not a small change.
 
 ---
 
-## Introducing JiuwenClaw
+## Introducing JiuwenSwarm
 
 *[click — logo appears]*
 
@@ -68,9 +68,9 @@ We've been working on something.
 Something that doesn't just assist with software development —
 it **becomes the intelligence the software calls**.
 
-We call it **JiuwenClaw**.
+We call it **JiuwenSwarm**.
 
-JiuwenClaw is an open-source agent from the openJiuwen community.
+JiuwenSwarm is an open-source agent from the openJiuwen community.
 
 And it does something we've never seen done before in a single system.
 
@@ -86,7 +86,7 @@ And then — *the product calls it for everything it needs.*
 
 ```mermaid
 graph TD
-    JC["🧠 JiuwenClaw\n— Architect AND Intelligence Engine —"]
+    JC["🧠 JiuwenSwarm\n— Architect AND Intelligence Engine —"]
     TW["🖥️ The Product\n(Thin Shell — Nothing More)"]
 
     JC -->|"① Built it"| TW
@@ -124,13 +124,13 @@ Nothing.
 
 *[longer pause]*
 
-JiuwenClaw built TripWise.
+JiuwenSwarm built TripWise.
 
-And TripWise calls JiuwenClaw for every decision it makes.
+And TripWise calls JiuwenSwarm for every decision it makes.
 
 TripWise is just the window.
 
-**JiuwenClaw is the engine the window calls.**
+**JiuwenSwarm is the engine the window calls.**
 
 ---
 
@@ -140,11 +140,11 @@ You enter your trip. Budget. Dates. Who's going.
 
 *[click]*
 
-TripWise calls JiuwenClaw. JiuwenClaw finds your destinations.
+TripWise calls JiuwenSwarm. JiuwenSwarm finds your destinations.
 
 *[click]*
 
-TripWise calls again. JiuwenClaw finds your flights.
+TripWise calls again. JiuwenSwarm finds your flights.
 
 *[click]*
 
@@ -172,7 +172,7 @@ flowchart LR
 
 *[pause]*
 
-At every step — TripWise calls JiuwenClaw. JiuwenClaw answers.
+At every step — TripWise calls JiuwenSwarm. JiuwenSwarm answers.
 
 The same agent that built the flow is the agent powering it.
 
@@ -180,7 +180,7 @@ The same agent that built the flow is the agent powering it.
 
 ## The Pattern Scales
 
-If JiuwenClaw can build and power one experience —
+If JiuwenSwarm can build and power one experience —
 it can build and power many.
 
 If it can reason about one domain —
@@ -192,7 +192,7 @@ it can power entire environments.
 ```mermaid
 graph TB
     Apps["Any Application\nTravel · Work · Creativity · Communication"]
-    JC["🧠 JiuwenClaw\nArchitect · Intelligence Engine · Evolver"]
+    JC["🧠 JiuwenSwarm\nArchitect · Intelligence Engine · Evolver"]
     Sys["System Resources\nBrowser · Files · APIs"]
 
     Apps -->|"call for intelligence"| JC
@@ -209,9 +209,9 @@ graph TB
 
 ## But Here's the Thing About the Ecosystem.
 
-We've been talking about JiuwenClaw.
+We've been talking about JiuwenSwarm.
 
-But JiuwenClaw is part of something bigger.
+But JiuwenSwarm is part of something bigger.
 
 *[pause]*
 
@@ -221,7 +221,7 @@ And the ecosystem gives you a choice.
 
 *[click]*
 
-**JiuwenClaw** — the live agent. Call it right now. No setup. No training. Pure intelligence, over WebSocket, streaming back to your thin client.
+**JiuwenSwarm** — the live agent. Call it right now. No setup. No training. Pure intelligence, over WebSocket, streaming back to your thin client.
 
 *[click]*
 
@@ -231,14 +231,14 @@ And the ecosystem gives you a choice.
 
 Same interface. Same JSON back. Same thin-client pattern.
 
-Whoever decides to use the live agent — **JiuwenClaw is there.** Whoever decides to build their own — **OpenJiuwen makes it just as smooth.**
+Whoever decides to use the live agent — **JiuwenSwarm is there.** Whoever decides to build their own — **OpenJiuwen makes it just as smooth.**
 
 The ecosystem was designed so that the choice is yours. Not the architecture's.
 
 ```mermaid
 graph LR
     TW["🖥️ TripWise\n(Thin Client)"]
-    JC["🧠 JiuwenClaw\n(Live Agent)"]
+    JC["🧠 JiuwenSwarm\n(Live Agent)"]
     OJ["🔧 OpenJiuwen\n(Your Private Agent)"]
     Eco["openJiuwen\nEcosystem"]
 
@@ -262,11 +262,11 @@ The thin client just calls. The ecosystem answers.
 
 *[smiles, walks to edge of stage]*
 
-JiuwenClaw doesn't just build products and power their intelligence.
+JiuwenSwarm doesn't just build products and power their intelligence.
 
 It **evolves**.
 
-JiuwenClaw has a capability called **Skills Autonomous Evolution**. When it encounters a failure — it captures it. Studies it. And improves itself. Automatically.
+JiuwenSwarm has a capability called **Skills Autonomous Evolution**. When it encounters a failure — it captures it. Studies it. And improves itself. Automatically.
 
 Architect. Intelligence engine. **And now — teacher of itself.**
 
@@ -296,7 +296,7 @@ A world where:
 
 ```mermaid
 graph TB
-    JC["🧠 JiuwenClaw\nArchitect · Intelligence Engine · Evolver"]
+    JC["🧠 JiuwenSwarm\nArchitect · Intelligence Engine · Evolver"]
     JC --> B["🏗️ Builds Products"]
     JC --> E["⚡ Powers Intelligence\n(Called at runtime)"]
     JC --> V["🔄 Self-Evolves"]

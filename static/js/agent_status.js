@@ -23,28 +23,37 @@ function _flushDelta(){
   renderEvents();
 }
 
+function _isStreamEvent(t){
+  return t==="chat.delta" || t==="chat.reasoning" || (typeof t==="string" && t.startsWith("subagent:"));
+}
+
 function updateStatus(icon,text,evtType){
   S.agentStatus={icon,text};
 
   // Skip silently — no visible entry for compression notices
   if(evtType==="context.compressed"){ renderEvents(); return; }
 
-  // If a non-delta arrives while a delta flush is pending — flush immediately
-  if(evtType!=="chat.delta" && _deltaFlushTimer){
+  // If a non-streaming event arrives while a stream flush is pending — flush immediately
+  if(!_isStreamEvent(evtType) && _deltaFlushTimer){
     clearTimeout(_deltaFlushTimer); _deltaFlushTimer=null;
-    renderEvents(); // show the completed delta message
+    renderEvents(); // show the completed streamed message
   }
 
-  // Accumulate chat.delta fragments — debounce rendering by 1 second
-  if(evtType==="chat.delta"){
+  // Accumulate streaming fragments (answer deltas, reasoning, subagent thinking)
+  // and debounce rendering by 1 second.
+  if(_isStreamEvent(evtType)){
     const last=S.agentEventLog.length>0?S.agentEventLog[S.agentEventLog.length-1]:null;
-    if(last&&last.type==="chat.delta"){
+    const isDelta=evtType==="chat.delta";
+    if(last&&last.type===evtType){
       last.text+=text;
+      if(!isDelta && last.text.length>4000) last.text=last.text.slice(0,4000)+"…";
     } else {
-      S.agentEventLog.push({icon,text,time:_now24(),type:"chat.delta",collapsed:false,streaming:false,id:Date.now()+Math.random()});
+      let entryText=text;
+      if(!isDelta && entryText.length>4000) entryText=entryText.slice(0,4000)+"…";
+      S.agentEventLog.push({icon,text:entryText,time:_now24(),type:evtType,collapsed:false,streaming:false,id:Date.now()+Math.random()});
       if(S.agentEventLog.length>50) S.agentEventLog.shift();
     }
-    // Reset debounce — render 1 second after last delta arrives
+    // Reset debounce — render 1 second after last fragment arrives
     if(_deltaFlushTimer) clearTimeout(_deltaFlushTimer);
     _deltaFlushTimer=setTimeout(_flushDelta,1000);
     return; // defer rendering
@@ -170,6 +179,28 @@ function parseSSEEvent(evtData){
       const finalContent=p.content||p.text||"";
       return {icon:"✅",text:finalContent?`Final answer: ${finalContent}`:"Response complete"};
     }
+    case "chat.reasoning":{
+      return {icon:"🧠",text:p.content||p.text||""};
+    }
+    case "chat.ask_user_question":{
+      const qs=p.questions||[];
+      const q=(qs[0]&&qs[0].question)||p.question||"";
+      return {icon:"❓",text:`Agent question: ${String(q).slice(0,500)}`};
+    }
+    case "chat.subtask_update":{
+      const who=p.display_name||p.subagent_type||p.subagent_id||"subagent";
+      return {icon:"📋",text:`Subtask: ${who}${p.status?` (${p.status})`:""}`};
+    }
+    case "chat.subagent_activity":{
+      const kind=p.kind||"activity";
+      const summary=String(p.summary||"").trim();
+      if(kind==="thinking"){
+        return {icon:"🤖",text:summary,streamKey:`subagent:${p.subagent_id||p.task_id||"agent"}`};
+      }
+      if(kind==="tool_call") return {icon:"🔧",text:`Subagent tool: ${summary}`};
+      if(kind==="tool_result") return {icon:"📥",text:`Subagent result: ${summary}`};
+      return {icon:"🤖",text:`Subagent ${kind}: ${summary}`};
+    }
 
     // Tool usage (actions the agent takes)
     case "chat.tool_call":{
@@ -217,11 +248,34 @@ function parseSSEEvent(evtData){
       return {icon:"📨",text:`Agent result: ${agentName}\n${resultText}`};
     }
 
-    // Unknown events
+    // Tool progress updates
+    case "chat.tool_update":{
+      const toolName=p.tool_name||p.name||"tool";
+      return {icon:"🔧",text:`Tool update: ${toolName}${p.status?` — ${p.status}`:""}`};
+    }
+
+    // Model / context telemetry — keep short instead of dumping raw JSON
+    case "chat.llm_call_start":
+      return {icon:"🧠",text:"Model call started"};
+    case "chat.llm_call_end":
+      return {icon:"🧠",text:"Model call finished"};
+    case "chat.usage_metadata":{
+      const u=(p.metadata&&p.metadata.usage_metadata)||{};
+      const parts=[];
+      if(u.model_name) parts.push(u.model_name);
+      if(u.input_tokens!=null) parts.push(`in ${u.input_tokens}`);
+      if(u.output_tokens!=null) parts.push(`out ${u.output_tokens}`);
+      return {icon:"📊",text:`Token usage: ${parts.join(" · ")||"updated"}`};
+    }
+    case "context.usage":
+      return {icon:"📊",text:"Context usage updated"};
+
+    // Unknown events — truncate long payloads so the pane stays readable
     default:{
-      // Try to extract any content from unknown events
-      const content=p.content||p.text||p.message||JSON.stringify(p);
-      return {icon:"📡",text:`${evt||"event"}: ${content}`};
+      const rawContent=p.content||p.text||p.message||JSON.stringify(p);
+      const content=String(rawContent);
+      const capped=content.length>300?content.slice(0,300)+"…":content;
+      return {icon:"📡",text:`${evt||"event"}: ${capped}`};
     }
   }
 }

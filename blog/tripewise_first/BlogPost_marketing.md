@@ -49,7 +49,7 @@ flowchart LR
     style G fill:#2A9D8F,color:#fff
 ```
 
-Two AI backends. One interface. Swap between **JiuwenClaw** (the live openJiuwen agent) and **OpenJiuwen** (your own private agent, built on the platform) from a single dropdown — live, mid-planning.
+Two AI backends. One interface. Swap between **JiuwenSwarm** (the live openJiuwen agent) and **OpenJiuwen** (your own private agent, built on the platform) from a single dropdown — live, mid-planning.
 
 ---
 
