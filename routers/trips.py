@@ -469,6 +469,14 @@ def get_memories():
     return {"memories": memory_service.seed_memories()}
 
 
+@router.get("/memories/defaults")
+def get_memory_defaults():
+    from services import memory_service
+    memory_service.seed_memories()
+    defaults = memory_service.apply_to_defaults({})
+    return {"defaults": defaults, "appliedKeys": defaults.get("memoryKeysApplied", [])}
+
+
 @router.post("/memories", status_code=201)
 def post_memory(body: dict[str, Any] = Body(...)):
     from services import memory_service

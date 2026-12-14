@@ -111,6 +111,50 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
 
 ---
 
+## TripWise 2.0 in action
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/rich-summary-mobile-v1.webp?v=1">
+    <img src="docs/assets/screens/rich-summary-v1.webp?v=1" alt="TripWise 2.0 summary of the 5-day Barcelona & Costa Brava demo trip with compact Trip tools strip, budget and itinerary" width="100%">
+  </picture>
+</p>
+<p align="center"><sub><strong>5-day demo trip</strong> — load it from <strong>My Trips → Load 5-day demo</strong>: compact Trip tools strip, $3,580 all-in vs $3,400 budget (incl. city tax) and the full daily itinerary.</sub></p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <picture>
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/review-board-mobile-v1.webp?v=1">
+        <img src="docs/assets/screens/review-board-v1.webp?v=1" alt="Trip Review Board showing 5 lanes, findings with evidence and Apply safe fixes">
+      </picture>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/screens/booking-inbox-v1.webp?v=1" alt="Booking Inbox parsing a hotel confirmation, redaction badge and mismatches against the plan">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><sub><strong>Trip Review Board</strong> — 5 lanes, findings with evidence, and one-click safe fixes via the Trip Patch Engine.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Booking Inbox</strong> — pasted confirmations are redacted, parsed and reconciled against the plan.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/screens/insights-v1.webp?v=1" alt="Insights modal with Claim Ledger, Scenario Compare, Trip Simulator, read-only share and evals">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/screens/today-watch-v1.webp?v=1" alt="Today & Trip Watch modal with day timeline, now/next, remaining budget and simulated weather alert">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><sub><strong>Insights</strong> — Claim Ledger, Scenario Compare &amp; budget optimizer, Trip Simulator/Fix Day, read-only share and run metrics.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Today &amp; Trip Watch</strong> — day-of view, disruption re-planning and clearly labeled simulated alerts with recovery options.</sub></td>
+  </tr>
+</table>
+
+> These captures use the rich 5-day **Barcelona & Costa Brava** demo dataset (2 travelers, dates anchored to the next Saturday at least 5 days away).
+
+---
+
 ## How it works
 
 <p align="center">

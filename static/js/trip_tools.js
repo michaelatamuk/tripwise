@@ -2,7 +2,13 @@
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function spendUI() { if (!S._spendUI) S._spendUI = { list: [], summary: null, busy: false }; return S._spendUI; }
-  function memUI() { if (!S._memUI) S._memUI = { list: [], busy: false }; return S._memUI; }
+  function memUI() { if (!S._memUI) S._memUI = { list: [], appliedKeys: [], busy: false }; return S._memUI; }
+  const MEM_LABEL = {
+    avoid_rental_car: 'No rental car by default',
+    no_activities_before_0930: 'Activities start 09:30+',
+    walkable_neighborhoods: 'Walkable central stays',
+    vegetarian_friendly_dining: 'Vegetarian-friendly dining',
+  };
 
   function renderTripToolsCard() {
     return `<div class="card trip-tools-bar" id="tripToolsBar" data-testid="trip-tools-bar">
@@ -69,6 +75,7 @@
       <div class="arena-metric"><span>Actual logged</span><strong>$${s ? Number(s.actual).toFixed(2) : '0.00'}</strong></div>
       <div class="arena-metric"><span>Remaining</span><strong>$${s ? Number(s.remaining).toFixed(2) : '—'}</strong></div>
     </div>
+    ${s && s.suggestion ? `<div class="review-warning" data-testid="spend-suggestion">${_esc(s.suggestion)}</div>` : ''}
     <div class="spend-quick">
       <input id="spendQuickInput" type="text" placeholder="e.g. Dinner €48 for two, taxi €14" aria-label="Quick add expense">
       <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
@@ -144,7 +151,12 @@
         <button type="button" class="btn small memory-delete" onclick="deleteMemoryItem('${_esc(m.id)}')">Delete</button>
       </div>
     </div>`).join('');
+    const applied = (u.appliedKeys || []).filter(k => MEM_LABEL[k]);
+    const appliedHtml = applied.length
+      ? `<div class="memory-applied" data-testid="memory-applied"><div class="muted memory-applied-label">Applied to new plans</div><div class="memory-applied-chips">${applied.map(k => `<span class="chip">${_esc(MEM_LABEL[k])}</span>`).join('')}</div></div>`
+      : '';
     return `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Local, editable, opt-in preferences. Disabled or deleted memories are not applied to new trips.</p>
+      ${appliedHtml}
       <div class="memory-list" data-testid="memory-list">${rows || '<div class="muted">No saved memories yet.</div>'}</div>
       <div class="memory-add">
         <input id="memoryNewValue" type="text" placeholder="Add a preference (e.g. Prefer quiet hotels)" aria-label="New memory">
@@ -161,8 +173,13 @@
     const el = document.getElementById('memoryContent');
     if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading memories…</div>';
     try {
-      const res = await window.TripLibrary.api('/memories');
-      memUI().list = res.memories || [];
+      const [res, defs] = await Promise.all([
+        window.TripLibrary.api('/memories'),
+        window.TripLibrary.api('/memories/defaults').catch(() => null),
+      ]);
+      const u = memUI();
+      u.list = res.memories || [];
+      u.appliedKeys = (defs && (defs.appliedKeys || (defs.defaults && defs.defaults.memoryKeysApplied))) || [];
       _renderMemories();
     } catch (e) {
       if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(e.message || 'Could not load memories')}</div></div>`;

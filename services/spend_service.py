@@ -132,6 +132,24 @@ def delete_expense(trip_id: str, expense_id: str) -> None:
             raise NotFoundError("Expense not found")
 
 
+def _saving_suggestion(state: dict[str, Any]) -> str | None:
+    """Destination-aware budget advice built from the trip's own paid stops."""
+    for day in (state.get("itinerary") or {}).get("days") or []:
+        for it in day.get("items") or []:
+            cost = float(it.get("cost") or 0)
+            if cost <= 0 or it.get("locked") or it.get("booked"):
+                continue
+            if str(it.get("kind") or "sight") in ("transport", "stay"):
+                continue
+            tags = {str(t).lower() for t in (it.get("tags") or [])}
+            if "free" in tags and "paid" not in tags:
+                continue
+            activity = it.get("activity") or "a paid stop"
+            dest = state.get("destination") or "your destination"
+            return f"Swap {activity} (${cost:.0f}) for a free {dest} alternative to protect your budget"
+    return "Trim optional paid add-ons to protect your budget"
+
+
 def budget_summary(trip_id: str) -> dict[str, Any]:
     state = store.get_trip_state(trip_id)
     planned = checker.compute_budget_summary(state)
@@ -148,7 +166,7 @@ def budget_summary(trip_id: str) -> dict[str, Any]:
         "forecast": round(max(planned["allIn"], actual), 2),
         "byCategory": by_cat,
         "note": "planned = selected + on-site + city tax; actual = logged expenses; remaining = budget - actual (prepaid is not subtracted twice).",
-        "suggestion": ("Swap tomorrow's paid museum for a free walking tour to protect your budget" if actual > planned["allIn"] else None),
+        "suggestion": (_saving_suggestion(state) if actual > planned["allIn"] or actual > total else None),
     }
 
 

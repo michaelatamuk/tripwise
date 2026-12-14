@@ -42,6 +42,64 @@ def _schematic_svg(state: dict[str, Any]) -> str:
     return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Offline schematic route map" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{",".join(circles)}</svg>'
 
 
+PHRASE_SETS: dict[str, list[tuple[str, str]]] = {
+    "barcelona": [
+        ("Hello", "Hola / Bon dia"), ("Thank you", "Gracias / Gràcies"),
+        ("Please", "Por favor / Si us plau"), ("How much?", "¿Cuánto cuesta? / Quant costa?"),
+        ("Where is…?", "¿Dónde está…? / On és…?"), ("Cheers!", "¡Salud! / Salut!"),
+    ],
+    "costa brava": [
+        ("Hello", "Hola / Bon dia"), ("Thank you", "Gracias / Gràcies"),
+        ("Please", "Por favor / Si us plau"), ("How much?", "¿Cuánto cuesta? / Quant costa?"),
+        ("Where is…?", "¿Dónde está…? / On és…?"), ("Cheers!", "¡Salud! / Salut!"),
+    ],
+    "madrid": [
+        ("Hello", "Hola"), ("Thank you", "Gracias"), ("Please", "Por favor"),
+        ("How much?", "¿Cuánto cuesta?"), ("Where is…?", "¿Dónde está…?"), ("Cheers!", "¡Salud!"),
+    ],
+    "budapest": [
+        ("Hello", "Szia / Jó napot"), ("Thank you", "Köszönöm"), ("Please", "Kérem"),
+        ("How much?", "Mennyibe kerül?"), ("Where is…?", "Hol van…?"), ("Cheers!", "Egészségedre!"),
+    ],
+    "paris": [
+        ("Hello", "Bonjour"), ("Thank you", "Merci"), ("Please", "S'il vous plaît"),
+        ("How much?", "Combien ça coûte ?"), ("Where is…?", "Où est… ?"), ("Cheers!", "Santé !"),
+    ],
+    "lisbon": [
+        ("Hello", "Olá"), ("Thank you", "Obrigado / Obrigada"), ("Please", "Por favor"),
+        ("How much?", "Quanto custa?"), ("Where is…?", "Onde fica…?"), ("Cheers!", "Saúde!"),
+    ],
+    "rome": [
+        ("Hello", "Buongiorno / Ciao"), ("Thank you", "Grazie"), ("Please", "Per favore"),
+        ("How much?", "Quanto costa?"), ("Where is…?", "Dov'è…?"), ("Cheers!", "Salute!"),
+    ],
+    "athens": [
+        ("Hello", "Γεια σας / Kalimera"), ("Thank you", "Ευχαριστώ / Efharistó"), ("Please", "Παρακαλώ / Parakaló"),
+        ("How much?", "Πόσο κάνει; / Póso kánei?"), ("Where is…?", "Πού είναι…; / Pou eínai…?"), ("Cheers!", "Γεια μας! / Yia mas!"),
+    ],
+    "vienna": [
+        ("Hello", "Grüß Gott / Servus"), ("Thank you", "Danke"), ("Please", "Bitte"),
+        ("How much?", "Wie viel kostet das?"), ("Where is…?", "Wo ist…?"), ("Cheers!", "Prost!"),
+    ],
+    "prague": [
+        ("Hello", "Dobrý den / Ahoj"), ("Thank you", "Děkuji"), ("Please", "Prosím"),
+        ("How much?", "Kolik to stojí?"), ("Where is…?", "Kde je…?"), ("Cheers!", "Na zdraví!"),
+    ],
+    "london": [
+        ("Hello", "Hello"), ("Thank you", "Thank you"), ("Please", "Please"),
+        ("How much?", "How much is it?"), ("Where is…?", "Where is…?"), ("Cheers!", "Cheers!"),
+    ],
+}
+
+
+def _phrases_for(state: dict[str, Any]) -> list[tuple[str, str]]:
+    blob = f"{state.get('destination', '')} {state.get('title', '')}".lower()
+    for key, phrases in PHRASE_SETS.items():
+        if key in blob:
+            return phrases
+    return []
+
+
 def generate_offline_pack(trip_id: str) -> str:
     """Self-contained HTML: inline CSS/JS/state, no external fonts/CDNs/tiles/requests."""
     store.init_db()
@@ -50,10 +108,7 @@ def generate_offline_pack(trip_id: str) -> str:
     days = (state.get("itinerary") or {}).get("days") or []
     budget = checker.compute_budget_summary(state)
     bookings = [b for b in (state.get("bookings") or []) if b.get("status") == "confirmed"]
-    phrases = [
-        ("Hello", "Hola / Szia"), ("Thank you", "Gracias / Köszönöm"),
-        ("How much?", "¿Cuánto cuesta? / Mennyibe kerül?"), ("Where is…?", "¿Dónde está…? / Hol van…?"),
-    ]
+    phrases = _phrases_for(state)
     day_blocks = []
     for di, day in enumerate(days):
         items = []
@@ -111,7 +166,7 @@ def generate_offline_pack(trip_id: str) -> str:
   </div>
   <section class="card"><h2>Offline route schematic</h2>{_schematic_svg(state)}<div class="muted">Schematic pin plot from saved coordinates — not live map tiles. <a href="https://www.openstreetmap.org/?mlat={_esc(next((it.get("lat") for d in days for it in d.get("items", []) if it.get("lat") is not None), 0))}&mlon={_esc(next((it.get("lng") for d in days for it in d.get("items", []) if it.get("lng") is not None), 0))}">Open in maps when online</a></div></section>
   <section class="card"><h2>Confirmations</h2>{booking_html}</section>
-  <section class="card"><h2>Useful phrases</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases)}</section>
+  <section class="card"><h2>Useful phrases{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or '<div class="muted">Phrase pack not available for this destination yet.</div>'}</section>
   <div class="grid">
     <section class="card"><h2>Packing checklist</h2><div id="packList"></div></section>
     <section class="card"><h2>Notes</h2><textarea id="notes" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #3a3f4d;background:#171c28;color:#f6f2ea;padding:8px"></textarea></section>

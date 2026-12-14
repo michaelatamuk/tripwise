@@ -49,6 +49,23 @@ def test_offline_pack_is_self_contained_and_has_key_content(env, sample_trip):
     assert len(html.encode("utf-8")) < 2 * 1024 * 1024
     # offline JS state exists and escapes script closing
     assert 'id="tripwise-offline-state"' in html
+    # phrases are destination-aware (no mixed Spanish/Hungarian for Barcelona)
+    assert "Hola / Bon dia" in html and "Gràcies" in html
+    assert "Szia" not in html and "Köszönöm" not in html
+
+
+def test_offline_phrases_are_destination_aware(env, sample_trip):
+    state = store.get_trip_state(sample_trip)
+    barca_phrases = offline_pack_service._phrases_for(state)
+    assert any("Hola" in b for _, b in barca_phrases) and all("Szia" not in b for _, b in barca_phrases)
+    bud = dict(state)
+    bud["destination"] = "Budapest"
+    bud["title"] = "Budapest long weekend"
+    bud_phrases = offline_pack_service._phrases_for(bud)
+    assert any("Szia" in b for _, b in bud_phrases)
+    assert any("Mennyibe" in b for _, b in bud_phrases)
+    assert all("Hola" not in b and "Sagrada" not in b for _, b in bud_phrases)
+    assert offline_pack_service._phrases_for({"destination": "Reykjavik", "title": "Iceland"}) == []
 
 
 def test_ics_export_has_events_and_crlf(env, sample_trip):
@@ -91,6 +108,18 @@ def test_spend_quick_add_categories_fx_and_accounting(env, sample_trip):
     spend_service.delete_expense(sample_trip, e["id"])
     with pytest.raises(TripWiseError):
         spend_service.quick_add(sample_trip, "no amount here")
+    # destination-aware saving suggestion uses the trip's own paid stop once spend exceeds budget
+    spend_service.add_expense(sample_trip, 4000, "USD", "other", "big splurge")
+    bs2 = spend_service.budget_summary(sample_trip)
+    assert bs2["suggestion"] and "Barcelona" in bs2["suggestion"] and "Gothic Quarter" in bs2["suggestion"]
+    bud_state = sample_v2.build_sample_state("bud_s5")
+    bud_state["destination"] = "Budapest"
+    bud_state["title"] = "Budapest long weekend"
+    bud_state["budget"]["total"] = 500
+    store.create_trip(bud_state)
+    spend_service.add_expense("bud_s5", 600, "USD", "food", "dinner")
+    bs3 = spend_service.budget_summary("bud_s5")
+    assert bs3["suggestion"] and "Budapest" in bs3["suggestion"] and "Barcelona" not in bs3["suggestion"] and "museum" not in bs3["suggestion"].lower()
 
 
 def test_memory_seed_crud_apply_and_opt_in(env):
@@ -138,7 +167,10 @@ def test_s5_api_endpoints(env, sample_trip):
         assert client.patch(f"/api/trips/{sample_trip}/expenses/{exp_id}", json={"amount": 16}).status_code == 200
         assert client.delete(f"/api/trips/{sample_trip}/expenses/{exp_id}").status_code == 204
         assert client.post(f"/api/trips/{sample_trip}/expenses/quick-add", json={"text": ""}).status_code == 422
-        # memories API
+        # memories API (defaults seeded first, then opt-in custom memory)
+        r = client.get("/api/memories/defaults")
+        assert r.status_code == 200 and "avoid_rental_car" in r.json()["appliedKeys"]
+        assert r.json()["defaults"]["earliestActivityTime"] == "09:30"
         r = client.post("/api/memories", json={"key": "early_riser", "value": "Start early"})
         assert r.status_code == 201
         mid = r.json()["memory"]["id"]
