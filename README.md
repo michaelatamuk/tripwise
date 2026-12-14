@@ -43,42 +43,35 @@
 </p>
 <p align="center"><sub><strong>The trip dashboard</strong> — a cinematic hero with Save/Share and trip facts, a day-filtered OpenStreetMap linked to the itinerary, and budget health at a glance.</sub></p>
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/assets/screens/destinations-v3.webp" alt="Scored destination cards with photos and the Instant Preview notice">
-    </td>
-    <td width="50%">
-      <img src="docs/assets/screens/itinerary-v3.webp" alt="Day-by-day itinerary with timed activities and costs">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><strong>Pick a destination</strong> — photo, scores, highlights and estimates.</sub></td>
-    <td align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="docs/assets/screens/summary-budget-v3.webp" alt="Trip map beside budget breakdown, trip health score and bookings">
-    </td>
-    <td width="50%">
-      <img src="docs/assets/screens/summary-cards-v3.webp" alt="Live clocks, typical weather, exchange rate and Spanish phrases">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><strong>Budget &amp; trip health</strong> — booked costs plus an on-site estimate, with a health score that uses the same numbers.</sub></td>
-    <td align="center"><sub><strong>Useful on the ground</strong> — clocks, typical weather, live rates and Spanish phrases.</sub></td>
-  </tr>
-  <tr>
-    <td width="62%" align="center" valign="top">
-      <img src="docs/assets/screens/settings-v6.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="100%">
-      <br><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub>
-    </td>
-    <td width="38%" align="center" valign="top">
-      <img src="docs/assets/screens/mobile-summary-v3.webp" alt="TripWise summary on a 390px phone screen with a sticky Save/Share bar" width="64%">
-      <br><sub><strong>On your phone</strong> — sticky Save/Share bar, jump nav and no horizontal scrolling.</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/screens/destinations-v3.webp" alt="Scored destination cards with photos and the Instant Preview notice" width="100%">
+</p>
+<p align="center"><sub><strong>Pick a destination</strong> — photo, scores, highlights and price estimates, with a clear selected state.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screens/itinerary-v3.webp" alt="Day-by-day itinerary with timed activities and costs" width="100%">
+</p>
+<p align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins, with list and timeline views.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screens/summary-budget-v3.webp" alt="Trip map beside budget breakdown, trip health score and bookings" width="100%">
+</p>
+<p align="center"><sub><strong>Budget &amp; trip health</strong> — booked costs plus an on-site estimate, with a health score that uses the same numbers.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screens/summary-cards-v3.webp" alt="Live clocks, typical weather, exchange rate and Spanish phrases" width="100%">
+</p>
+<p align="center"><sub><strong>Useful on the ground</strong> — clocks, typical weather, live exchange rates and Spanish phrases with pronunciation.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screens/settings-v6.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="62%">
+</p>
+<p align="center"><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screens/mobile-summary-v3.webp" alt="TripWise summary on a 390px phone screen with a sticky Save/Share bar" width="240">
+</p>
+<p align="center"><sub><strong>On your phone</strong> — sticky Save/Share bar, jump nav and no horizontal scrolling.</sub></p>
 
 > Screenshots are real captures from **Instant Preview (Sample Trip)**: Paris → Barcelona, 2 travelers, 1 night · 2 days, $2,000 budget. Photos, weather, exchange rates and map tiles still come from public internet services.
 
