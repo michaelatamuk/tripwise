@@ -24,7 +24,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v4.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v5.webp">
     <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
   </picture>
 </p>
@@ -45,7 +45,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v4.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v5.webp">
     <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
   </picture>
 </p>
