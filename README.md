@@ -38,9 +38,9 @@
 ## A look inside
 
 <p align="center">
-  <img src="docs/assets/screens/summary-map-v4.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+  <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
 </p>
-<p align="center"><sub><strong>Trip summary</strong> — every activity pinned to the map by day, with your hotel and bookings below.</sub></p>
+<p align="center"><sub><strong>Trip summary</strong> — every stop pinned to the map by day, with your budget, trip health and day-by-day itinerary alongside.</sub></p>
 
 <table>
   <tr>
