@@ -14,7 +14,7 @@ function isDayLocked(di) { ensureTripLocks(); return !!S._dayLocks[String(di)]; 
 function _lockToggleHtml(kind, label) {
   const locked = isTripLocked(kind);
   const safe = String(label || kind).replace(/'/g, "\\'");
-  return `<button type="button" class="lock-btn booking-lock${locked ? " locked" : ""}" data-lock-kind="${kind}" aria-pressed="${locked}" aria-label="${locked ? "Unlock" : "Lock"} ${esc(label || kind)}" title="${locked ? "Locked — changes must preserve it" : "Lock to protect from changes"}" onclick="toggleTripLock('${kind}', event)">${locked ? _LOCK_SVG : _UNLOCK_SVG}<span>${locked ? "Locked" : "Lock"}</span></button>`;
+  return `<button type="button" class="lock-btn booking-lock${locked ? " locked" : ""}" data-lock-kind="${kind}" aria-pressed="${locked}" aria-label="${locked ? "Unlock" : "Lock"} ${esc(label || kind)}" title="${locked ? "Locked — changes must preserve it" : "Lock to protect from changes"}" onclick="toggleTripLock('${kind}', event)">${locked ? _LOCK_SVG : _UNLOCK_SVG}<span>${locked ? "Protected" : "Lock"}</span></button>`;
 }
 
 function _itineraryLockTarget(di, ii) {

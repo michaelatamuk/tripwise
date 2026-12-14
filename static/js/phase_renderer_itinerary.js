@@ -16,7 +16,7 @@ function renderItineraryDaysList({clickable=false}={}){
       <div class="itin-day-head">
         <span class="itin-day-dot" style="background:${color}"></span>
         <span class="itin-day-title">Day ${esc(day.day)}: ${esc(day.title)}</span>
-        <button type="button" class="lock-btn itin-day-lock${isDayLocked(di) ? " locked" : ""}" data-day-lock="${di}" aria-pressed="${isDayLocked(di)}" aria-label="${isDayLocked(di) ? "Unlock" : "Lock"} day ${esc(day.day)}" title="${isDayLocked(di) ? "Day locked" : "Lock day"}" onclick="toggleDayLock(${di}, event)">${isDayLocked(di) ? _LOCK_SVG : _UNLOCK_SVG}</button>
+        <button type="button" class="lock-btn itin-day-lock${isDayLocked(di) ? " locked" : ""}" data-day-lock="${di}" aria-pressed="${isDayLocked(di)}" aria-label="${isDayLocked(di) ? "Unlock" : "Lock"} day ${esc(day.day)}" title="${isDayLocked(di) ? "Day protected" : "Lock day"}" onclick="toggleDayLock(${di}, event)">${isDayLocked(di) ? _LOCK_SVG : _UNLOCK_SVG}</button>
       </div>
       <div class="itin-items">${(day.items||[]).map((item,ii)=>{
         const hasCoords=!!(item.lat&&item.lng);

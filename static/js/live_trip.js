@@ -11,7 +11,7 @@
       <div class="review-head">
         <div class="review-head-text">
           <div class="review-title">Today &amp; Trip Watch</div>
-          <div class="muted review-sub">Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a demo clock.</div>
+          <div class="muted review-sub">Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control.</div>
         </div>
         <button type="button" class="btn small primary" id="todayOpenBtn" onclick="openTodayModal()">Open Today</button>
       </div>
@@ -78,7 +78,7 @@
     const items = (t.items || []).map(it => `<div class="today-item status-${_esc(it.status)}" data-today-item="${_esc(it.id)}">
       <div class="today-time">${_esc(it.time)}</div>
       <div class="today-main">
-        <div class="today-activity">${_esc(it.activity)}${it.locked ? ' <span class="today-lock">Locked</span>' : ''}</div>
+        <div class="today-activity">${_esc(it.activity)}${it.locked ? ' <span class="today-lock" title="Protected from automatic changes because it is booked or locked">Protected (booked)</span>' : ''}</div>
         <div class="muted today-meta">${_esc(it.location || '')}${it.cost > 0 ? ` · $${_esc(it.cost)}` : ''}</div>
       </div>
       ${_statusChip(it.status)}
@@ -90,7 +90,7 @@
           <div class="muted today-sub">${_esc(t.dateLocal || '')} · ${_esc(t.nowLocal)} local · ${_esc(t.destination || '')}</div>
         </div>
         <div class="today-clock-controls">
-          ${t.demoClock ? '<span class="today-demo-badge">Demo clock</span>' : ''}
+          ${t.demoClock ? '<span class="today-demo-badge" title="Simulated time for previewing this trip day — not the real clock">Preview time (not real)</span>' : ''}
           <label class="today-time-label">Time <input type="time" value="${_esc(u.time)}" onchange="todaySetTime(this.value)"></label>
         </div>
       </div>
