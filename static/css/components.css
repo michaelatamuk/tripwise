@@ -192,3 +192,53 @@
   .replan-input-row .btn{width:100%}
   .replan-bar{padding:14px}
 }
+
+/* -- S2 Trip Review Board ------------------------------------------- */
+.review-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.review-head-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.review-title{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:20px;color:var(--fg)}
+.review-sub{font-size:12.5px;line-height:1.45}
+.review-progress{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.review-progress-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg)}
+.review-wf-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--fg-dim);flex-wrap:wrap}
+.review-wf-name{color:var(--fg);font-weight:600}
+.review-summary{display:flex;flex-direction:column;gap:10px}
+.review-summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.review-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.review-lane{border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px;min-width:0}
+.review-lane-head{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700}
+.review-lane-count{background:rgba(255,255,255,.08);border-radius:999px;padding:1px 7px;font-size:12px;color:var(--fg-dim)}
+.review-lane-note{font-size:12px;line-height:1.45;color:var(--fg-dim)}
+.review-finding{border-radius:10px;padding:9px;border:1px solid var(--border);background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px}
+.review-finding.sev-blocker{border-color:rgba(231,111,81,.45)}
+.review-finding.sev-warning{border-color:rgba(233,196,106,.4)}
+.review-finding-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.review-sev{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-soft)}
+.review-finding.sev-warning .review-sev{color:#E9C46A}
+.review-finding.sev-info .review-sev{color:#8FBFB8}
+.review-rule{font-size:12px;color:var(--fg-dim)}
+.review-finding-title{font-size:13px;font-weight:700;line-height:1.4}
+.review-finding-detail{font-size:12px;line-height:1.45;color:var(--fg-dim)}
+.review-evidence{display:flex;flex-direction:column;gap:2px;font-size:12px;border-top:1px solid var(--border);padding-top:5px}
+.review-evidence-row{display:flex;justify-content:space-between;gap:8px;color:var(--fg-dim)}
+.review-evidence-row strong{color:var(--fg);font-weight:600;text-align:right}
+.review-disabled{font-size:12px;color:#E9C46A;line-height:1.4}
+.review-result{padding:12px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:8px}
+.review-result.applied{border-color:rgba(42,157,143,.45);background:rgba(42,157,143,.07)}
+.review-result.conflict{border-color:rgba(233,196,106,.45);background:rgba(233,196,106,.06)}
+.review-result-title{font-weight:700;font-size:14px}
+.review-result-text{font-size:12.5px;line-height:1.5;color:var(--fg-dim)}
+@media (max-width:640px){
+  .review-bar{padding:14px}
+  .review-head .btn{width:100%}
+  .review-lanes{grid-template-columns:1fr}
+}
+
+/* -- My Trips toolbar / sorting ------------------------------------- */
+.saved-trips-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.saved-trips-toolbar input{flex:1;min-width:160px;min-height:40px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 13.5px/1.4 'DM Sans','Segoe UI',system-ui,sans-serif;box-sizing:border-box}
+.saved-trips-toolbar input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(231,111,81,.2)}
+.saved-trips-count{font-size:12px;color:var(--fg-dim);white-space:nowrap}
+#savedTripsList{display:flex;flex-direction:column;gap:8px}
+@media (max-width:640px){.saved-trips-toolbar input{min-width:0;width:100%;flex:1 1 100%}.saved-trips-count{width:100%}}

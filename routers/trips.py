@@ -207,6 +207,35 @@ def preview_patch(trip_id: str, body: dict[str, Any] = Body(...)):
     return patch_engine.preview_patch(trip_id, patch)
 
 
+@router.post("/travel/review/stream")
+async def review_stream(body: dict[str, Any] = Body(...)):
+    from fastapi.responses import StreamingResponse
+    from services import review_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    store.get_trip_state(trip_id)
+    return StreamingResponse(
+        review_service.stream_review(trip_id, mode=body.get("mode") or "sample"),
+        media_type="text/event-stream",
+    )
+
+
+@router.post("/trips/{trip_id}/review/apply")
+def review_apply(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import review_service
+    store.init_db()
+    finding_ids = body.get("findingIds") or []
+    if not isinstance(finding_ids, list):
+        raise TripWiseError("findingIds must be a list", code="invalid_schema", status_code=422)
+    return review_service.apply_review_fixes(
+        trip_id, finding_ids,
+        base_revision_seq=body.get("baseRevisionSeq"),
+        legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()

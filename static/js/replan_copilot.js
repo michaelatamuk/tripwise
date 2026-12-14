@@ -374,6 +374,9 @@
     }
   }
 
+  window._tripEnsureBackend = _ensureBackendTrip;
+  window._applyOpsToLegacy = _applyOpsToLegacy;
+  window._updateSavedSnapshot = _updateSavedSnapshot;
   window.renderReplanBar = _replanBarHtml;
   window.runReplan = runReplan;
   window.applyReplanProposal = applyReplanProposal;

@@ -1,0 +1,218 @@
+/* ── S2 Trip Review Board: deterministic checks, lanes, evidence, apply safe fixes ── */
+(function () {
+  const LANE_ORDER = [
+    ["budget", "Budget"], ["logistics", "Logistics"], ["weather", "Weather"],
+    ["fit", "Fit"], ["evidence", "Evidence"],
+  ];
+  const SEV_LABEL = { blocker: "Blocker", warning: "Warning", info: "Info" };
+
+  function ui() {
+    if (!S._reviewUI) S._reviewUI = { running: false, workflow: [], review: null, error: null, applied: null, busy: false };
+    return S._reviewUI;
+  }
+
+  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+
+  function renderReviewBoard() {
+    const u = ui();
+    return `<div class="card review-bar" id="reviewBar" data-testid="review-bar">
+      <div class="review-head">
+        <div class="review-head-text">
+          <div class="review-title">Trip Review Board</div>
+          <div class="muted review-sub">Stress-test this plan: budget, logistics, weather, fit and evidence — then apply safe fixes.</div>
+        </div>
+        <button type="button" class="btn small primary" id="reviewRunBtn" onclick="runTripReview()" ${u.running || u.busy ? 'disabled' : ''}>Stress-test my trip</button>
+      </div>
+      <div id="reviewStatus" aria-live="polite">${_reviewStatusHtml()}</div>
+    </div>`;
+  }
+
+  function _findingHtml(f) {
+    const sev = f.severity || 'info';
+    const evidence = (f.evidence || []).map(e => `<div class="review-evidence-row"><span>${_esc(e.label)}</span><strong>${_esc(e.value)}</strong></div>`).join('');
+    const disabled = !f.fixable && f.disabledReason ? `<div class="review-disabled">${_esc(f.disabledReason)}</div>` : '';
+    return `<div class="review-finding sev-${_esc(sev)}" data-finding-id="${_esc(f.id)}" data-rule-id="${_esc(f.ruleId)}">
+      <div class="review-finding-top">
+        <span class="review-sev">${_esc(SEV_LABEL[sev] || sev)}</span>
+        <span class="review-rule">${_esc(f.ruleId)}</span>
+      </div>
+      <div class="review-finding-title">${_esc(f.title)}</div>
+      <div class="review-finding-detail">${_esc(f.detail)}</div>
+      ${evidence ? `<div class="review-evidence">${evidence}</div>` : ''}
+      ${disabled}
+    </div>`;
+  }
+
+  function _reviewStatusHtml() {
+    const u = ui();
+    if (u.running) {
+      const wf = u.workflow || [];
+      return `<div class="review-progress" data-testid="review-progress">
+        <div class="review-progress-line"><span class="replan-step-dot"></span> Running deterministic checks and reviewer agents…</div>
+        ${wf.map(w => `<div class="review-wf-row"><span class="review-wf-name">${_esc(w.agentName || w.agentId)}</span><span class="muted">${_esc(w.summary || '')}</span></div>`).join('')}
+      </div>`;
+    }
+    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Applying safe fixes…</div></div>`;
+    if (u.error) {
+      return `<div class="review-result conflict" role="alert" data-testid="review-error">
+        <div class="review-result-title">Could not complete the review</div>
+        <div class="review-result-text">${_esc(u.error.message || 'Please try again.')}</div>
+      </div>`;
+    }
+    if (u.applied) {
+      const a = u.applied;
+      return `<div class="review-result applied" data-testid="review-applied" role="status">
+        <div class="review-result-title">Applied ${a.applied ? a.applied.length : 0} safe fix(es)</div>
+        <div class="review-result-text">Score ${a.scoreBefore != null ? a.scoreBefore : '—'} → <strong>${a.scoreAfter != null ? a.scoreAfter : '—'}</strong>${a.remainingFindings && a.remainingFindings.length ? ` · ${a.remainingFindings.length} item(s) still worth checking` : ' · all blockers cleared'}</div>
+        <div class="replan-actions">
+          <button type="button" class="btn small" id="reviewUndo" onclick="undoTripReview()">Undo</button>
+        </div>
+      </div>`;
+    }
+    const r = u.review;
+    if (!r) return '';
+    const fixable = (r.findings || []).filter(f => f.fixable && f.fixPatch);
+    const lanesHtml = LANE_ORDER.map(([key, label]) => {
+      const items = (r.lanes && r.lanes[key]) || [];
+      if (!items.length) return '';
+      const narrative = (r.narratives && r.narratives[key]) || '';
+      return `<div class="review-lane" data-lane="${key}">
+        <div class="review-lane-head"><span>${label}</span><span class="review-lane-count">${items.length}</span></div>
+        ${narrative ? `<div class="review-lane-note">${_esc(narrative)}</div>` : ''}
+        ${items.map(_findingHtml).join('')}
+      </div>`;
+    }).join('');
+    return `<div class="review-summary" data-testid="review-findings">
+      <div class="review-summary-head">
+        <div><strong>${_esc(r.source || 'Local checks')}</strong> · Score ${_esc(r.scoreBefore)}/100 · ${fixable.length} safe fix(es)</div>
+        <button type="button" class="btn small primary" id="reviewApplySafe" onclick="applyReviewFixes()" ${fixable.length ? '' : 'disabled'}>Apply ${fixable.length} safe fix${fixable.length === 1 ? '' : 'es'}</button>
+      </div>
+      <div class="review-lanes">${lanesHtml}</div>
+    </div>`;
+  }
+
+  function _refreshReview() {
+    const el = document.getElementById('reviewStatus');
+    if (el) el.innerHTML = _reviewStatusHtml();
+    const btn = document.getElementById('reviewRunBtn');
+    const u = ui();
+    if (btn) btn.disabled = !!(u.running || u.busy);
+  }
+
+  async function runTripReview() {
+    const u = ui();
+    if (u.running || u.busy) return;
+    u.running = true; u.workflow = []; u.review = null; u.error = null; u.applied = null;
+    _refreshReview();
+    let tripId;
+    try {
+      tripId = await window._tripEnsureBackend();
+    } catch (e) {
+      u.running = false; u.error = { message: e.message || 'Local library unavailable' }; _refreshReview(); return;
+    }
+    try {
+      const res = await fetch('/api/travel/review/stream', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripId, mode: 'sample' }),
+      });
+      if (!res.ok) {
+        let data = null; try { data = await res.json(); } catch (_) {}
+        throw new Error((data && data.error && data.error.message) || 'Review request failed');
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let sawFindings = false;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, idx).trim(); buffer = buffer.slice(idx + 1);
+          if (!line.startsWith('data: ')) continue;
+          let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
+          if (evt.type === 'workflow') {
+            u.workflow.push(evt);
+            _refreshReview();
+          } else if (evt.type === 'findings') {
+            u.review = evt; u.running = false; sawFindings = true; _refreshReview();
+          } else if (evt.type === 'error') {
+            u.error = { message: evt.message || 'Review failed' }; u.running = false; _refreshReview();
+          } else if (evt.type === 'done') {
+            u.running = false; _refreshReview();
+          }
+        }
+      }
+      if (!sawFindings && u.running) {
+        u.running = false; u.error = { message: 'Review stream ended without findings.' }; _refreshReview();
+      }
+    } catch (e) {
+      u.running = false; u.error = { message: e.message || 'Review request failed' }; _refreshReview();
+    }
+  }
+
+  async function applyReviewFixes() {
+    const u = ui();
+    if (u.busy || !u.review) return;
+    const fixable = (u.review.findings || []).filter(f => f.fixable && f.fixPatch);
+    if (!fixable.length) return;
+    if (!S._serverTripId) { showToast('Save or open a trip first.', 'error'); return; }
+    u.busy = true; u.error = null; _refreshReview();
+    const backupS = JSON.parse(JSON.stringify(S));
+    const scoreBefore = u.review.scoreBefore;
+    try {
+      fixable.forEach(f => window._applyOpsToLegacy((f.fixPatch && f.fixPatch.ops) || []));
+      window._updateSavedSnapshot();
+      const legacySnapshot = _compactSnapshot();
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/review/apply`, {
+        method: 'POST',
+        body: JSON.stringify({
+          findingIds: fixable.map(f => f.id),
+          baseRevisionSeq: S._serverRevisionSeq,
+          legacySnapshot,
+        }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      u.busy = false; u.review = null; u.workflow = [];
+      u.applied = {
+        applied: res.applied || fixable.map(f => f.id),
+        skipped: res.skipped || [],
+        scoreBefore: scoreBefore,
+        scoreAfter: res.scoreAfter,
+        remainingFindings: res.remainingFindings || [],
+      };
+      u.backup = backupS;
+      showToast(`Applied ${u.applied.applied.length} safe fix(es)`);
+      render();
+    } catch (e) {
+      Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
+      Object.assign(S, backupS);
+      u.busy = false;
+      u.error = { message: (e && e.message) || 'Could not apply fixes' };
+      _refreshReview();
+    }
+  }
+
+  async function undoTripReview() {
+    const u = ui();
+    if (!S._serverTripId || !window.TripLibrary) return;
+    try {
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/undo`, { method: 'POST', body: JSON.stringify({}) });
+      S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      const ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
+      if (!ok && u.backup) Object.assign(S, u.backup);
+      window._updateSavedSnapshot();
+      u.applied = null; u.review = null; u.error = null; u.workflow = [];
+      showToast('Review fixes undone');
+      render();
+    } catch (e) {
+      showToast(e.message || 'Could not undo', 'error');
+    }
+  }
+
+  window.renderReviewBoard = renderReviewBoard;
+  window.runTripReview = runTripReview;
+  window.applyReviewFixes = applyReviewFixes;
+  window.undoTripReview = undoTripReview;
+})();
