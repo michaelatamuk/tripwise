@@ -34,16 +34,7 @@
 
 ## Why TripWise
 
-- **Brief → full trip.** Scored destinations, flights, stays and a timed day-by-day plan.
-- **Watch the agent work.** Live step status, timing and events in Agent Activity.
-- **Three ways to plan.** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (no key).
-- **One page for the trip.** Map, clocks, weather, rates, phrases, budget, packing, share and print/PDF.
-
----
-
-## Trip tools — at a glance
-
-The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and **Manage trip** (all tools).
+From a short brief to a full trip: scored destinations, flights, stays and a timed day-by-day plan. The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and **Manage trip** (all tools).
 
 | Plan & change | On the ground | Your data |
 |---|---|---|
@@ -52,6 +43,9 @@ The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and 
 | **Plan Arena** — Quick vs Deep side by side | **Offline & Spend** — offline pack, `.ics`, PWA, spend, memories | **Optional AI help** — validated fixes + one extra scenario |
 | **Tradeoffs** — ask before big changes | **Insights** — claims, scenarios, simulator, share links | **5-day demo** — `My Trips → Load 5-day demo` |
 
+- **Three ways to plan:** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (no key).
+- **Watch the agent work** in Agent Activity — live step status, timing and events.
+- **One page for the trip:** map, clocks, weather, rates, phrases, budget, packing, share and print/PDF.
 - Live Quick/Deep prices are clearly marked as **planner estimates**, not live booking quotes.
 - Scanned PDFs and photos are read **locally** with RapidOCR — no external OCR service.
 - TripWise is **local-first, single-user**: no accounts or cloud required.
