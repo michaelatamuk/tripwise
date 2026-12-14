@@ -231,6 +231,7 @@ def run_live_check(trip_id: str) -> dict[str, Any]:
         }
         title = f"Live forecast: rain likely during Day {di + 1} ({d}) — {day.get('title', 'outdoor plans')}"
         ev = _insert_event(trip_id, "weather_rain", "warning", title, detail)
+        _notify(ev)
         created.append(ev)
         open_events.append(ev)
     return {"forecast": forecast, "events": created, "event": created[0] if created else None,
@@ -342,6 +343,7 @@ def simulate_alert(trip_id: str, day_index: int = 1, alert_type: str = "rain") -
     }
     ev = _insert_event(trip_id, "weather_rain", "warning",
                        f"Rain risk during Day {di + 1}: {day.get('title', 'outdoor plans')}", detail)
+    _notify(ev)
     return ev
 
 
@@ -373,6 +375,18 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
         except Exception as exc:
             results.append({"tripId": trip_id, "checked": False, "error": str(exc)})
     return {"checked": len(results), "results": results}
+
+
+def _notify(ev: dict[str, Any]) -> None:
+    try:
+        from services import notify_service
+        d = ev.get("detail") or {}
+        prob = int(round(float(d.get("probability") or 0) * 100))
+        body = f"{ev.get('title', 'Trip alert')}. {d.get('window', '')} {prob}% precipitation. Open TripWise to review recovery options.".strip()
+        notify_service.notify_event(ev.get("tripId", ""), ev.get("id"), ev.get("title", "Trip alert"), body,
+                                    {"source": d.get("source"), "dayIndex": d.get("dayIndex"), "probability": d.get("probability")})
+    except Exception:
+        pass
 
 
 def _get_event(trip_id: str, event_id: str) -> dict[str, Any]:

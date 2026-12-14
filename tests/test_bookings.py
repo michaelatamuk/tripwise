@@ -62,6 +62,89 @@ def test_ingest_hotel_parses_and_redacts(env, sample_trip):
     assert files and all("4111" not in p.read_text(encoding="utf-8") for p in files)
 
 
+def _make_pdf(lines):
+    content = "BT /F1 11 Tf 50 750 Td 14 TL\n" + "\n".join(
+        f"({str(line).replace('(', '').replace(')', '')}) Tj T*" for line in lines
+    ) + "\nET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        f"<< /Length {len(content)} >>\nstream\n{content}\nendstream",
+    ]
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for i, o in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
+    xref_pos = len(out)
+    out += f"xref\n0 {len(objs)+1}\n".encode("latin-1")
+    out += b"0000000000 65535 f \n"
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode("latin-1")
+    out += f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1")
+    return out
+
+
+def test_pdf_confirmation_upload_parses_booking(env, sample_trip):
+    import base64
+    pdf = _make_pdf([
+        "HOTEL ARTS BARCELONA - BOOKING CONFIRMATION",
+        "Confirmation: HA-7Q4K2M",
+        "Check-in: 13 June, 15:00",
+        "Check-out: 16 June, 12:00",
+        "Nights: 3",
+        "Rate: $495/night",
+        "Total: $1,745 incl. city tax & fees",
+        "Status: Confirmed",
+    ])
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(pdf).decode("ascii"), "filename": "hotel.pdf",
+        })
+        assert r.status_code == 201, r.text
+        data = r.json()
+        assert data["booking"]["type"] == "hotel" and data["booking"]["confirmation"] == "HA-7Q4K2M"
+        assert data["booking"]["checkIn"] == "2027-06-13" and data["booking"]["price"] == 1745.0
+        assert data["document"]["mime"] == "application/pdf"
+        # corrupt PDF is rejected cleanly without storing a document
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(b"%PDF-1.4 broken").decode("ascii"), "filename": "broken.pdf",
+        })
+        assert r.status_code in (415, 422)
+        assert len(client.get(f"/api/trips/{sample_trip}/documents").json()["documents"]) == 1
+
+
+def test_eml_confirmation_upload_extracts_text_and_contacts(env, sample_trip):
+    import base64
+    from email.message import EmailMessage
+    body = (FIX / "booking_hotel_arts.txt").read_text(encoding="utf-8")
+    msg = EmailMessage()
+    msg["Subject"] = "Hotel Arts booking confirmation HA-7Q4K2M"
+    msg["From"] = "reservations@hotelarts.example"
+    msg["To"] = "guest@example.com"
+    msg.set_content(body)
+    raw = msg.as_bytes()
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(raw).decode("ascii"), "filename": "confirmation.eml",
+        })
+        assert r.status_code == 201, r.text
+        data = r.json()
+        assert data["booking"]["confirmation"] == "HA-7Q4K2M"
+        assert data["booking"]["email"] == "reservations@hotelarts.example"
+        assert data["booking"]["phone"] == "+34 932 21 10 00"
+        assert data["document"]["mime"] == "message/rfc822"
+        # payment digits were redacted before storing the extracted text
+        conn = store.connect()
+        row = conn.execute("SELECT text_excerpt FROM trip_documents WHERE id=?", (data["document"]["id"],)).fetchone()
+        conn.close()
+        assert "4111" not in row["text_excerpt"]
+
+
 def test_malformed_document_rejected_without_storing(env, sample_trip):
     text = (FIX / "booking_malformed.txt").read_text(encoding="utf-8")
     from services.errors import TripWiseError

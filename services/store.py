@@ -154,6 +154,18 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  event_id TEXT,
+  channel TEXT NOT NULL,
+  status TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_trip ON notifications(trip_id, created_at DESC);
 """
 
 
@@ -584,6 +596,38 @@ def insert_run(run: dict[str, Any]) -> dict[str, Any]:
     return {**run, "id": rid, "createdAt": created}
 
 
+def add_notification(trip_id: str, channel: str, status: str, title: str, body: str,
+                     event_id: Optional[str] = None, detail: str = "") -> dict[str, Any]:
+    import uuid as _uuid
+    nid = _uuid.uuid4().hex
+    now = clock.iso()
+    with tx() as conn:
+        conn.execute(
+            "INSERT INTO notifications(id, trip_id, event_id, channel, status, title, body, detail, created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            (nid, trip_id, event_id, channel, status, title, body, detail or "", now),
+        )
+    return {"id": nid, "tripId": trip_id, "eventId": event_id, "channel": channel, "status": status,
+            "title": title, "body": body, "detail": detail or "", "createdAt": now}
+
+
+def list_notifications(trip_id: Optional[str] = None, limit: int = 50) -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        if trip_id:
+            rows = conn.execute("SELECT * FROM notifications WHERE trip_id=? ORDER BY created_at DESC LIMIT ?",
+                                (trip_id, int(limit))).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM notifications ORDER BY created_at DESC LIMIT ?",
+                                (int(limit),)).fetchall()
+        return [{
+            "id": r["id"], "tripId": r["trip_id"], "eventId": r["event_id"], "channel": r["channel"],
+            "status": r["status"], "title": r["title"], "body": r["body"], "detail": r["detail"],
+            "createdAt": r["created_at"],
+        } for r in rows]
+    finally:
+        conn.close()
+
+
 def list_runs(trip_id: Optional[str] = None, limit: int = 50) -> list[dict[str, Any]]:
     conn = connect()
     try:
@@ -599,7 +643,7 @@ def list_runs(trip_id: Optional[str] = None, limit: int = 50) -> list[dict[str, 
 
 def row_count(table: str) -> int:
     allowed = {"trips", "trip_revisions", "trip_documents", "bookings", "watches",
-               "trip_events", "expenses", "profile_memories", "claims", "runs", "shares"}
+               "trip_events", "expenses", "profile_memories", "claims", "runs", "shares", "notifications"}
     if table not in allowed:
         raise ValueError("invalid table")
     conn = connect()

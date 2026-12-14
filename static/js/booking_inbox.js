@@ -27,15 +27,68 @@
   }
   function closeBookingInboxModal() { closeModal('bookingInboxModal'); }
 
+  function _bufferToBase64(buf) {
+    let binary = '';
+    const bytes = new Uint8Array(buf);
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  async function _parseBinaryDocument(contentBase64, filename) {
+    const u = ui();
+    let tripId;
+    try { tripId = await window._tripEnsureBackend(); }
+    catch (e) { u.busy = false; u.error = { message: e.message || 'Local library unavailable' }; _refreshBooking(); return; }
+    u.busy = 'parse'; u.error = null; u.applied = null; _refreshBooking();
+    try {
+      const docRes = await window.TripLibrary.api(`/trips/${tripId}/documents`, {
+        method: 'POST', body: JSON.stringify({ contentBase64, filename }),
+      });
+      u.document = docRes.document;
+      u.redactions = docRes.redactions || 0;
+      u.filename = filename;
+      u.text = (docRes.document && docRes.document.textExcerpt) || '';
+      const ta = document.getElementById('bookingPaste');
+      if (ta) ta.value = '';
+      u.booking = docRes.booking;
+      const rec = await window.TripLibrary.api(`/trips/${tripId}/bookings/reconcile`, {
+        method: 'POST', body: JSON.stringify({ booking: docRes.booking }),
+      });
+      u.booking = rec.booking || docRes.booking;
+      u.conflicts = rec.conflicts || [];
+      u.proposedPatch = rec.proposedPatch || null;
+      u.busy = false;
+      _refreshBooking();
+    } catch (e) {
+      u.busy = false;
+      u.booking = null; u.conflicts = []; u.proposedPatch = null;
+      u.error = { message: (e && e.message) || 'Could not parse confirmation' };
+      _refreshBooking();
+    }
+  }
+
   function loadBookingFile(input) {
     const file = input && input.files && input.files[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { showToast('File is larger than 5 MB.', 'error'); return; }
+    const filename = file.name || 'confirmation.txt';
+    const isBinary = /\.(pdf|eml)$/i.test(filename);
     const reader = new FileReader();
+    if (isBinary) {
+      const u = ui();
+      u.busy = 'parse'; u.error = null; u.applied = null; u.filename = filename; _refreshBooking();
+      reader.onload = () => { _parseBinaryDocument(_bufferToBase64(reader.result), filename); };
+      reader.onerror = () => { const uu = ui(); uu.busy = false; uu.error = { message: 'Could not read file' }; _refreshBooking(); };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
     reader.onload = () => {
       const u = ui();
       u.text = String(reader.result || '');
-      u.filename = file.name || 'confirmation.txt';
+      u.filename = filename;
       const ta = document.getElementById('bookingPaste');
       if (ta) ta.value = u.text;
       _refreshBooking();

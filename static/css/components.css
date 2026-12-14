@@ -449,3 +449,9 @@
 .settings-data-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .settings-data-file{display:inline-flex;align-items:center;cursor:pointer}
 @media (max-width:520px){.settings-data-actions .btn{flex:1;justify-content:center}}
+
+/* -- Trip Watch notification log ------------------------------------ */
+.today-notify-channels{margin-top:6px}
+.today-notifications{display:flex;flex-direction:column;gap:4px;margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
+.today-notification-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+.today-notification-channel{font-size:11px;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--border);border-radius:999px;padding:1px 6px;color:var(--fg-dim)}

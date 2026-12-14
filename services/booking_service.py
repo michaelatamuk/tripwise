@@ -1,9 +1,13 @@
 """Booking Inbox — local document storage, redaction, deterministic parsing, reconciliation (Phase D)."""
 from __future__ import annotations
 
+import html as _html
+import io
 import json
 import re
 import uuid
+from email import policy
+from email.parser import BytesParser
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -209,6 +213,89 @@ def _trip_nights(state: dict[str, Any]) -> int:
         return 0
 
 
+def _pdf_text(content: bytes) -> str:
+    try:
+        from pdfminer.high_level import extract_text
+        return extract_text(io.BytesIO(content)) or ""
+    except Exception as exc:
+        raise TripWiseError("Could not read PDF confirmation text", code="unsupported_type", status_code=415) from exc
+
+
+def _html_to_text(html_text: str) -> str:
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html_text or "")
+    text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>|</li>|</h[1-6]>", "\n", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return _html.unescape(text)
+
+
+def _eml_text(content: bytes) -> str:
+    try:
+        msg = BytesParser(policy=policy.default).parsebytes(content)
+    except Exception as exc:
+        raise TripWiseError("Could not read email confirmation", code="unsupported_type", status_code=415) from exc
+    parts: list[str] = []
+    subj = msg.get("Subject")
+    if subj:
+        parts.append(f"Subject: {subj}")
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.is_multipart():
+                continue
+            ctype = part.get_content_type()
+            cdisp = str(part.get_content_disposition() or "")
+            if ctype == "text/plain" and "attachment" not in cdisp:
+                try:
+                    parts.append(part.get_content())
+                except Exception:
+                    payload = part.get_payload(decode=True) or b""
+                    parts.append(payload.decode(part.get_content_charset() or "utf-8", errors="replace"))
+            elif ctype == "text/html" and "attachment" not in cdisp:
+                try:
+                    parts.append(_html_to_text(part.get_content()))
+                except Exception:
+                    payload = part.get_payload(decode=True) or b""
+                    parts.append(_html_to_text(payload.decode(part.get_content_charset() or "utf-8", errors="replace")))
+            elif ctype == "application/pdf" or str(part.get_filename() or "").lower().endswith(".pdf"):
+                payload = part.get_payload(decode=True) or b""
+                if payload:
+                    try:
+                        parts.append(_pdf_text(payload))
+                    except Exception:
+                        pass
+    else:
+        try:
+            body = msg.get_content()
+        except Exception:
+            payload = msg.get_payload(decode=True) or b""
+            body = payload.decode("utf-8", errors="replace")
+        parts.append(_html_to_text(body) if msg.get_content_type() == "text/html" else body)
+    return "\n".join(str(x) for x in parts if x and str(x).strip())
+
+
+def extract_document_text(filename: str, content: bytes) -> str:
+    name = str(filename or "").lower()
+    if content[:4] == b"%PDF" or name.endswith(".pdf"):
+        return _pdf_text(content)
+    if name.endswith(".eml"):
+        return _eml_text(content)
+    return content.decode("utf-8", errors="replace")
+
+
+def ingest_document_bytes(trip_id: str, content: bytes, filename: str = "confirmation.txt", mime: str | None = None) -> dict[str, Any]:
+    """Ingest raw file bytes: .txt/.md, .eml (incl. PDF attachments) or .pdf."""
+    store.init_db()
+    store.get_trip_state(trip_id)
+    if not content:
+        raise TripWiseError("Document is empty", code="invalid_schema", status_code=422)
+    if len(content) > MAX_DOC_BYTES:
+        raise TripWiseError("Document exceeds 5 MB limit", code="too_large", status_code=413)
+    text = extract_document_text(filename, content)
+    if not (text or "").strip():
+        raise TripWiseError("Could not extract text from document", code="unrecognized_booking", status_code=422,
+                            details={"hint": "Upload a text-based PDF or email confirmation with code, dates and total."})
+    return ingest_document(trip_id, text, filename=filename or "confirmation.txt", mime=mime)
+
+
 def ingest_document(trip_id: str, text: str, filename: str = "confirmation.txt", mime: str | None = None) -> dict[str, Any]:
     store.init_db()
     state = store.get_trip_state(trip_id)
@@ -218,8 +305,17 @@ def ingest_document(trip_id: str, text: str, filename: str = "confirmation.txt",
     raw_size = len(content.encode("utf-8"))
     if raw_size > MAX_DOC_BYTES:
         raise TripWiseError("Document exceeds 5 MB limit", code="too_large", status_code=413)
-    mime = mime or ("text/plain" if str(filename).lower().endswith((".txt", ".md", ".eml")) else "application/octet-stream")
-    if mime not in ALLOWED_MIME and not str(filename).lower().endswith((".txt", ".md", ".eml")):
+    low_name = str(filename).lower()
+    if not mime:
+        if low_name.endswith(".pdf"):
+            mime = "application/pdf"
+        elif low_name.endswith(".eml"):
+            mime = "message/rfc822"
+        elif low_name.endswith((".txt", ".md")):
+            mime = "text/plain"
+        else:
+            mime = "application/octet-stream"
+    if mime not in ALLOWED_MIME and not low_name.endswith((".txt", ".md", ".eml", ".pdf")):
         raise TripWiseError("Unsupported document type", code="unsupported_type", status_code=415)
     redacted, redactions = redact_payment(content)
     extraction = extract_booking(redacted, trip_id, state)  # raises 422 before storing junk

@@ -277,6 +277,18 @@ def arena_merge(trip_id: str, body: dict[str, Any] = Body(...)):
 def upload_document(trip_id: str, body: dict[str, Any] = Body(...)):
     from services import booking_service
     store.init_db()
+    import base64
+    b64 = body.get("contentBase64")
+    if isinstance(b64, str) and b64.strip():
+        try:
+            raw = base64.b64decode(b64, validate=True)
+        except Exception as exc:
+            raise TripWiseError("Invalid base64 document content", code="invalid_schema", status_code=422) from exc
+        return booking_service.ingest_document_bytes(
+            trip_id, raw,
+            filename=body.get("filename") or "confirmation.pdf",
+            mime=body.get("mime"),
+        )
     text = body.get("text")
     if not isinstance(text, str) or not text.strip():
         raise TripWiseError("Body must include non-empty text", code="invalid_schema", status_code=422)
@@ -374,6 +386,14 @@ def simulate_watch(trip_id: str, body: dict[str, Any] = Body(default_factory=dic
     from services import watch_service
     ev = watch_service.simulate_alert(trip_id, int(body.get("dayIndex", 1)), body.get("type") or "rain")
     return {"event": ev}
+
+
+@router.get("/trips/{trip_id}/notifications")
+def get_notifications(trip_id: str, limit: int = 50):
+    from services import notify_service
+    store.get_trip_state(trip_id)
+    return {"notifications": notify_service.list_notifications(trip_id, limit),
+            "channels": notify_service.channels_status()}
 
 
 @router.get("/trips/{trip_id}/events")

@@ -1,7 +1,7 @@
 /* ── S4 Today / Live Companion + day re-plan + Trip Watch alerts ──── */
 (function () {
   function ui() {
-    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, events: [], proposal: null, error: null, busy: false, applied: null };
+    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null };
     return S._liveUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
@@ -34,12 +34,15 @@
     try {
       const tripId = await window._tripEnsureBackend();
       const q = `?demoDay=${u.day}&demoTime=${encodeURIComponent(u.time)}`;
-      const [today, watch, eventsRes] = await Promise.all([
+      const [today, watch, eventsRes, notifRes] = await Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/today${q}`),
         window.TripLibrary.api(`/trips/${tripId}/watch`),
         window.TripLibrary.api(`/trips/${tripId}/events`),
+        window.TripLibrary.api(`/trips/${tripId}/notifications`).catch(() => ({ notifications: [], channels: null })),
       ]);
       u.today = today; u.watch = watch; u.events = (eventsRes && eventsRes.events) || [];
+      u.notifications = (notifRes && notifRes.notifications) || [];
+      u.channels = (notifRes && notifRes.channels) || null;
       u.error = null;
       _renderTodayContent();
     } catch (e) {
@@ -141,6 +144,12 @@
         <span class="muted today-meta">Demo-only, clearly labeled simulated</span>
       </div>
       ${alerts}
+      ${(() => {
+        const ch = u.channels || {};
+        const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">Alerts: In-app on · Email ${ch.email && ch.email.configured ? 'on' : 'not configured'} · Phone webhook ${ch.webhook && ch.webhook.configured ? 'on' : 'not configured'}</span></div>`;
+        const rows = (u.notifications || []).slice(0, 5).map(n => `<div class="today-notification-row"><span class="today-notification-channel">${_esc(n.channel)}</span><span class="muted">${_esc(n.status)}</span> <span>${_esc(n.title)}</span></div>`).join('');
+        return chLine + (rows ? `<div class="today-notifications" data-testid="watch-notifications">${rows}</div>` : '');
+      })()}
     </div>`;
   }
 

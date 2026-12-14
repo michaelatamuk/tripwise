@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import checker, sample_v2, store, today_service, watch_service
+from services import checker, notify_service, sample_v2, store, today_service, watch_service
 from services.errors import PatchError, TripWiseError
 from fastapi.testclient import TestClient
 
@@ -230,6 +230,44 @@ def test_watch_poller_checks_only_active_and_isolates_errors(env, sample_trip, m
     monkeypatch.setattr(watch_service, "run_live_check", lambda tid: (_ for _ in ()).throw(RuntimeError("boom")))
     res2 = watch_service.poll_active_watches()
     assert res2["checked"] == 1 and res2["results"][0]["checked"] is False and "boom" in res2["results"][0]["error"]
+
+
+def test_watch_notifications_in_app_email_and_webhook(env, sample_trip, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_SMTP_HOST", "smtp.test")
+    monkeypatch.setenv("TRIPWISE_NOTIFY_EMAIL_TO", "me@example.com")
+    monkeypatch.setenv("TRIPWISE_SMTP_FROM", "bot@example.com")
+    monkeypatch.setenv("TRIPWISE_NOTIFY_WEBHOOK_URL", "https://push.example/trip")
+    calls = []
+    monkeypatch.setattr(notify_service, "_deliver_email", lambda subject, body: calls.append(("email", subject)) or (True, "sent"))
+    monkeypatch.setattr(notify_service, "_deliver_webhook", lambda subject, body, meta=None: calls.append(("webhook", subject)) or (True, "http 200"))
+    watch_service.set_watch(sample_trip, True, {"precipThreshold": 0.6})
+    watch_service.simulate_alert(sample_trip, 1, "rain")
+    rows = notify_service.list_notifications(sample_trip)
+    by_channel = {r["channel"]: r for r in rows}
+    assert by_channel["in_app"]["status"] == "delivered"
+    assert by_channel["email"]["status"] == "sent" and by_channel["webhook"]["status"] == "sent"
+    assert {c[0] for c in calls} == {"email", "webhook"} and all("Rain risk" in c[1] for c in calls)
+    from main import app
+    with TestClient(app) as client:
+        r = client.get(f"/api/trips/{sample_trip}/notifications")
+        assert r.status_code == 200
+        data = r.json()
+        assert len(data["notifications"]) >= 3
+        assert data["channels"]["email"]["configured"] is True and data["channels"]["webhook"]["configured"] is True
+        assert data["channels"]["in_app"]["configured"] is True
+    # delivery failure is recorded without breaking the alert
+    monkeypatch.setattr(notify_service, "_deliver_email", lambda subject, body: (False, "smtp down"))
+    watch_service.simulate_alert(sample_trip, 1, "rain")
+    failed = [r for r in notify_service.list_notifications(sample_trip) if r["channel"] == "email" and r["status"] == "failed"]
+    assert failed and failed[0]["detail"] == "smtp down"
+    # no channels configured -> in-app only
+    monkeypatch.delenv("TRIPWISE_SMTP_HOST", raising=False)
+    monkeypatch.delenv("TRIPWISE_NOTIFY_WEBHOOK_URL", raising=False)
+    assert notify_service.channels_status()["email"]["configured"] is False
+    rows_before = len(notify_service.list_notifications(sample_trip))
+    watch_service.simulate_alert(sample_trip, 1, "rain")
+    rows_after = notify_service.list_notifications(sample_trip)
+    assert len(rows_after) == rows_before + 1 and rows_after[0]["channel"] == "in_app"
 
 
 def test_today_watch_api(env, sample_trip):
