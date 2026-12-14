@@ -60,6 +60,12 @@ async def _revalidate_static(request, call_next):
 
 # Serve static assets (logo image, etc.)
 _static_dir = os.path.join(os.path.dirname(__file__), "static")
+_sw_path = os.path.join(_static_dir, "sw.js")
+
+
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse(_sw_path, media_type="application/javascript", headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
 if os.path.isdir(_static_dir):
     app.mount("/static", StaticFiles(directory=_static_dir), name="static")
 

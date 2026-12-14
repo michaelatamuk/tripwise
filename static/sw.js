@@ -1,0 +1,84 @@
+/* TripWise service worker — app shell offline shell (network-first, cache fallback). */
+const CACHE = 'tripwise-shell-v2';
+const CORE = [
+  '/',
+  '/static/css/style.css',
+  '/static/css/theme.css',
+  '/static/css/app-shell.css',
+  '/static/css/components.css',
+  '/static/css/itinerary.css',
+  '/static/css/events.css',
+  '/static/css/responsive.css',
+  '/static/js/state.js',
+  '/static/js/constants.js',
+  '/static/js/helpers.js',
+  '/static/js/ui.js',
+  '/static/js/render_helpers.js',
+  '/static/js/main_renderer.js',
+  '/static/js/phase_renderer_summary.js',
+  '/static/js/navigation.js',
+  '/static/js/save_load_trips.js',
+  '/static/js/trip_editing.js',
+  '/static/js/trip_store.js',
+  '/static/js/replan_copilot.js',
+  '/static/js/review_board.js',
+  '/static/js/arena_panel.js',
+  '/static/js/booking_inbox.js',
+  '/static/js/live_trip.js',
+  '/static/js/trip_tools.js',
+  '/static/js/tradeoff_demo.js',
+  '/static/js/insights.js',
+  '/static/js/pwa.js',
+  '/static/manifest.webmanifest',
+  '/static/icons/icon-192.png',
+  '/static/icons/icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await Promise.allSettled(CORE.map((u) => cache.add(u)));
+      // Discover cache-busted asset URLs (?v=NN) actually referenced by index.html
+      try {
+        const res = await fetch('/', { cache: 'no-store' });
+        const html = await res.clone().text();
+        await cache.put('/', res);
+        const urls = new Set();
+        const re = /(?:src|href)="(\/static\/[^"#]+)"/g;
+        let m;
+        while ((m = re.exec(html)) !== null) urls.add(m[1]);
+        await Promise.allSettled(Array.from(urls).map((u) => cache.add(u)));
+      } catch (_) { /* install still succeeds with CORE */ }
+    })().then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return; // API stays live; demo preview works from cached shell
+  // network-first for navigation & static; fall back to cache when offline
+  event.respondWith(
+    fetch(req).then((res) => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => {
+      if (hit) return hit;
+      if (req.mode === 'navigate') return caches.match('/');
+      return new Response('Offline', { status: 503, statusText: 'Offline' });
+    }))
+  );
+});

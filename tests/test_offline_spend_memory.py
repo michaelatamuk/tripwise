@@ -145,3 +145,12 @@ def test_s5_api_endpoints(env, sample_trip):
         assert client.get("/api/memories").status_code == 200
         assert client.patch(f"/api/memories/{mid}", json={"enabled": False}).status_code == 200
         assert client.delete(f"/api/memories/{mid}").status_code == 204
+        # PWA shell assets
+        r = client.get("/sw.js")
+        assert r.status_code == 200 and "javascript" in r.headers.get("content-type", "")
+        assert r.headers.get("service-worker-allowed") == "/"
+        assert "tripwise-shell" in r.text and "caches.match" in r.text
+        r = client.get("/static/manifest.webmanifest")
+        assert r.status_code == 200 and "TripWise" in r.text and "standalone" in r.text
+        r = client.get("/static/icons/icon-192.png")
+        assert r.status_code == 200 and r.content[:4] == b"\x89PNG"

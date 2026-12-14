@@ -1,0 +1,16 @@
+{
+  "name": "TripWise — AI Trip Planner",
+  "short_name": "TripWise",
+  "description": "Plan a whole trip with an AI agent, review it, take it offline and track spend.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0C10",
+  "theme_color": "#0B0C10",
+  "orientation": "any",
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/pics/OpenJiuwenBlack.png", "sizes": "any", "type": "image/png"}
+  ]
+}
