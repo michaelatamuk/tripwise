@@ -20,9 +20,12 @@
 ## Watch the tour
 
 <p align="center">
-  <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile.webp">
+    <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+  </picture>
 </p>
-<p align="center"><sub>64-second product tour · <a href="docs/assets/tripwise-tour.mp4?v=5">Download MP4</a></sub></p>
+<p align="center"><sub>Product tour · <a href="docs/assets/tripwise-tour.mp4?v=5">Download MP4</a></sub></p>
 
 ---
 
@@ -38,17 +41,26 @@
 ## A look inside
 
 <p align="center">
-  <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v1.webp">
+    <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+  </picture>
 </p>
 <p align="center"><sub><strong>Trip summary</strong> — every stop pinned to the map by day, with your budget, trip health and day-by-day itinerary alongside.</sub></p>
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/assets/screens/destinations-v4.webp" alt="Scored destination cards with live agent activity">
+      <picture>
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v1.webp">
+        <img src="docs/assets/screens/destinations-v4.webp" alt="Scored destination cards with live agent activity">
+      </picture>
     </td>
     <td width="50%">
-      <img src="docs/assets/screens/itinerary-v4.webp" alt="Day-by-day itinerary with timed activities and costs">
+      <picture>
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v1.webp">
+        <img src="docs/assets/screens/itinerary-v4.webp" alt="Day-by-day itinerary with timed activities and costs">
+      </picture>
     </td>
   </tr>
   <tr>
@@ -57,10 +69,16 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
+      <picture>
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v1.webp">
+        <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
+      </picture>
     </td>
     <td width="50%">
-      <img src="docs/assets/screens/summary-cards-v5.webp" alt="Live clocks, climate, exchange rate and local phrases">
+      <picture>
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v1.webp">
+        <img src="docs/assets/screens/summary-cards-v5.webp" alt="Live clocks, climate, exchange rate and local phrases">
+      </picture>
     </td>
   </tr>
   <tr>
@@ -96,12 +114,23 @@ Later steps remember earlier choices because every step receives your trip conte
 
 ### Small details that matter
 
-| Plan | Explore | Take it with you |
-|---|---|---|
-| Photos, ratings, prices and tips on every option | Interactive map with numbered day pins and a hotel pin | Saved trips in your browser |
-| Outbound and return flight details with pros and cons | Home and destination clocks, weather and climate | Shareable link that restores the trip |
-| Skip flights, hotels, car rental or attractions | Live exchange rate and local budget conversion | Copy, WhatsApp, email and print/PDF |
-| Timeline view for the day-by-day plan | Budget bar, donut chart, trip health score and useful phrases | Packing list with check-offs and read-aloud |
+**Plan**
+- Photos, ratings, prices and tips on every option
+- Outbound and return flight details with pros and cons
+- Skip flights, hotels, car rental or attractions
+- Timeline view for the day-by-day plan
+
+**Explore**
+- Interactive map with numbered day pins and a hotel pin
+- Home and destination clocks, weather and climate
+- Live exchange rate and local budget conversion
+- Budget bar, donut chart, trip health score and useful phrases
+
+**Take it with you**
+- Saved trips in your browser
+- Shareable link that restores the trip
+- Copy, WhatsApp, email and print/PDF
+- Packing list with check-offs and read-aloud
 
 ---
 
@@ -137,11 +166,9 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 
 ## Pick how to plan
 
-| Option | What it does | Typical speed | You need |
-|---|---|---|---|
-| **JiuwenSwarm** | **Deep Planning** - connects to a local JiuwenSwarm gateway over WebSocket. Thinks longer, uses more tokens, slower but more thorough. | Minutes per step | A running JiuwenSwarm gateway (not bundled) |
-| **openJiuwen Native** | **Quick Planning** — runs the `openjiuwen` SDK inside the TripWise server, one model turn per planning step. Fast; prices and availability are model estimates. | Seconds per step | A model API key (DeepSeek by default) |
-| **Sample Trip** | **Instant Preview** - loads a pre-built Paris → Barcelona example instantly, ignoring your inputs. No model, no key, no gateway. | Instant | Nothing |
+- **JiuwenSwarm — Deep Planning.** Connects to a local JiuwenSwarm gateway over WebSocket. Thinks longer, uses more tokens, slower but more thorough. **Typical speed:** minutes per step. **You need:** a running JiuwenSwarm gateway (not bundled).
+- **openJiuwen Native — Quick Planning.** Runs the `openjiuwen` SDK inside the TripWise server, one model turn per planning step. Fast; prices and availability are model estimates. **Typical speed:** seconds per step. **You need:** a model API key (DeepSeek by default).
+- **Sample Trip — Instant Preview.** Loads a pre-built Paris → Barcelona example instantly with fixed sample values. One click from the welcome screen. No model, no key, no gateway. **Typical speed:** instant. **You need:** nothing.
 
 <details>
 <summary><strong>Which should I choose?</strong></summary>
@@ -155,7 +182,10 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 </details>
 
 <p align="center">
-  <img src="docs/assets/screens/settings-v7.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/settings-mobile-v1.webp">
+    <img src="docs/assets/screens/settings-v7.webp" alt="TripWise settings — three planning modes and result counts" width="70%">
+  </picture>
 </p>
 <p align="center"><sub><strong>Settings</strong> — Deep Planning (JiuwenSwarm), Quick Planning (openJiuwen Native) or Instant Preview (Sample Trip), plus options per step.</sub></p>
 
