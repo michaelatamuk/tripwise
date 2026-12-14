@@ -41,6 +41,22 @@
 
 ---
 
+## TripWise 2.0 — from plan to trip cockpit
+
+On the Summary screen, a compact **Trip tools** strip keeps the map, budget and daily itinerary first, with the deeper tools one tap away:
+
+- **Change My Trip (Re-plan Copilot).** Ask for a change in plain language (swap hotel, cut budget 15%, make Day 2 kid-friendly, add a day). It streams a validated preview diff before anything changes, respects locked bookings/days/items, supports Apply / Discard / Undo, and adapts suggestions to the destination.
+- **Review Board.** Deterministic checks across budget, schedule/travel time, opening hours, weather and fit/diet, each with evidence and a source label. Safe findings can be fixed together through the Trip Patch Engine; locked items stay protected.
+- **Plan Arena.** Compare Quick Planning and Deep Planning side by side with workflow nodes, critic notes, replay fixtures and a scorecard that shows `—` for values a run did not report.
+- **Booking Inbox.** Drop or paste confirmation text for hotels/flights. Payment card, CVV and password data are redacted before storage; parsed fields are editable, reconciled against the plan into conflicts, and applied as confirmed bookings with Undo.
+- **Today & Trip Watch.** A day-by-day live view with current/next stop, remaining budget, confirmation codes and statuses. “Something changed?” chips (rain, flight delay, skip walking, cut today's cost) stream a day re-plan with diff and Undo. Trip Watch checks forecast eligibility, supports a clearly labeled simulated demo alert, and offers recovery options.
+- **Offline & Spend.** Download a single self-contained **Offline Trip Pack** HTML (inline CSS/JS/state, schematic SVG route map, checklists, notes, offline spend logging, no external requests), export **.ics** calendar events, install as a **PWA** with app-shell caching and an offline banner, log actual spend via quick-add with FX normalization, planned-vs-actual accounting, CSV export, and manage opt-in **Travel Memory** preferences (toggle/delete/add; disabled or deleted preferences are not applied).
+- **Tradeoff Interrupts.** Pauses before committing a major tradeoff, asks for a choice among 2–3 options with money/time impacts, and falls back to a safe default on timeout. Destination-aware, with at most 2 gates per run.
+- **Insights.** Ground-truth **Claim Ledger** with coverage and source validation, **Scenario Compare** (Value / Balanced / Experience) with one-click apply, **Trip Simulator** with estimated travel timing and **Fix Day**, read-only **share links** that can be revoked, and a **run metrics / evals** strip with CSV export.
+- **Local-first trip library.** SQLite-backed trips with revision history, undo/restore, export/import/backup, plus client fallback; My Trips is newest-first with search by destination or date.
+
+---
+
 ## A look inside
 
 <p align="center">
@@ -133,8 +149,10 @@ Later steps remember earlier choices because every step receives your trip conte
 - Budget bar, donut chart, trip health score and useful phrases
 
 **Take it with you**
-- Saved trips in your browser
-- Shareable link that restores the trip
+- Saved trips in your browser and the local trip library
+- Shareable link that restores the trip, plus revocable read-only companion links
+- Offline Trip Pack HTML, `.ics` calendar export and PWA app-shell offline caching
+- Spend Tracker with actual spend, FX normalization and CSV export
 - Copy, WhatsApp, email and print/PDF
 - Packing list with check-offs and read-aloud
 
@@ -206,19 +224,32 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
   </picture>
 </p>
 
-**Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash). Live weather, exchange rates, geocoding and some images come from public internet services.
+**Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash) and syncs to a local SQLite trip library (`data/tripwise.db`). Deterministic sample/preview paths work without an API key, gateway or network; live weather, exchange rates, geocoding and some images come from public internet services when online. The Offline Pack is a single file with no external requests.
 
 <details>
 <summary><strong>Project layout</strong></summary>
 
 ```text
-main.py · config.py · routers/travel.py      FastAPI app, SSE endpoint, configuration
+main.py · config.py · routers/travel.py      FastAPI app, SSE planning endpoints, configuration
+routers/trips.py                             Trip library, patch, review, arena, bookings, today, watch,
+                                             offline pack, expenses, memories, scenarios, simulator, share, evals
 services/    openjiuwen_service.py           openJiuwen Native (in-process SDK)
              jiuwenswarm_service.py          JiuwenSwarm (WebSocket agent)
              sample_service.py               pre-built sample trip (no model)
+             sample_v2.py                    rich 5-day Barcelona & Costa Brava sample + fixtures
+             store.py                        SQLite trips/revisions/runs/memories/settings/backups
+             patch_engine.py                 locked, validated trip patches + preview/apply/undo
+             checker.py                      budget, schedule/travel, hours, weather, fit checks
+             review_service.py · arena_service.py · booking_service.py
+             today_service.py · watch_service.py
+             replan_service.py · decisions.py
+             offline_pack_service.py · spend_service.py · memory_service.py
+             scenario_service.py · simulator_service.py · share_service.py · eval_service.py
 utils/       prompts.py · json_parser.py · context_builder.py
-static/      index.html · css/ · js/ · pics/
-tests/       pytest suite (modes, routing, JSON parsing)
+static/      index.html · css/ · js/ · pics/ · icons/ · manifest.webmanifest · sw.js
+tests/       pytest suite (planning modes, parser, foundation, replan, review, arena, bookings,
+             today/watch, offline/spend/memory, decisions, supporting features)
+scripts/     ux_guardrail.py — Playwright desktop + mobile UX guardrail
 docs/assets/ README visuals and screenshots
 ```
 
@@ -229,6 +260,23 @@ docs/assets/ README visuals and screenshots
 | `POST /api/travel/stream` | Run one planning step; streams SSE events and a final JSON result |
 | `POST /api/travel` | Same, non-streaming fallback |
 | `GET /health` · `GET /api/config` | Health and UI defaults |
+| `GET/POST /api/trips` · `/api/trips/{id}` | Trip library, revisions/restore/undo, export/import, backup |
+| `POST /api/trips/{id}/patch` | Validated Trip Patch Engine apply/preview with locks and undo |
+| `POST /api/travel/replan/stream` | Re-plan Copilot SSE preview (destination-aware) |
+| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Review Board findings, evidence and safe fixes |
+| `POST /api/travel/arena/stream` · `/api/trips/{id}/arena/merge` | Plan Arena Quick/Deep workflow, replays and merge |
+| `POST /api/trips/{id}/documents` · `/reconcile` | Booking Inbox upload, redaction, parsing and reconciliation |
+| `GET /api/trips/{id}/today` · `POST /api/travel/day-replan/stream` | Today view and disruption day re-plan |
+| `GET/POST /api/trips/{id}/watch` · `DELETE .../watch` | Trip Watch toggle, forecast status, simulated demo alert |
+| `POST /api/trips/{id}/offline-pack` · `GET .../calendar.ics` | Self-contained offline HTML and calendar export |
+| `GET/POST/PATCH/DELETE /api/trips/{id}/expenses` · `.../expenses.csv` | Spend Tracker CRUD, quick-add, summary and CSV |
+| `GET/POST/PATCH/DELETE /api/memories` | Opt-in Travel Memory |
+| `POST /api/travel/decision-demo/stream` · `POST /api/travel/decisions` | Tradeoff Interrupts pause/resolve protocol |
+| `POST /api/travel/scenarios` · `/api/trips/{id}/scenarios/choose` | Scenario Compare and apply |
+| `POST /api/travel/simulate-day` · `/api/trips/{id}/simulate-day/fix` | Trip Simulator and Fix Day |
+| `POST /api/trips/{id}/claims/recheck` · `GET /api/evals` · `GET /api/evals.csv` | Claim Ledger and run metrics |
+| `POST /api/trips/{id}/share` · `DELETE .../share/{token}` · `GET /s/{token}` | Read-only companion share links |
+| `GET /sw.js` · `/static/manifest.webmanifest` | PWA service worker and manifest |
 
 | Environment variable | Default | Purpose |
 |---|---|---|
@@ -241,7 +289,9 @@ docs/assets/ README visuals and screenshots
 | `WS_TIMEOUT` | `1800` | Max seconds per agent step |
 | `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
 
-Run the tests with `uv run pytest`.
+Run the tests with `uv run pytest` (68 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
+
+Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
 
 ---
 

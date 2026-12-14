@@ -596,6 +596,112 @@ def run_mobile_flow(browser):
     ctx.close()
 
 
+def _fast_preview_to_summary(page):
+    page.goto(BASE + "/?guardrail_v2=1", wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.evaluate("startInstantPreview()")
+    page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
+    page.evaluate("selectDestination(0); findFlights()")
+    page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
+    page.evaluate("S.selectedFlight=0; findHotels()")
+    page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
+    page.evaluate("S.selectedHotel=0; findCarRentals()")
+    page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
+    page.evaluate("S.selectedCar=0; findAttractions()")
+    page.wait_for_function("!S.loading && S.phase===7 && S.attractions.length>0", timeout=20000)
+    page.evaluate("S.selectedAttractions=[0,1]; generateItinerary()")
+    page.wait_for_function("!S.loading && S.phase===8 && !!S.itinerary", timeout=25000)
+    page.evaluate("setPhase(9)")
+    page.wait_for_function("S.phase===9", timeout=5000)
+    page.wait_for_timeout(800)
+
+
+def run_v2_tools_flow(browser):
+    print("\n=== Trip tools / Spend / Memory / Tradeoffs / Insights / Offline (desktop) ===")
+    ctx, page, errors, bad = new_page(browser)
+    _fast_preview_to_summary(page)
+    check(page.locator("#summaryToolsStrip").is_visible(), "Trip tools strip visible on Summary")
+    check(page.locator("#summaryTools").get_attribute("hidden") is not None, "Trip tools panel collapsed by default")
+    check(page.locator("#sm-map").is_visible(), "map visible before tools panel")
+    btns = page.locator(".summary-tool-btn").all_inner_texts()
+    check(set(["Change trip", "Review board", "Plan Arena", "Booking Inbox", "Today & Watch", "Tradeoffs", "Insights", "Offline & Spend"]).issubset(set(btns)), "all trip tool buttons present", btns)
+    page.locator(".summary-tool-btn", has_text="Change trip").click()
+    page.wait_for_timeout(400)
+    check(page.locator("#replanBar").is_visible(), "Change trip opens tools panel with copilot")
+    check(page.evaluate("document.activeElement && document.activeElement.id") == "replanInput", "copilot input focused")
+    page.locator("#summaryToolsClose").click()
+    page.wait_for_timeout(250)
+    check(page.locator("#summaryTools").get_attribute("hidden") is not None, "Hide trip tools collapses panel")
+
+    # Spend tracker
+    page.locator(".summary-tool-btn", has_text="Offline & Spend").click()
+    page.wait_for_timeout(350)
+    check(page.locator("#offlinePackBtn").is_visible(), "Offline Pack button visible in tools panel")
+    page.locator("#spendOpenBtn").click()
+    page.wait_for_function("document.querySelector('#spendContent .spend-summary')", timeout=10000)
+    page.locator("#spendQuickInput").fill("Dinner €48 for two, taxi €14")
+    page.locator("#spendQuickAdd").click()
+    page.wait_for_selector(".spend-row", timeout=8000)
+    check(page.locator(".spend-row").count() >= 2, "quick-add creates 2 categorized expenses")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    check(not page.locator("#spendModal").is_visible(), "Spend modal closes with Escape")
+
+    # Downloads
+    with page.expect_download(timeout=15000) as dl:
+        page.locator("#offlinePackBtn").click()
+    fname = dl.value.suggested_filename
+    check(fname.endswith("-offline.html"), "Offline Pack downloads self-contained HTML", fname)
+    with page.expect_download(timeout=15000) as dl2:
+        page.locator("#icsBtn").click()
+    check(dl2.value.suggested_filename.endswith(".ics"), "Calendar .ics downloads", dl2.value.suggested_filename)
+
+    # Travel memory
+    page.locator("#memoryOpenBtn").click()
+    page.wait_for_function("document.querySelectorAll('#memoryContent .memory-row').length >= 4", timeout=10000)
+    check(page.locator("#memoryContent .memory-row").count() >= 4, "Travel Memory lists seed memories")
+    page.locator("#memoryContent .memory-toggle").first.click()
+    page.wait_for_timeout(500)
+    check(page.locator("#memoryContent .memory-row").count() >= 4, "memory toggle keeps list intact")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    check(not page.locator("#memoryModal").is_visible(), "Memory modal closes with Escape")
+
+    # Tradeoffs
+    page.locator(".summary-tool-btn", has_text="Tradeoffs").click()
+    page.wait_for_selector("[data-testid=decision-card]", timeout=8000)
+    first_prompt = page.locator(".decision-prompt").inner_text()
+    check(len(first_prompt) > 10 and "Barcelona" in first_prompt, "Tradeoff prompt is destination-aware", first_prompt)
+    page.locator(".decision-option").first.click()
+    page.wait_for_function("document.querySelectorAll('.decision-option').length >= 2", timeout=8000)
+    page.locator(".decision-option").first.click()
+    page.wait_for_selector("[data-testid=decision-done]", timeout=8000)
+    hist = page.locator(".decision-history-item").all_inner_texts()
+    check(len(hist) >= 2 and all("→" in h and "resolved" in h for h in hist), "Tradeoff history records prompt + choice", hist)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+
+    # Insights
+    page.locator(".summary-tool-btn", has_text="Insights").click()
+    page.wait_for_function("!!document.querySelector('[data-testid=claim-ledger]')", timeout=15000)
+    check(page.locator(".insight-section").count() == 5, "Insights modal has 5 sections")
+    check(page.locator(".claim-row").count() >= 5, "Claim Ledger lists claims")
+    check(page.locator(".scenario-card").count() == 3, "Scenario Compare shows 3 variants")
+    page.locator("#shareCreateBtn").click()
+    page.wait_for_selector(".share-link-row", timeout=6000)
+    check("/s/" in page.locator(".share-link-row code").inner_text(), "Read-only share link created")
+    page.locator(".share-link-row .btn", has_text="Revoke").click()
+    page.wait_for_selector("#shareCreateBtn", timeout=6000)
+    check(page.locator("#shareCreateBtn").is_visible(), "Read-only share link revoked")
+    shot(page, "desktop_12_insights_modal")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+
+    assert_no_overflow(page, "v2 tools desktop")
+    check(len(errors) == 0, "v2 tools flow has zero console/page errors", errors[:5])
+    ctx.close()
+
+
 def main():
     t0 = time.time()
     with sync_playwright() as p:
@@ -605,6 +711,7 @@ def main():
             run_skip_flow(browser)
             run_settings_flow(browser)
             run_mobile_flow(browser)
+            run_v2_tools_flow(browser)
         finally:
             browser.close()
     print(f"\n=== Result: {len(FAILURES)} failure(s) in {time.time()-t0:.1f}s ===")
