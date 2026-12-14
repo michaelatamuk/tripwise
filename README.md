@@ -70,7 +70,7 @@
   </tr>
   <tr>
     <td width="62%" align="center" valign="top">
-      <img src="docs/assets/screens/settings-v5.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="100%">
+      <img src="docs/assets/screens/settings-v6.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="100%">
       <br><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub>
     </td>
     <td width="38%" align="center" valign="top">
