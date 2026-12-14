@@ -20,6 +20,8 @@
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JS-zero_build-181B23?style=flat-square&logo=javascript&logoColor=E9C46A">
 </p>
 
+## Watch the tour
+
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v7.webp">
@@ -30,9 +32,18 @@
 
 ---
 
-## What you get
+## Why TripWise
 
-From a short brief to a timed trip — then tools to check, change and run it. The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and **Manage trip** (all tools).
+- **Brief → full trip.** Scored destinations, flights, stays and a timed day-by-day plan.
+- **Watch the agent work.** Live step status, timing and events in Agent Activity.
+- **Three ways to plan.** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (no key).
+- **One page for the trip.** Map, clocks, weather, rates, phrases, budget, packing, share and print/PDF.
+
+---
+
+## TripWise 2.0 — at a glance
+
+The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and **Manage trip** (all tools).
 
 | Plan & change | On the ground | Your data |
 |---|---|---|
@@ -44,15 +55,10 @@ From a short brief to a timed trip — then tools to check, change and run it. T
 - Live Quick/Deep prices are clearly marked as **planner estimates**, not live booking quotes.
 - Scanned PDFs and photos are read **locally** with RapidOCR — no external OCR service.
 - TripWise is **local-first, single-user**: no accounts or cloud required.
-- **Three ways to plan:** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (no key).
-- **Watch the agent work** in Agent Activity; trip page has map, clocks, weather, rates, phrases, budget, packing, share and print/PDF.
 
 ---
 
-## Screenshots
-
-<details>
-<summary><strong>Planning wizard screenshots</strong></summary>
+## A look inside
 
 <p align="center">
   <picture>
@@ -103,9 +109,9 @@ From a short brief to a timed trip — then tools to check, change and run it. T
 
 > Screenshots are real captures from **Instant Preview (Sample Trip)**: Paris → Barcelona, 2 travelers, 1 night · 2 days, $2,000 budget. Photos, weather, exchange rates and map tiles still come from public internet services.
 
-</details>
+---
 
-### 5-day demo and trip tools
+## TripWise 2.0 in action
 
 <p align="center">
   <picture>
@@ -163,10 +169,7 @@ From a short brief to a timed trip — then tools to check, change and run it. T
   </picture>
 </p>
 
-A ten-screen wizard: you answer **Travelers**, **Budget** and **Preferences**; the agent plans **Destinations**, **Flights**, **Hotels**, **Car Rental**, **Attractions** and **Itinerary**; the last screen is **Your Trip**. Every step gets your trip context, and results are selectable cards you can regenerate, skip or go back and change.
-
-<details>
-<summary><strong>The ten steps in detail</strong></summary>
+TripWise is a ten-screen wizard. You answer three quick questions; the agent plans up to six steps from that brief; the last screen brings everything together.
 
 1. **Travelers** — who's going and where from.
 2. **Budget** — dates, currency and total budget.
@@ -177,11 +180,9 @@ A ten-screen wizard: you answer **Travelers**, **Budget** and **Preferences**; t
 7. **Car Rental** — pickup, transmission and features; skippable.
 8. **Attractions** — pick what to include; skippable.
 9. **Itinerary** — a timed day-by-day plan.
-10. **Your Trip** — **Overview** (clean view) and **Manage trip** (Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights, Offline & Spend).
+10. **Your Trip** — two tabs: **Overview** (a clean view of map, itinerary, budget, bookings, packing and sharing) and **Manage trip** for Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
-**Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
-
-</details>
+Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
 
 ### Small details that matter
 
