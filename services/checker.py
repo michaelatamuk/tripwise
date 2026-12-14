@@ -336,8 +336,9 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
             detail = "Flight, hotel and attraction prices are sample estimates in this sample trip — not live fares or availability."
             disabled_reason = "Live provider confirmation is not available in this sample trip (sample prices only)."
         else:
-            detail = "Prices in this plan are estimates — not live fares or confirmed availability."
-            disabled_reason = "Live fare and availability checks are not connected — confirm prices with the airline, hotel or ticket provider before booking."
+            detail = ("Prices in this plan are estimates from the planner, not live fares or confirmed availability. "
+                      "Check final prices with the airline, hotel or ticket provider before booking.")
+            disabled_reason = None
         findings.append({
             "id": "f-evidence-estimates", "ruleId": "EVIDENCE", "lane": "evidence",
             "severity": "info",

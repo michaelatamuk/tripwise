@@ -114,7 +114,7 @@ def build_review(state: dict[str, Any], mode: str | None = None) -> dict[str, An
         "scoreBefore": checker.score_findings(findings),
         "applyableCount": sum(1 for f in findings if f.get("fixable") and f.get("fixPatch")),
         "source": ("Local checks · sample review (no AI)" if is_sample
-                   else "Local checks on this trip · no AI review yet"),
+                   else "Local checks on this trip"),
         "reviewMode": "sample" if is_sample else "trip",
     }
 

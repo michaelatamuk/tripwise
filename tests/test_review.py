@@ -126,11 +126,13 @@ def test_live_trip_review_is_not_labelled_instant_preview_or_barcelona(env):
     store.create_trip(st, label="Live trip", source="manual")
     review = review_service.build_review(store.get_trip_state("live_review_1"), mode=None)
     assert review["reviewMode"] == "trip"
-    assert review["source"] == "Local checks on this trip · no AI review yet"
+    assert review["source"] == "Local checks on this trip"
     ev = next(f for f in review["findings"] if f["id"] == "f-evidence-estimates")
     assert "Instant Preview" not in ev["detail"] and "sample" not in ev["detail"].lower()
-    assert "Instant Preview" not in ev["disabledReason"] and "offline" not in ev["disabledReason"].lower()
-    assert ev["detail"] == "Prices in this plan are estimates — not live fares or confirmed availability."
+    assert not ev["disabledReason"]
+    assert "not connected" not in json.dumps(ev).lower()
+    assert ev["detail"].startswith("Prices in this plan are estimates from the planner, not live fares or confirmed availability.")
+    assert "Check final prices with the airline, hotel or ticket provider before booking." in ev["detail"]
     blob = json.dumps(review["narratives"], ensure_ascii=False)
     for bcn in ("Casa Fuster", "Sagrada", "Park Güell", "Casa Batlló", "Mercat del Born"):
         assert bcn not in blob
