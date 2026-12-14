@@ -644,6 +644,16 @@ def run_v2_tools_flow(browser):
       return {ok: valid.ok === true && valid.errors.length === 0 && badCheck.ok === false && badCheck.errors.some(e => e.includes('Barcelona')) && setOk && notified === 1, valid, badCheck, setOk, notified};
     }""")
     check(store_check.get("ok") is True, "TripStore canonical API validates state and rejects cross-city hotel", store_check)
+    store_apply = page.evaluate("""async () => {
+      const before = TripStore.capture();
+      const onsiteBefore = Number(before.budget && before.budget.onsite);
+      const res = await TripStore.applyPatch({label:'Guardrail TripStore edit', source:'manual', ops:[{op:'update_budget', fields:{onsite: onsiteBefore + 1}}]});
+      const after = TripStore.get();
+      const undo = await TripStore.undo();
+      const restored = TripStore.get();
+      return {rev: res.revisionSeq, onsite: Number(after.budget && after.budget.onsite), undoOk: !!undo && Number(restored.budget && restored.budget.onsite) === onsiteBefore};
+    }""")
+    check(store_apply.get("rev", 0) >= 2 and store_apply.get("undoOk") is True, "TripStore applyPatch/undo roundtrip works", store_apply)
     check(page.locator("#summaryTabOverview").is_visible() and page.locator("#summaryTabManage").is_visible(), "Overview / Manage trip tabs visible on Summary")
     check(page.locator("#summaryTabOverview").get_attribute("aria-selected") == "true", "Overview tab is active by default")
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#replanBar").count() == 0, "Overview is clean: no management tools or panels")

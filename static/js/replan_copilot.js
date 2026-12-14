@@ -131,6 +131,9 @@
 
   async function _ensureBackendTrip() {
     if (S._serverTripId) return S._serverTripId;
+    if (window.TripStore && typeof window.TripStore.ensureBackend === "function") {
+      return await window.TripStore.ensureBackend();
+    }
     if (!window.TripLibrary) throw new Error("Trip Library API unavailable");
     const state = window.TripLibrary.canonicalStateFromLegacy(null);
     const res = await window.TripLibrary.api("/trips", { method: "POST", body: JSON.stringify({ state: { ...state, id: "" } }) });
@@ -306,13 +309,15 @@
       _applyOpsToLegacy(proposal.patch.ops || []);
       _updateSavedSnapshot();
       const legacySnapshot = _compactSnapshot();
-      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
-        method: 'POST',
-        body: JSON.stringify({
-          patch: proposal.patch, baseRevisionSeq: S._serverRevisionSeq,
-          legacySnapshot,
-        }),
-      });
+      const res = (window.TripStore && typeof window.TripStore.applyPatch === "function")
+        ? await window.TripStore.applyPatch(proposal.patch, { baseRevisionSeq: S._serverRevisionSeq, legacySnapshot })
+        : await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
+            method: 'POST',
+            body: JSON.stringify({
+              patch: proposal.patch, baseRevisionSeq: S._serverRevisionSeq,
+              legacySnapshot,
+            }),
+          });
       S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.backup = backupS;
@@ -363,9 +368,11 @@
     const u = ui();
     if (!S._serverTripId || !window.TripLibrary) return;
     try {
-      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/undo`, {
-        method: 'POST', body: JSON.stringify({}),
-      });
+      const res = (window.TripStore && typeof window.TripStore.undo === "function")
+        ? await window.TripStore.undo()
+        : await window.TripLibrary.api(`/trips/${S._serverTripId}/undo`, {
+            method: 'POST', body: JSON.stringify({}),
+          });
       S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
       let ok = window._refreshRichLegacyView ? await window._refreshRichLegacyView() : false;
       if (!ok) ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
