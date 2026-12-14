@@ -54,6 +54,7 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
 - **Tradeoff Interrupts.** Pauses before committing a major tradeoff, asks for a choice among 2–3 options with money/time impacts, and falls back to a safe default on timeout. Destination-aware, with at most 2 gates per run.
 - **Insights.** Ground-truth **Claim Ledger** with coverage and source validation, **Scenario Compare** (Value / Balanced / Experience) with one-click apply, **Trip Simulator** with estimated travel timing and **Fix Day**, read-only **share links** that can be revoked, and a **run metrics / evals** strip with CSV export.
 - **Local-first trip library.** SQLite-backed trips with revision history, undo/restore, export/import/backup, plus client fallback; My Trips is newest-first with search by destination or date.
+- **Full 5-day demo dataset in the GUI.** Open **My Trips → Load 5-day demo** to load the rich canonical sample_bca_5d trip (Barcelona & Costa Brava, 5 days / 4 nights, 2 travelers, ,580 all-in vs ,400 budget) directly into the real summary: all 5 Review lanes with 6 safe fixes, Booking Inbox reconciliation, Plan Arena merge, 3 scenarios, Today & Watch, offline pack and spend tracker. Review fixes, scenario apply, booking confirmation and undo refresh the canonical totals and hotel/confirmation state automatically.
 
 ---
 
@@ -289,7 +290,7 @@ docs/assets/ README visuals and screenshots
 | `WS_TIMEOUT` | `1800` | Max seconds per agent step |
 | `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
 
-Run the tests with `uv run pytest` (68 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
+Run the tests with `uv run pytest` (70 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
 
 Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
 

@@ -71,6 +71,16 @@ function computeBudget(){
   const nights=tripNights(S.budget.dateFrom,S.budget.dateTo);
   const tripLen=tripDays(S.budget.dateFrom,S.budget.dateTo);
   const travelers=numTravelers();
+  if(S._richBudget&&typeof S._richBudget==="object"){
+    const rb=S._richBudget;
+    const budget=Number(rb.budget!=null?rb.budget:(S.budget.total||0));
+    const flights=Number(rb.flights||0), hotels=Number(rb.hotels||0), car=Number(rb.car||0), attractions=Number(rb.attractions||0);
+    const booked=Number(rb.booked!=null?rb.booked:(flights+hotels+car+attractions));
+    const onSite=Number(rb.onSite||0), cityTax=Number(rb.cityTax||0);
+    const total=Number(rb.total!=null?rb.total:(booked+onSite+cityTax));
+    return {nights, days:tripLen, travelers, flights, hotels, car, attractions, booked, onSite, cityTax,
+      onSiteFood:0, onSiteTransport:0, onSiteActivities:0, total, budget, remaining:budget-total};
+  }
   const fl=S.selectedFlight!=null?S.flights[S.selectedFlight]:null;
   const ht=S.selectedHotel!=null?S.hotels[S.selectedHotel]:null;
   const cr=(S.selectedCar!=null&&S.selectedCar>=0)?S.carRentals[S.selectedCar]:null;

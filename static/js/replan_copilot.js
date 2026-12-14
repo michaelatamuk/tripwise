@@ -311,6 +311,7 @@
         }),
       });
       S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.backup = backupS;
       u.proposal = null; u.error = null; u.steps = []; u.running = false; u.applied = true;
       u.instruction = '';
@@ -363,7 +364,8 @@
         method: 'POST', body: JSON.stringify({}),
       });
       S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
-      const ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
+      let ok = window._refreshRichLegacyView ? await window._refreshRichLegacyView() : false;
+      if (!ok) ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
       if (!ok && u.backup) Object.assign(S, u.backup);
       _updateSavedSnapshot();
       u.applied = false; u.proposal = null; u.error = null; u.steps = []; u.running = false;

@@ -390,3 +390,11 @@
 /* -- S5 PWA offline banner ------------------------------------------ */
 .offline-banner{position:sticky;top:0;z-index:2000;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#3a2a12;border-bottom:1px solid rgba(233,196,106,.5);color:#f6f2ea;font-size:12.5px;line-height:1.4;text-align:center}
 .offline-banner[hidden]{display:none!important}
+
+/* ── S8 rich 5-day demo card in My Trips ──────────────────────────── */
+.rich-demo-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid rgba(231,111,81,.45);background:linear-gradient(135deg,rgba(231,111,81,.12),rgba(233,196,106,.05));border-radius:12px;padding:11px 12px;margin:0 0 12px}
+.rich-demo-text{min-width:0;flex:1}
+.rich-demo-title{font-weight:700;font-size:13.5px;margin-bottom:2px}
+.rich-demo-sub{font-size:12px;line-height:1.45;color:var(--fg-dim)}
+.rich-demo-card .btn{flex:none}
+@media (max-width:520px){.rich-demo-card{flex-direction:column;align-items:stretch}.rich-demo-card .btn{width:100%}}

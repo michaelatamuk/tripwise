@@ -78,10 +78,13 @@
     const u = ui(); if (u.busy || !S._serverTripId) return;
     u.busy = true;
     try {
+      const variant = ((u.scenarios && u.scenarios.variants) || []).find(v => v.variantId === variantId);
+      if (variant && variant.patch && variant.patch.ops) window._applyOpsToLegacy(variant.patch.ops);
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/scenarios/choose`, {
         method: 'POST', body: JSON.stringify({ variantId, baseRevisionSeq: S._serverRevisionSeq }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast(`Scenario chosen: ${variantId}`);
       closeInsightsModal();
       render();
@@ -98,6 +101,7 @@
         method: 'POST', body: JSON.stringify({ dayIndex: sim.dayIndex || 0, baseRevisionSeq: S._serverRevisionSeq }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast('Day fixed');
       closeInsightsModal();
       render();

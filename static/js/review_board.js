@@ -183,6 +183,7 @@
         remainingFindings: res.remainingFindings || [],
       };
       u.backup = backupS;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast(`Applied ${u.applied.applied.length} safe fix(es)`);
       render();
     } catch (e) {
@@ -200,7 +201,8 @@
     try {
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/undo`, { method: 'POST', body: JSON.stringify({}) });
       S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
-      const ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
+      let ok = window._refreshRichLegacyView ? await window._refreshRichLegacyView() : false;
+      if (!ok) ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
       if (!ok && u.backup) Object.assign(S, u.backup);
       window._updateSavedSnapshot();
       u.applied = null; u.review = null; u.error = null; u.workflow = [];

@@ -6,7 +6,7 @@ const _SHARE_KEYS=[
   "hotels","selectedHotel","hotelsSkipped",
   "carRentals","selectedCar","carSkipped",
   "attractions","selectedAttractions","attractionsSkipped",
-  "itinerary","maxPhase","itineraryView"
+  "itinerary","maxPhase","itineraryView","_richBudget","_richDemo","_locks","_dayLocks"
 ];
 /* Compact key map: keeps shared/saved payloads small while preserving all data */
 const _SHARE_MAP={

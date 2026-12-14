@@ -702,6 +702,50 @@ def run_v2_tools_flow(browser):
     ctx.close()
 
 
+def run_rich_demo_flow(browser):
+    print("\n=== Rich 5-day demo projection (desktop) ===")
+    ctx, page, errors, bad = new_page(browser)
+    page.goto(BASE + "/?guardrail_rich=1", wait_until="domcontentloaded")
+    page.wait_for_timeout(700)
+    page.locator("button.header-btn", has_text="My Trips").click()
+    page.wait_for_selector("#savedTripsModal", state="visible", timeout=5000)
+    check(page.locator("#richDemoCard").is_visible(), "My Trips shows the 5-day rich demo card")
+    page.locator("#richDemoLoadBtn").click()
+    page.wait_for_function("S._richDemo === true && S.phase === 9", timeout=15000)
+    page.wait_for_timeout(800)
+    check(page.locator(".itin-day").count() == 5, "rich demo summary shows 5 itinerary days")
+    check("Barcelona" in page.locator(".hero-title").inner_text(), "rich demo hero is Barcelona")
+    budget_text = page.locator(".budget-remaining").inner_text()
+    check("$180" in budget_text and "over budget" in budget_text, "rich demo shows canonical $3,580 vs $3,400 ($180 over)", budget_text)
+    check("Hotel Arts Barcelona" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "rich demo hotel starts as Hotel Arts")
+    check(page.evaluate("S._richBudget.total") == 3580 and page.evaluate("S._richBudget.booked") == 2820, "rich demo budget override matches canonical totals")
+
+    page.locator(".summary-tool-btn", has_text="Review board").click()
+    page.wait_for_selector("#reviewRunBtn", timeout=5000)
+    page.locator("#reviewRunBtn").click()
+    page.wait_for_selector("[data-testid=review-findings]", timeout=20000)
+    check(page.locator(".review-lane").count() == 5, "rich Review Board shows all 5 lanes")
+    check(page.locator(".review-finding").count() >= 5, "rich Review Board shows seeded findings", page.locator(".review-finding").count())
+    check(not page.locator("#reviewApplySafe").is_disabled(), "rich Review Board has safe fixes to apply")
+    page.locator("#reviewApplySafe").click()
+    page.wait_for_selector("[data-testid=review-applied]", timeout=15000)
+    page.wait_for_function("S._richBudget && S._richBudget.total === 3260", timeout=10000)
+    page.wait_for_timeout(400)
+    check("Casa Fuster" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "applying safe fixes swaps hotel to Casa Fuster")
+    check("$140" in page.locator(".budget-remaining").inner_text(), "after fix budget shows $140 remaining", page.locator(".budget-remaining").inner_text())
+    page.locator("#reviewUndo").click()
+    page.wait_for_function("S._richBudget && S._richBudget.total === 3580", timeout=12000)
+    page.wait_for_timeout(400)
+    check("Hotel Arts Barcelona" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "undo restores Hotel Arts in the rich view")
+    assert_no_overflow(page, "rich demo summary")
+    check(len(errors) == 0, "rich demo flow has zero console/page errors", errors[:5])
+    page.evaluate("""async () => {
+      try { await window.TripLibrary.api('/trips/sample_bca_5d', { method: 'DELETE' }); } catch (_) {}
+      try { await window.TripLibrary.api('/trips/sample', { method: 'POST', body: '{}' }); } catch (_) {}
+    }""")
+    ctx.close()
+
+
 def main():
     t0 = time.time()
     with sync_playwright() as p:
@@ -712,6 +756,7 @@ def main():
             run_settings_flow(browser)
             run_mobile_flow(browser)
             run_v2_tools_flow(browser)
+            run_rich_demo_flow(browser)
         finally:
             browser.close()
     print(f"\n=== Result: {len(FAILURES)} failure(s) in {time.time()-t0:.1f}s ===")

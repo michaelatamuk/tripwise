@@ -162,6 +162,7 @@
         }),
       });
       S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       window._updateSavedSnapshot();
       u.busy = false;
       u.applied = { confirmation: u.booking.confirmation, provider: u.booking.provider, type: u.booking.type, conflicts: res.conflicts || u.conflicts || [] };
@@ -185,7 +186,8 @@
     try {
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/undo`, { method: 'POST', body: JSON.stringify({}) });
       S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
-      const ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
+      let ok = window._refreshRichLegacyView ? await window._refreshRichLegacyView() : false;
+      if (!ok) ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
       if (!ok && u.backup) Object.assign(S, u.backup);
       window._updateSavedSnapshot();
       u.applied = null; u.booking = null; u.conflicts = []; u.proposedPatch = null;

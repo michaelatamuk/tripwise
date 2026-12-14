@@ -213,6 +213,7 @@ def build_sample_state(trip_id: str | None = None) -> dict[str, Any]:
     state = {
         "version": 2,
         "id": trip_id or SAMPLE_TRIP_ID,
+        "demoVariant": "rich_v2",
         "title": "Barcelona & Costa Brava",
         "status": "upcoming",
         "origin": "Paris",

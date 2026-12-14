@@ -142,6 +142,7 @@
         }),
       });
       S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       window._updateSavedSnapshot();
       u.busy = false;
       showToast('Merged Deep Planning fix for Day 2');

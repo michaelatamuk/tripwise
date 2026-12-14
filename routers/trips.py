@@ -69,21 +69,25 @@ def create_trip(body: dict[str, Any] = Body(default_factory=dict)):
 
 @router.post("/trips/sample", status_code=201)
 def create_sample_trip():
+    from services import legacy_view
     store.init_db()
     trip = sample_v2.ensure_sample_trip(store)
-    return {"trip": trip}
+    return {"trip": legacy_view.attach_legacy_view(trip)}
 
 
 @router.get("/sample/v2")
 def sample_v2_preview():
     """Preview canonical sample v2 state without writing to the DB."""
-    return {"trip": sample_v2.build_sample_state()}
+    from services import legacy_view
+    return {"trip": legacy_view.attach_legacy_view(sample_v2.build_sample_state())}
 
 
 @router.get("/trips/{trip_id}")
 def get_trip(trip_id: str):
+    from services import legacy_view
     store.init_db()
     trip = store.get_trip_state(trip_id)
+    trip = legacy_view.attach_legacy_view(trip)
     return {"trip": trip, "revisionsCount": trip.get("revisionSeq", 0)}
 
 

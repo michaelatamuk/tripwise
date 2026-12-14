@@ -6,6 +6,10 @@ function getSavedTrips() {
 }
 
 function saveTrip() {
+  if (S._richDemo) {
+    showToast('Demo trip is already saved in My Trips');
+    return;
+  }
   const dest = S.selectedDest != null ? S.destinations[S.selectedDest] : null;
   const name = dest ? `${dest.name}, ${dest.country}` : 'My Trip';
   const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : { ...S };
@@ -142,6 +146,30 @@ function loadSavedTrip(idx) {
   if (saves[idx].serverId) { S._serverTripId = saves[idx].serverId; S._serverRevisionSeq = saves[idx].revisionSeq || null; }
   _openRestoredLegacy(restored);
 }
+
+async function loadRichDemoTrip() {
+  if (!window.TripLibrary) { showToast('Trip Library API unavailable', 'error'); return; }
+  try {
+    const res = await window.TripLibrary.api('/trips/sample', { method: 'POST', body: JSON.stringify({}) });
+    const trip = res && res.trip;
+    if (!trip) throw new Error('Could not load demo trip');
+    let ok = await window.TripLibrary.restoreLegacyFromServer(trip);
+    if (!ok) {
+      const fresh = await window.TripLibrary.fetchServerTrip(trip.id);
+      ok = await window.TripLibrary.restoreLegacyFromServer(fresh);
+    }
+    if (!ok) throw new Error('Rich demo snapshot unavailable');
+    S._summaryToolsOpen = false;
+    closeSavedTripsModal();
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (PHASES[S.phase] && PHASES[S.phase].id === 'summary') { setTimeout(initTripMap, 80); startLocalTime(); startCountdown(); }
+    showToast('Loaded 5-day Barcelona & Costa Brava demo');
+  } catch (e) {
+    showToast(e.message || 'Could not load demo trip', 'error');
+  }
+}
+window.loadRichDemoTrip = loadRichDemoTrip;
 
 async function loadServerTrip(id) {
   if (!window.TripLibrary) return;

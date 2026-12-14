@@ -7,6 +7,7 @@ function renderDonutChart(){
     {label:"Car rental", val:b.car, color:"var(--gold)"},
     {label:"Attractions", val:b.attractions, color:"#6C8EF5"},
     {label:"On-site estimate", val:b.onSite, color:"#A78BFA"},
+    {label:"City tax", val:b.cityTax||0, color:"#F4A261"},
   ].filter(s=>s.val>0);
   const gt=b.total, bgt=b.budget;
   const ok=gt<=bgt;
@@ -50,7 +51,7 @@ function renderDonutChart(){
     </div>`;
   }
 
-  const onSiteNote=b.onSite>0?`<div class="budget-sub">On-site: meals ${fmtMoney(b.onSiteFood)} · local transport ${fmtMoney(b.onSiteTransport)} · extra activities ${fmtMoney(b.onSiteActivities)}</div>`:"";
+  const onSiteNote=(b.onSite>0&&!S._richBudget)?`<div class="budget-sub">On-site: meals ${fmtMoney(b.onSiteFood)} · local transport ${fmtMoney(b.onSiteTransport)} · extra activities ${fmtMoney(b.onSiteActivities)}</div>`:"";
   return `<section class="card budget-card" id="sm-budget" aria-labelledby="budgetTitle">
     <div class="card-head">
       <h3 class="section-title" id="budgetTitle">${icon("wallet")} Budget breakdown</h3>
@@ -61,6 +62,7 @@ function renderDonutChart(){
       <div class="budget-row"><span>Booked (flights, hotel, car, tickets)</span><span class="budget-val">${fmtMoney(b.booked)}</span></div>
       <div class="budget-row"><span>On-site estimate (from itinerary)</span><span class="budget-val">${fmtMoney(b.onSite)}</span></div>
       ${onSiteNote}
+      ${b.cityTax>0?`<div class="budget-row"><span>City tax (paid locally)</span><span class="budget-val">${fmtMoney(b.cityTax)}</span></div>`:""}
       <div class="budget-row budget-row-total"><span>All-in estimate</span><strong style="color:${clr}">${fmtMoney(gt)}</strong></div>
       <div class="budget-row"><span>Your budget</span><span>${fmtMoney(bgt)}</span></div>
       <div class="budget-remaining" style="color:${clr}">${ok?`${icon("check")} ${fmtMoney(bgt-gt)} remaining`:`${icon("warning")} ${fmtMoney(gt-bgt)} over budget`}</div>

@@ -225,6 +225,7 @@
         body: JSON.stringify({ patch: u.proposal.patch, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.busy = false; u.proposal = null; u.applied = true;
       showToast('Day updated');
       render();
@@ -276,6 +277,7 @@
         body: JSON.stringify({ optionId, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast('Recovery applied');
       render();
       await loadLiveModal();

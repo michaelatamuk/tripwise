@@ -118,8 +118,27 @@ function closeSummaryTools() {
   if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+async function _refreshRichLegacyView() {
+  if (typeof S === "undefined" || !S._richDemo || !S._serverTripId || !window.TripLibrary) return false;
+  try {
+    const res = await window.TripLibrary.api(`/trips/${S._serverTripId}`);
+    const trip = res && res.trip;
+    if (!trip || !trip.legacySnapshot) return false;
+    const snap = typeof _restoreSnapshot === "function" ? _restoreSnapshot(trip.legacySnapshot) : trip.legacySnapshot;
+    Object.assign(S, snap);
+    S._serverTripId = trip.id;
+    S._serverRevisionSeq = trip.revisionSeq || S._serverRevisionSeq;
+    return true;
+  } catch (_) { return false; }
+}
+window._refreshRichLegacyView = _refreshRichLegacyView;
+
 async function syncCurrentTripToBackend(label) {
   if (!window.TripLibrary || typeof S === "undefined") return;
+  // Rich demo trips are updated through the real backend engines (Patch Engine,
+  // Review fixes, Booking Inbox, Scenario apply...) and refreshed from the server.
+  // Never overwrite the canonical rich state with a legacy-derived reconstruction.
+  if (S._richDemo) return;
   try {
     const state = window.TripLibrary.canonicalStateFromLegacy(S._serverTripId || null);
     let res;
