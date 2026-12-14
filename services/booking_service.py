@@ -17,7 +17,7 @@ from services import checker, clock, patch_engine, store
 from services.errors import NotFoundError, PatchError, TripWiseError
 
 MAX_DOC_BYTES = 5 * 1024 * 1024
-ALLOWED_MIME = {"text/plain", "text/markdown", "message/rfc822", "application/pdf"}
+ALLOWED_MIME = {"text/plain", "text/markdown", "message/rfc822", "application/pdf", "image/png", "image/jpeg"}
 
 
 def redact_payment(text: str) -> tuple[str, int]:
@@ -272,12 +272,33 @@ def _eml_text(content: bytes) -> str:
     return "\n".join(str(x) for x in parts if x and str(x).strip())
 
 
+def _ocr_image_text(content: bytes) -> str:
+    try:
+        import pytesseract
+        from PIL import Image
+        return pytesseract.image_to_string(Image.open(io.BytesIO(content))) or ""
+    except ImportError as exc:
+        raise TripWiseError(
+            "OCR engine is not installed on this machine. Install pytesseract + Tesseract OCR, or upload a text-based PDF/email/paste the text.",
+            code="ocr_not_installed", status_code=415,
+        ) from exc
+    except Exception as exc:
+        raise TripWiseError("Could not read text from image", code="unrecognized_booking", status_code=422) from exc
+
+
 def extract_document_text(filename: str, content: bytes) -> str:
     name = str(filename or "").lower()
     if content[:4] == b"%PDF" or name.endswith(".pdf"):
-        return _pdf_text(content)
+        text = _pdf_text(content)
+        if text.strip():
+            return text
+        # scanned PDF without a text layer: try OCR on image uploads only
+        raise TripWiseError("PDF has no readable text layer (scanned image). Upload a photo/PNG/JPG with OCR installed, or paste the confirmation text.",
+                            code="unrecognized_booking", status_code=422)
     if name.endswith(".eml"):
         return _eml_text(content)
+    if content[:8] == b"\x89PNG\r\n\x1a\n" or content[:3] == b"\xff\xd8\xff" or name.endswith((".png", ".jpg", ".jpeg")):
+        return _ocr_image_text(content)
     return content.decode("utf-8", errors="replace")
 
 
@@ -311,11 +332,15 @@ def ingest_document(trip_id: str, text: str, filename: str = "confirmation.txt",
             mime = "application/pdf"
         elif low_name.endswith(".eml"):
             mime = "message/rfc822"
+        elif low_name.endswith(".png"):
+            mime = "image/png"
+        elif low_name.endswith((".jpg", ".jpeg")):
+            mime = "image/jpeg"
         elif low_name.endswith((".txt", ".md")):
             mime = "text/plain"
         else:
             mime = "application/octet-stream"
-    if mime not in ALLOWED_MIME and not low_name.endswith((".txt", ".md", ".eml", ".pdf")):
+    if mime not in ALLOWED_MIME and not low_name.endswith((".txt", ".md", ".eml", ".pdf", ".png", ".jpg", ".jpeg")):
         raise TripWiseError("Unsupported document type", code="unsupported_type", status_code=415)
     redacted, redactions = redact_payment(content)
     extraction = extract_booking(redacted, trip_id, state)  # raises 422 before storing junk

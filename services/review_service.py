@@ -127,6 +127,35 @@ async def stream_review(trip_id: str, mode: str = "sample") -> AsyncIterator[str
         yield evt("workflow", stepId=f"w{idx+1}", parentId=parent, agentId=aid, agentName=name,
                   role=role, status="done", summary=summary, tools=["checker_kernel"], elapsedMs=20)
         await asyncio.sleep(0.01)
+    if mode in ("ai", "auto"):
+        try:
+            from services import llm_proposer
+        except Exception:
+            llm_proposer = None
+        if llm_proposer is not None and llm_proposer.available():
+            yield evt("workflow", stepId="w-ai", parentId="orchestrator", agentId="ai_reviewer",
+                      agentName="AI fix proposer", role="reviewer", status="running",
+                      summary="Drafting optional alternative fixes", tools=["llm_proposer"], elapsedMs=0)
+            count = 0
+            for f in review["findings"]:
+                if count >= 2:
+                    break
+                if not (f.get("fixable") and f.get("fixPatch")):
+                    continue
+                try:
+                    cand = await llm_proposer.propose_review_fix(state, f)
+                    if cand:
+                        patch_engine.preview_patch(trip_id, cand)
+                        f["aiFix"] = {"label": cand.get("label"), "summary": cand.get("summary"), "patch": cand,
+                                      "model": llm_proposer.model_name(), "validatedBy": "patch_engine"}
+                        count += 1
+                except Exception:
+                    continue
+            review["aiSuggestions"] = count
+            yield evt("workflow", stepId="w-ai", parentId="orchestrator", agentId="ai_reviewer",
+                      agentName="AI fix proposer", role="reviewer", status="done",
+                      summary=(f"{count} validated AI suggestion(s)" if count else "No valid AI alternative — deterministic fixes remain"),
+                      tools=["llm_proposer", "patch_engine"], elapsedMs=0)
     yield evt("step", name="Reviewer agents: budget, logistics, weather, fit, evidence", status="done")
     yield evt("findings", **review, mode=mode)
     yield evt("done", status="review_ready")

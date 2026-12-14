@@ -145,6 +145,23 @@ def test_eml_confirmation_upload_extracts_text_and_contacts(env, sample_trip):
         assert "4111" not in row["text_excerpt"]
 
 
+def test_image_upload_reports_ocr_unavailable_without_storing(env, sample_trip):
+    import base64
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (20, 20), "white").save(buf, format="PNG")
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(buf.getvalue()).decode("ascii"), "filename": "scan.png",
+        })
+        assert r.status_code == 415
+        err = r.json()["error"]
+        assert err["code"] == "ocr_not_installed" and "OCR" in err["message"]
+        assert client.get(f"/api/trips/{sample_trip}/documents").json()["documents"] == []
+
+
 def test_malformed_document_rejected_without_storing(env, sample_trip):
     text = (FIX / "booking_malformed.txt").read_text(encoding="utf-8")
     from services.errors import TripWiseError

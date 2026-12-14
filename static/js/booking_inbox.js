@@ -75,7 +75,7 @@
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { showToast('File is larger than 5 MB.', 'error'); return; }
     const filename = file.name || 'confirmation.txt';
-    const isBinary = /\.(pdf|eml)$/i.test(filename);
+    const isBinary = /\.(pdf|eml|png|jpe?g)$/i.test(filename);
     const reader = new FileReader();
     if (isBinary) {
       const u = ui();

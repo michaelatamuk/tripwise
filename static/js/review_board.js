@@ -40,6 +40,7 @@
       <div class="review-finding-detail">${_esc(f.detail)}</div>
       ${evidence ? `<div class="review-evidence">${evidence}</div>` : ''}
       ${disabled}
+      ${f.aiFix ? `<div class="review-ai-fix" data-testid="review-ai-fix"><span class="chip">AI suggestion · validated by Patch Engine</span><div class="review-ai-summary">${_esc((f.aiFix && f.aiFix.summary) || (f.aiFix && f.aiFix.label) || '')}</div><button type="button" class="btn small" onclick="applyReviewAiFix('${_esc(f.id)}')">Apply AI suggestion</button></div>` : ''}
     </div>`;
   }
 
@@ -113,7 +114,7 @@
     try {
       const res = await fetch('/api/travel/review/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId, mode: 'sample' }),
+        body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }),
       });
       if (!res.ok) {
         let data = null; try { data = await res.json(); } catch (_) {}
@@ -195,6 +196,37 @@
     }
   }
 
+  async function applyReviewAiFix(findingId) {
+    const u = ui();
+    if (u.busy || !u.review || !S._serverTripId) return;
+    const finding = (u.review.findings || []).find(f => f.id === findingId);
+    const patch = finding && finding.aiFix && finding.aiFix.patch;
+    if (!patch) return;
+    u.busy = true; u.error = null; _refreshReview();
+    const backupS = JSON.parse(JSON.stringify(S));
+    try {
+      if (!S._richDemo && window._applyOpsToLegacy) window._applyOpsToLegacy(patch.ops || []);
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
+      const legacySnapshot = _compactSnapshot();
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
+        method: 'POST',
+        body: JSON.stringify({ patch, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
+      u.busy = false; u.review = null; u.workflow = [];
+      showToast('AI suggestion applied (validated by Patch Engine)');
+      render();
+    } catch (e) {
+      Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
+      Object.assign(S, backupS);
+      u.busy = false;
+      u.error = { message: (e && e.message) || 'Could not apply AI suggestion' };
+      _refreshReview();
+    }
+  }
+
   async function undoTripReview() {
     const u = ui();
     if (!S._serverTripId || !window.TripLibrary) return;
@@ -216,5 +248,6 @@
   window.renderReviewBoard = renderReviewBoard;
   window.runTripReview = runTripReview;
   window.applyReviewFixes = applyReviewFixes;
+  window.applyReviewAiFix = applyReviewAiFix;
   window.undoTripReview = undoTripReview;
 })();
