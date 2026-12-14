@@ -418,7 +418,7 @@ The 8 big bets above are the product direction; a complete 3.0 plan also needs t
 - Business model: fully open-source local tool, freemium hosted, or B2B/agency?
 - Primary platform: web app, mobile app, desktop app, or PWA first?
 - Local-first vs cloud stance: optional sync only, or cloud-default accounts?
-- Languages/markets and supported currencies for launch.
+- Languages/markets: English + Russian + Hebrew (RTL) + Simplified Chinese (zh-CN), decided 2026-12-15.
 - Provider partners/API budgets and whether real booking/payments are in scope.
 - AI data policy: which providers receive trip data, BYO-key default, local-model support.
 
@@ -449,16 +449,28 @@ The 8 big bets above are the product direction; a complete 3.0 plan also needs t
 ### 13.2 Decisions and default assumptions
 | Decision | Recommended default | Alternative |
 |---|---|---|
-| Target segment first | solo/couple/family traveller | groups/agents first |
-| Business model | open-source local app + optional paid hosted plan | fully free / B2B |
-| Primary platform | responsive web/PWA first, mobile shell later | native mobile first |
-| Cloud stance | local-first, optional account + sync | cloud-default |
-| Launch languages | English first, add Russian/Spanish/Hebrew next | all at once |
-| Live data | provider abstraction with configurable keys | bundled single vendor |
-| Booking/payments | affiliate/deep links first, checkout later | partner checkout early |
-| AI data policy | BYO key supported; managed key only with explicit opt-in | managed only |
+| Target segment first | solo/couple/family traveller (LOCKED) | groups/agents first |
+| Business model | open-source local app + optional paid hosted plan later (LOCKED) | fully free / B2B |
+| Primary platform | responsive web/PWA first, mobile shell later (LOCKED) | native mobile first |
+| Cloud stance | local-first, opt-in account + sync; accounts/cloud YES in 3.0 (LOCKED) | cloud-default |
+| Launch languages | English base + Russian, Hebrew (RTL), Simplified Chinese next (LOCKED) | all at once |
+| Live data | provider abstraction; NO personal provider keys now -> honest estimates/free public data until keys added (LOCKED) | bundled single vendor |
+| Booking/payments | affiliate/deep links first, checkout later (LOCKED) | partner checkout early |
+| AI data policy | BYO key default; managed key later with explicit opt-in (LOCKED) | managed only |
+| License | MIT open source (LOCKED) | Apache-2.0 / proprietary |
+| Hosting | Render configs ready; owner has no accounts yet -> prepare only until account created (LOCKED) | VPS/Fly.io |
+| Budget/timeline | no fixed budget -> low-cost default (local/free, Render minimal, AI BYO key, provider APIs deferred); ~8-month 3.0 calendar flexible (LOCKED) | funded team |
 
 If product owner does not choose otherwise, Phase 1–4 assume these defaults.
+
+#### 13.2.1 Owner decisions locked 2026-12-15
+- **One demo:** the rich 5-day **Barcelona & Costa Brava** demo is the single visible demo; the old 2-day Instant Preview is retired from user-facing UI in P1-4 and kept only as deterministic sample/test fixture where needed.
+- **Live provider keys:** owner has none now. Ship provider framework/cache + honest "estimate / not configured" states and free public data (Open-Meteo, OSM, FX) first; real adapters activate when keys/accounts exist. Never fake live prices.
+- **Hosting:** Render chosen; configs live in `render.yaml`/README/DEPLOYMENT. Owner has no hosting logins yet, so no live deploy until owner creates Render account and connects repo; keep local Docker path as primary.
+- **Business/license:** MIT License (LICENSE file added); optional paid hosted tier later, BYO model key default.
+- **Accounts/cloud:** YES in 3.0 (P4): Postgres + email magic-link auth, local-first optional sync, invites/roles/voting/expense split.
+- **Languages:** English base + Russian, Hebrew (RTL), Simplified Chinese (zh-CN) in P5; UI copy must avoid idioms/jargon that translate badly.
+- **Budget/timeline:** no fixed budget/timeline. Default low-cost: local dev free, Render minimal paid instance only when deploying with disk, AI via owner's key, paid provider APIs deferred until owner decides. Calendar in 15.8 is a flexible estimate.
 
 ### 13.3 Target architecture (3.0)
 - **Client:** existing vanilla JS SPA (zero build) + PWA service worker; optional Capacitor/Tauri wrapper later for store/desktop packaging.
@@ -788,7 +800,7 @@ Expected cost model (fill with vendor quotes before P2):
 - Staffing risk: if solo, halve weekly throughput or extend calendar; sequence P2/P3 provider work after P1 hardening.
 
 ### 15.9 Open-source governance & release engineering
-- LICENSE chosen by owner (MIT/Apache-2.0 recommended for open local app) **[INPUT]**; CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.md, issue/PR templates, changelog, semantic versioning.
+- LICENSE: **MIT** (decided 2026-12-15, see `LICENSE`); CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.md, issue/PR templates, changelog, semantic versioning.
 - PR checklist: tests added, guardrail green, docs updated, no secrets, plain UI copy, mobile 390px checked, migration tested if schema touched.
 - Branch protection + required CI checks; release tags produce GHCR image + release notes; local update guidance for `start.bat`/`start.ps1` venv refresh.
 - Public API/ecosystem (later): versioned `/api/v1`, API keys hashed, per-key quotas, webhook signing, OpenAPI docs, import/export compatibility with TripIt/Google Maps lists/CSV.
