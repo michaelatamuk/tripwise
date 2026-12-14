@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import checker, llm_proposer, patch_engine, review_service, sample_v2, store
+from services import checker, evidence, llm_proposer, patch_engine, review_service, sample_v2, scenario_service, store
 from fastapi.testclient import TestClient
 
 
@@ -95,6 +95,63 @@ def test_ai_review_proposals_not_called_in_sample_mode(env, sample_trip, monkeyp
     events = _events(sample_trip)
     findings_evt = next(e for e in events if e["type"] == "findings")
     assert not any(f.get("aiFix") for f in findings_evt["findings"])
+
+
+def _live_budapest_state(trip_id="live_budapest"):
+    st = sample_v2.build_sample_state(trip_id)
+    st.update({
+        "title": "Budapest, Hungary", "destination": "Budapest, Hungary",
+        "origin": "Tel Aviv", "legacySnapshot": {}, "weatherSnapshot": {},
+        "budget": {"total": 2000, "currency": "USD", "city_tax": 0, "onsite": 300, "notes": ""},
+        "selections": {
+            "flight": {"airline": "Wizz Air", "flightNo": "W6 123", "from": "TLV", "to": "BUD",
+                       "price": 420, "currency": "USD"},
+            "hotel": {"name": "Danube Boutique Hotel", "pricePerNight": 120, "nights": 3,
+                      "total": 360, "currency": "USD", "roomType": "Double Room"},
+            "car": {},
+            "attractions": [{"id": "att-bath", "name": "Széchenyi Thermal Bath", "price": 60, "unitPrice": 30,
+                             "currency": "USD"}],
+        },
+        "itinerary": {"days": [{"date": "2027-07-01", "title": "Day 1", "items": [
+            {"id": "b1-walk", "time": "10:00", "endTime": "11:00", "durationMin": 60,
+             "activity": "Walk along the Danube", "location": "Pest", "cost": 0, "kind": "sight",
+             "tags": [], "source": "manual", "notes": ""},
+        ]}]},
+    })
+    return st
+
+
+def test_live_trip_review_is_not_labelled_instant_preview_or_barcelona(env):
+    st = _live_budapest_state("live_review_1")
+    store.create_trip(st, label="Live trip", source="manual")
+    review = review_service.build_review(store.get_trip_state("live_review_1"), mode=None)
+    assert review["reviewMode"] == "trip"
+    assert review["source"] == "Local checks on this trip · no AI review yet"
+    ev = next(f for f in review["findings"] if f["id"] == "f-evidence-estimates")
+    assert "Instant Preview" not in ev["detail"] and "sample" not in ev["detail"].lower()
+    assert "Instant Preview" not in ev["disabledReason"] and "offline" not in ev["disabledReason"].lower()
+    assert ev["detail"] == "Prices in this plan are estimates — not live fares or confirmed availability."
+    blob = json.dumps(review["narratives"], ensure_ascii=False)
+    for bcn in ("Casa Fuster", "Sagrada", "Park Güell", "Casa Batlló", "Mercat del Born"):
+        assert bcn not in blob
+    claims = evidence.build_claims(store.get_trip_state("live_review_1"))
+    fields = [c["field"] for c in claims]
+    assert fields == ["flights.price", "hotel.price", "hotel.availability", "attractions.att-bath.price"]
+    assert evidence.coverage(claims)["total"] == 4
+    # live trip over budget must not offer the Barcelona sample hotel swap
+    over = _live_budapest_state("live_review_over")
+    over["budget"]["total"] = 500
+    store.create_trip(over, label="Live over budget", source="manual")
+    f_budget = next(f for f in review_service.build_review(store.get_trip_state("live_review_over"))["findings"]
+                    if f["id"] == "f-budget")
+    assert f_budget["fixable"] is False and f_budget["fixPatch"] is None
+    assert "Casa Fuster" not in json.dumps(f_budget)
+    # live scenarios keep the trip's own hotel and never mention Barcelona landmarks
+    variants = scenario_service.build_scenarios("live_review_1")["variants"]
+    vblob = json.dumps(variants, ensure_ascii=False)
+    assert "Danube Boutique Hotel" in vblob and "Hotel Arts" not in vblob
+    for bcn in ("Casa Fuster", "Sagrada", "Park Güell", "Girona"):
+        assert bcn not in vblob
 
 
 def test_apply_safe_fixes_improves_score_and_clears_blockers(env, sample_trip):

@@ -221,7 +221,7 @@ async def review_stream(body: dict[str, Any] = Body(...)):
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
     store.get_trip_state(trip_id)
     return StreamingResponse(
-        review_service.stream_review(trip_id, mode=body.get("mode") or "sample"),
+        review_service.stream_review(trip_id, mode=body.get("mode")),
         media_type="text/event-stream",
     )
 

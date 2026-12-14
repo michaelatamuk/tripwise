@@ -117,9 +117,22 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     summary = compute_budget_summary(state)
     now = clock.iso()
+    is_sample = evidence.is_sample_state(state)
 
     # 1. Budget math
     if summary["over"] > 0:
+        fix_patch = None
+        if is_sample:
+            fix_patch = _patch(
+                "Swap hotel to Casa Fuster", "review",
+                [{"op": "swap_hotel", "fields": {
+                    "name": "Casa Fuster Hotel", "neighborhood": "Passeig de Gràcia",
+                    "roomType": "Classic Room", "pricePerNight": 340, "nights": 4, "total": 1360,
+                    "currency": "USD", "lat": 41.3914, "lng": 2.1647, "rating": 4,
+                    "amenities": ["Rooftop Pool", "Wi-Fi"],
+                }}],
+                summary="Hotel Arts $420/night → Casa Fuster $340/night (−$320)",
+            )
         findings.append({
             "id": "f-budget", "ruleId": "BUDGET-MATH", "lane": "budget", "severity": "blocker",
             "title": f"Over budget by ${summary['over']:.0f} after city tax",
@@ -130,17 +143,8 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
                 {"label": "City tax omitted", "value": summary["cityTax"], "source": "deterministic"},
                 {"label": "Over by", "value": summary["over"], "source": "deterministic"},
             ],
-            "affectedItemIds": [], "fixable": True,
-            "fixPatch": _patch(
-                "Swap hotel to Casa Fuster", "review",
-                [{"op": "swap_hotel", "fields": {
-                    "name": "Casa Fuster Hotel", "neighborhood": "Passeig de Gràcia",
-                    "roomType": "Classic Room", "pricePerNight": 340, "nights": 4, "total": 1360,
-                    "currency": "USD", "lat": 41.3914, "lng": 2.1647, "rating": 4,
-                    "amenities": ["Rooftop Pool", "Wi-Fi"],
-                }}],
-                summary="Hotel Arts $420/night → Casa Fuster $340/night (−$320)",
-            ),
+            "affectedItemIds": [], "fixable": bool(fix_patch), "fixPatch": fix_patch,
+            "disabledReason": None if fix_patch else "Trim a pricey item or raise the budget in Manage trip",
         })
 
     # 2. Schedule / travel feasibility
@@ -158,7 +162,7 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
             if arrive > next_start + 1:
                 missed = round(arrive - next_start)
                 fix_ops = []
-                if b.get("id") == "d2-park":
+                if is_sample and b.get("id") == "d2-park":
                     fix_ops = [
                         {"op": "update_item", "dayIndex": di, "itemId": "d2-park",
                          "fields": {"time": "12:00", "endTime": "13:30", "durationMin": 90}},
@@ -200,7 +204,7 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
             if key in OPENING_HOURS and weekday in OPENING_HOURS[key]["closedWeekdays"]:
                 snap = OPENING_HOURS[key]
                 fix_ops = []
-                if item.get("id") == "d3-born":
+                if is_sample and item.get("id") == "d3-born":
                     fix_ops = [{"op": "update_item", "dayIndex": di, "itemId": "d3-born", "fields": {
                         "activity": "Santa Maria del Mar visit", "location": "Santa Maria del Mar, El Born",
                         "lat": 41.3835, "lng": 2.1819, "cost": 0,
@@ -236,7 +240,7 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
             for item in days[wx_day].get("items") or []:
                 if "outdoor" in (item.get("tags") or []):
                     fix_ops = []
-                    if item.get("id") == "d2-park":
+                    if is_sample and item.get("id") == "d2-park":
                         fix_ops = [
                             {"op": "update_item", "dayIndex": wx_day, "itemId": "d2-park", "fields": {
                                 "activity": "Casa Batlló visit", "location": "Casa Batlló, Passeig de Gràcia",
@@ -273,7 +277,7 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
         km = walking_km_day(state, day)
         if km > PACE_LIMIT_KM:
             fix_ops = []
-            if any(i.get("id") == "d2-beach" for i in day.get("items") or []):
+            if is_sample and any(i.get("id") == "d2-beach" for i in day.get("items") or []):
                 fix_ops = [{"op": "remove_item", "itemId": "d2-beach", "dayIndex": di}]
             findings.append({
                 "id": f"f-fit-walk-d{di + 1}", "ruleId": "FIT-CONSTRAINT", "lane": "fit",
@@ -299,7 +303,7 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
                 notes = (item.get("notes") or "").lower()
                 if item.get("kind") == "food" and "no vegetarian" in notes:
                     fix_ops = []
-                    if item.get("id") == "d3-dinner":
+                    if is_sample and item.get("id") == "d3-dinner":
                         fix_ops = [{"op": "update_item", "dayIndex": di, "itemId": "d3-dinner", "fields": {
                             "activity": "Dinner at vegetarian-friendly El Born restaurant",
                             "location": "El Born", "lat": 41.3855, "lng": 2.1836, "cost": 55,
@@ -328,16 +332,22 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
     claims = evidence.build_claims(state)
     estimates = [c for c in claims if c.get("sourceType") in ("estimate", "unknown")]
     if estimates:
+        if is_sample:
+            detail = "Flight, hotel and attraction prices are sample estimates in this sample trip — not live fares or availability."
+            disabled_reason = "Live provider confirmation is not available in this sample trip (sample prices only)."
+        else:
+            detail = "Prices in this plan are estimates — not live fares or confirmed availability."
+            disabled_reason = "Live fare and availability checks are not connected — confirm prices with the airline, hotel or ticket provider before booking."
         findings.append({
             "id": "f-evidence-estimates", "ruleId": "EVIDENCE", "lane": "evidence",
             "severity": "info",
-            "title": f"{len(estimates)} material claims are estimates or unknown",
-            "detail": "Flight, hotel and attraction prices are sample estimates in Instant Preview — not live fares or availability.",
-            "evidence": [{"label": c["field"], "value": c["value"], "source": "estimate"} for c in estimates[:4]],
+            "title": f"{len(estimates)} prices or availability details are estimates, not live quotes",
+            "detail": detail,
+            "evidence": [{"label": c.get("label") or c["field"], "value": c["value"], "source": "estimate"} for c in estimates[:4]],
             "affectedItemIds": [],
             "fixable": False,
             "fixPatch": None,
-            "disabledReason": "Live provider confirmation is not available in Instant Preview (sample prices only — this is not an offline mode setting)",
+            "disabledReason": disabled_reason,
         })
 
     return findings

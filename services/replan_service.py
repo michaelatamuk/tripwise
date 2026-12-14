@@ -113,7 +113,7 @@ def build_deterministic_patch(state: dict[str, Any], instruction: str) -> tuple[
             trip_nights = (date.fromisoformat(state["dateTo"]) - date.fromisoformat(state["dateFrom"])).days
         except Exception:
             pass
-        if _is_barcelona(state) or "casa fuster" in text:
+        if _is_barcelona(state):
             fields = dict(CASA_FUSTER)
         else:
             cur = float(hotel.get("pricePerNight") or 120)
@@ -150,7 +150,7 @@ def build_deterministic_patch(state: dict[str, Any], instruction: str) -> tuple[
     # Swap hotel / boutique / Casa Fuster
     if ("casa fuster" in text or "boutique" in text or "swap hotel" in text
             or "change hotel" in text or "different hotel" in text):
-        if _is_barcelona(state) or "casa fuster" in text:
+        if _is_barcelona(state):
             return hotel_patch("Swap hotel to Casa Fuster Hotel",
                                "Swap Hotel Arts Barcelona ($420/night) to Casa Fuster Hotel ($340/night)"), suggestions
         f = hotel_fields()

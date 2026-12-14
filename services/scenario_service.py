@@ -75,22 +75,24 @@ def build_scenarios(trip_id: str) -> dict[str, Any]:
                       "summary": "Swap to a cheaper hotel, keep all activities and the car", "changes": []}
 
     # EXPERIENCE: keep current hotel, add a paid signature experience
+    current_hotel = (sel.get("hotel") or {}).get("name") or "current hotel"
     exp_id = "exp-signature-" + uuid.uuid4().hex[:6]
     exp_patch = {"id": uuid.uuid4().hex, "tripId": trip_id, "label": "Experience scenario", "source": "scenario",
                  "ops": [
                      {"op": "add_item", "dayIndex": 0, "value": {
-                         "id": exp_id, "time": "19:00", "endTime": "21:00", "activity": "Signature local experience (tapas + show)",
+                         "id": exp_id, "time": "19:00", "endTime": "21:00",
+                         "activity": f"Signature local evening in {state.get('destination') or 'the city'}",
                          "location": state.get("destination") or "City centre", "lat": None, "lng": None,
                          "cost": 70, "kind": "food", "tags": ["food", "paid"], "notes": "Adds a memorable evening experience."}},
                      {"op": "update_budget", "fields": {"onsite": float((state.get("budget") or {}).get("onsite") or 0) + 70}},
                  ],
-                 "summary": "Keep Hotel Arts and add a signature evening experience (+$70)", "changes": []}
+                 "summary": f"Keep {current_hotel} and add a signature evening experience (+$70)", "changes": []}
 
     variants = []
     for vid, label, patch, pace, hotel_class, highlights in [
         ("value", "Value", value_patch, "relaxed", "Boutique / 4★", ["Lowest all-in cost", "Central boutique hotel", "Compact car"]),
         ("balanced", "Balanced", balanced_patch, "moderate", "Boutique / 4★", ["Under budget", "Keeps all activities", "Keeps car"]),
-        ("experience", "Experience", exp_patch, "active", "Hotel Arts / 5★", ["Signature experience", "Original hotel", "Full itinerary"]),
+        ("experience", "Experience", exp_patch, "active", f"{current_hotel} / current", ["Signature experience", "Original hotel", "Full itinerary"]),
     ]:
         try:
             preview = patch_engine.preview_patch(trip_id, patch)

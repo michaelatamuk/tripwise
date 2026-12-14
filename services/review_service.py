@@ -7,24 +7,49 @@ import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from services import checker, clock, patch_engine, store
+from services import checker, clock, evidence, patch_engine, store
 from services.errors import PatchError, TripWiseError
 
 LANES = ["budget", "logistics", "weather", "fit", "evidence"]
 FIXTURE_NARRATIVES = Path(__file__).resolve().parent / "fixtures" / "review_narratives.json"
 
 
-def _narratives() -> dict[str, str]:
+def _sample_narratives() -> dict[str, str]:
     try:
         return json.loads(FIXTURE_NARRATIVES.read_text(encoding="utf-8"))
     except Exception:
         return {
             "budget": "Review the budget and city tax before booking.",
             "logistics": "Check timing, travel buffers and opening hours.",
-            "weather": "Simulated weather risk — consider an indoor alternative.",
+            "weather": "Weather risk — consider an indoor alternative.",
             "fit": "Check walking pace and dietary preferences.",
             "evidence": "Some prices are estimates, not live quotes.",
         }
+
+
+def _summary_narratives(lanes: dict[str, list[dict[str, Any]]]) -> dict[str, str]:
+    """Destination-aware lane summaries derived from THIS trip's findings (no bundled Barcelona text)."""
+    def top(lane: str, empty: str) -> str:
+        items = lanes.get(lane) or []
+        if not items:
+            return empty
+        title = str(items[0].get("title") or "")
+        return f"{title} (+{len(items) - 1} more)" if len(items) > 1 else title
+
+    evidence_note = next((str(f.get("detail")) for f in (lanes.get("evidence") or []) if f.get("detail")), "")
+    return {
+        "budget": top("budget", "No budget problems found in the plan estimate."),
+        "logistics": top("logistics", "No timing or opening-hours conflicts found."),
+        "weather": top("weather", "No weather risk found in the current plan snapshot."),
+        "fit": top("fit", "No walking-pace or preference conflicts found."),
+        "evidence": evidence_note or "Prices are estimates, not live quotes.",
+    }
+
+
+def _narratives(state: dict[str, Any], lanes: dict[str, list[dict[str, Any]]], is_sample: bool) -> dict[str, str]:
+    if is_sample:
+        return _sample_narratives()
+    return _summary_narratives(lanes)
 
 
 def _item_location(state: dict[str, Any], item_id: str) -> tuple[int | None, dict[str, Any] | None]:
@@ -74,20 +99,23 @@ def _mark_locked_findings(state: dict[str, Any], findings: list[dict[str, Any]])
     return out
 
 
-def build_review(state: dict[str, Any]) -> dict[str, Any]:
+def build_review(state: dict[str, Any], mode: str | None = None) -> dict[str, Any]:
     findings = checker.run_checks(state)
     findings = _mark_locked_findings(state, findings)
     lanes: dict[str, list[dict[str, Any]]] = {lane: [] for lane in LANES}
     for f in findings:
         lanes.setdefault(f.get("lane", "evidence"), []).append(f)
-    narratives = _narratives()
+    is_sample = mode == "sample" or evidence.is_sample_state(state)
+    narratives = _narratives(state, lanes, is_sample)
     return {
         "lanes": lanes,
         "findings": findings,
         "narratives": {lane: narratives.get(lane, "") for lane in LANES},
         "scoreBefore": checker.score_findings(findings),
         "applyableCount": sum(1 for f in findings if f.get("fixable") and f.get("fixPatch")),
-        "source": "Local checks · sample review (no AI)",
+        "source": ("Local checks · sample review (no AI)" if is_sample
+                   else "Local checks on this trip · no AI review yet"),
+        "reviewMode": "sample" if is_sample else "trip",
     }
 
 
@@ -95,10 +123,10 @@ def _sse(obj: dict[str, Any]) -> str:
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-async def stream_review(trip_id: str, mode: str = "sample") -> AsyncIterator[str]:
+async def stream_review(trip_id: str, mode: str | None = None) -> AsyncIterator[str]:
     store.init_db()
     state = store.get_trip_state(trip_id)
-    review = build_review(state)
+    review = build_review(state, mode=mode)
     ev = 0
 
     def evt(typ: str, **kw: Any) -> str:
@@ -152,6 +180,8 @@ async def stream_review(trip_id: str, mode: str = "sample") -> AsyncIterator[str
                 except Exception:
                     continue
             review["aiSuggestions"] = count
+            if count:
+                review["source"] = "Local checks on this trip + validated AI suggestions"
             yield evt("workflow", stepId="w-ai", parentId="orchestrator", agentId="ai_reviewer",
                       agentName="AI fix proposer", role="reviewer", status="done",
                       summary=(f"{count} validated AI suggestion(s)" if count else "No valid AI alternative — deterministic fixes remain"),
@@ -167,7 +197,7 @@ def apply_review_fixes(trip_id: str, finding_ids: list[str], *,
     if not finding_ids:
         raise TripWiseError("Select at least one safe fix", code="invalid_patch", status_code=422)
     state = store.get_trip_state(trip_id)
-    review = build_review(state)
+    review = build_review(state, mode=None)
     by_id = {f["id"]: f for f in review["findings"]}
     selected = [by_id[i] for i in finding_ids if i in by_id]
     if not selected:
