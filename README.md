@@ -25,7 +25,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v7.webp">
-    <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+    <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour - from brief to destinations, flights, hotels, itinerary and Your Trip" width="100%">
   </picture>
 </p>
 <p align="center"><sub>Product tour · <a href="docs/assets/tripwise-tour.mp4?v=5">Download MP4</a></sub></p>
@@ -69,23 +69,23 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v5.webp">
-    <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+    <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip overview with a map of numbered day markers" width="100%">
   </picture>
 </p>
-<p align="center"><sub><strong>Trip summary</strong> — every stop pinned to the map by day, with your budget, a trip score and the day-by-day plan alongside.</sub></p>
+<p align="center"><sub><strong>Trip overview</strong> — every stop pinned to the map by day, with your budget, a trip score and the day-by-day plan alongside.</sub></p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v2.webp">
-        <img src="docs/assets/screens/destinations-v4.webp" alt="Suggested destination cards while the plan is being made">
+        <img src="docs/assets/screens/destinations-v4.webp?v=2" alt="Suggested destination cards while the plan is being made">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v2.webp">
-        <img src="docs/assets/screens/itinerary-v4.webp" alt="Day-by-day itinerary with timed activities and costs">
+        <img src="docs/assets/screens/itinerary-v4.webp?v=2" alt="Day-by-day itinerary with timed activities and costs">
       </picture>
     </td>
   </tr>
@@ -122,7 +122,7 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/journey-mobile.svg">
-    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Trip Overview" width="100%">
+    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then Your Trip" width="100%">
   </picture>
 </p>
 
