@@ -183,6 +183,19 @@ def _saving_suggestion(state: dict[str, Any], trip_id: str) -> dict[str, Any]:
     return {"text": "Trim optional paid add-ons to protect your budget", "patch": None, "delta": None}
 
 
+def _days_left(state: dict[str, Any]) -> int:
+    from datetime import date
+    try:
+        today = clock.now().date()
+        start = date.fromisoformat(str(state.get("dateFrom")))
+        end = date.fromisoformat(str(state.get("dateTo")))
+    except Exception:
+        return 1
+    if today <= start:
+        return max(1, (end - start).days + 1)
+    return max(1, (end - today).days + 1)
+
+
 def budget_summary(trip_id: str) -> dict[str, Any]:
     state = store.get_trip_state(trip_id)
     planned = checker.compute_budget_summary(state)
@@ -190,6 +203,8 @@ def budget_summary(trip_id: str) -> dict[str, Any]:
     actual = round(sum(float(e["amountBase"]) for e in expenses), 2)
     total = float(planned["totalBudget"])
     remaining = round(total - actual, 2)
+    days_left = _days_left(state)
+    daily_allowance = round(max(0.0, remaining) / days_left, 2)
     by_cat: dict[str, float] = {}
     for e in expenses:
         by_cat[e["category"]] = round(by_cat.get(e["category"], 0) + e["amountBase"], 2)
@@ -203,6 +218,7 @@ def budget_summary(trip_id: str) -> dict[str, Any]:
         "plannedAllIn": planned["allIn"], "bookedPrepaid": planned["booked"],
         "actual": actual, "remaining": remaining, "budgetTotal": total,
         "forecast": round(max(planned["allIn"], actual), 2),
+        "daysLeft": days_left, "dailyAllowance": daily_allowance,
         "byCategory": by_cat,
         "note": "planned = selected + on-site + city tax; actual = logged expenses; remaining = budget - actual (prepaid is not subtracted twice).",
         "suggestion": suggestion,

@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -21,6 +22,14 @@ os.makedirs(OUT, exist_ok=True)
 
 FAILURES = []
 NOTES = []
+
+
+def _server_trip_ids():
+    try:
+        with urllib.request.urlopen(BASE + "/api/trips", timeout=3) as r:
+            return {t["id"] for t in json.loads(r.read().decode("utf-8")).get("trips", [])}
+    except Exception:
+        return set()
 
 
 def check(cond, msg, detail=None):
@@ -653,6 +662,8 @@ def run_v2_tools_flow(browser):
     page.locator("#spendQuickAdd").click()
     page.wait_for_selector(".spend-row", timeout=8000)
     check(page.locator(".spend-row").count() >= 2, "quick-add creates 2 categorized expenses")
+    check(page.locator("[data-testid=spend-extra]").count() == 1, "Spend tracker shows forecast and daily allowance")
+    check(page.locator("[data-testid=spend-categories] .spend-cat-row").count() >= 2, "Spend tracker shows category bars")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
     check(not page.locator("#spendModal").is_visible(), "Spend modal closes with Escape")
@@ -775,6 +786,7 @@ def run_rich_demo_flow(browser):
 
 def main():
     t0 = time.time()
+    before_ids = _server_trip_ids()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
@@ -786,6 +798,14 @@ def main():
             run_rich_demo_flow(browser)
         finally:
             browser.close()
+            # Keep the real Trip Library clean: remove only trips created by this run.
+            for tid in sorted(_server_trip_ids() - before_ids):
+                if tid == "sample_bca_5d":
+                    continue
+                try:
+                    urllib.request.urlopen(urllib.request.Request(BASE + "/api/trips/" + tid, method="DELETE"), timeout=3)
+                except Exception:
+                    pass
     print(f"\n=== Result: {len(FAILURES)} failure(s) in {time.time()-t0:.1f}s ===")
     for f in FAILURES:
         print(f)

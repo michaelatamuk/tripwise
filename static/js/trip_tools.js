@@ -23,6 +23,7 @@
         <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">Add to Calendar (.ics)</button>
         <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">Spend Tracker</button>
         <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">For You · Memory</button>
+        <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">Save a memory</button>
       </div>
     </div>`;
   }
@@ -75,7 +76,17 @@
       <div class="arena-metric"><span>Actual logged</span><strong>$${s ? Number(s.actual).toFixed(2) : '0.00'}</strong></div>
       <div class="arena-metric"><span>Remaining</span><strong>$${s ? Number(s.remaining).toFixed(2) : '—'}</strong></div>
     </div>
+    <div class="spend-extra" data-testid="spend-extra">
+      <div class="arena-metric"><span>End-of-trip forecast</span><strong>$${s ? Number(s.forecast).toFixed(0) : '—'}</strong></div>
+      <div class="arena-metric"><span>Remaining / day${s && s.daysLeft ? ` (${s.daysLeft}d)` : ''}</span><strong>$${s ? Number(s.dailyAllowance).toFixed(2) : '—'}</strong></div>
+    </div>
     ${s && s.suggestion ? `<div class="review-warning spend-suggestion" data-testid="spend-suggestion"><span>${_esc(s.suggestion)}</span>${s.suggestionPatch ? `<button type="button" class="btn small primary" id="spendApplySuggestion" onclick="applySpendSuggestion()">Apply saving${s.suggestionDelta ? ` (−$${Math.abs(Number(s.suggestionDelta)).toFixed(0)})` : ''}</button>` : ''}</div>` : ''}
+    ${(() => {
+      const cats = Object.entries((s && s.byCategory) || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => Number(b[1]) - Number(a[1]));
+      if (!cats.length) return '';
+      const max = Math.max(...cats.map(([, v]) => Number(v)));
+      return `<div class="spend-cats" data-testid="spend-categories">${cats.map(([cat, val]) => `<div class="spend-cat-row"><span class="spend-cat-name">${_esc(cat)}</span><span class="spend-cat-bar"><span style="width:${Math.max(6, Math.round(Number(val) / max * 100))}%"></span></span><span class="spend-cat-val">$${Number(val).toFixed(2)}</span></div>`).join('')}</div>`;
+    })()}
     <div class="spend-quick">
       <input id="spendQuickInput" type="text" placeholder="e.g. Dinner €48 for two, taxi €14" aria-label="Quick add expense">
       <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
@@ -154,6 +165,31 @@
       showToast(e.message || 'Could not apply saving', 'error');
     }
     u.busy = false;
+  }
+
+  // ── Post-trip debrief: opt-in memory, only saved on explicit confirm ──
+  function openDebriefModal() {
+    const ta = document.getElementById('debriefText');
+    if (ta) ta.value = '';
+    openModal('debriefModal');
+    setTimeout(() => { const el = document.getElementById('debriefText'); if (el) el.focus(); }, 80);
+  }
+  function closeDebriefModal() { closeModal('debriefModal'); }
+
+  async function saveDebriefMemory() {
+    const ta = document.getElementById('debriefText');
+    const value = (ta ? ta.value : '').trim();
+    if (!value) { showToast('Type what we should remember first.', 'error'); return; }
+    try {
+      const key = 'debrief_' + value.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 28) + '_' + Date.now().toString(36).slice(-3);
+      await window.TripLibrary.api('/memories', {
+        method: 'POST',
+        body: JSON.stringify({ key, value, confidence: 0.8, userEdited: true, enabled: true, sourceTripId: S._serverTripId || null }),
+      });
+      closeDebriefModal();
+      showToast('Saved to Travel Memory');
+      await loadMemoryDefaults(false);
+    } catch (e) { showToast(e.message || 'Could not save memory', 'error'); }
   }
 
   async function downloadSpendCsv() {
@@ -291,6 +327,9 @@
   window.applySpendSuggestion = applySpendSuggestion;
   window.openMemoryModal = openMemoryModal;
   window.closeMemoryModal = closeMemoryModal;
+  window.openDebriefModal = openDebriefModal;
+  window.closeDebriefModal = closeDebriefModal;
+  window.saveDebriefMemory = saveDebriefMemory;
   window.toggleMemory = toggleMemory;
   window.deleteMemoryItem = deleteMemoryItem;
   window.addMemoryItem = addMemoryItem;

@@ -105,6 +105,8 @@ def test_spend_quick_add_categories_fx_and_accounting(env, sample_trip):
     assert bs["actual"] == expected_actual
     assert bs["remaining"] == round(3400 - expected_actual, 2)
     assert bs["plannedAllIn"] == 3580
+    assert bs["daysLeft"] == 5 and bs["dailyAllowance"] == round((3400 - expected_actual) / 5, 2)
+    assert bs["forecast"] == 3580
     assert "prepaid is not subtracted twice" in bs["note"]
     # add/update/delete + csv
     e = spend_service.add_expense(sample_trip, 10, "USD", "other", "water")
