@@ -1,20 +1,47 @@
 /* ── Wikipedia image fetch for attractions ────────────────────────────────── */
+async function _wikiImageTitle(title){
+  try{
+    const api=`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pithumbsize=800&format=json&origin=*`;
+    const res=await fetch(api);
+    if(!res.ok) return null;
+    const data=await res.json();
+    const pages=(data.query&&data.query.pages)||{};
+    const page=Object.values(pages)[0];
+    return (page&&page.thumbnail&&page.thumbnail.source)||null;
+  }catch(_){ return null; }
+}
+async function _wikiImageSearch(query){
+  try{
+    const api=`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=pageimages&pithumbsize=800&format=json&origin=*`;
+    const res=await fetch(api);
+    if(!res.ok) return null;
+    const data=await res.json();
+    const pages=(data.query&&data.query.pages)||{};
+    const page=Object.values(pages)[0];
+    return (page&&page.thumbnail&&page.thumbnail.source)||null;
+  }catch(_){ return null; }
+}
+async function _attractionPhoto(name, destName){
+  const cleaned=(name||"").replace(/\s+(Walking Tour|Experience|Tour|Ticket|Tickets)$/i,"").trim()||name;
+  for(const t of [...new Set([name, cleaned].filter(Boolean))]){
+    const src=await _wikiImageTitle(t);
+    if(src) return src;
+  }
+  for(const q of [...new Set([destName?`${cleaned} ${destName}`:cleaned, cleaned, destName?`${name} ${destName}`:name, name].filter(Boolean))]){
+    const src=await _wikiImageSearch(q);
+    if(src) return src;
+  }
+  return null;
+}
 async function fetchAttractionImages(){
   if(!S.attractions||S.attractions.length===0) return;
   S.attractionImages={};
-  for(const a of S.attractions){
-    // Use just the attraction name for Wikipedia (imageSearchQuery is often too specific)
-    const title=encodeURIComponent(a.name);
-    try{
-      const res=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
-      if(!res.ok) continue;
-      const data=await res.json();
-      if(data.thumbnail&&data.thumbnail.source){
-        S.attractionImages[a.name]=data.thumbnail.source;
-        render(); // re-render as images arrive
-      }
-    }catch(_){}
+  const dest=S.destinations[S.selectedDest];
+  const results=await Promise.all(S.attractions.map(async a=>[a.name, await _attractionPhoto(a.name, dest?dest.name:"")]));
+  for(const [name, src] of results){
+    if(src) S.attractionImages[name]=src;
   }
+  if(S.phase===7) render();
 }
 
 /* ── phase renderer attractions ──────────────────────────────────────────────── */
