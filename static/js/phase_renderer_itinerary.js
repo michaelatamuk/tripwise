@@ -16,20 +16,25 @@ function renderItineraryDaysList({clickable=false}={}){
       <div class="itin-day-head">
         <span class="itin-day-dot" style="background:${color}"></span>
         <span class="itin-day-title">Day ${esc(day.day)}: ${esc(day.title)}</span>
+        <button type="button" class="lock-btn itin-day-lock${isDayLocked(di) ? " locked" : ""}" data-day-lock="${di}" aria-pressed="${isDayLocked(di)}" aria-label="${isDayLocked(di) ? "Unlock" : "Lock"} day ${esc(day.day)}" title="${isDayLocked(di) ? "Day locked" : "Lock day"}" onclick="toggleDayLock(${di}, event)">${isDayLocked(di) ? _LOCK_SVG : _UNLOCK_SVG}</button>
       </div>
-      <div class="itin-items">${(day.items||[]).map(item=>{
+      <div class="itin-items">${(day.items||[]).map((item,ii)=>{
         const hasCoords=!!(item.lat&&item.lng);
         if(hasCoords) seq++;
         const mySeq=hasCoords?seq:null;
         const canLink=clickable&&hasCoords;
         const attrs=canLink?`role="button" tabindex="0" onclick="focusMapStop(${di+1},${mySeq})" onkeydown="cardKey(event)" title="Show on map"`:"";
-        return `<div class="itinerary-item ${canLink?"map-link":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
+        return `<div class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
           <div class="itin-time">${esc(item.time)}</div>
           <div class="itin-main">
             <div class="itin-head">
               ${hasCoords?_mapMarkerBadge(di,seq):`<span class="itin-bullet" style="background:${color}66"></span>`}
               <span class="itin-activity">${esc(item.activity)}</span>
               ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:""}
+              <span class="itin-actions">
+                <button type="button" class="lock-btn itin-lock-btn${item.locked?" locked":""}" data-item-lock="${esc(item.id || (di+"-"+ii))}" aria-pressed="${!!item.locked}" aria-label="${item.locked?"Unlock":"Lock"} ${esc(item.activity)}" title="${item.locked?"Item locked":"Lock item"}" onclick="toggleItemLock(${di},${ii},event)">${item.locked?_LOCK_SVG:_UNLOCK_SVG}</button>
+                <button type="button" class="lock-btn itin-edit-btn" aria-label="Edit ${esc(item.activity)}" title="Edit activity" onclick="openEditItem(${di},${ii},event)">${_EDIT_SVG}</button>
+              </span>
             </div>
             <div class="itin-loc">${icon("compass")} ${esc(item.location)}</div>
             ${item.notes?`<div class="itin-notes">${esc(item.notes)}</div>`:""}

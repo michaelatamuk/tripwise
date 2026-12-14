@@ -34,7 +34,7 @@ function renderSummary(){
   const flightCard=flightSkipped
     ? _skipCard("plane","Flights","Arranging flights independently.",4,"Add flights")
     : _expandCard("flight",`
-      <div class="booking-eyebrow">${icon("plane")} Flights</div>
+      <div class="booking-eyebrow-row"><div class="booking-eyebrow">${icon("plane")} Flights</div>${_lockToggleHtml("flight", "flights")}</div>
       <div class="booking-main">
         <div class="booking-logo">
           ${fl&&S.flightImages[fl.airline]
@@ -74,7 +74,7 @@ function renderSummary(){
   const hotelCard=hotelSkipped
     ? _skipCard("bed","Hotels","Arranging accommodation independently.",5,"Add hotels")
     : _expandCard("hotel",`
-      <div class="booking-eyebrow">${icon("bed")} Hotel</div>
+      <div class="booking-eyebrow-row"><div class="booking-eyebrow">${icon("bed")} Hotel</div>${_lockToggleHtml("hotel", "hotel")}</div>
       <div class="booking-main">
         <div class="booking-logo booking-logo-photo">
           ${ht&&S.hotelImages&&S.hotelImages[ht.name]
@@ -106,7 +106,7 @@ function renderSummary(){
     : (!cr
       ? _skipCard("car","Car rental","No rental car selected.",6,"Browse car rentals")
       : _expandCard("car",`
-        <div class="booking-eyebrow">${icon("car")} Car rental</div>
+        <div class="booking-eyebrow-row"><div class="booking-eyebrow">${icon("car")} Car rental</div>${_lockToggleHtml("car", "car rental")}</div>
         <div class="booking-main">
           <div class="booking-logo booking-logo-photo">
             ${S.carImages&&S.carImages[_crKey]

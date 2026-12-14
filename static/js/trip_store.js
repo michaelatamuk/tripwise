@@ -87,6 +87,8 @@
         days.push({ date: d.date || dateFrom, title: d.title || `Day ${di + 1}`, items });
       });
     }
+    const legacyLocks = S._locks || {};
+    const dayLocks = Object.keys(S._dayLocks || {}).filter(k => S._dayLocks[k]).map(k => Number(k));
     const st = {
       version: 2,
       id: serverId || "",
@@ -100,7 +102,12 @@
       budget: { total, currency: "USD", city_tax: 0, onsite: 0, notes: "" },
       selections,
       itinerary: { days },
-      locks: { flights: !!flight, hotel: false, car: false, items: [], days: [] },
+      locks: {
+        flights: !!(legacyLocks.flight || (flight && flight.locked)),
+        hotel: !!(legacyLocks.hotel || (hotel && hotel.locked)),
+        car: !!(legacyLocks.car || (car && car.locked)),
+        items: [], days: dayLocks,
+      },
       bookings: [], documents: [], claims: [], expenses: [], memoriesApplied: [],
       preferences: S.prefs ? JSON.parse(JSON.stringify(S.prefs)) : {},
       weatherSnapshot: {},

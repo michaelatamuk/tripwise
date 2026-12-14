@@ -185,6 +185,7 @@ function renderTripActions(){
     <button type="button" class="trip-btn action-extra" onclick="showPackingModal()">${icon("luggage")} Packing List</button>
     <button type="button" id="voiceBtn" class="trip-btn action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${voiceLabel}</button>
     <button type="button" class="trip-btn action-extra" onclick="window.print()">${icon("printer")} Print / PDF</button>
+    <button type="button" class="trip-btn action-extra" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} History</button>
     <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripActions" onclick="toggleMoreActions(this)">${icon("more")} More</button>
   </div>`;
 }
