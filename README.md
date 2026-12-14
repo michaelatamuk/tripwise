@@ -152,11 +152,6 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 </p>
 <p align="center"><sub><strong>Settings</strong> — three planning modes (JiuwenSwarm, openJiuwen Native, Sample Trip) and options per step. Changes apply instantly.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/screens/sample-preferences-v2.webp" alt="TripWise Sample Trip mode — pre-built preview notice above Agent Activity" width="78%">
-</p>
-<p align="center"><sub><strong>Sample Trip mode</strong> — instant pre-built preview; your inputs aren't used. Switch back to an AI engine anytime.</sub></p>
-
 ---
 
 ## Under the hood
