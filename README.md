@@ -183,7 +183,7 @@ TripWise is a ten-screen wizard. You answer three quick questions; the agent pla
 7. **Car Rental** — pickup, transmission and features; skippable.
 8. **Attractions** — pick what to include; skippable.
 9. **Itinerary** — a timed day-by-day plan.
-10. **Overview** — a clean view of map, itinerary, budget, bookings, packing and sharing, with a **Manage trip** tab for Re-plan, Review, Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
+10. **Trip Hub** — two tabs: **Overview** (a clean view of map, itinerary, budget, bookings, packing and sharing) and **Manage trip** for Re-plan, Review, Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
 Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
 
