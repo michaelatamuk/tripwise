@@ -41,7 +41,7 @@
 <p align="center">
   <img src="docs/assets/screens/summary-map-v3.webp" alt="TripWise trip summary: hero with dates and actions, trip map with numbered day pins, and budget breakdown" width="100%">
 </p>
-<p align="center"><sub><strong>The trip dashboard</strong> — a cinematic hero with Save/Share and trip facts, a dark day-filtered map linked to the itinerary, and budget health at a glance.</sub></p>
+<p align="center"><sub><strong>The trip dashboard</strong> — a cinematic hero with Save/Share and trip facts, a day-filtered OpenStreetMap linked to the itinerary, and budget health at a glance.</sub></p>
 
 <table>
   <tr>
