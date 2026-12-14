@@ -34,37 +34,27 @@
 
 ## Why TripWise
 
-- **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
-- **You can watch the agent work.** A live Agent Activity panel shows which engine is answering, the status and timing of each step, and the events that engine reports. Tool calls and reasoning stream in when you use JiuwenSwarm.
-- **Three ways to plan, one interface.** JiuwenSwarm for **Deep Planning** — slower, more thorough steps that spend more tokens. openJiuwen Native for **Quick Planning** — in-process with just a model API key. Sample Trip for an **Instant Preview** — a pre-built example with no setup, model or key.
-- **One page for the whole trip.** Map pins by day, home and destination clocks, weather and climate, currency conversion, local phrases with pronunciation, budget breakdown, packing list, sharing and print/PDF.
+- **Brief → full trip.** Scored destinations, flights, stays and a timed day-by-day plan.
+- **Watch the agent work.** Live step status, timing and events in Agent Activity.
+- **Three ways to plan.** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (no key).
+- **One page for the trip.** Map, clocks, weather, rates, phrases, budget, packing, share and print/PDF.
 
 ---
 
-## TripWise 2.0 — what you can do with a trip
+## TripWise 2.0 — at a glance
 
-The final **Your Trip** step has two clear tabs:
+The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and **Manage trip** (all tools).
 
-- **Overview** (default) — a clean, view-only screen: hero, map, daily itinerary, budget breakdown, bookings, good to know, local phrases and sharing/print.
-- **Manage trip** — all trip tools in one place: **Change My Trip**, **Check trip**, **Plan Arena**, **Booking Inbox**, **Today & Watch**, **Tradeoffs**, **Insights** and **Offline & Spend**.
+| Plan & change | On the ground | Your data |
+|---|---|---|
+| **Change My Trip** — plain-language edits, preview, apply/undo | **Booking Inbox** — text, PDF, photo; OCR, redaction, Undo | **Local library** — revisions, undo, export/import, backup |
+| **Trip check** — budget, timing, weather, pace, prices; apply safe fixes | **Today & Watch** — day view, re-plans, live forecast, alerts | **Settings** — AI key, notifications, backup, trip export |
+| **Plan Arena** — Quick vs Deep side by side | **Offline & Spend** — offline pack, `.ics`, PWA, spend, memories | **Optional AI help** — validated fixes + one extra scenario |
+| **Tradeoffs** — ask before big changes | **Insights** — claims, scenarios, simulator, share links | **5-day demo** — `My Trips → Load 5-day demo` |
 
-**Plan and change**
-- **Change My Trip** — ask for a change in plain language (swap hotel, cut budget 15%, make Day 2 kid-friendly, add a day). You see a validated preview diff before anything changes; Apply / Discard / Undo are supported, locked bookings stay protected and suggestions fit the destination.
-- **Trip check** — open **Manage trip → Check trip** and click **Check my trip** (then **Check again**). It looks at budget, timing between stops, opening hours, weather risk, walking pace/diet and unconfirmed prices, with evidence for every finding. It only checks — the plan changes only when you click **Apply safe fixes** (and you can undo). Live Quick/Deep trips use their own selections and wording: prices are clearly marked as planner estimates, not live quotes.
-- **Plan Arena** — compare Quick Planning and Deep Planning side by side: workflow nodes, critic notes, replay fixtures and a scorecard (unreported values show `—`).
-- **Tradeoff Interrupts** — pauses before a major tradeoff, offers 2–3 choices with money/time impact, and picks a safe default on timeout. Plan-changing choices create a normal revision; keep-current choices leave the plan unchanged.
-
-**Keep it real on the ground**
-- **Booking Inbox** — paste or upload a confirmation (`.txt`, `.md`, `.eml`, text-based `.pdf`, scanned `.pdf` or a `.png`/`.jpg` photo). Scanned PDFs and photos are read locally with the bundled RapidOCR engine (no external service); card numbers, CVV and passwords are removed before storage; provider contacts are extracted only when present; the booking is reconciled with the plan and applied with Undo.
-- **Today & Trip Watch** — day timeline, current/next stop, remaining budget and “Something changed?” day re-plans. Trip Watch checks 15-day eligibility, fetches a clearly labelled live Open-Meteo forecast, polls active watches in the background and records every alert in the in-app log. Email (SMTP) and phone webhook notifications can be configured in Settings; the simulated demo alert stays clearly labelled.
-- **Insights** — Claim Ledger with source validation, Scenario Compare with one-click apply, Trip Simulator with Fix Day, revocable read-only share links, and run metrics/evals with CSV export.
-- **Offline & Spend** — self-contained Offline Trip Pack HTML (works with no external requests), `.ics` calendar export, PWA install with offline banner and last-trip restore, Spend Tracker with FX normalization, forecast, CSV export and **Apply saving**, plus opt-in Travel Memory (wizard hints, live context merge and confirm-first Trip Debrief).
-
-**Your data**
-- **Local-first trip library** — SQLite-backed trips with revision history, undo/restore, export/import and backup; My Trips is newest-first with search. TripWise is intentionally single-user and local-first: no accounts, cloud or subscription are required.
-- **Settings** — edit the Quick Planning model key/model/base URL and Trip Watch email/phone-webhook settings (secrets are masked) with **Test connection** and **Send test notification**. Download a full JSON backup, restore from backup or export the current trip. Everything lives in local `data/tripwise.db`; `.env` values remain as fallback.
-- **Optional AI help** — with a model API key in Quick/Deep mode, an optional AI proposer can suggest up to 2 alternative fixes in **Trip check** and one extra **Scenario Compare** variant. Every proposal is validated by the Patch Engine (schema, locks, budget) and clearly badged; invalid ones are ignored. Sample/Instant Preview stays deterministic.
-- **Full 5-day demo** — open **My Trips → Load 5-day demo** for the rich Barcelona & Costa Brava trip (5 days / 4 nights, 2 travelers, $3,580 all-in vs $3,400 budget) with all 5 check lanes, safe fixes, Booking Inbox reconciliation, Plan Arena merge, scenarios, Today & Watch, offline pack and spend tracker. Applying fixes, scenarios or booking confirmations refreshes the canonical totals automatically.
+- Live Quick/Deep prices are clearly marked as **planner estimates**, not live booking quotes.
+- Scanned PDFs and photos are read **locally** with RapidOCR — no external OCR service.
+- TripWise is **local-first, single-user**: no accounts or cloud required.
 
 ---
 
@@ -196,25 +186,9 @@ Later steps remember earlier choices because every step receives your trip conte
 
 ### Small details that matter
 
-**Plan**
-- Photos, ratings, prices and tips on every option
-- Outbound and return flight details with pros and cons
-- Skip flights, hotels, car rental or attractions
-- Timeline view for the day-by-day plan
-
-**Explore**
-- Interactive map with numbered day pins and a hotel pin
-- Home and destination clocks, weather and climate
-- Live exchange rate and local budget conversion
-- Budget bar, donut chart, trip health score and useful phrases
-
-**Take it with you**
-- Saved trips in your browser and the local trip library
-- Shareable link that restores the trip, plus revocable read-only companion links
-- Offline Trip Pack HTML, `.ics` calendar export and PWA app-shell offline caching
-- Spend Tracker with actual spend, FX normalization and CSV export
-- Copy, WhatsApp, email and print/PDF
-- Packing list with check-offs and read-aloud
+- **Plan:** photos, ratings, prices, pros/cons, skip steps, timeline view.
+- **Explore:** map pins by day, clocks, weather, live rates, budget charts, phrases.
+- **Take it with you:** local library, share links, offline pack, `.ics`, PWA, spend tracker, packing list, print/PDF.
 
 ---
 
@@ -322,27 +296,29 @@ docs/assets/ README visuals and screenshots
 
 </details>
 
+<details>
+<summary><strong>API endpoints and environment variables</strong></summary>
+
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/travel/stream` | Run one planning step; streams SSE events and a final JSON result |
-| `POST /api/travel` | Same, non-streaming fallback |
+| `POST /api/travel/stream` · `/api/travel` | Run one planning step (streaming SSE or JSON) |
 | `GET /health` · `GET /api/config` | Health and UI defaults |
-| `GET/POST /api/trips` · `/api/trips/{id}` | Trip library, revisions/restore/undo, export/import, backup |
-| `POST /api/trips/{id}/patch` | Validated Trip Patch Engine apply/preview with locks and undo |
-| `POST /api/travel/replan/stream` | Re-plan Copilot SSE preview (destination-aware) |
-| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Trip check findings, evidence and safe fixes |
-| `POST /api/travel/arena/stream` · `/api/trips/{id}/arena/merge` | Plan Arena Quick/Deep workflow, replays and merge |
-| `POST /api/trips/{id}/documents` · `/reconcile` | Booking Inbox upload, redaction, parsing and reconciliation |
-| `GET /api/trips/{id}/today` · `POST /api/travel/day-replan/stream` | Today view and disruption day re-plan |
-| `GET/POST /api/trips/{id}/watch` · `POST .../watch/check` · `.../watch/simulate` | Trip Watch toggle, forecast status, live Open-Meteo forecast check, simulated demo alert |
-| `POST /api/trips/{id}/offline-pack` · `GET .../calendar.ics` | Self-contained offline HTML and calendar export |
-| `GET/POST/PATCH/DELETE /api/trips/{id}/expenses` · `.../expenses.csv` | Spend Tracker CRUD, quick-add, summary and CSV |
+| `GET/POST /api/trips` · `/api/trips/{id}` | Trip library, revisions, undo, export/import, backup |
+| `POST /api/trips/{id}/patch` | Validated patch preview/apply with locks and undo |
+| `POST /api/travel/replan/stream` | Change My Trip preview (destination-aware) |
+| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Trip check findings and safe fixes |
+| `POST /api/travel/arena/stream` · `/api/trips/{id}/arena/merge` | Plan Arena runs and merge |
+| `POST /api/trips/{id}/documents` · `/reconcile` | Booking Inbox upload, redaction, parsing, reconciliation |
+| `GET /api/trips/{id}/today` · `POST /api/travel/day-replan/stream` | Today view and day re-plan |
+| `GET/POST /api/trips/{id}/watch` · `.../watch/check` · `.../watch/simulate` | Trip Watch, live forecast, simulated alert |
+| `POST /api/trips/{id}/offline-pack` · `GET .../calendar.ics` | Offline HTML pack and calendar export |
+| `GET/POST/PATCH/DELETE /api/trips/{id}/expenses` · `.../expenses.csv` | Spend Tracker and CSV |
 | `GET/POST/PATCH/DELETE /api/memories` | Opt-in Travel Memory |
-| `POST /api/travel/decision-demo/stream` · `POST /api/travel/decisions` | Tradeoff Interrupts pause/resolve protocol |
+| `POST /api/travel/decision-demo/stream` · `POST /api/travel/decisions` | Tradeoff Interrupts |
 | `POST /api/travel/scenarios` · `/api/trips/{id}/scenarios/choose` | Scenario Compare and apply |
 | `POST /api/travel/simulate-day` · `/api/trips/{id}/simulate-day/fix` | Trip Simulator and Fix Day |
-| `POST /api/trips/{id}/claims/recheck` · `GET /api/evals` · `GET /api/evals.csv` | Claim Ledger and run metrics |
-| `POST /api/trips/{id}/share` · `DELETE .../share/{token}` · `GET /s/{token}` | Read-only companion share links |
+| `POST /api/trips/{id}/claims/recheck` · `GET /api/evals` · `/api/evals.csv` | Claim Ledger and run metrics |
+| `POST /api/trips/{id}/share` · `DELETE .../share/{token}` · `GET /s/{token}` | Read-only share links |
 | `GET /sw.js` · `/static/manifest.webmanifest` | PWA service worker and manifest |
 
 | Environment variable | Default | Purpose |
@@ -351,13 +327,15 @@ docs/assets/ README visuals and screenshots
 | `OPENJIUWEN_BASE_URL` | `https://api.deepseek.com/anthropic` | Model endpoint (Anthropic-compatible or OpenAI-style) |
 | `OPENJIUWEN_API_KEY` | — | Key for openJiuwen Native (falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`) |
 | `JIUWENSWARM_WS_URL` | `ws://localhost:19000/ws` | JiuwenSwarm gateway WebSocket |
-| `DEFAULT_JIUWENSWARM_MODE` | `agent` | `agent`, `agent.fast`, `team` or `code.normal` (older `*.plan` values are mapped automatically) |
+| `DEFAULT_JIUWENSWARM_MODE` | `agent` | `agent`, `agent.fast`, `team` or `code.normal` |
 | `HOST` / `PORT` | `0.0.0.0` / `3025` | Where the app listens |
 | `WS_TIMEOUT` | `1800` | Max seconds per agent step |
 | `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
-| `TRIPWISE_WATCH_POLL_INITIAL_DELAY` / `TRIPWISE_WATCH_POLL_INTERVAL_SEC` | `90` / `900` | Trip Watch live-forecast background poller timing (seconds) |
-| `TRIPWISE_SMTP_HOST` / `TRIPWISE_SMTP_PORT` / `TRIPWISE_SMTP_USER` / `TRIPWISE_SMTP_PASSWORD` / `TRIPWISE_SMTP_FROM` / `TRIPWISE_NOTIFY_EMAIL_TO` | — / `587` / — | Optional SMTP delivery for Trip Watch email notifications |
-| `TRIPWISE_NOTIFY_WEBHOOK_URL` / `TRIPWISE_NOTIFY_WEBHOOK_TOKEN` | — | Optional phone-push webhook (JSON `{title,message,text,meta}`) for Trip Watch notifications |
+| `TRIPWISE_WATCH_POLL_INITIAL_DELAY` / `TRIPWISE_WATCH_POLL_INTERVAL_SEC` | `90` / `900` | Trip Watch background poller timing (seconds) |
+| `TRIPWISE_SMTP_*` / `TRIPWISE_NOTIFY_EMAIL_TO` | — / `587` | Optional SMTP email for Trip Watch notifications |
+| `TRIPWISE_NOTIFY_WEBHOOK_URL` / `TRIPWISE_NOTIFY_WEBHOOK_TOKEN` | — | Optional phone-push webhook for Trip Watch notifications |
+
+</details>
 
 Run the tests with `uv run pytest` (90 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
 
