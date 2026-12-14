@@ -3,6 +3,8 @@ import base64
 import hmac
 import os
 import sys
+import time
+from collections import deque
 
 # Windows consoles default to cp1252, which cannot encode the emoji / box-drawing
 # characters used in the service log lines — force UTF-8 so startup doesn't crash.
@@ -13,7 +15,6 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -25,13 +26,6 @@ from services.errors import TripWiseError
 from fastapi.responses import JSONResponse
 
 app = FastAPI(title="TripWise", version="2.0.0", description="Multi-Agent Travel Planner — Python/FastAPI port")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 app.include_router(travel_router)
 app.include_router(trips_router)
@@ -123,6 +117,83 @@ async def _access_guard(request, call_next):
         return Response(status_code=401, content="Login required", headers=headers)
     return await call_next(request)
 
+
+_RATE_BUCKETS: dict[tuple[str, str], deque] = {}
+
+
+def _rate_limit_for_path(path: str, rate: int) -> tuple[int, str]:
+    strict = (
+        path.startswith(("/api/settings/test-connection", "/api/notifications/test", "/api/auth/", "/api/inbound/"))
+        or "/quotes/refresh" in path
+    )
+    if strict:
+        return max(1, rate // 10), "strict"
+    return rate, "normal"
+
+
+@app.middleware("http")
+async def _rate_limit(request, call_next):
+    """Optional simple in-memory rate limit (TRIPWISE_RATE_LIMIT_PER_MIN; 0 = off)."""
+    try:
+        rate = int(os.environ.get("TRIPWISE_RATE_LIMIT_PER_MIN", "0") or 0)
+    except ValueError:
+        rate = 0
+    path = request.url.path
+    if rate <= 0 or path == "/health":
+        return await call_next(request)
+    limit, bucket = _rate_limit_for_path(path, rate)
+    host = request.client.host if request.client else "unknown"
+    key = (host, bucket)
+    now = time.monotonic()
+    q = _RATE_BUCKETS.setdefault(key, deque())
+    while q and now - q[0] >= 60:
+        q.popleft()
+    if len(q) >= limit:
+        retry = max(1, int(60 - (now - q[0])))
+        return JSONResponse(
+            status_code=429, headers={"Retry-After": str(retry)},
+            content={"error": {"code": "rate_limited", "message": "Too many requests. Please wait a moment.",
+                               "details": {"retryAfterSec": retry}}},
+        )
+    q.append(now)
+    return await call_next(request)
+
+
+def _cors_origins() -> list[str]:
+    return [o.strip() for o in os.environ.get("TRIPWISE_CORS_ORIGINS", "").split(",") if o.strip()]
+
+
+@app.middleware("http")
+async def _security_headers_and_cors(request, call_next):
+    """Same-origin by default; explicit CORS allowlist via TRIPWISE_CORS_ORIGINS + security headers."""
+    origin = request.headers.get("origin", "")
+    allowed = _cors_origins()
+    allow_origin = ""
+    if origin and allowed:
+        if "*" in allowed:
+            allow_origin = "*"
+        elif origin in allowed:
+            allow_origin = origin
+    if request.method == "OPTIONS" and allow_origin:
+        return Response(status_code=204, headers={
+            "Access-Control-Allow-Origin": allow_origin,
+            "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+            "Access-Control-Allow-Headers": request.headers.get("access-control-request-headers", "Content-Type, Authorization"),
+            "Vary": "Origin",
+        })
+    response = await call_next(request)
+    if allow_origin:
+        response.headers["Access-Control-Allow-Origin"] = allow_origin
+        if allow_origin != "*":
+            response.headers["Vary"] = "Origin"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)")
+    if os.environ.get("TRIPWISE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
 # Serve static assets (logo image, etc.)
 _static_dir = os.path.join(os.path.dirname(__file__), "static")
 _sw_path = os.path.join(_static_dir, "sw.js")
@@ -188,6 +259,12 @@ async def geocode(q: str = ""):
 
 @app.get("/health")
 async def health():
+    """Minimal public health payload for hosting checks (no internal endpoints/keys leaked)."""
+    return {"status": "ok"}
+
+
+@app.get("/api/health/detail")
+async def health_detail():
     return {
         "status": "ok",
         "claude_key_set": bool(settings.anthropic_api_key),

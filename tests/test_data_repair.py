@@ -42,6 +42,38 @@ def test_optional_basic_auth_protects_app_but_not_health_or_share(env, monkeypat
         assert client.get("/").status_code == 200
 
 
+def test_security_headers_cors_and_rate_limit(env, monkeypatch):
+    from main import app, _RATE_BUCKETS
+    _RATE_BUCKETS.clear()
+    with TestClient(app) as client:
+        r = client.get("/health")
+        assert r.status_code == 200 and r.json() == {"status": "ok"}
+        assert r.headers.get("x-content-type-options") == "nosniff"
+        assert r.headers.get("x-frame-options") == "DENY"
+        assert r.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+        # same-origin by default: foreign origin gets no CORS permission
+        r = client.get("/api/config", headers={"Origin": "https://evil.example"})
+        assert "access-control-allow-origin" not in r.headers
+        # explicit allowlist works for simple and preflight requests
+        monkeypatch.setenv("TRIPWISE_CORS_ORIGINS", "https://app.example, https://other.example")
+        r = client.get("/api/config", headers={"Origin": "https://app.example"})
+        assert r.headers.get("access-control-allow-origin") == "https://app.example"
+        r = client.options("/api/config", headers={"Origin": "https://app.example", "Access-Control-Request-Method": "GET"})
+        assert r.status_code == 204 and r.headers.get("access-control-allow-origin") == "https://app.example"
+        monkeypatch.delenv("TRIPWISE_CORS_ORIGINS")
+        # rate limit applies when configured and returns standard error shape
+        monkeypatch.setenv("TRIPWISE_RATE_LIMIT_PER_MIN", "2")
+        _RATE_BUCKETS.clear()
+        assert client.get("/api/config").status_code == 200
+        assert client.get("/api/config").status_code == 200
+        r = client.get("/api/config")
+        assert r.status_code == 429 and r.json()["error"]["code"] == "rate_limited"
+        assert r.headers.get("retry-after")
+        assert client.get("/health").status_code == 200
+        monkeypatch.delenv("TRIPWISE_RATE_LIMIT_PER_MIN")
+        _RATE_BUCKETS.clear()
+
+
 def _mismatched_budapest_state():
     st = sample_v2.build_sample_state("t_repair")
     st["destination"] = "Budapest"

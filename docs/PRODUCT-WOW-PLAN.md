@@ -574,6 +574,7 @@ If product owner does not choose otherwise, Phase 1–4 assume these defaults.
 
 ### 13.10 Status tracker
 - [x] P0 hardening: cross-city hotel guard + repair; optional Basic auth; Docker/compose/GHCR/Render; DEPLOYMENT.md; tests 93 pass (commit 65d6b9f).
+- [x] P1-6 security baseline: same-origin CORS default with `TRIPWISE_CORS_ORIGINS` allowlist, minimal public `/health` + protected `/api/health/detail`, in-memory rate limiting (`TRIPWISE_RATE_LIMIT_PER_MIN`, stricter sensitive buckets), security headers + optional HSTS; tests 94 pass.
 - [ ] P1 canonical wizard rewrite + single demo + guardrail/screenshot refresh + CORS/rate-limit hardening.
 - [ ] P2 provider abstraction + live flight/hotel quotes with cache/TTL and fixtures.
 - [ ] P3 flight status/push/calendar/email ingestion/outbox.

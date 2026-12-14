@@ -14,6 +14,7 @@ TripWise is a Python web server (FastAPI + SSE + local SQLite), so it needs a ho
 TripWise is designed as a local single-user app. For a public deployment:
 
 1. **Enable login.** Set `TRIPWISE_ACCESS_PASSWORD` (and optionally `TRIPWISE_ACCESS_USER`, default `tripwise`). With the password set, every page and `/api/*` route requires HTTP Basic auth; `/health` stays public for hosting checks and read-only `/s/{token}` share links stay open for guests. Leave the password empty for local open mode.
+   Also recommended on public hosts: `TRIPWISE_RATE_LIMIT_PER_MIN=120` (in-memory per-IP limit; sensitive endpoints are 10x stricter), `TRIPWISE_HTTPS=1` (adds HSTS behind HTTPS), and `TRIPWISE_CORS_ORIGINS` only if another origin must call the API (default is same-origin). `/health` returns only `{"status":"ok"}`; details live behind login at `/api/health/detail`.
 2. **Keep data on a persistent disk.** Mount a volume at `/app/data` (SQLite database `tripwise.db` and `uploads/` live there). Containers with ephemeral disks lose trips on redeploy.
 3. **Store secrets in the host, not in the repo.** Add `OPENJIUWEN_API_KEY` (only needed for Quick/Deep Planning), SMTP/webhook settings and `TRIPWISE_ACCESS_PASSWORD` as hosting environment variables or secrets.
 4. **Run one replica.** The Trip Watch background poller lives inside the process; multiple replicas would duplicate notifications. Long request timeouts must be enabled for planning streams.
