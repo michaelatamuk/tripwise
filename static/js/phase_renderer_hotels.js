@@ -1,15 +1,21 @@
 /* ── Wikipedia image fetch for hotels (exact hotel pages only — no misleading city photos) ── */
 async function _wikiThumb(title){
-  // MediaWiki API returns 200 for missing pages (no console 404 noise)
-  try{
-    const api=`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pithumbsize=400&format=json&origin=*`;
-    const res=await fetch(api);
-    if(!res.ok) return null;
-    const data=await res.json();
-    const pages=(data.query&&data.query.pages)||{};
-    const page=Object.values(pages)[0];
-    return (page&&page.thumbnail&&page.thumbnail.source)||null;
-  }catch(_){ return null; }
+  // MediaWiki API returns 200 for missing pages (no console 404 noise).
+  // Follow redirects (Hotel Arts Barcelona -> Hotel Arts) and fall back to
+  // Spanish/Catalan Wikipedia for local hotels like Casa Fuster.
+  for(const lang of ["en","es","ca"]){
+    try{
+      const api=`https://${lang}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pithumbsize=800&format=json&redirects=1&origin=*`;
+      const res=await fetch(api);
+      if(!res.ok) continue;
+      const data=await res.json();
+      const pages=(data.query&&data.query.pages)||{};
+      const page=Object.values(pages)[0];
+      const src=page&&page.thumbnail&&page.thumbnail.source;
+      if(src) return src;
+    }catch(_){}
+  }
+  return null;
 }
 function _cleanHotelName(name){
   return (name||"")
