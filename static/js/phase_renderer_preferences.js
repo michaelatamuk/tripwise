@@ -15,5 +15,4 @@ function renderPreferences(){return `<div class="column">
     <button class="btn" onclick="setPhase(1)">← Back</button>
     <button class="btn primary" onclick="findDestinations()" ${(S.prefs.interests.length===0||!S.prefs.style)?"disabled":""}>🔍 Discover Destinations</button>
   </div>
-  <div class="okbox">Powered by <strong>${esc(SERVER_LABELS[S.serverMode]||S.serverMode)}</strong> via Python FastAPI.</div>
 </div>`;}

@@ -16,8 +16,8 @@ const STYLES     = ["Luxury","Backpacker","Mid-range comfort","Boutique","All-in
 const PRIORITIES = ["Save money","Best experience","Least travel time","Off the beaten path","Family-friendly"];
 
 const SERVER_LABELS = {
-  jiuwenswarm:  "JiuwenSwarm via WebSocket",
-  openjiuwen:  "OpenJiuwen Agent",
+  jiuwenswarm: "JiuwenSwarm",
+  openjiuwen:  "openJiuwen Native",
   debug:       "Debug (Mock Data)",
 };
 

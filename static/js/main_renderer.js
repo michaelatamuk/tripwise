@@ -18,6 +18,7 @@ function renderCurrent(){
 function render(){
   renderStepper();
   renderContextBar();
+  updateModeBadge();
   document.getElementById("app").innerHTML=msgs()+renderCurrent();
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";

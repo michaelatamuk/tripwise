@@ -73,3 +73,5 @@
 .agent-timer {font-size:11px;font-family:monospace;font-weight:600;color:var(--fg-dim);background:rgba(44,199,255,.08);padding:3px 8px;border-radius:10px;display:none;min-width:42px;text-align:center}
 .agent-timer.running {color:#2cc7ff;display:inline-block}
 .agent-timer.stopped {color:var(--fg-dim);display:inline-block}
+.events-title-block {display:flex;flex-direction:column;gap:3px}
+.events-backend {font-size:10px;font-weight:400;font-family:var(--body);color:var(--fg-dim);opacity:.5;padding-left:30px;line-height:1.2;letter-spacing:.1px;white-space:nowrap}

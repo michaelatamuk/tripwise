@@ -48,7 +48,8 @@ async def health():
         "status": "ok",
         "claude_key_set": bool(settings.anthropic_api_key),
         "jiuwenswarm_ws": settings.jiuwenswarm_ws_url,
-        "openjiuwen_url": settings.openjiuwen_url,
+        "openjiuwen_model": settings.openjiuwen_model,
+        "openjiuwen_base_url": settings.openjiuwen_base_url,
     }
 
 

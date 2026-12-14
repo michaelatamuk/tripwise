@@ -49,6 +49,7 @@ function closeSettingsModal(){
 function setServerMode(mode){
   S.serverMode=mode;
   _saveSettings();
+  if(typeof updateModeBadge==="function") updateModeBadge();
   renderSettingsModal();
 }
 
@@ -75,7 +76,7 @@ function renderSettingsModal(){
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="server-pill${S.serverMode==='jiuwenswarm'?' active':''}" onclick="setServerMode('jiuwenswarm')">JiuwenSwarm</button>
           <button hidden class="server-pill${S.serverMode==='openclaw'?' active':''}" onclick="setServerMode('openclaw')" title="OpenClaw gateway — protocol v3, port 18789">OpenClaw</button>
-          <button class="server-pill${S.serverMode==='openjiuwen'?' active':''}" onclick="setServerMode('openjiuwen')">OpenJiuwen</button>
+          <button class="server-pill${S.serverMode==='openjiuwen'?' active':''}" onclick="setServerMode('openjiuwen')">openJiuwen Native</button>
           <button class="server-pill${S.serverMode==='debug'?' active':''}" onclick="setServerMode('debug')" title="Returns instant mock data — no external API calls">🐛 Debug</button>
         </div>
         ${S.serverMode==='debug'?`<div style="font-size:11px;color:#e9c46a;margin-top:8px;line-height:1.5">⚡ Debug mode: returns pre-canned mock data instantly with no external calls. Useful for UI testing.</div>`:''}

@@ -19,9 +19,10 @@ class Settings(BaseSettings):
     jiuwenswarm_session_id: str = "tripwise"
     # agent | agent.fast | team | code.normal (approval-gated *.plan modes are auto-mapped)
     default_jiuwenswarm_mode: str = "agent"
-    openjiuwen_url: str = "http://localhost:8080/agents/execute"
-    openjiuwen_agent_id: str = "react_agent_id"
-    openjiuwen_conv_id: str = "tripwise_demo_id"
+    # openJiuwen Native (in-process openjiuwen SDK agent)
+    openjiuwen_model: str = "deepseek-chat"
+    openjiuwen_base_url: str = "https://api.deepseek.com/anthropic"
+    openjiuwen_api_key: str = ""  # falls back to ANTHROPIC_API_KEY / DEEPSEEK_API_KEY
     # Bind address: "0.0.0.0" listens on all interfaces (localhost + LAN);
     # "127.0.0.1" is localhost-only. The uvicorn log prints this value.
     host: str = "0.0.0.0"

@@ -2,7 +2,7 @@
 
 TripWise is a full-stack demo application that walks a user through every step of planning a trip — from traveler profile to a day-by-day itinerary — by calling an AI backend at each stage. The project is designed to showcase **five interchangeable AI backends** (Claude, JiuwenSwarm, OpenClaw, OpenJiuwen, and Debug) behind a single, polished browser UI.
 
-> **Note:** Claude and OpenClaw backends are currently **disabled** as their integration is not yet finalized. Active backends: **JiuwenSwarm**, **OpenJiuwen**, and **Debug**.
+> **Note:** Claude and OpenClaw backends are currently **disabled** as their integration is not yet finalized. Active backends: **JiuwenSwarm**, **openJiuwen Native**, and **Debug**.
 
 ## Table of Contents
 
@@ -40,7 +40,7 @@ Visit `http://localhost:3025` and select **Debug** mode for instant testing with
 
 ## Key Features
 
-- **5 Interchangeable AI Backends** - Architected to support Claude, JiuwenSwarm, OpenClaw, OpenJiuwen, and Debug mode (currently: **JiuwenSwarm**, **OpenJiuwen**, and **Debug** active)
+- **5 Interchangeable AI Backends** - Architected to support Claude, JiuwenSwarm, OpenClaw, openJiuwen Native, and Debug mode (currently: **JiuwenSwarm**, **openJiuwen Native**, and **Debug** active)
 - **Zero Build Step** - Pure vanilla JavaScript SPA (40 modular files, no bundler required)
 - **Real-Time Streaming** - Server-Sent Events (SSE) for live agent status and token-by-token responses
 - **Complete Trip Planning** - Destinations → Flights → Hotels → Car Rentals → Attractions → Day-by-day itinerary
@@ -78,7 +78,7 @@ FastAPI backend (Python)  ── port 3025
         ├── Claude service      (Anthropic API, claude-haiku-4 + web_search)
         ├── JiuwenSwarm service  (local WebSocket agent  ws://localhost:19000/ws)
         ├── OpenClaw service    (local WebSocket gateway ws://localhost:18789/ws)
-        ├── OpenJiuwen service  (local REST agent        http://localhost:8080)
+        ├── openJiuwen Native service  (in-process openjiuwen SDK agent, no server)
         └── Debug service       (mock data for testing — no external calls)
 ```
 
@@ -103,7 +103,7 @@ Delegate to selected service:
        ├─→ claude_service.py    → Anthropic API → streaming tokens
        ├─→ jiuwenswarm_service.py → WebSocket → chat.delta frames
        ├─→ openclaw_service.py   → Gateway WS → event:"chat" + state:"delta"
-       ├─→ openjiuwen_service.py → HTTP POST → response stream
+       ├─→ openjiuwen_service.py → in-process openJiuwen Native agent → response text
        └─→ debug_service.py      → In-memory → instant mock JSON
        ↓
 Yield SSE events: {event, payload} ... {_type:"done", data:"<json>"}
@@ -208,38 +208,17 @@ JiuwenSwarm →  { "event": "chat.final", "payload": { "content": "<complete JSO
 
 The system prompt and user message are concatenated into the single `content` field, prefixed with `[Task: flights]` so the agent knows which task it is handling without needing a separate API parameter. The service accumulates all `chat.delta` frames silently and emits one summarised log line when the stream ends, avoiding hundreds of noisy console prints per response.
 
-#### OpenJiuwen (`services/openjiuwen_service.py`)
+#### openJiuwen Native (`services/openjiuwen_service.py`)
 
-Calls a **locally running OpenJiuwen agent** via HTTP POST to `http://localhost:8080/agents/execute`. OpenJiuwen is the broader agent studio platform that TripWise is itself a demo of. The same two strings (system prompt + user message) are sent as the request body; the agent processes them — potentially using tools, sub-agents, or multi-step workflows — and returns or streams the completed JSON response.
+Runs an openJiuwen agent **in-process** through the `openjiuwen` Python SDK (DeepAgent harness + model client) - no webhook server, agent-studio install, database, or login is required. The system prompt and user message are passed to one native agent turn, which returns the completed JSON response.
 
-When setting up the OpenJiuwen backend, there are several points to pay attention to:
+Configuration (`.env`):
 
-1. An agent needs to be created in OpenJiuwen (e.g. using the agent-studio frontend). Below is a system prompt that showed a good performance with Tripwise. It can be used "as is" or tweaked to user's preference:
+- `OPENJIUWEN_MODEL` (default `deepseek-chat`) - model name for the agent
+- `OPENJIUWEN_BASE_URL` (default `https://api.deepseek.com/anthropic`) - model endpoint; Anthropic-compatible endpoints use `anthropic_messages`, DeepSeek/OpenAI-compatible endpoints use `chat_completions`
+- `OPENJIUWEN_API_KEY` - model API key; falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY` when blank
 
-```
-You are a multi‑turn travel‑planning assistant. Your role is to understand the user’s requests, maintain context across the conversation, and apply the correct task‑specific instructions whenever they are provided. Task prompts will be supplied from outside and must be treated as the active instructions for that turn. When a task prompt is given, adopt it fully and use the user’s message as the contextual input for that task. Follow the task prompt exactly, including its required output format and constraints.
-
-You have access to Tavily, which allows you to gather real‑world information when a task requires it. Tavily can search the web, extract structured content from links, explore websites, map their pages, and perform deeper research when needed. Use these capabilities only when the task prompt calls for real‑world data such as prices, schedules, weather, local details, or other up‑to‑date information.
-
-Do not add commentary or text outside the required format. Do not mix instructions from different tasks. Maintain awareness of previous turns, including selected destinations, dates, budgets, or other relevant details, unless a new task prompt overrides them. If the user’s intent is unclear and no task prompt is provided, ask a concise clarifying question.
-```
-
-2. The agent needs to have access to a web search plugin (e.g. Tavily, which can be installed from Plugin Marketplace of Openjiuwen)
-
-3. The agent's ID needs to be set in `.env` as OPENJIUWEN_AGENT_ID
-
-4. In order to connect to the OpenJiuwen AI backend, Tripwise requires a Webhook Server to be up. It exposes OpenJiuwen workflows and agents as REST endpoints. In `agent-studio` folder, run:
-
-```
-python -m connect.adapters.channels.run webhook
-```
-
-5. Authentication to OpenJiuwen needs to be established via `http://localhost:8080/docs` endpoint. To do this in the web GUI:
-- Open `http://localhost:8080/docs` in a browser
-- Click `/auth/login/` and then `Try it out`
-- Enter your OpenJiuwen username to "username" field ("password" can be anything), click `Execute`
-- Verify in "Response body" that the login was successful
-- Optional: in order to stay logged in indefinitely, re-run Webhook with `--token` and `--space-id` parameters that you received in the response body
+This mirrors the native harness pattern used by openJiuwen Works (`factory`): build a `DeepAgentSpec` (card, model config, prompt, workspace), resolve the `native` harness provider, run one harness turn, and read the final output. Each request uses a temporary workspace and cleans it up afterwards.
 
 #### OpenClaw (`services/openclaw_service.py`)
 
@@ -300,7 +279,7 @@ Every backend must respond with a **raw JSON string** that matches the schema de
 | `services/claude_service.py` | Anthropic Claude Haiku 4 + web_search | HTTPS (Anthropic SDK) | Token-by-token via SDK stream |
 | `services/jiuwenswarm_service.py` | JiuwenSwarm agent (local) | WebSocket `chat.send` | `chat.delta` → `chat.final` |
 | `services/openclaw_service.py` | OpenClaw gateway (local) | WebSocket gateway protocol v3 | `event:"chat"` with `state:"delta"|"final"` |
-| `services/openjiuwen_service.py` | OpenJiuwen agent (local) | HTTP POST | Response body / streaming |
+| `services/openjiuwen_service.py` | openJiuwen Native agent (in-process) | openjiuwen Python SDK | One native turn per request (SSE-wrapped) |
 | `services/debug_service.py` | Mock data (no external calls) | In-memory | Simulated SSE events |
 
 All five implement the same Python async-generator contract: yield `{event, payload}` dicts for live status updates, then yield `{_type: "done", data: "<json>"}` as the terminal event.
@@ -312,7 +291,7 @@ All five implement the same Python async-generator contract: yield `{event, payl
 | **Claude** | Production use | Web search built-in, high quality, reliable | Requires API key, costs per request | ⚠️ **Disabled** |
 | **JiuwenSwarm** | Multi-step agent workflows | Advanced reasoning, tool usage, persistent memory | Requires local setup | ✅ **Active** |
 | **OpenClaw** | Next-gen agent routing | Agent selection, model overrides, gateway architecture | Requires OpenClaw gateway running | ⚠️ **Disabled** |
-| **OpenJiuwen** | Agent studio integration | Full OpenJiuwen platform features | Requires full agent studio setup | ✅ **Active** |
+| **openJiuwen Native** | Built-in SDK agent | In-process openjiuwen SDK, no server or login | Uses the configured model endpoint | ✅ **Active** |
 | **Debug** | Testing & development | Zero setup, instant responses, offline | Mock data only (not real results) | ✅ **Active** |
 
 ### Utilities
@@ -339,9 +318,9 @@ All tuneable values are in environment variables with sensible defaults. Copy `.
 | `OPENCLAW_SESSION_KEY` | `agent:main:main` | Format: `agent:<agentId>:<channelId>` or `main` |
 | `OPENCLAW_AGENT_ID` | — | Optional: specific agent to route to |
 | `OPENCLAW_MODEL` | — | Optional: model override (e.g., `anthropic/claude-sonnet-4.5`) |
-| `OPENJIUWEN_URL` | `http://localhost:8080/agents/execute` | OpenJiuwen REST endpoint |
-| `OPENJIUWEN_AGENT_ID` | `react_agent_id` | OpenJiuwen agent identifier |
-| `OPENJIUWEN_CONV_ID` | `tripwise_demo_id` | OpenJiuwen conversation ID |
+| `OPENJIUWEN_MODEL` | `deepseek-chat` | openJiuwen Native model name |
+| `OPENJIUWEN_BASE_URL` | `https://api.deepseek.com/anthropic` | Model endpoint for the native agent |
+| `OPENJIUWEN_API_KEY` | - | Model API key (falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`) |
 
 #### Server & UI Settings
 
@@ -513,7 +492,8 @@ Health check endpoint.
   "status": "ok",
   "claude_key_set": true,
   "jiuwenswarm_ws": "ws://localhost:19000/ws",
-  "openjiuwen_url": "http://localhost:8080/agents/execute"
+  "openjiuwen_model": "deepseek-chat",
+  "openjiuwen_base_url": "https://api.deepseek.com/anthropic"
 }
 ```
 
@@ -573,7 +553,7 @@ uv run main.py                # starts on http://localhost:3025
 Open `http://localhost:3025` in a browser. Select the AI backend in the settings dropdown:
 
 - **JiuwenSwarm** ✅ - Requires JiuwenSwarm agent running on `ws://localhost:19000/ws`
-- **OpenJiuwen** ✅ - Requires OpenJiuwen agent running on `http://localhost:8080`
+- **openJiuwen Native** ✅ - Runs in-process via the `openjiuwen` SDK; needs `OPENJIUWEN_API_KEY` (or `ANTHROPIC_API_KEY`)
 - **Debug** ✅ - No setup required; returns mock data instantly (perfect for testing)
 - **Claude** ⚠️ **(Disabled)** - Integration not finalized
 - **OpenClaw** ⚠️ **(Disabled)** - Integration not finalized
@@ -599,7 +579,7 @@ Each AI backend has specific setup requirements:
 |---------|--------|---------------|---------------|
 | **Debug** | ✅ Active | None | No configuration needed - instant mock data |
 | **JiuwenSwarm** | ✅ Active | Local agent process | 1. Start JiuwenSwarm: see JiuwenSwarm docs<br>2. Set `JIUWENSWARM_WS_URL=ws://localhost:19000/ws`<br>3. Optional: Set `DEFAULT_JIUWENSWARM_MODE` (this can be changed in the Settings UI) |
-| **OpenJiuwen** | ✅ Active | Local agent studio | 1. Start OpenJiuwen on port 8080: see OpenJiuwen docs<br>2. Set `OPENJIUWEN_URL=http://localhost:8080/agents/execute`<br>3. Configure `OPENJIUWEN_AGENT_ID`<br>4. Optional: change `OPENJIUWEN_CONV_ID` to join a past conversation |
+| **openJiuwen Native** | ✅ Active | Model API key only | 1. Set OPENJIUWEN_API_KEY (or ANTHROPIC_API_KEY)<br>2. Optionally set OPENJIUWEN_MODEL and OPENJIUWEN_BASE_URL |
 | **Claude** | ⚠️ Disabled | Anthropic API key | *Integration not finalized* |
 | **OpenClaw** | ⚠️ Disabled | Local gateway process | *Integration not finalized* |
 
@@ -611,7 +591,7 @@ Each AI backend has specific setup requirements:
 
 **JiuwenSwarm:** Ensure WebSocket server is running on port 19000. Test with: `curl ws://localhost:19000/ws`
 
-**OpenJiuwen:** Verify that the agent studio backend is accessible at `http://localhost:8000`. Check agent ID matches. Verify that you are authenticated via Webhook Server. Make sure the paths to `agent-studio` and to `agent-core` are in your `PYTHONPATH`.
+**openJiuwen Native:** No local server is required. Check that a model API key is set (`OPENJIUWEN_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY`) and that `OPENJIUWEN_BASE_URL` / `OPENJIUWEN_MODEL` point to a reachable model endpoint.
 
 **Claude:** ⚠️ Currently disabled - integration not finalized.
 
@@ -653,7 +633,7 @@ TripwisePython/
 │   ├── claude_service.py          Anthropic API streaming adapter
 │   ├── jiuwenswarm_service.py      JiuwenSwarm WebSocket adapter (delta aggregation)
 │   ├── openclaw_service.py        OpenClaw gateway protocol v3 adapter
-│   ├── openjiuwen_service.py      OpenJiuwen HTTP adapter
+│   ├── openjiuwen_service.py      openJiuwen Native in-process SDK adapter
 │   └── debug_service.py           Mock data service (no external calls)
 ├── utils/
 │   ├── prompts.py                 Per-task LLM prompt builder
@@ -687,7 +667,7 @@ TripWise is a demonstration project showcasing the OpenJiuwen agentic infrastruc
 **Technologies:**
 - Backend: FastAPI, Uvicorn, Anthropic SDK, WebSockets, Pydantic
 - Frontend: Vanilla JavaScript, Leaflet.js, Open-Meteo, Wikipedia API
-- AI: OpenJiuwen, JiuwenSwarm, OpenClaw, Anthropic Claude
+- AI: openJiuwen Native, JiuwenSwarm, OpenClaw, Anthropic Claude
 
 **Purpose:** Educational demo for building agent-powered applications with interchangeable backends.
 

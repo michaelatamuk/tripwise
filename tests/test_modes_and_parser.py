@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from routers.travel import resolve_server_mode
 from services.jiuwenswarm_service import resolve_mode
+from services.openjiuwen_service import _native_model_kind
 from utils.json_parser import extract_json
 
 
@@ -53,3 +54,10 @@ def test_extract_json_array_with_prose():
 
 def test_extract_json_invalid_returns_none():
     assert extract_json("not json at all") is None
+
+
+def test_native_model_kind_maps_endpoints():
+    assert _native_model_kind("https://api.deepseek.com/anthropic") == ("Anthropic", "anthropic_messages")
+    assert _native_model_kind("https://api.anthropic.com") == ("Anthropic", "anthropic_messages")
+    assert _native_model_kind("https://api.deepseek.com/v1") == ("DeepSeek", "chat_completions")
+    assert _native_model_kind("https://api.openai.com/v1") == ("OpenAI", "chat_completions")

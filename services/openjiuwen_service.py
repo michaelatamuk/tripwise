@@ -1,107 +1,205 @@
-import json
+"""openJiuwen Native backend.
 
-import httpx
+Runs an openJiuwen agent in-process through the ``openjiuwen`` Python SDK
+(DeepAgent harness + model client). No external webhook or agent-studio server
+is required. This mirrors the native harness pattern used by openJiuwen Works.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+import tempfile
+import time
+from typing import Any
+
 from config import settings
 
 
-async def call_openjiuwen(system_prompt: str, user_message: str, task: str) -> str:
-    """POST to OpenJiuwen REST agent and return text response."""
-    full_message = f"[Task: {task}]\n\n{system_prompt}\n\n---\n\n{user_message}"
+def _native_model_kind(base_url: str) -> tuple[str, str]:
+    """Map a model endpoint onto openjiuwen's model client provider and API mode."""
+    base = (base_url or "").lower()
+    if "anthropic" in base:
+        return "Anthropic", "anthropic_messages"
+    if "deepseek" in base:
+        return "DeepSeek", "chat_completions"
+    return "OpenAI", "chat_completions"
 
-    json_to_send = {
-        "agent_id": settings.openjiuwen_agent_id,
-        "conversation_id": settings.openjiuwen_conv_id,
-        "message": full_message,
-    }
-    print(f"[Tripwise → OpenJiuwen]: Sent message to agent (msg_out={full_message})")
 
+def _resolve_api_key() -> str:
+    """Resolve the model API key for the native agent."""
+    return (
+        settings.openjiuwen_api_key
+        or os.environ.get("OPENJIUWEN_API_KEY", "")
+        or os.environ.get("ANTHROPIC_API_KEY", "")
+        or os.environ.get("DEEPSEEK_API_KEY", "")
+        or settings.anthropic_api_key
+        or ""
+    ).strip()
+
+
+def _final_text(result: Any) -> str:
+    """Extract final assistant text from an openjiuwen turn result."""
+    final_output = getattr(result, "final_output", None)
+    if isinstance(final_output, str) and final_output.strip():
+        return final_output
+    parts: list[str] = []
+    for message in getattr(result, "messages", ()) or ():
+        for block in getattr(message, "content", ()) or ():
+            content = getattr(block, "content", None)
+            if isinstance(content, str):
+                parts.append(content)
+    return "\n".join(parts)
+
+
+async def _run_native_turn(system_prompt: str, user_message: str, task: str) -> str:
+    """Run one in-process openJiuwen Native turn and return the final text."""
     try:
-        async with httpx.AsyncClient(timeout=settings.ws_timeout) as client:
-            response = await client.post(settings.openjiuwen_url, json=json_to_send)
-            response.raise_for_status()
-            result = response.json()
-            print(f"[TripWise ← OpenJiuwen]: Received message from agent (msg_in={result})")
+        from openjiuwen.core.foundation.llm import (
+            LLMApiMode,
+            ModelClientConfig,
+            ModelRequestConfig,
+        )
+        from openjiuwen.core.single_agent.schema.agent_card import AgentCard
+        from openjiuwen.harness.schema.deep_agent_spec import (
+            DeepAgentSpec,
+            TeamModelConfig,
+            WorkspaceSpec,
+        )
+        from openjiuwen.harness_providers.factory import resolve_provider
+        from openjiuwen.harness_protocol import (
+            HarnessContext,
+            HarnessInput,
+            TurnEventKind,
+            TurnLifecycleEvent,
+        )
+    except ImportError as exc:
+        raise RuntimeError("openJiuwen Native SDK is not installed. Run: uv sync") from exc
 
-            return (
-            result.get("data")
-            or result.get("output")
-            or result.get("result")
-            or result.get("message")
-            or result.get("text")
-            or result.get("content")
-            or str(result)
+    api_key = _resolve_api_key()
+    if not api_key:
+        raise RuntimeError(
+            "openJiuwen Native has no model API key. Set OPENJIUWEN_API_KEY "
+            "(or ANTHROPIC_API_KEY / DEEPSEEK_API_KEY) in .env."
         )
 
-    except httpx.TimeoutException:
-        print(f"[TripWise ⏱ OpenJiuwen]: Error - Request timed out after {settings.ws_timeout}s")
-        raise Exception(f"OpenJiuwen timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env")
+    model = settings.openjiuwen_model
+    base_url = settings.openjiuwen_base_url
+    client_provider, api_mode = _native_model_kind(base_url)
 
-    except httpx.HTTPStatusError as e:
-        print(f"[TripWise ❌ OpenJiuwen]: Error - HTTP Status {e.response.status_code}")
-        raise Exception(f"OpenJiuwen returned error: {e.response.status_code}")
+    workdir = tempfile.mkdtemp(prefix="tripwise_native_")
+    harness: Any = None
+    started = time.monotonic()
+    try:
+        spec = DeepAgentSpec(
+            card=AgentCard(
+                id="tripwise-native",
+                name="tripwise-native",
+                description="TripWise openJiuwen Native trip-planning agent",
+            ),
+            model=TeamModelConfig(
+                model_client_config=ModelClientConfig(
+                    client_provider=client_provider,
+                    api_key=api_key,
+                    api_base=base_url,
+                    api_mode=LLMApiMode(api_mode),
+                ),
+                model_request_config=ModelRequestConfig(model=model),
+            ),
+            system_prompt=system_prompt,
+            workspace=WorkspaceSpec(root_path=workdir, language="en"),
+            cwd=workdir,
+            project_root=workdir,
+            rails=[],
+            max_iterations=1,
+            enable_task_loop=False,
+            auto_create_workspace=False,
+            restrict_to_sandbox=True,
+            language="en",
+        )
+        provider = resolve_provider("native")
+        harness = provider.create({"deep_agent": spec.model_dump(mode="json")})
 
-    except Exception as e:
-        print(f"[TripWise ❌ OpenJiuwen]: Error - {str(e)}")
-        raise Exception(f"OpenJiuwen communication failure: {str(e)}")
+        context = HarnessContext(
+            agent_name="tripwise-native",
+            agent_id="tripwise-native",
+            host_session_id=f"tripwise-{task}",
+            system_prompt=system_prompt,
+            cwd=workdir,
+        )
+        terminal: Any = None
+        await harness.start(context)
+        receipt = await harness.send(HarnessInput(content=f"[Task: {task}]\n\n{user_message}"))
+        async with asyncio.timeout(settings.ws_timeout):
+            async for event in harness.turn_events(receipt.turn_id):
+                payload = event.event
+                if (
+                    isinstance(payload, TurnLifecycleEvent)
+                    and payload.kind is not TurnEventKind.STARTED
+                ):
+                    terminal = payload
+
+        if terminal is None:
+            raise RuntimeError("openJiuwen Native turn produced no terminal event.")
+        if terminal.kind is not TurnEventKind.FINISHED:
+            detail = getattr(terminal.result, "error", None)
+            raise RuntimeError(f"openJiuwen Native turn ended as {terminal.kind}: {detail}")
+
+        text = _final_text(terminal.result)
+        if not text.strip():
+            raise RuntimeError("openJiuwen Native returned an empty response.")
+
+        elapsed = time.monotonic() - started
+        print(
+            f"[Tripewise ✅ openJiuwen Native]: task={task!r} model={model} "
+            f"finished in {elapsed:.1f}s ({len(text)} chars)"
+        )
+        if settings.verbose_logs:
+            print(f"[Tripewise ← openJiuwen Native]: {text[:500]}")
+        return text
+    finally:
+        if harness is not None:
+            try:
+                await harness.stop()
+            except Exception:
+                pass
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+async def call_openjiuwen(system_prompt: str, user_message: str, task: str) -> str:
+    """Run one in-process openJiuwen Native turn and return its text response."""
+    return await _run_native_turn(system_prompt, user_message, task)
 
 
 async def stream_openjiuwen(system_prompt: str, user_message: str, task: str):
-    """
-    Yield SSE-style event dicts around the OpenJiuwen REST call.
-    Since the API is not streaming, we emit status events before/after.
-    """
-    full_message = f"[Task: {task}]\n\n{system_prompt}\n\n---\n\n{user_message}"
-    json_to_send = {
-        "agent_id": settings.openjiuwen_agent_id,
-        "conversation_id": settings.openjiuwen_conv_id,
-        "message": full_message,
-        }
-    print(f"[Tripwise → OpenJiuwen]: Sent message to agent (msg_out={json_to_send})")
-
+    """Yield SSE-style event dicts around the in-process openJiuwen Native turn."""
+    print(f"[Tripewise → openJiuwen Native]: Starting in-process agent task={task!r}")
+    yield {"event": "chat.processing_status", "payload": {"is_processing": True}}
     yield {
         "event": "chat.agent_call",
         "payload": {
             "agent_call": {
-                "name": "openjiuwen_agent",
-                "arguments": full_message,
+                "name": "openjiuwen_native_agent",
+                "arguments": f"task={task}",
             }
         },
     }
 
     try:
-        async with httpx.AsyncClient(timeout=settings.ws_timeout) as client:
-            response = await client.post(settings.openjiuwen_url, json=json_to_send)
-            response.raise_for_status()
-            result = response.json()
-
-            print(f"[TripWise ← OpenJiuwen]: Received message from agent (msg_in={result})")
-
-        text = (
-            result.get("data")
-            or result.get("output")
-            or result.get("result")
-            or result.get("message")
-            or result.get("text")
-            or result.get("content")
-            or str(result)
-        )
-
-        #preview = text[:300] + ("..." if len(text) > 300 else "")
+        text = await _run_native_turn(system_prompt, user_message, task)
         yield {
             "event": "chat.agent_result",
-            "payload": {"agent_name": "openjiuwen_agent", "result": text},
+            "payload": {"agent_name": "openjiuwen_native_agent", "result": text},
         }
-        yield {"event": "chat.final", "payload": {"content": ""}}
+        yield {"event": "chat.processing_status", "payload": {"is_processing": False}}
+        yield {"event": "chat.final", "payload": {"content": text}}
         yield {"_type": "done", "data": text}
-
-    except httpx.TimeoutException:
-        print(f"[TripWise ⏱ OpenJiuwen]: Error - Request timed out after {settings.ws_timeout}s")
-        yield {"_type": "error", "message": f"OpenJiuwen timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env"}
-
-    except httpx.HTTPStatusError as e:
-        print(f"[TripWise ❌ OpenJiuwen]: Error - HTTP Status {e.response.status_code}")
-        yield {"_type": "error", "message": f"OpenJiuwen returned error: {e.response.status_code}"}
-    except Exception as e:
-        print(f"[TripWise ❌ OpenJiuwen]: Error - {str(e)}")
-        yield {"_type": "error", "message": f"OpenJiuwen communication failure: {str(e)}"}
-
+    except TimeoutError:
+        msg = f"openJiuwen Native timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env"
+        print(f"[Tripewise ❌ openJiuwen Native]: {msg}")
+        yield {"_type": "error", "message": msg}
+    except Exception as exc:
+        msg = str(exc) or f"openJiuwen Native error: {type(exc).__name__}"
+        print(f"[Tripewise ❌ openJiuwen Native]: {msg}")
+        yield {"_type": "error", "message": msg}

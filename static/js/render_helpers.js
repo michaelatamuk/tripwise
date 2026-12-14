@@ -1,4 +1,9 @@
 /* ── render helpers ───────────────────────────────────────────────── */
+function updateModeBadge(){
+  const txt=document.getElementById("modeBadgeText");
+  if(!txt) return;
+  txt.textContent=SERVER_LABELS[S.serverMode]||S.serverMode;
+}
 function renderStepper(){
   document.getElementById("stepper").innerHTML=PHASES.map((p,i)=>{
     const cls=i===S.phase?"step active":i<S.phase?"step done":"step";
