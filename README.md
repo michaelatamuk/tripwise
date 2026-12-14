@@ -111,47 +111,6 @@ The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and 
 
 ---
 
-## Trip tools in action
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/review-board-mobile-v1.webp?v=2">
-        <img src="docs/assets/screens/review-board-v1.webp?v=2" alt="Trip check showing 5 lanes, findings with evidence and Apply safe fixes">
-      </picture>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/booking-inbox-v1.webp?v=2" alt="Booking Inbox parsing a hotel confirmation, redaction badge and mismatches against the plan">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Trip check</strong> — 5 lanes, findings with evidence, and one-click safe fixes via the Trip Patch Engine.</sub></td>
-    <td width="50%" align="center" valign="top"><sub><strong>Booking Inbox</strong> — pasted confirmations are redacted, parsed and reconciled against the plan.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/insights-v1.webp?v=2" alt="Insights modal with Claim Ledger, Scenario Compare, Trip Simulator, read-only share and evals">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/today-watch-v1.webp?v=2" alt="Today & Trip Watch modal with day timeline, now/next, remaining budget and simulated weather alert">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Insights</strong> — Claim Ledger, Scenario Compare &amp; budget optimizer, Trip Simulator/Fix Day, read-only share and run metrics.</sub></td>
-    <td width="50%" align="center" valign="top"><sub><strong>Today &amp; Trip Watch</strong> — day-of view, disruption re-planning and clearly labeled simulated alerts with recovery options.</sub></td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="docs/assets/screens/manage-trip-v1.webp?v=2" alt="Manage trip tab with Change My Trip, Check trip, Plan Arena, Booking Inbox, Today and Offline tools" width="100%">
-</p>
-<p align="center"><sub><strong>Manage trip</strong> — every live operation lives on its own tab, while the Overview stays a clean trip screen.</sub></p>
-
-> These captures use the rich 5-day **Barcelona & Costa Brava** demo dataset (2 travelers, dates anchored to the next Saturday at least 5 days away).
-
----
-
 ## How it works
 
 <p align="center">
