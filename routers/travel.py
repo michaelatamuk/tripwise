@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from services.claude_service import get_claude_text, stream_claude
-from services.debug_service import stream_debug
+from services.sample_service import stream_sample
 from services.jiuwenswarm_service import stream_jiuwenswarm
 from services.openclaw_service import stream_openclaw
 from services.openjiuwen_service import call_openjiuwen, stream_openjiuwen
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/travel")
 
 # Only active backends are accepted; unknown or disabled legacy values fall back
 # to the default JiuwenSwarm backend instead of the disabled Claude branch.
-ACTIVE_SERVER_MODES = ("jiuwenswarm", "openjiuwen", "debug")
+ACTIVE_SERVER_MODES = ("jiuwenswarm", "openjiuwen", "sample")
 DEFAULT_SERVER_MODE = "jiuwenswarm"
 
 
@@ -110,8 +110,8 @@ async def stream_travel(req: TravelRequest):
                     if evt.get("_type") in ("done", "error"):
                         return
 
-            elif mode == "debug":
-                async for evt in stream_debug(system_prompt, user_message, req.task):
+            elif mode == "sample":
+                async for evt in stream_sample(system_prompt, user_message, req.task):
                     yield _sse(evt)
                     if evt.get("_type") in ("done", "error"):
                         return
@@ -182,13 +182,13 @@ async def travel_non_streaming(req: TravelRequest):
             except Exception as e:
                 return {"ok": False, "error": str(e)}
 
-        elif mode == "debug":
-            async for evt in stream_debug(system_prompt, user_message, req.task):
+        elif mode == "sample":
+            async for evt in stream_sample(system_prompt, user_message, req.task):
                 if evt.get("_type") == "done":
                     return {"ok": True, "task": req.task, "mode": mode, "data": evt.get("data", "")}
                 if evt.get("_type") == "error":
                     return {"ok": False, "error": evt.get("message")}
-            return {"ok": False, "error": "No response from debug service"}
+            return {"ok": False, "error": "No response from Sample Trip"}
 
         else:
             import asyncio

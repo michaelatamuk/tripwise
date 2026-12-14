@@ -26,7 +26,7 @@ const S = {
   // ── new features ──
   weather:null, destCoords:null, tripTimezone:null, originTimezone:null, _confettiFired:false,
   currencyRate:null, packingChecked:{}, packingTab:'list', itineraryView:'list', voicePlaying:false,
-  attractionImages:{}, hotelImages:{}, carImages:{}, flightImages:{}, destHeroImage:null,
+  attractionImages:{}, hotelImages:{}, carImages:{}, flightImages:{}, destImages:{}, destHeroImage:null,
   // user-configurable result counts (saved/loaded by settings_modal.js)
   numDestinations:2, numFlights:2, numHotels:2, numCarRentals:2, numAttractions:2,
 };

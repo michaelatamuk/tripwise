@@ -28,6 +28,15 @@ app.add_middleware(
 
 app.include_router(travel_router)
 
+
+@app.middleware("http")
+async def _revalidate_static(request, call_next):
+    """Make browsers revalidate static assets so UI updates are never stale."""
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # Serve static assets (logo image, etc.)
 _static_dir = os.path.join(os.path.dirname(__file__), "static")
 if os.path.isdir(_static_dir):

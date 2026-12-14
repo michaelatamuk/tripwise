@@ -22,13 +22,12 @@ def test_resolve_mode_keeps_autonomous_modes():
 
 def test_resolve_server_mode_whitelists_active_backends():
     assert resolve_server_mode("jiuwenswarm") == "jiuwenswarm"
-    assert resolve_server_mode("debug") == "debug"
     assert resolve_server_mode("openjiuwen") == "openjiuwen"
-    assert resolve_server_mode("debug") == "debug"
+    assert resolve_server_mode("sample") == "sample"
 
 
 def test_resolve_server_mode_falls_back_to_jiuwenswarm():
-    for raw in ("claude", "openclaw", "bogus", "", "  "):
+    for raw in ("debug", "claude", "openclaw", "bogus", "", "  "):
         assert resolve_server_mode(raw) == "jiuwenswarm"
     assert resolve_server_mode(None) == "jiuwenswarm"
 

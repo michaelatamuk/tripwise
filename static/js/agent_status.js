@@ -182,6 +182,9 @@ function parseSSEEvent(evtData){
     case "chat.reasoning":{
       return {icon:"🧠",text:p.content||p.text||""};
     }
+    case "agent.status":{
+      return {icon:p.icon||"✨",text:p.text||""};
+    }
     case "chat.ask_user_question":{
       const qs=p.questions||[];
       const q=(qs[0]&&qs[0].question)||p.question||"";

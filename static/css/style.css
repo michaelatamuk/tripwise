@@ -1,6 +1,6 @@
-@import "theme.css";
-@import "app-shell.css";
-@import "components.css";
-@import "events.css";
-@import "itinerary.css";
-@import "responsive.css";
+@import "theme.css?v=6";
+@import "app-shell.css?v=6";
+@import "components.css?v=6";
+@import "events.css?v=6";
+@import "itinerary.css?v=6";
+@import "responsive.css?v=6";

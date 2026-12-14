@@ -1,15 +1,15 @@
 """
-Debug service — returns pre-canned mock data immediately, with no external calls.
+Sample Trip service — returns a pre-built example trip immediately, with no AI model or external calls.
 Simulates the same SSE event flow as real services so the frontend behaves identically.
 
-Mock trip: Paris → Barcelona, 2 travelers (1 adult + 1 child), June 1-3 2026, USD budget.
+Example trip: Paris → Barcelona, 2 travelers (1 adult + 1 child), 2 days, USD budget.
 """
 
 import asyncio
 import json
 from typing import AsyncGenerator
 
-# ── Mock destinations ────────────────────────────────────────────────────────
+# ── Sample destinations ────────────────────────────────────────────────────────
 _DESTINATIONS = [
     {
         "name": "Barcelona",
@@ -35,7 +35,7 @@ _DESTINATIONS = [
     },
 ]
 
-# ── Mock flights ─────────────────────────────────────────────────────────────
+# ── Sample flights ─────────────────────────────────────────────────────────────
 _FLIGHTS = [
     {
         "airline": "Vueling Airlines",
@@ -69,7 +69,7 @@ _FLIGHTS = [
     },
 ]
 
-# ── Mock hotels ──────────────────────────────────────────────────────────────
+# ── Sample hotels ──────────────────────────────────────────────────────────────
 _HOTELS = [
     {
         "name": "Hotel Arts Barcelona",
@@ -93,7 +93,7 @@ _HOTELS = [
     },
 ]
 
-# ── Mock car rentals ─────────────────────────────────────────────────────────
+# ── Sample car rentals ─────────────────────────────────────────────────────────
 _CAR_RENTALS = [
     {
         "company": "Europcar",
@@ -117,7 +117,7 @@ _CAR_RENTALS = [
     },
 ]
 
-# ── Mock attractions ─────────────────────────────────────────────────────────
+# ── Sample attractions ─────────────────────────────────────────────────────────
 _ATTRACTIONS = [
     {
         "name": "Sagrada Família",
@@ -186,7 +186,7 @@ _ATTRACTIONS = [
     },
 ]
 
-# ── Mock itinerary ────────────────────────────────────────────────────────────
+# ── Sample itinerary ────────────────────────────────────────────────────────────
 _ITINERARY = {
     "title": "Barcelona City Break — 2 Days",
     "summary": "A perfectly curated 2-day break in Barcelona covering Gaudí's architectural marvels, the ancient Gothic Quarter, the legendary Boqueria Market, and the iconic Camp Nou. Ideal for a mixed adult-child party with a balance of culture, food, and fun.",
@@ -323,8 +323,8 @@ _ITINERARY = {
     },
 }
 
-# ── Task → mock data map ─────────────────────────────────────────────────────
-_MOCK: dict = {
+# ── Task → example data map ─────────────────────────────────────────────────────
+_SAMPLES: dict = {
     "destinations": _DESTINATIONS,
     "flights":      _FLIGHTS,
     "hotels":       _HOTELS,
@@ -336,38 +336,38 @@ _MOCK: dict = {
 # Status events emitted before the result, keyed by task
 _STATUS_EVENTS: dict = {
     "destinations": [
-        ("🔍", "Searching popular destinations…"),
-        ("📊", "Scoring destinations against your profile…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("🌍", "Preparing example destinations…"),
     ],
     "flights": [
-        ("✈️", "Searching round-trip flights…"),
-        ("💺", "Comparing fares and schedules…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("✈️", "Preparing example flights…"),
     ],
     "hotels": [
-        ("🏨", "Searching accommodations…"),
-        ("⭐", "Filtering by rating and amenities…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("🏨", "Preparing example stays…"),
     ],
     "carrental": [
-        ("🚗", "Checking car rental availability…"),
-        ("🔑", "Comparing vehicles and pickup options…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("🚗", "Preparing example car rentals…"),
     ],
     "attractions": [
-        ("🗺️", "Discovering top attractions…"),
-        ("🎟️", "Fetching ticket prices and tips…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("🎭", "Preparing example attractions…"),
     ],
     "itinerary": [
-        ("📅", "Planning your day-by-day itinerary…"),
-        ("🗓️", "Optimising route and timing…"),
-        ("✅", "Finalising your perfect trip plan…"),
+        ("✨", "Loading the pre-built sample trip…"),
+        ("📅", "Preparing example itinerary…"),
+        ("✅", "Sample trip ready"),
     ],
 }
 
 
-async def stream_debug(
+async def stream_sample(
     system_prompt: str, user_message: str, task: str
 ) -> AsyncGenerator[dict, None]:
     """
-    Yield SSE-style event dicts for the debug/mock backend.
+    Yield SSE-style event dicts for the Sample Trip backend.
     Emits realistic status events then immediately resolves with canned data.
     """
     # Announce the call
@@ -375,14 +375,14 @@ async def stream_debug(
         "event": "chat.agent_call",
         "payload": {
             "agent_call": {
-                "name": "debug_service",
-                "arguments": f"mock:{task}",
+                "name": "sample_trip",
+                "arguments": f"pre-built:{task}",
             }
         },
     }
 
     # Emit per-task status ticks (short delays so the UI feels alive)
-    for icon, text in _STATUS_EVENTS.get(task, [("🔧", "Generating mock data…")]):
+    for icon, text in _STATUS_EVENTS.get(task, [("✨", "Preparing sample trip…")]):
         await asyncio.sleep(0.25)
         yield {
             "event": "chat.delta",
@@ -396,15 +396,15 @@ async def stream_debug(
     # Small pause to feel like real processing
     await asyncio.sleep(0.2)
 
-    mock = _MOCK.get(task)
-    if mock is None:
+    sample = _SAMPLES.get(task)
+    if sample is None:
         yield {
             "_type": "error",
-            "message": f"Debug service: no mock data for task '{task}'",
+            "message": f"Sample Trip: no example data for task '{task}'",
         }
         return
 
-    data = json.dumps(mock, ensure_ascii=False)
+    data = json.dumps(sample, ensure_ascii=False)
 
     yield {"event": "chat.final", "payload": {"content": ""}}
     yield {"_type": "done", "data": data}

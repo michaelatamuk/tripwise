@@ -23,7 +23,7 @@
 
 - **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
 - **You can watch the agent work.** A live Agent Activity panel shows which engine is answering, the status and timing of each step, and the events that engine reports. Tool calls and reasoning stream in when you use JiuwenSwarm.
-- **Three engines, one interface.** openJiuwen Native runs in-process with just a model API key. JiuwenSwarm connects to a local gateway for web research. Debug returns a full mock trip with no setup.
+- **Three ways to plan, one interface.** openJiuwen Native runs in-process with just a model API key. JiuwenSwarm connects to a local gateway for web research. Sample Trip loads a pre-built example with no setup, model or API key.
 - **One page for the whole trip.** Map pins by day, home and destination clocks, weather and climate, currency conversion, local phrases with pronunciation, budget breakdown, packing list, sharing and print/PDF.
 
 ---
@@ -112,9 +112,9 @@ uv run main.py
 
 Open **http://localhost:3025**.
 
-> **Before your first step:** TripWise starts in **JiuwenSwarm** mode. Open **Settings** and switch the engine to **Debug** (zero setup), **openJiuwen Native** (API key), or leave **JiuwenSwarm** if your gateway is running.
+> **Before your first step:** TripWise starts in **JiuwenSwarm** mode. Open **Settings** and either **Try a sample trip** (zero setup), pick **openJiuwen Native** (API key), or leave **JiuwenSwarm** if your gateway is running.
 
-- **No API key or gateway?** Pick **Debug** — the whole wizard runs instantly on mock data. The trip summary's map, images, weather and rates still use the internet.
+- **No API key or gateway?** In Settings choose **Try a sample trip** — a pre-built Paris → Barcelona example loads instantly with no AI model. Your inputs are ignored; the trip summary's map, images, weather and rates still use the internet.
 - **Want openJiuwen Native?** Put a key in `.env` (or export it):
 
 ```env
@@ -128,18 +128,18 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 
 ---
 
-## Pick your engine
+## Pick how to plan
 
-| Engine | What it does | Typical speed | You need |
+| Option | What it does | Typical speed | You need |
 |---|---|---|---|
 | **openJiuwen Native** | Runs the `openjiuwen` SDK inside the TripWise server — one model turn per planning step. Prices and availability are model estimates, not live lookups. | Seconds per step | A model API key (DeepSeek by default) |
 | **JiuwenSwarm** | Connects to a local JiuwenSwarm gateway over WebSocket. With the gateway's web tools, the agent can research current prices, hours and weather. | Can take minutes per step | A running JiuwenSwarm gateway (not bundled) |
-| **Debug** | Returns a pre-built mock trip immediately, ignoring your inputs. Best for trying the UI with zero setup. | Instant | Nothing |
+| **Sample Trip** | Loads a pre-built Paris → Barcelona example instantly, ignoring your inputs. No model, no key, no gateway — best for trying the UI. | Instant | Nothing |
 
 <details>
 <summary><strong>Which should I choose?</strong></summary>
 
-- **Just want to see the app?** Pick **Debug** — no key, no gateway. The trip summary's map, images, weather and rates still fetch from the internet.
+- **Just want to see the app?** In Settings choose **Try a sample trip** — no key, no model, no gateway. It loads a pre-built example; your inputs are ignored. The trip summary's map, images, weather and rates still fetch from the internet.
 - **Want real plans with the shortest setup?** Pick **openJiuwen Native** with a DeepSeek (or Anthropic-compatible) model key.
 - **Want live, researched prices and weather?** Pick **JiuwenSwarm** and allow a few minutes per step while the gateway's web tools research.
 
@@ -150,7 +150,7 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 <p align="center">
   <img src="docs/assets/screens/settings.webp" alt="TripWise settings — engine selection and result counts" width="62%">
 </p>
-<p align="center"><sub><strong>Settings</strong> — switch engines, choose a JiuwenSwarm mode and set how many options each step returns.</sub></p>
+<p align="center"><sub><strong>Settings</strong> — choose a planning engine or try a sample trip, and set how many options each step returns.</sub></p>
 
 ---
 
@@ -169,7 +169,7 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 main.py · config.py · routers/travel.py      FastAPI app, SSE endpoint, configuration
 services/    openjiuwen_service.py           openJiuwen Native (in-process SDK)
              jiuwenswarm_service.py          JiuwenSwarm (WebSocket agent)
-             debug_service.py                instant mock trip
+             sample_service.py               pre-built sample trip (no model)
 utils/       prompts.py · json_parser.py · context_builder.py
 static/      index.html · css/ · js/ · pics/
 tests/       pytest suite (modes, routing, JSON parsing)

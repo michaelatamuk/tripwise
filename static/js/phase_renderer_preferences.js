@@ -13,6 +13,7 @@ function renderPreferences(){return `<div class="column">
   </div>
   <div class="btn-row">
     <button class="btn" onclick="setPhase(1)">← Back</button>
-    <button class="btn primary" onclick="findDestinations()" ${(S.prefs.interests.length===0||!S.prefs.style)?"disabled":""}>🔍 Discover Destinations</button>
+    <button class="btn primary" onclick="findDestinations()" ${(S.prefs.interests.length===0||!S.prefs.style)?"disabled":""}>${S.serverMode==="sample"?"✨ Show sample trip":"🔍 Discover Destinations"}</button>
   </div>
+  ${S.serverMode==="sample"?`<div style="font-size:12px;color:var(--fg-dim);line-height:1.5">Sample Trip loads a pre-built example trip — the inputs above won't be used.</div>`:""}
 </div>`;}

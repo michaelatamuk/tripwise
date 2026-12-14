@@ -18,7 +18,7 @@ const PRIORITIES = ["Save money","Best experience","Least travel time","Off the 
 const SERVER_LABELS = {
   jiuwenswarm: "JiuwenSwarm",
   openjiuwen:  "openJiuwen Native",
-  debug:       "Debug (Mock Data)",
+  sample:      "Sample Trip",
 };
 
 const _DAY_COLORS=["#E76F51","#2A9D8F","#E9C46A","#F4A261","#2cc7ff","#a78bfa"];

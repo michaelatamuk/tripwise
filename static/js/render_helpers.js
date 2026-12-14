@@ -1,8 +1,15 @@
 /* ── render helpers ───────────────────────────────────────────────── */
 function updateModeBadge(){
   const txt=document.getElementById("modeBadgeText");
-  if(!txt) return;
-  txt.textContent=SERVER_LABELS[S.serverMode]||S.serverMode;
+  if(txt){
+    txt.textContent=S.serverMode==="sample"
+      ? "Sample Trip (pre-built, no model)"
+      : (SERVER_LABELS[S.serverMode]||S.serverMode);
+  }
+  const note=document.getElementById("sampleNote");
+  if(note) note.style.display=S.serverMode==="sample"?"block":"none";
+  const side=document.getElementById("sideCol");
+  if(side) side.classList.toggle("has-sample", S.serverMode==="sample");
 }
 function renderStepper(){
   document.getElementById("stepper").innerHTML=PHASES.map((p,i)=>{
@@ -38,13 +45,28 @@ function msgs(){
   const infoHtml=S.info?`<div class="okbox">✅ ${esc(S.info)}</div>`:"";
   return errorHtml+infoHtml;
 }
+const LOADING_TITLES={
+  destinations:"Finding your destinations…",
+  flights:"Searching flight options…",
+  accommodation:"Finding places to stay…",
+  carrental:"Checking car rentals…",
+  attractions:"Discovering things to do…",
+  itinerary:"Planning your day-by-day itinerary…",
+};
 function loader(){
+  const phaseId=PHASES[S.phase]?.id||"";
+  const title=S.serverMode==="sample"
+    ? "Preparing your sample trip…"
+    : (LOADING_TITLES[phaseId]||"Planning your trip…");
+  const sub=S.serverMode==="sample"
+    ? "via Sample Trip · pre-built example, no AI model"
+    : "via "+esc(SERVER_LABELS[S.serverMode]||S.serverMode);
   return `<div class="loader">
     <div class="loader-top" style="gap:16px">
       <div class="spinner"></div>
-      <span style="font-size:22px;font-weight:800;font-family:var(--heading)">Working on <span style="color:var(--accent)">${esc(PHASES[S.phase]?.label||"")}</span></span>
+      <span style="font-size:22px;font-weight:800;font-family:var(--heading)">${esc(title)}</span>
     </div>
-    <div style="margin-top:6px;font-size:14px;color:var(--fg-dim);text-align:center">via ${esc(SERVER_LABELS[S.serverMode]||S.serverMode)}</div>
+    <div style="margin-top:6px;font-size:14px;color:var(--fg-dim);text-align:center">${sub}</div>
     <div style="margin-top:20px;font-size:12px;color:#6b7280;text-align:center">💡 Watch the Agent Activity panel on the right for live updates</div>
   </div>`;
 }

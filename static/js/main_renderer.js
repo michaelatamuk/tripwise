@@ -22,8 +22,8 @@ function render(){
   document.getElementById("app").innerHTML=msgs()+renderCurrent();
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";
-  const pane=document.querySelector(".events-pane");
-  if(pane) pane.style.display=onSummary?"none":"flex";
+  const sideCol=document.getElementById("sideCol");
+  if(sideCol) sideCol.style.display=onSummary?"none":"flex";
   const container=document.querySelector(".container");
   if(container) container.classList.toggle("summary-full",onSummary);
   const contentEl=document.querySelector(".content");

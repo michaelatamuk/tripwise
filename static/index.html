@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -41,34 +41,41 @@
       <div id="app"></div>
     </div>
   </div>
-  <div class="events-pane">
-    <div class="events-header">
-      <div class="events-title-block">
-        <div class="events-title">
-          <span>🤖</span>
-          <span>Agent Activity</span>
-          <div class="status-indicator" id="statusIndicator"></div>
+  <div class="side-col" id="sideCol">
+    <div class="events-sample-note" id="sampleNote" style="display:none">
+      <div class="events-sample-title">✨ Sample Trip</div>
+      <div class="events-sample-copy">Pre-built Paris → Barcelona example — your inputs aren't used.</div>
+      <button class="events-sample-btn" onclick="showSettingsModal()">Switch to an AI engine →</button>
+    </div>
+    <div class="events-pane">
+      <div class="events-header">
+        <div class="events-title-block">
+          <div class="events-title">
+            <span>🤖</span>
+            <span>Agent Activity</span>
+            <div class="status-indicator" id="statusIndicator"></div>
+          </div>
+          <div class="events-backend">Backend: <span id="modeBadgeText"></span></div>
         </div>
-        <div class="events-backend">Backend: <span id="modeBadgeText"></span></div>
+        <div class="events-controls">
+          <span class="agent-timer" id="agentTimer">0:00</span>
+          <span class="event-count" id="eventCount">0</span>
+          <button class="events-btn" onclick="expandAll()" title="Expand all (press E)">▼</button>
+          <button class="events-btn" onclick="collapseAll()" title="Collapse all">▶</button>
+          <button class="events-btn clear" onclick="clearEvents()" title="Clear all events">🗑</button>
+        </div>
       </div>
-      <div class="events-controls">
-        <span class="agent-timer" id="agentTimer">0:00</span>
-        <span class="event-count" id="eventCount">0</span>
-        <button class="events-btn" onclick="expandAll()" title="Expand all (press E)">▼</button>
-        <button class="events-btn" onclick="collapseAll()" title="Collapse all">▶</button>
-        <button class="events-btn clear" onclick="clearEvents()" title="Clear all events">🗑</button>
+      <div class="events-scroll" id="eventsScroll">
+        <div class="events-empty">Events will appear here as the agent works...</div>
       </div>
-    </div>
-    <div class="events-scroll" id="eventsScroll">
-      <div class="events-empty">Events will appear here as the agent works...</div>
-    </div>
-    <div class="events-legend">
-      <div class="legend-item"><div class="legend-dot purple"></div><span>Agent Call (Dispatched)</span></div>
-      <div class="legend-item"><div class="legend-dot teal"></div><span>Agent Result (Returned)</span></div>
-      <div class="legend-item"><div class="legend-dot orange"></div><span>Tool Usage (Actions)</span></div>
-      <div class="legend-item"><div class="legend-dot green"></div><span>Tool Results (Data)</span></div>
-      <div class="legend-item"><div class="legend-dot blue"></div><span>Agent Responses</span></div>
-      <div class="legend-item"><div class="legend-dot gray"></div><span>System Events</span></div>
+      <div class="events-legend">
+        <div class="legend-item"><div class="legend-dot purple"></div><span>Agent Call (Dispatched)</span></div>
+        <div class="legend-item"><div class="legend-dot teal"></div><span>Agent Result (Returned)</span></div>
+        <div class="legend-item"><div class="legend-dot orange"></div><span>Tool Usage (Actions)</span></div>
+        <div class="legend-item"><div class="legend-dot green"></div><span>Tool Results (Data)</span></div>
+        <div class="legend-item"><div class="legend-dot blue"></div><span>Agent Responses</span></div>
+        <div class="legend-item"><div class="legend-dot gray"></div><span>System Events</span></div>
+      </div>
     </div>
   </div>
 </div>
@@ -86,12 +93,17 @@
 </div>
 <!-- ── Settings Modal ── -->
 <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeSettingsModal()">
-  <div class="modal-box" style="max-width:560px">
-    <div class="modal-title">
-      <span>⚙️ Settings</span>
-      <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+  <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsSubtitle">
+    <div class="settings-head">
+      <div class="settings-head-text">
+        <h2 class="settings-title" id="settingsTitle">Settings</h2>
+        <p class="settings-subtitle" id="settingsSubtitle">Choose how TripWise plans your trip.</p>
+      </div>
+      <button type="button" class="settings-close" onclick="closeSettingsModal()" aria-label="Close settings" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </div>
-    <div class="modal-scroll" id="settingsContent"></div>
+    <div class="settings-body" id="settingsContent"></div>
   </div>
 </div>
 <!-- ── Packing List Modal ── -->
@@ -107,45 +119,45 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="/static/js/constants.js"></script>
-<script src="/static/js/state.js"></script>
-<script src="/static/js/helpers.js"></script>
-<script src="/static/js/agent_timer.js"></script>
-<script src="/static/js/agent_status.js"></script>
-<script src="/static/js/weather_fetch.js"></script>
-<script src="/static/js/local_time_live_clock.js"></script>
-<script src="/static/js/confetti.js"></script>
-<script src="/static/js/save_load_trips.js"></script>
-<script src="/static/js/share_trip_url.js"></script>
-<script src="/static/js/copy_itinerary.js"></script>
-<script src="/static/js/departure_countdown.js"></script>
-<script src="/static/js/budget_donut_chart.js"></script>
-<script src="/static/js/whatsapp_email_share.js"></script>
-<script src="/static/js/currency_convert.js"></script>
-<script src="/static/js/voice_readout.js"></script>
-<script src="/static/js/packing_list.js"></script>
-<script src="/static/js/settings_modal.js"></script>
-<script src="/static/js/itinerary_timeline_view.js"></script>
-<script src="/static/js/api_call.js"></script>
-<script src="/static/js/navigation.js"></script>
-<script src="/static/js/task_launchers.js"></script>
-<script src="/static/js/render_helpers.js"></script>
-<script src="/static/js/phase_renderer_profile.js"></script>
-<script src="/static/js/phase_renderer_budget.js"></script>
-<script src="/static/js/phase_renderer_preferences.js"></script>
-<script src="/static/js/phase_renderer_destinations.js"></script>
-<script src="/static/js/phase_renderer_flights.js"></script>
-<script src="/static/js/phase_renderer_hotels.js"></script>
-<script src="/static/js/phase_renderer_cars.js"></script>
-<script src="/static/js/phase_renderer_attractions.js"></script>
-<script src="/static/js/phase_renderer_itinerary.js"></script>
-<script src="/static/js/local_phrases.js"></script>
-<script src="/static/js/dest_hero_image.js"></script>
-<script src="/static/js/trip_health_score.js"></script>
-<script src="/static/js/phase_renderer_summary.js"></script>
-<script src="/static/js/expandable_cards.js"></script>
-<script src="/static/js/context_bar.js"></script>
-<script src="/static/js/trip_map.js"></script>
-<script src="/static/js/main_renderer.js"></script>
+<script src="/static/js/constants.js?v=6"></script>
+<script src="/static/js/state.js?v=6"></script>
+<script src="/static/js/helpers.js?v=6"></script>
+<script src="/static/js/agent_timer.js?v=6"></script>
+<script src="/static/js/agent_status.js?v=6"></script>
+<script src="/static/js/weather_fetch.js?v=6"></script>
+<script src="/static/js/local_time_live_clock.js?v=6"></script>
+<script src="/static/js/confetti.js?v=6"></script>
+<script src="/static/js/save_load_trips.js?v=6"></script>
+<script src="/static/js/share_trip_url.js?v=6"></script>
+<script src="/static/js/copy_itinerary.js?v=6"></script>
+<script src="/static/js/departure_countdown.js?v=6"></script>
+<script src="/static/js/budget_donut_chart.js?v=6"></script>
+<script src="/static/js/whatsapp_email_share.js?v=6"></script>
+<script src="/static/js/currency_convert.js?v=6"></script>
+<script src="/static/js/voice_readout.js?v=6"></script>
+<script src="/static/js/packing_list.js?v=6"></script>
+<script src="/static/js/settings_modal.js?v=6"></script>
+<script src="/static/js/itinerary_timeline_view.js?v=6"></script>
+<script src="/static/js/api_call.js?v=6"></script>
+<script src="/static/js/navigation.js?v=6"></script>
+<script src="/static/js/task_launchers.js?v=6"></script>
+<script src="/static/js/render_helpers.js?v=6"></script>
+<script src="/static/js/phase_renderer_profile.js?v=6"></script>
+<script src="/static/js/phase_renderer_budget.js?v=6"></script>
+<script src="/static/js/phase_renderer_preferences.js?v=6"></script>
+<script src="/static/js/phase_renderer_destinations.js?v=6"></script>
+<script src="/static/js/phase_renderer_flights.js?v=6"></script>
+<script src="/static/js/phase_renderer_hotels.js?v=6"></script>
+<script src="/static/js/phase_renderer_cars.js?v=6"></script>
+<script src="/static/js/phase_renderer_attractions.js?v=6"></script>
+<script src="/static/js/phase_renderer_itinerary.js?v=6"></script>
+<script src="/static/js/local_phrases.js?v=6"></script>
+<script src="/static/js/dest_hero_image.js?v=6"></script>
+<script src="/static/js/trip_health_score.js?v=6"></script>
+<script src="/static/js/phase_renderer_summary.js?v=6"></script>
+<script src="/static/js/expandable_cards.js?v=6"></script>
+<script src="/static/js/context_bar.js?v=6"></script>
+<script src="/static/js/trip_map.js?v=6"></script>
+<script src="/static/js/main_renderer.js?v=6"></script>
 </body>
 </html>

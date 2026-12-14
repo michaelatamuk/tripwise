@@ -20,8 +20,8 @@ function skipAttractions(){
 }
 function findDestinations(){
   const prevPhase=S.phase;
-  S.phase=3; S.selectedDest=null; S.lastFailedTask="findDestinations";
-  runTask("destinations",d=>{S.destinations=d;S.lastFailedTask=null;},()=>S.phase=prevPhase);
+  S.phase=3; S.selectedDest=null; S.destImages={}; S.lastFailedTask="findDestinations";
+  runTask("destinations",d=>{S.destinations=d;S.destImages={};S.lastFailedTask=null;fetchDestinationImages();},()=>S.phase=prevPhase);
 }
 function findFlights(){
   const prevPhase=S.phase;

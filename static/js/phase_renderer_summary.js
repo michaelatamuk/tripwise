@@ -217,7 +217,9 @@ function renderSummary(){
   ${renderDonutChart(segs, gt, bgt, S.budget.currency)}
   ${renderTripActions()}
   <div style="margin-top:12px;padding:10px 14px;border-radius:10px;border:1px solid rgba(42,157,143,.2);color:var(--fg-dim);font-size:11px;line-height:1.6;text-align:center">
-    🤖 This trip was planned with AI agents — powered by <strong style="color:var(--fg)">openJiuwen</strong> (JiuwenSwarm · openJiuwen Native) for TripWise ·
+    ${S.serverMode==="sample"
+      ? `✨ This is a pre-built sample trip for exploring TripWise — no AI model was used. Switch to an AI engine in Settings to plan your own.`
+      : `🤖 This trip was planned with AI agents — powered by <strong style="color:var(--fg)">openJiuwen</strong> (JiuwenSwarm · openJiuwen Native) ·`}
     <a href="https://openjiuwen.com/en/" target="_blank" style="color:var(--accent2)">Website</a> ·
     <a href="https://github.com/openJiuwen-ai" target="_blank" style="color:var(--accent2)">GitHub</a> ·
     <a href="https://gitcode.com/openJiuwen" target="_blank" style="color:var(--accent2)">GitCode</a>
