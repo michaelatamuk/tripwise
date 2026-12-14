@@ -41,27 +41,30 @@
 
 ---
 
-## TripWise 2.0 — from plan to trip cockpit
+## TripWise 2.0 — what you can do with a trip
 
-The final step of the wizard now has two clear views:
+The final **Your Trip** step has two clear tabs:
 
-- **Overview** (default) — a clean, view-only trip screen: hero, map, daily itinerary, budget breakdown, bookings, good to know, local phrases and sharing/print. No management clutter.
-- **Manage trip** — a separate tab with all live operations in one place: **Change My Trip**, **Trip Review Board**, **Plan Arena**, **Booking Inbox**, **Today & Watch**, **Tradeoffs**, **Insights** and **Offline & Spend**.
+- **Overview** (default) — a clean, view-only screen: hero, map, daily itinerary, budget breakdown, bookings, good to know, local phrases and sharing/print.
+- **Manage trip** — all trip tools in one place: **Change My Trip**, **Check trip**, **Plan Arena**, **Booking Inbox**, **Today & Watch**, **Tradeoffs**, **Insights** and **Offline & Spend**.
 
-- **Change My Trip (Re-plan Copilot).** Ask for a change in plain language (swap hotel, cut budget 15%, make Day 2 kid-friendly, add a day). It streams a validated preview diff before anything changes, respects locked bookings/days/items, supports Apply / Discard / Undo, and adapts suggestions to the destination. When a model API key is configured in Quick/Deep mode an optional **AI proposer** can draft the patch; every proposal is validated by the Patch Engine (schema, locks, budget) with silent deterministic fallback, and Sample mode stays fully deterministic.
-- **Trip check (Review Board).** Deterministic checks across budget, schedule/travel time, opening hours, weather and fit/diet, each with evidence and a source label. Open **Manage trip → Check trip** and click **Check my trip** (then **Check again**); a toast confirms completion with the score and number of available fixes. It only checks — the plan changes only when you click **Apply safe fixes**, through the Trip Patch Engine; locked items stay protected.
-- **Plan Arena.** Compare Quick Planning and Deep Planning side by side with workflow nodes, critic notes, replay fixtures and a scorecard that shows `—` for values a run did not report.
-- **Booking Inbox.** Drop or paste confirmation text, or load a `.txt`, `.eml` (including PDF attachments) or text-based `.pdf` hotel/flight confirmation. Payment card, CVV and password data are redacted before storage; parsed fields are editable, provider contacts (phone/email/website/address) are extracted when present in the confirmation and carried into the Offline Pack, reconciled against the plan into conflicts, and applied as confirmed bookings with Undo.
-- **Today & Trip Watch.** A day-by-day live view with current/next stop, remaining budget, confirmation codes and statuses. “Something changed?” chips (rain, flight delay, skip walking, cut today's cost) stream a day re-plan with diff and Undo. Trip Watch checks 15-day forecast eligibility, can fetch a clearly labeled **Live forecast (Open-Meteo)** adapter result with `Check live forecast` and also polls active watches in the background (graceful unavailable fallback, no duplicate alerts), keeps the clearly labeled simulated demo alert, and offers recovery options. Each alert is recorded in an **in-app notification log** and, when configured, delivered by **email (SMTP)** and/or a **phone push webhook**; the Today modal shows channel status and recent notifications.
-- **Offline & Spend.** Download a single self-contained **Offline Trip Pack** HTML (inline CSS/JS/state, schematic SVG route map, checklists, notes, offline spend logging, no external requests), export **.ics** calendar events, install as a **PWA** with app-shell caching, an offline banner and automatic restore of the last opened trip from a local snapshot when the network drops (the map degrades to a clear offline notice), log actual spend via quick-add with FX normalization, planned-vs-actual accounting with end-of-trip forecast, remaining daily allowance and category bars, CSV export, one-click **Apply saving** proposals through the Patch Engine, and manage opt-in **Travel Memory** preferences (toggle/delete/add; disabled or deleted preferences are not applied), show a **Prefilled from Travel Memory** hint with chips on the Travelers, Budget and Preferences wizard steps, merge those defaults into the live planning context, and use the confirm-first **Trip Debrief · Save a memory** modal (nothing is saved until you confirm).
-- **Tradeoff Interrupts.** Pauses before committing a major tradeoff, asks for a choice among 2–3 options with money/time impacts, and falls back to a safe default on timeout. Destination-aware, with at most 2 gates per run. Plan-changing choices (trim hotel, raise budget, free park/old-town morning) apply a scoped Patch Engine proposal and create a revision; keep-current choices record the decision without changing the plan.
-- **Insights.** Ground-truth **Claim Ledger** with coverage and source validation, **Scenario Compare** (Value / Balanced / Experience) with one-click apply, **Trip Simulator** with estimated travel timing and **Fix Day**, read-only **share links** that can be revoked, and a **run metrics / evals** strip with CSV export.
-- **Local-first trip library.** SQLite-backed trips with revision history, undo/restore, export/import/backup, plus client fallback; My Trips is newest-first with search by destination or date.
-- **Data & privacy.** Settings now exposes local data controls: download a full JSON backup (trips, revisions, memories, settings), restore from a backup file, and export the current trip JSON. Everything stays in local `data/tripwise.db` by default.
-- **Connections & notifications in Settings.** The Settings modal now edits the Quick Planning model key/model/base URL and Trip Watch email/phone-webhook settings (secrets are masked), with **Test connection** (real lightweight model request, deep/sample checks) and **Send test notification** buttons. Settings are stored locally in `tripwise.db` and fall back to `.env` values.
-- **Honest Review Board for live trips.** Review findings, lane summaries and evidence claims are derived from the current trip's own selections and itinerary: live Quick/Deep trips say "Prices in this plan are estimates from the planner, not live fares or confirmed availability. Check final prices with the airline, hotel or ticket provider before booking." and "Local checks on this trip", never "Instant Preview", "checks are not connected" or bundled Barcelona sample claims/narratives. Sample trips keep their curated Barcelona narrative.
-- **AI suggestions in Review Board.** In Quick/Deep mode with a model API key, the Review Board asks the optional AI proposer for up to 2 alternative fixes; only proposals accepted by the Patch Engine (schema, locks, budget) are shown with an Apply AI suggestion button and an AI suggestion · validated by Patch Engine badge. The same optional AI proposer can add one AI-proposed Scenario Compare variant in Quick/Deep mode (validated, clearly badged). Sample mode stays deterministic. Per-trip .txt/.md/.eml/.pdf confirmations are parsed; scanned (text-layer-free) PDFs and PNG/JPG photos are OCRed locally with the bundled RapidOCR engine (no external service or API key), and field labels/dates/totals/contacts are extracted by the same deterministic parser. If the OCR package is missing, Booking Inbox reports a clear ocr_not_installed message and keeps text/PDF/EML ingestion working.
-- **Full 5-day demo dataset in the GUI.** Open **My Trips → Load 5-day demo** to load the rich canonical sample_bca_5d trip (Barcelona & Costa Brava, 5 days / 4 nights, 2 travelers, ,580 all-in vs ,400 budget) directly into the real Overview/Manage trip screen: all 5 Review lanes with 6 safe fixes, Booking Inbox reconciliation, Plan Arena merge, 3 scenarios, Today & Watch, offline pack and spend tracker. Review fixes, scenario apply, booking confirmation and undo refresh the canonical totals and hotel/confirmation state automatically.
+**Plan and change**
+- **Change My Trip** — ask for a change in plain language (swap hotel, cut budget 15%, make Day 2 kid-friendly, add a day). You see a validated preview diff before anything changes; Apply / Discard / Undo are supported, locked bookings stay protected and suggestions fit the destination.
+- **Trip check** — open **Manage trip → Check trip** and click **Check my trip** (then **Check again**). It looks at budget, timing between stops, opening hours, weather risk, walking pace/diet and unconfirmed prices, with evidence for every finding. It only checks — the plan changes only when you click **Apply safe fixes** (and you can undo). Live Quick/Deep trips use their own selections and wording: prices are clearly marked as planner estimates, not live quotes.
+- **Plan Arena** — compare Quick Planning and Deep Planning side by side: workflow nodes, critic notes, replay fixtures and a scorecard (unreported values show `—`).
+- **Tradeoff Interrupts** — pauses before a major tradeoff, offers 2–3 choices with money/time impact, and picks a safe default on timeout. Plan-changing choices create a normal revision; keep-current choices leave the plan unchanged.
+
+**Keep it real on the ground**
+- **Booking Inbox** — paste or upload a confirmation (`.txt`, `.md`, `.eml`, text-based `.pdf`, scanned `.pdf` or a `.png`/`.jpg` photo). Scanned PDFs and photos are read locally with the bundled RapidOCR engine (no external service); card numbers, CVV and passwords are removed before storage; provider contacts are extracted only when present; the booking is reconciled with the plan and applied with Undo.
+- **Today & Trip Watch** — day timeline, current/next stop, remaining budget and “Something changed?” day re-plans. Trip Watch checks 15-day eligibility, fetches a clearly labelled live Open-Meteo forecast, polls active watches in the background and records every alert in the in-app log. Email (SMTP) and phone webhook notifications can be configured in Settings; the simulated demo alert stays clearly labelled.
+- **Insights** — Claim Ledger with source validation, Scenario Compare with one-click apply, Trip Simulator with Fix Day, revocable read-only share links, and run metrics/evals with CSV export.
+- **Offline & Spend** — self-contained Offline Trip Pack HTML (works with no external requests), `.ics` calendar export, PWA install with offline banner and last-trip restore, Spend Tracker with FX normalization, forecast, CSV export and **Apply saving**, plus opt-in Travel Memory (wizard hints, live context merge and confirm-first Trip Debrief).
+
+**Your data**
+- **Local-first trip library** — SQLite-backed trips with revision history, undo/restore, export/import and backup; My Trips is newest-first with search. TripWise is intentionally single-user and local-first: no accounts, cloud or subscription are required.
+- **Settings** — edit the Quick Planning model key/model/base URL and Trip Watch email/phone-webhook settings (secrets are masked) with **Test connection** and **Send test notification**. Download a full JSON backup, restore from backup or export the current trip. Everything lives in local `data/tripwise.db`; `.env` values remain as fallback.
+- **Optional AI help** — with a model API key in Quick/Deep mode, an optional AI proposer can suggest up to 2 alternative fixes in **Trip check** and one extra **Scenario Compare** variant. Every proposal is validated by the Patch Engine (schema, locks, budget) and clearly badged; invalid ones are ignored. Sample/Instant Preview stays deterministic.
+- **Full 5-day demo** — open **My Trips → Load 5-day demo** for the rich Barcelona & Costa Brava trip (5 days / 4 nights, 2 travelers, $3,580 all-in vs $3,400 budget) with all 5 check lanes, safe fixes, Booking Inbox reconciliation, Plan Arena merge, scenarios, Today & Watch, offline pack and spend tracker. Applying fixes, scenarios or booking confirmations refreshes the canonical totals automatically.
 
 ---
 
@@ -133,7 +136,7 @@ The final step of the wizard now has two clear views:
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(max-width: 640px)" srcset="docs/assets/screens/review-board-mobile-v1.webp?v=2">
-        <img src="docs/assets/screens/review-board-v1.webp?v=2" alt="Trip Review Board showing 5 lanes, findings with evidence and Apply safe fixes">
+        <img src="docs/assets/screens/review-board-v1.webp?v=2" alt="Trip check showing 5 lanes, findings with evidence and Apply safe fixes">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
@@ -141,7 +144,7 @@ The final step of the wizard now has two clear views:
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Trip Review Board</strong> — 5 lanes, findings with evidence, and one-click safe fixes via the Trip Patch Engine.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Trip check</strong> — 5 lanes, findings with evidence, and one-click safe fixes via the Trip Patch Engine.</sub></td>
     <td width="50%" align="center" valign="top"><sub><strong>Booking Inbox</strong> — pasted confirmations are redacted, parsed and reconciled against the plan.</sub></td>
   </tr>
   <tr>
@@ -159,7 +162,7 @@ The final step of the wizard now has two clear views:
 </table>
 
 <p align="center">
-  <img src="docs/assets/screens/manage-trip-v1.webp?v=2" alt="Manage trip tab with Change My Trip, Review Board, Plan Arena, Booking Inbox, Today and Offline tools" width="100%">
+  <img src="docs/assets/screens/manage-trip-v1.webp?v=2" alt="Manage trip tab with Change My Trip, Check trip, Plan Arena, Booking Inbox, Today and Offline tools" width="100%">
 </p>
 <p align="center"><sub><strong>Manage trip</strong> — every live operation lives on its own tab, while the Overview stays a clean trip screen.</sub></p>
 
@@ -187,7 +190,7 @@ TripWise is a ten-screen wizard. You answer three quick questions; the agent pla
 7. **Car Rental** — pickup, transmission and features; skippable.
 8. **Attractions** — pick what to include; skippable.
 9. **Itinerary** — a timed day-by-day plan.
-10. **Your Trip** — two tabs: **Overview** (a clean view of map, itinerary, budget, bookings, packing and sharing) and **Manage trip** for Re-plan, Review, Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
+10. **Your Trip** — two tabs: **Overview** (a clean view of map, itinerary, budget, bookings, packing and sharing) and **Manage trip** for Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
 Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
 
@@ -217,7 +220,7 @@ Later steps remember earlier choices because every step receives your trip conte
 
 ## Run it in a minute
 
-**Prerequisites:** Python 3.11+ and [uv](https://docs.astral.sh/uv/). No Node.js or build step.
+**Prerequisites:** Python 3.11+. The steps below use [uv](https://docs.astral.sh/uv/); `start.bat` / `start.ps1` work with a plain Python install too. No Node.js or build step.
 
 ```bash
 git clone https://github.com/michaelatamuk/tripwise.git
@@ -327,7 +330,7 @@ docs/assets/ README visuals and screenshots
 | `GET/POST /api/trips` · `/api/trips/{id}` | Trip library, revisions/restore/undo, export/import, backup |
 | `POST /api/trips/{id}/patch` | Validated Trip Patch Engine apply/preview with locks and undo |
 | `POST /api/travel/replan/stream` | Re-plan Copilot SSE preview (destination-aware) |
-| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Review Board findings, evidence and safe fixes |
+| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Trip check findings, evidence and safe fixes |
 | `POST /api/travel/arena/stream` · `/api/trips/{id}/arena/merge` | Plan Arena Quick/Deep workflow, replays and merge |
 | `POST /api/trips/{id}/documents` · `/reconcile` | Booking Inbox upload, redaction, parsing and reconciliation |
 | `GET /api/trips/{id}/today` · `POST /api/travel/day-replan/stream` | Today view and disruption day re-plan |
