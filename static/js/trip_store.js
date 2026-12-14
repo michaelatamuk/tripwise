@@ -39,23 +39,31 @@
   function canonicalStateFromLegacy(serverId) {
     if (typeof S === "undefined") return null;
     const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : JSON.parse(JSON.stringify(S));
-    const dest = S.selectedDest != null && S.destinations && S.destinations[S.selectedDest];
+    const inp = _inputState || null;
+    const sels = _selectionState || null;
+    const res = _resultsState || null;
+    const profileSrc = inp ? { adults: inp.travelers.adults, children: inp.travelers.children, childAges: inp.childAges, origin: inp.origin, specialNeeds: inp.specialNeeds } : (S.profile || {});
+    const budgetSrc = inp ? Object.assign({}, S.budget || {}, inp.budget) : (S.budget || {});
+    const prefsSrc = inp ? Object.assign({}, S.prefs || {}, inp.preferences) : (S.prefs || {});
+    const selecSrc = sels ? { selectedDest: sels.destination, selectedFlight: sels.flight, selectedHotel: sels.hotel, selectedCar: sels.car, selectedAttractions: sels.attractions } : S;
+    const resultsSrc = res ? { destinations: res.destinations, flights: res.flights, hotels: res.hotels, carRentals: res.carRentals, attractions: res.attractions, itinerary: res.itinerary } : S;
+    const dest = selecSrc.selectedDest != null && resultsSrc.destinations && resultsSrc.destinations[selecSrc.selectedDest];
     const title = dest && dest.name ? `${dest.name}${dest.country ? ", " + dest.country : ""}` : "My Trip";
-    const dateFrom = (S.budget && S.budget.dateFrom) || new Date().toISOString().slice(0, 10);
-    const dateTo = (S.budget && S.budget.dateTo) || dateFrom;
-    const adults = Math.max(1, _num(S.profile && S.profile.adults, 1) || 1);
-    const children = Math.max(0, _num(S.profile && S.profile.children, 0) || 0);
+    const dateFrom = budgetSrc.dateFrom || new Date().toISOString().slice(0, 10);
+    const dateTo = budgetSrc.dateTo || dateFrom;
+    const adults = Math.max(1, _num(profileSrc.adults, 1) || 1);
+    const children = Math.max(0, _num(profileSrc.children, 0) || 0);
     const travelerCount = Math.max(1, adults + children);
-    const total = Math.max(1, _num(S.budget && S.budget.total, 2000) || 2000);
+    const total = Math.max(1, _num(budgetSrc.total, 2000) || 2000);
     const nights = Math.max(0, typeof tripNights === "function" ? tripNights(dateFrom, dateTo) : Math.round((Date.parse(dateTo) - Date.parse(dateFrom)) / 86400000) || 0);
     const tripLen = Math.max(1, typeof tripDays === "function" ? tripDays(dateFrom, dateTo) : nights + 1);
     let legacyBudget = null;
     try { if (typeof computeBudget === "function") legacyBudget = computeBudget(); } catch (_) { legacyBudget = null; }
-    const flight = S.selectedFlight != null && S.flights ? S.flights[S.selectedFlight] : null;
-    const hotel = S.selectedHotel != null && S.hotels ? S.hotels[S.selectedHotel] : null;
-    const car = S.selectedCar != null && S.carRentals ? S.carRentals[S.selectedCar] : null;
-    const atts = Array.isArray(S.selectedAttractions)
-      ? S.selectedAttractions.map(i => (S.attractions || [])[i]).filter(Boolean) : [];
+    const flight = selecSrc.selectedFlight != null && resultsSrc.flights ? resultsSrc.flights[selecSrc.selectedFlight] : null;
+    const hotel = selecSrc.selectedHotel != null && resultsSrc.hotels ? resultsSrc.hotels[selecSrc.selectedHotel] : null;
+    const car = selecSrc.selectedCar != null && resultsSrc.carRentals ? resultsSrc.carRentals[selecSrc.selectedCar] : null;
+    const atts = Array.isArray(selecSrc.selectedAttractions)
+      ? selecSrc.selectedAttractions.map(i => (resultsSrc.attractions || [])[i]).filter(Boolean) : [];
     const attSel = atts.map((a, i) => {
       const unit = _num(a.estimatedCost != null ? a.estimatedCost : a.price, 0);
       return {
@@ -71,7 +79,7 @@
       flight: flight ? {
         airline: flight.airline || flight.name || "Flight",
         flightNo: flight.flightNumber || flight.number || "",
-        from: (S.profile && S.profile.origin) || "", to: dest ? (dest.name || "") : "",
+        from: profileSrc.origin || "", to: dest ? (dest.name || "") : "",
         date: flight.date || dateFrom,
         depart: flight.outboundDepart || flight.depart || flight.departTime || "",
         arrive: flight.outboundArrive || flight.arrive || flight.arriveTime || "",
@@ -103,8 +111,8 @@
     };
     const _mins = (t) => { try { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; } catch (_) { return null; } };
     const days = [];
-    if (S.itinerary && Array.isArray(S.itinerary.days)) {
-      S.itinerary.days.forEach((d, di) => {
+    if (resultsSrc.itinerary && Array.isArray(resultsSrc.itinerary.days)) {
+      resultsSrc.itinerary.days.forEach((d, di) => {
         const items = (d.items || []).map((it, ii) => {
           const t = it.time || "09:00";
           const e = it.endTime || null;
@@ -137,14 +145,14 @@
       id: serverId || "",
       title,
       status: S.phase === 9 ? "upcoming" : "draft",
-      origin: (S.profile && S.profile.origin) || "",
+      origin: profileSrc.origin || "",
       destination: dest ? (dest.name || "") : "",
       dateFrom, dateTo,
       travelers: { adults, children },
       currency: "USD",
       budget: {
         total, currency: "USD",
-        city_tax: Math.max(0, _num(S.budget && S.budget.cityTax, 0)),
+        city_tax: Math.max(0, _num(budgetSrc.cityTax, 0)),
         onsite: Math.max(0, legacyBudget ? _num(legacyBudget.onSite, 0) : 0),
         notes: "",
       },
@@ -157,7 +165,7 @@
         items: [], days: dayLocks,
       },
       bookings: [], documents: [], claims: [], expenses: [], memoriesApplied: [],
-      preferences: S.prefs ? JSON.parse(JSON.stringify(S.prefs)) : {},
+      preferences: prefsSrc ? JSON.parse(JSON.stringify(prefsSrc)) : {},
       weatherSnapshot: {},
       legacySnapshot: snap,
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
