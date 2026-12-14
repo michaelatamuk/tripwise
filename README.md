@@ -21,7 +21,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v2.webp">
     <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
   </picture>
 </p>
@@ -42,7 +42,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v1.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v2.webp">
     <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
   </picture>
 </p>
@@ -50,40 +50,40 @@
 
 <table>
   <tr>
-    <td width="50%">
+    <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v1.webp">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v2.webp">
         <img src="docs/assets/screens/destinations-v4.webp" alt="Scored destination cards with live agent activity">
       </picture>
     </td>
-    <td width="50%">
+    <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v1.webp">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v2.webp">
         <img src="docs/assets/screens/itinerary-v4.webp" alt="Day-by-day itinerary with timed activities and costs">
       </picture>
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><strong>Pick a destination</strong> — photo, scores, highlights and estimates.</sub></td>
-    <td align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Pick a destination</strong> — photo, scores, highlights and estimates.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
   </tr>
   <tr>
-    <td width="50%">
+    <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v1.webp">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v2.webp">
         <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
       </picture>
     </td>
-    <td width="50%">
+    <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v1.webp">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v2.webp">
         <img src="docs/assets/screens/summary-cards-v5.webp" alt="Live clocks, climate, exchange rate and local phrases">
       </picture>
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><strong>Everything you booked</strong> — flight, stay, car and attractions in one place.</sub></td>
-    <td align="center"><sub><strong>Useful on the ground</strong> — clocks, climate, live rates and phrases.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Everything you booked</strong> — flight, stay, car and attractions in one place.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Useful on the ground</strong> — clocks, climate, live rates and phrases.</sub></td>
   </tr>
 </table>
 
@@ -183,8 +183,8 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/settings-mobile-v1.webp">
-    <img src="docs/assets/screens/settings-v7.webp" alt="TripWise settings — three planning modes and result counts" width="70%">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/settings-mobile-v2.webp">
+    <img src="docs/assets/screens/settings-v8.webp" alt="TripWise settings — three planning modes and result counts" width="100%">
   </picture>
 </p>
 <p align="center"><sub><strong>Settings</strong> — Deep Planning (JiuwenSwarm), Quick Planning (openJiuwen Native) or Instant Preview (Sample Trip), plus options per step.</sub></p>

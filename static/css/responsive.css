@@ -28,8 +28,9 @@
 
 /* ── Tablet / narrow desktop ─────────────────────────────────────── */
 @media (max-width:1024px) {
-  .summary-grid {display:flex;flex-direction:column;gap:16px}
+  .summary-grid {display:flex;flex-direction:column;gap:16px;align-items:stretch}
   .summary-main,.summary-rail {display:contents}
+  .summary-main > section,.summary-rail > section {width:100%}
   .summary-rail > .budget-card {order:0}
   .summary-rail > .health-card {order:1}
   .summary-main > .map-card {order:2}

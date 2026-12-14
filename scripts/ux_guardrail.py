@@ -527,6 +527,13 @@ def run_mobile_flow(browser):
     check(bar["pos"] == "fixed" and bar["bottom"] <= bar["vh"] + 1 and bar["left"] >= 0 and bar["right"] <= 390, "mobile sticky action bar is fixed within viewport", bar)
     widths = page.evaluate("[...document.querySelectorAll('.summary-info-grid > *')].map(e=>Math.round(e.getBoundingClientRect().width))")
     check(len(set(widths)) == 1 and widths[0] <= 366, f"summary info cards stack in one column ({widths})", widths)
+    map_w = page.evaluate("""() => { const card=document.querySelector('.map-card').getBoundingClientRect();
+      const map=document.getElementById('tripMap').getBoundingClientRect(); const content=document.querySelector('.content');
+      const cr=content.getBoundingClientRect(); const cs=getComputedStyle(content);
+      return {card:Math.round(card.width), map:Math.round(map.width),
+              content:Math.round(cr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))}; }""")
+    check(map_w["card"] >= map_w["content"] - 2 and map_w["map"] >= map_w["card"] - 32,
+          f"mobile map card and map span full content width ({map_w})", map_w)
     small_m = page.evaluate("""() => {
       const out=[]; const w=document.createTreeWalker(document.querySelector('.summary-dash'), NodeFilter.SHOW_TEXT);
       let n; while(n=w.nextNode()){ const t=n.textContent.trim(); if(!t) continue; const el=n.parentElement; const cs=getComputedStyle(el);
