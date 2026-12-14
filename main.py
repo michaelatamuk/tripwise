@@ -16,8 +16,12 @@ from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from routers.travel import router as travel_router
+from routers.trips import router as trips_router
+from services import store
+from services.errors import TripWiseError
+from fastapi.responses import JSONResponse
 
-app = FastAPI(title="TripWise", version="1.0.0", description="Multi-Agent Travel Planner — Python/FastAPI port")
+app = FastAPI(title="TripWise", version="2.0.0", description="Multi-Agent Travel Planner — Python/FastAPI port")
 
 app.add_middleware(
     CORSMiddleware,
@@ -27,6 +31,23 @@ app.add_middleware(
 )
 
 app.include_router(travel_router)
+app.include_router(trips_router)
+
+
+@app.on_event("startup")
+async def _init_foundation_db():
+    try:
+        store.init_db()
+    except Exception:
+        pass
+
+
+@app.exception_handler(TripWiseError)
+async def _tripwise_error_handler(_request, exc: TripWiseError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
+    )
 
 
 @app.middleware("http")

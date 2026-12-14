@@ -1,0 +1,583 @@
+"""SQLite persistence layer for TripWise 2.0 (stdlib sqlite3, local-first)."""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterator, Optional
+
+from models.schemas import TripState
+from services import clock
+from services.errors import NotFoundError, NothingToUndoError, StaleRevisionError, TripWiseError
+
+SCHEMA_VERSION = 2
+
+DDL = """
+CREATE TABLE IF NOT EXISTS schema_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS trips (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','upcoming','active','past')),
+  origin TEXT NOT NULL DEFAULT '',
+  destination TEXT NOT NULL DEFAULT '',
+  date_from TEXT,
+  date_to TEXT,
+  state_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trips_status_updated ON trips(status, updated_at DESC);
+CREATE TABLE IF NOT EXISTS trip_revisions (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,
+  label TEXT NOT NULL,
+  source TEXT NOT NULL,
+  state_json TEXT NOT NULL,
+  diff_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  UNIQUE(trip_id, seq)
+);
+CREATE INDEX IF NOT EXISTS idx_revisions_trip_seq ON trip_revisions(trip_id, seq DESC);
+CREATE TABLE IF NOT EXISTS trip_documents (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL CHECK (size >= 0),
+  text_excerpt TEXT NOT NULL DEFAULT '',
+  stored_path TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_docs_trip ON trip_documents(trip_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS bookings (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT '',
+  confirmation TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  check_in TEXT,
+  check_out TEXT,
+  depart_at TEXT,
+  return_at TEXT,
+  price REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
+  currency TEXT NOT NULL DEFAULT 'USD',
+  status TEXT NOT NULL DEFAULT 'selected',
+  source_document_id TEXT REFERENCES trip_documents(id) ON DELETE SET NULL,
+  confidence REAL NOT NULL DEFAULT 1.0,
+  raw_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_bookings_trip ON bookings(trip_id);
+CREATE TABLE IF NOT EXISTS watches (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL UNIQUE REFERENCES trips(id) ON DELETE CASCADE,
+  active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1)),
+  settings_json TEXT NOT NULL DEFAULT '{}',
+  last_checked_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS trip_events (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'warning',
+  title TEXT NOT NULL,
+  detail_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TEXT NOT NULL,
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_trip_status ON trip_events(trip_id, status, created_at DESC);
+CREATE TABLE IF NOT EXISTS expenses (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  amount REAL NOT NULL CHECK (amount >= 0),
+  currency TEXT NOT NULL,
+  amount_base REAL NOT NULL CHECK (amount_base >= 0),
+  category TEXT NOT NULL DEFAULT 'other',
+  note TEXT NOT NULL DEFAULT '',
+  spent_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_expenses_trip ON expenses(trip_id, spent_at);
+CREATE TABLE IF NOT EXISTS profile_memories (
+  id TEXT PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  value TEXT NOT NULL,
+  source_trip_id TEXT,
+  confidence REAL NOT NULL DEFAULT 0.7,
+  user_edited INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS claims (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  field TEXT NOT NULL,
+  value TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  source_url TEXT,
+  checked_at TEXT,
+  method TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  UNIQUE(trip_id, field)
+);
+CREATE TABLE IF NOT EXISTS runs (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT,
+  mode TEXT NOT NULL,
+  source TEXT NOT NULL,
+  metrics_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_runs_created ON runs(created_at DESC);
+CREATE TABLE IF NOT EXISTS shares (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  revoke_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+"""
+
+
+def db_path() -> Path:
+    raw = os.environ.get("TRIPWISE_DB", "").strip()
+    if raw:
+        return Path(raw)
+    return Path(__file__).resolve().parent.parent / "data" / "tripwise.db"
+
+
+def uploads_dir() -> Path:
+    raw = os.environ.get("TRIPWISE_UPLOADS", "").strip()
+    if raw:
+        return Path(raw)
+    return db_path().parent / "uploads"
+
+
+def connect() -> sqlite3.Connection:
+    path = db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), timeout=15, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    conn = connect()
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.executescript(DDL)
+        conn.execute(
+            "INSERT INTO schema_meta(key, value) VALUES('schema_version', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (str(SCHEMA_VERSION),),
+        )
+    finally:
+        conn.close()
+
+
+@contextmanager
+def tx() -> Iterator[sqlite3.Connection]:
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    finally:
+        conn.close()
+
+
+def _uid() -> str:
+    return uuid.uuid4().hex
+
+
+def _validate_state(state: dict[str, Any], trip_id: str | None = None) -> dict[str, Any]:
+    raw = dict(state or {})
+    if trip_id:
+        raw["id"] = trip_id
+    if not raw.get("id"):
+        raw["id"] = _uid()
+    model = TripState.model_validate(raw)
+    normalized = model.model_dump(mode="json")
+    return normalized
+
+
+def _revision_summary(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "tripId": row["trip_id"],
+        "seq": row["seq"],
+        "label": row["label"],
+        "source": row["source"],
+        "diff": json.loads(row["diff_json"] or "{}"),
+        "createdAt": row["created_at"],
+    }
+
+
+def _latest_seq(conn: sqlite3.Connection, trip_id: str) -> int:
+    row = conn.execute("SELECT COALESCE(MAX(seq), 0) AS s FROM trip_revisions WHERE trip_id=?", (trip_id,)).fetchone()
+    return int(row["s"] if row else 0)
+
+
+def _insert_revision(conn: sqlite3.Connection, trip_id: str, seq: int, label: str,
+                     source: str, state: dict[str, Any], diff: dict[str, Any] | None = None) -> dict[str, Any]:
+    rid = _uid()
+    created = clock.iso()
+    conn.execute(
+        "INSERT INTO trip_revisions(id, trip_id, seq, label, source, state_json, diff_json, created_at) "
+        "VALUES(?,?,?,?,?,?,?,?)",
+        (rid, trip_id, seq, label, source, json.dumps(state, ensure_ascii=False),
+         json.dumps(diff or {}, ensure_ascii=False), created),
+    )
+    return {"id": rid, "tripId": trip_id, "seq": seq, "label": label, "source": source,
+            "diff": diff or {}, "createdAt": created}
+
+
+def _upsert_trip_row(conn: sqlite3.Connection, state: dict[str, Any], created_at: str | None = None,
+                     updated_at: str | None = None) -> None:
+    now = clock.iso()
+    created = created_at or state.get("createdAt") or now
+    updated = updated_at or now
+    state["createdAt"] = created
+    state["updatedAt"] = updated
+    conn.execute(
+        "INSERT INTO trips(id, title, status, origin, destination, date_from, date_to, state_json, created_at, updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?) "
+        "ON CONFLICT(id) DO UPDATE SET title=excluded.title, status=excluded.status, origin=excluded.origin, "
+        "destination=excluded.destination, date_from=excluded.date_from, date_to=excluded.date_to, "
+        "state_json=excluded.state_json, updated_at=excluded.updated_at",
+        (state["id"], state["title"], state.get("status", "draft"), state.get("origin", ""),
+         state.get("destination", ""), state.get("dateFrom"), state.get("dateTo"),
+         json.dumps(state, ensure_ascii=False), created, updated),
+    )
+
+
+def create_trip(state: dict[str, Any], *, label: str = "Created", source: str = "manual") -> dict[str, Any]:
+    normalized = _validate_state(state)
+    with tx() as conn:
+        _upsert_trip_row(conn, normalized)
+        _insert_revision(conn, normalized["id"], 1, label, source, normalized, {})
+    normalized["revisionSeq"] = 1
+    return normalized
+
+
+def list_trips(status: Optional[str] = None) -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        if status:
+            rows = conn.execute(
+                "SELECT t.*, (SELECT COALESCE(MAX(seq),0) FROM trip_revisions r WHERE r.trip_id=t.id) AS rev FROM trips t "
+                "WHERE t.status=? ORDER BY t.updated_at DESC", (status,)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT t.*, (SELECT COALESCE(MAX(seq),0) FROM trip_revisions r WHERE r.trip_id=t.id) AS rev FROM trips t "
+                "ORDER BY t.updated_at DESC"
+            ).fetchall()
+        out = []
+        for row in rows:
+            state = json.loads(row["state_json"])
+            out.append({
+                "id": row["id"], "title": row["title"], "status": row["status"],
+                "origin": row["origin"], "destination": row["destination"],
+                "dateFrom": row["date_from"], "dateTo": row["date_to"],
+                "currency": state.get("currency", "USD"),
+                "budgetTotal": (state.get("budget") or {}).get("total"),
+                "travelers": state.get("travelers"),
+                "createdAt": row["created_at"], "updatedAt": row["updated_at"],
+                "revisionSeq": int(row["rev"] or 0),
+            })
+        return out
+    finally:
+        conn.close()
+
+
+def get_trip_state(trip_id: str) -> dict[str, Any]:
+    conn = connect()
+    try:
+        row = conn.execute("SELECT * FROM trips WHERE id=?", (trip_id,)).fetchone()
+        if not row:
+            raise NotFoundError(f"Trip {trip_id} not found")
+        state = json.loads(row["state_json"])
+        state["id"] = row["id"]
+        state["revisionSeq"] = _latest_seq(conn, trip_id)
+        return state
+    finally:
+        conn.close()
+
+
+def save_trip(trip_id: str, state: dict[str, Any], *, label: str = "Updated", source: str = "manual",
+              base_revision_seq: Optional[int] = None, diff: dict[str, Any] | None = None) -> dict[str, Any]:
+    normalized = _validate_state(state, trip_id)
+    with tx() as conn:
+        row = conn.execute("SELECT * FROM trips WHERE id=?", (trip_id,)).fetchone()
+        if not row:
+            raise NotFoundError(f"Trip {trip_id} not found")
+        current_seq = _latest_seq(conn, trip_id)
+        if base_revision_seq is not None and int(base_revision_seq) != current_seq:
+            raise StaleRevisionError(
+                f"Expected revision {base_revision_seq}, current is {current_seq}",
+                details={"currentRevisionSeq": current_seq, "baseRevisionSeq": base_revision_seq},
+            )
+        prev_state = json.loads(row["state_json"])
+        normalized["createdAt"] = prev_state.get("createdAt") or row["created_at"] or clock.iso()
+        _upsert_trip_row(conn, normalized, created_at=normalized["createdAt"], updated_at=clock.iso())
+        rev = _insert_revision(conn, trip_id, current_seq + 1, label, source, normalized, diff)
+    normalized["revisionSeq"] = rev["seq"]
+    return {"trip": normalized, "revision": rev, "diff": diff or {}}
+
+
+def delete_trip(trip_id: str) -> None:
+    with tx() as conn:
+        row = conn.execute("SELECT id FROM trips WHERE id=?", (trip_id,)).fetchone()
+        if not row:
+            raise NotFoundError(f"Trip {trip_id} not found")
+        conn.execute("DELETE FROM trips WHERE id=?", (trip_id,))
+
+
+def duplicate_trip(trip_id: str, title: Optional[str] = None) -> dict[str, Any]:
+    state = get_trip_state(trip_id)
+    state.pop("revisionSeq", None)
+    state["id"] = _uid()
+    if title:
+        state["title"] = title
+    else:
+        state["title"] = f"{state.get('title', 'Trip')} (copy)"
+    state.pop("createdAt", None)
+    state.pop("updatedAt", None)
+    return create_trip(state, label="Duplicated", source="manual")
+
+
+def list_revisions(trip_id: str) -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        if not conn.execute("SELECT id FROM trips WHERE id=?", (trip_id,)).fetchone():
+            raise NotFoundError(f"Trip {trip_id} not found")
+        rows = conn.execute(
+            "SELECT * FROM trip_revisions WHERE trip_id=? ORDER BY seq DESC", (trip_id,)
+        ).fetchall()
+        return [_revision_summary(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def restore_revision(trip_id: str, revision_id: str, *, base_revision_seq: Optional[int] = None) -> dict[str, Any]:
+    conn = connect()
+    try:
+        if not conn.execute("SELECT id FROM trips WHERE id=?", (trip_id,)).fetchone():
+            raise NotFoundError(f"Trip {trip_id} not found")
+        row = conn.execute(
+            "SELECT * FROM trip_revisions WHERE id=? AND trip_id=?", (revision_id, trip_id)
+        ).fetchone()
+        if not row:
+            raise NotFoundError(f"Revision {revision_id} not found")
+        state = json.loads(row["state_json"])
+        label = f"Restored: {row['label']}"
+    finally:
+        conn.close()
+    return save_trip(trip_id, state, label=label, source="manual", base_revision_seq=base_revision_seq)
+
+
+def undo_trip(trip_id: str, *, base_revision_seq: Optional[int] = None) -> dict[str, Any]:
+    conn = connect()
+    try:
+        if not conn.execute("SELECT id FROM trips WHERE id=?", (trip_id,)).fetchone():
+            raise NotFoundError(f"Trip {trip_id} not found")
+        rows = conn.execute(
+            "SELECT * FROM trip_revisions WHERE trip_id=? ORDER BY seq DESC LIMIT 2", (trip_id,)
+        ).fetchall()
+        if len(rows) < 2:
+            raise NothingToUndoError("No earlier revision to undo to")
+        current, previous = rows[0], rows[1]
+        state = json.loads(previous["state_json"])
+        label = f"Undo: {current['label']}"
+        current_seq = int(current["seq"])
+    finally:
+        conn.close()
+    if base_revision_seq is None:
+        base_revision_seq = current_seq
+    return save_trip(trip_id, state, label=label, source="manual", base_revision_seq=base_revision_seq)
+
+
+def export_trip(trip_id: str) -> dict[str, Any]:
+    state = get_trip_state(trip_id)
+    state.pop("revisionSeq", None)
+    return {"version": 2, "exportedAt": clock.iso(), "trip": state}
+
+
+def import_trip(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise TripWiseError("Import payload must be an object", code="invalid_export", status_code=422)
+    state = payload.get("trip") if isinstance(payload.get("trip"), dict) else payload
+    if not isinstance(state, dict) or not state.get("itinerary") or not state.get("title"):
+        raise TripWiseError("Invalid export payload", code="invalid_export", status_code=422)
+    raw = dict(state)
+    raw["id"] = _uid()
+    raw.pop("revisionSeq", None)
+    raw.pop("createdAt", None)
+    raw.pop("updatedAt", None)
+    try:
+        return create_trip(raw, label="Imported", source="import")
+    except Exception as exc:
+        if isinstance(exc, TripWiseError):
+            raise
+        raise TripWiseError(f"Invalid export payload: {exc}", code="invalid_export", status_code=422) from exc
+
+
+def export_backup() -> dict[str, Any]:
+    conn = connect()
+    try:
+        trips = []
+        for row in conn.execute("SELECT state_json FROM trips ORDER BY created_at"):
+            st = json.loads(row["state_json"])
+            st.pop("revisionSeq", None)
+            trips.append(st)
+        memories = [dict(r) for r in conn.execute("SELECT * FROM profile_memories ORDER BY key").fetchall()]
+        settings = {}
+        for r in conn.execute("SELECT key, value_json FROM app_settings").fetchall():
+            settings[r["key"]] = json.loads(r["value_json"])
+        return {"version": 2, "exportedAt": clock.iso(), "trips": trips, "memories": memories, "settings": settings}
+    finally:
+        conn.close()
+
+
+def restore_backup(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("trips"), list):
+        raise TripWiseError("Invalid backup payload", code="invalid_export", status_code=422)
+    trips_restored = 0
+    now = clock.iso()
+    for raw in payload.get("trips", []):
+        try:
+            normalized = _validate_state(raw)
+        except Exception as exc:
+            raise TripWiseError(f"Invalid trip in backup: {exc}", code="invalid_export", status_code=422) from exc
+        with tx() as conn:
+            exists = conn.execute("SELECT id FROM trips WHERE id=?", (normalized["id"],)).fetchone()
+            if exists:
+                _upsert_trip_row(conn, normalized, created_at=normalized.get("createdAt"), updated_at=now)
+                seq = _latest_seq(conn, normalized["id"]) + 1
+                _insert_revision(conn, normalized["id"], seq, "Restored from backup", "import", normalized, {})
+            else:
+                _upsert_trip_row(conn, normalized, created_at=normalized.get("createdAt") or now, updated_at=now)
+                _insert_revision(conn, normalized["id"], 1, "Restored from backup", "import", normalized, {})
+        trips_restored += 1
+    for m in payload.get("memories", []) or []:
+        upsert_memory({
+            "key": m.get("key"), "value": m.get("value", ""), "source_trip_id": m.get("source_trip_id"),
+            "confidence": m.get("confidence", 0.7), "user_edited": bool(m.get("user_edited", 0)),
+            "enabled": bool(m.get("enabled", 1)),
+        })
+    for key, value in (payload.get("settings") or {}).items():
+        set_setting(key, value)
+    return {"ok": True, "tripsRestored": trips_restored}
+
+
+# ── settings ────────────────────────────────────────────────────────────────
+def get_settings() -> dict[str, Any]:
+    conn = connect()
+    try:
+        out = {}
+        for r in conn.execute("SELECT key, value_json FROM app_settings").fetchall():
+            out[r["key"]] = json.loads(r["value_json"])
+        return out
+    finally:
+        conn.close()
+
+
+def set_setting(key: str, value: Any) -> None:
+    with tx() as conn:
+        conn.execute(
+            "INSERT INTO app_settings(key, value_json, updated_at) VALUES(?,?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at",
+            (key, json.dumps(value, ensure_ascii=False), clock.iso()),
+        )
+
+
+# ── memories ────────────────────────────────────────────────────────────────
+def _memory_dict(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": row["id"], "key": row["key"], "value": row["value"],
+        "sourceTripId": row["source_trip_id"], "confidence": row["confidence"],
+        "userEdited": bool(row["user_edited"]), "enabled": bool(row["enabled"]),
+    }
+
+
+def list_memories() -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        return [_memory_dict(r) for r in conn.execute("SELECT * FROM profile_memories ORDER BY key").fetchall()]
+    finally:
+        conn.close()
+
+
+def upsert_memory(data: dict[str, Any], memory_id: Optional[str] = None) -> dict[str, Any]:
+    key = str(data.get("key") or "").strip()
+    if not key:
+        raise TripWiseError("Memory key is required", code="invalid_schema", status_code=422)
+    now = clock.iso()
+    with tx() as conn:
+        existing = conn.execute("SELECT * FROM profile_memories WHERE key=?", (key,)).fetchone()
+        if existing:
+            conn.execute(
+                "UPDATE profile_memories SET value=?, source_trip_id=?, confidence=?, user_edited=?, enabled=?, updated_at=? WHERE key=?",
+                (str(data.get("value", existing["value"])),
+                 data.get("source_trip_id", existing["source_trip_id"]),
+                 float(data.get("confidence", existing["confidence"])),
+                 int(bool(data.get("user_edited", existing["user_edited"]))),
+                 int(bool(data.get("enabled", existing["enabled"]))), now, key),
+            )
+            row = conn.execute("SELECT * FROM profile_memories WHERE key=?", (key,)).fetchone()
+        else:
+            mid = memory_id or _uid()
+            conn.execute(
+                "INSERT INTO profile_memories(id, key, value, source_trip_id, confidence, user_edited, enabled, created_at, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (mid, key, str(data.get("value", "")), data.get("source_trip_id"),
+                 float(data.get("confidence", 0.7)), int(bool(data.get("user_edited", False))),
+                 int(bool(data.get("enabled", True))), now, now),
+            )
+            row = conn.execute("SELECT * FROM profile_memories WHERE id=?", (mid,)).fetchone()
+        return _memory_dict(row)
+
+
+def delete_memory(memory_id_or_key: str) -> None:
+    with tx() as conn:
+        cur = conn.execute("DELETE FROM profile_memories WHERE id=? OR key=?", (memory_id_or_key, memory_id_or_key))
+        if cur.rowcount == 0:
+            raise NotFoundError("Memory not found")
+
+
+def row_count(table: str) -> int:
+    allowed = {"trips", "trip_revisions", "trip_documents", "bookings", "watches",
+               "trip_events", "expenses", "profile_memories", "claims", "runs", "shares"}
+    if table not in allowed:
+        raise ValueError("invalid table")
+    conn = connect()
+    try:
+        return int(conn.execute(f"SELECT COUNT(*) AS c FROM {table}").fetchone()["c"])
+    finally:
+        conn.close()

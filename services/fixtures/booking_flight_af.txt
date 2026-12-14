@@ -1,0 +1,7 @@
+AIR FRANCE — E-TICKET CONFIRMATION
+Confirmation: AF-X9P2LM
+Passengers: 2 adults
+Outbound: AF-1244, Paris CDG -> Barcelona BCN, 12 June, 08:30-10:20
+Return: AF-1251, Barcelona BCN -> Paris CDG, 16 June, 18:45-20:55
+Total: $640 USD
+Status: Confirmed

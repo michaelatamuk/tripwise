@@ -1,0 +1,19 @@
+{
+  "id": "arena-quick-fixture",
+  "tripId": "sample_bca_5d",
+  "mode": "quick",
+  "source": "replayed",
+  "agents": ["openjiuwen_native"],
+  "toolsCount": 0,
+  "elapsedMs": 2200,
+  "tokensIn": null,
+  "tokensOut": null,
+  "costUsd": null,
+  "tokensReported": false,
+  "costReported": false,
+  "criticRevisions": 0,
+  "jsonValid": true,
+  "constraintsMet": {"budget": false, "schedule": false},
+  "schemaVersion": 2,
+  "createdAt": "2026-12-14T10:00:00Z"
+}

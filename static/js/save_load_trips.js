@@ -1,98 +1,184 @@
-/* ── Save / Load trips ────────────────────────────────────────────── */
-const _SAVE_KEY='tripwise_saves';
-function getSavedTrips(){ try{return JSON.parse(localStorage.getItem(_SAVE_KEY)||'[]');}catch{return [];} }
-function saveTrip(){
-  const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
-  const name=dest?`${dest.name}, ${dest.country}`:'My Trip';
-  const snap=typeof _compactSnapshot==="function"?_compactSnapshot():{...S};
-  const saves=getSavedTrips();
-  saves.unshift({
+/* ── Save / Load trips (localStorage + SQLite Trip Library bridge) ───── */
+const _SAVE_KEY = 'tripwise_saves';
+
+function getSavedTrips() {
+  try { return JSON.parse(localStorage.getItem(_SAVE_KEY) || '[]'); } catch { return []; }
+}
+
+function saveTrip() {
+  const dest = S.selectedDest != null ? S.destinations[S.selectedDest] : null;
+  const name = dest ? `${dest.name}, ${dest.country}` : 'My Trip';
+  const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : { ...S };
+  const saves = getSavedTrips();
+  const entry = {
     name,
-    date:`${fmtDate(S.budget.dateFrom)} – ${fmtDate(S.budget.dateTo)}`,
-    savedAt:new Date().toLocaleString(),
-    state:snap
-  });
-  if(saves.length>12) saves.pop();
-  try{
-    localStorage.setItem(_SAVE_KEY,JSON.stringify(saves));
-    const btn=document.getElementById('saveTripBtn');
-    if(btn){
-      btn.innerHTML=`${icon("check")} Saved!`;
+    date: `${fmtDate(S.budget.dateFrom)} — ${fmtDate(S.budget.dateTo)}`,
+    savedAt: new Date().toLocaleString(),
+    state: snap,
+    serverId: S._serverTripId || null,
+    revisionSeq: S._serverRevisionSeq || null,
+  };
+  saves.unshift(entry);
+  if (saves.length > 12) saves.pop();
+  try {
+    localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
+    const btn = document.getElementById('saveTripBtn');
+    if (btn) {
+      btn.innerHTML = `${icon("check")} Saved!`;
       btn.classList.add('success');
-      setTimeout(()=>{btn.innerHTML=`${icon("save")} Save Trip`;btn.classList.remove('success');},2200);
+      setTimeout(() => { btn.innerHTML = `${icon("save")} Save Trip`; btn.classList.remove('success'); }, 2200);
     }
     showToast('Trip saved to My Trips');
-  }catch(e){
-    showToast('Could not save — storage is full.','error');
+    // Mirror to the local SQLite Trip Library in the background (fallback stays local).
+    if (window.TripLibrary) {
+      window.TripLibrary.saveLegacyTripToBackend(entry, 0).then(trip => {
+        if (trip) {
+          S._serverTripId = trip.id;
+          S._serverRevisionSeq = trip.revisionSeq || 1;
+        }
+      });
+    }
+  } catch (e) {
+    showToast('Could not save — storage is full.', 'error');
   }
 }
-function _refocusSavedModal(){
-  const root=document.getElementById('savedTripsModal');
-  if(!root) return;
-  const target=root.querySelector('.saved-trip-item')||root.querySelector('.settings-close');
-  if(target) target.focus({preventScroll:true});
+
+function _savedTripEntries() {
+  const saves = getSavedTrips();
+  const localServerIds = new Set(saves.map(s => s.serverId).filter(Boolean));
+  const items = saves.map((t, i) => ({
+    kind: 'local', idx: i, name: t.name, date: t.date, savedAt: t.savedAt,
+    serverId: t.serverId || null,
+  }));
+  const server = Array.isArray(S._serverTrips) ? S._serverTrips : [];
+  server.forEach(t => {
+    if (localServerIds.has(t.id)) return;
+    items.push({
+      kind: 'server', id: t.id, name: t.title || 'Trip',
+      date: t.dateFrom ? `${fmtDate(t.dateFrom)} — ${fmtDate(t.dateTo)}` : '',
+      savedAt: t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '',
+    });
+  });
+  return items;
 }
-function cancelDeleteTrip(ev){
+
+function _refocusSavedModal() {
+  const root = document.getElementById('savedTripsModal');
+  if (!root) return;
+  const target = root.querySelector('.saved-trip-item') || root.querySelector('.settings-close');
+  if (target) target.focus({ preventScroll: true });
+}
+
+function cancelDeleteTrip(ev) {
   ev.stopPropagation();
-  S._confirmDeleteTrip=null;
+  S._confirmDeleteTrip = null;
   renderSavedTripsModal();
   _refocusSavedModal();
 }
-function deleteSavedTrip(idx,ev){
+
+function deleteTripEntry(kind, ref, ev) {
   ev.stopPropagation();
-  if(S._confirmDeleteTrip!==idx){
-    S._confirmDeleteTrip=idx;
+  const key = `${kind}:${ref}`;
+  if (S._confirmDeleteTrip !== key) {
+    S._confirmDeleteTrip = key;
     renderSavedTripsModal();
-    const btn=document.querySelector('#savedTripsContent .saved-trip-del.confirm');
-    if(btn) btn.focus({preventScroll:true});
+    const btn = document.querySelector('#savedTripsContent .saved-trip-del.confirm');
+    if (btn) btn.focus({ preventScroll: true });
     return;
   }
-  const saves=getSavedTrips();
-  saves.splice(idx,1);
-  localStorage.setItem(_SAVE_KEY,JSON.stringify(saves));
-  S._confirmDeleteTrip=null;
+  if (kind === 'local') {
+    const saves = getSavedTrips();
+    const entry = saves[ref];
+    if (entry && entry.serverId && window.TripLibrary) {
+      window.TripLibrary.deleteServerTrip(entry.serverId);
+    }
+    saves.splice(ref, 1);
+    localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
+  } else if (kind === 'server') {
+    if (window.TripLibrary) window.TripLibrary.deleteServerTrip(ref);
+    S._serverTrips = (S._serverTrips || []).filter(t => t.id !== ref);
+  }
+  S._confirmDeleteTrip = null;
   renderSavedTripsModal();
   _refocusSavedModal();
   showToast('Saved trip deleted');
 }
-function loadSavedTrip(idx){
-  const saves=getSavedTrips(); if(!saves[idx]) return;
-  const restored=typeof _restoreSnapshot==="function"?_restoreSnapshot(saves[idx].state):saves[idx].state;
-  Object.assign(S,restored);
-  if(typeof _afterTripRestore==="function") _afterTripRestore();
-  S.packingChecked=S.packingChecked||{};
+
+function deleteSavedTrip(idx, ev) { return deleteTripEntry('local', idx, ev); }
+
+function _openRestoredLegacy(restored) {
+  Object.assign(S, restored);
+  if (typeof _afterTripRestore === "function") _afterTripRestore();
+  S.packingChecked = S.packingChecked || {};
   closeSavedTripsModal();
   render();
-  window.scrollTo({top:0,behavior:"smooth"});
-  if(PHASES[S.phase].id==="summary"){ setTimeout(initTripMap,80); startLocalTime(); startCountdown(); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (PHASES[S.phase].id === "summary") { setTimeout(initTripMap, 80); startLocalTime(); startCountdown(); }
 }
-function showSavedTripsModal(){
+
+function loadSavedTrip(idx) {
+  const saves = getSavedTrips(); if (!saves[idx]) return;
+  const restored = typeof _restoreSnapshot === "function" ? _restoreSnapshot(saves[idx].state) : saves[idx].state;
+  if (saves[idx].serverId) { S._serverTripId = saves[idx].serverId; S._serverRevisionSeq = saves[idx].revisionSeq || null; }
+  _openRestoredLegacy(restored);
+}
+
+async function loadServerTrip(id) {
+  if (!window.TripLibrary) return;
+  try {
+    const trip = await window.TripLibrary.fetchServerTrip(id);
+    const ok = await window.TripLibrary.restoreLegacyFromServer(trip);
+    if (!ok) { showToast('This trip has no legacy view yet (TripWise 2.0 view coming soon).', 'error'); return; }
+    closeSavedTripsModal();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (PHASES[S.phase] && PHASES[S.phase].id === "summary") { setTimeout(initTripMap, 80); startLocalTime(); startCountdown(); }
+  } catch (e) {
+    showToast('Could not open trip from local library.', 'error');
+  }
+}
+
+function showSavedTripsModal() {
   openModal('savedTripsModal');
   renderSavedTripsModal();
+  if (window.TripLibrary) {
+    window.TripLibrary.listServerTrips().then(list => {
+      if (list) {
+        S._serverTrips = list;
+        const modal = document.getElementById('savedTripsModal');
+        if (modal && modal.classList.contains('show')) renderSavedTripsModal();
+      }
+    });
+  }
 }
-function closeSavedTripsModal(){ closeModal('savedTripsModal'); }
-function renderSavedTripsModal(){
-  const saves=getSavedTrips();
-  const el=document.getElementById('savedTripsContent'); if(!el) return;
-  if(!saves.length){
-    el.innerHTML=`<div class="empty-state" style="padding:32px 16px">
+
+function closeSavedTripsModal() { closeModal('savedTripsModal'); }
+
+function renderSavedTripsModal() {
+  const items = _savedTripEntries();
+  const el = document.getElementById('savedTripsContent'); if (!el) return;
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:32px 16px">
       <div class="empty-icon">${icon("folder")}</div>
       <div class="empty-title">No saved trips yet</div>
       <div class="muted" style="font-size:13px">Finish planning a trip and choose <strong>Save Trip</strong> on the summary to keep it here.</div>
     </div>`;
     return;
   }
-  el.innerHTML=saves.map((t,i)=>{
-    const confirming=S._confirmDeleteTrip===i;
-    return `<div class="saved-trip-item" role="button" tabindex="0" onclick="loadSavedTrip(${i})" onkeydown="cardKey(event)">
+  el.innerHTML = items.map((t) => {
+    const key = `${t.kind}:${t.kind === 'local' ? t.idx : t.id}`;
+    const confirming = S._confirmDeleteTrip === key;
+    const openCall = t.kind === 'local' ? `loadSavedTrip(${t.idx})` : `loadServerTrip('${esc(t.id)}')`;
+    const delCall = `deleteTripEntry('${t.kind}', ${t.kind === 'local' ? t.idx : `'${esc(t.id)}'`}, event)`;
+    return `<div class="saved-trip-item" role="button" tabindex="0" onclick="${openCall}" onkeydown="cardKey(event)">
       <div style="flex:1;min-width:0">
-        <div class="saved-trip-name">${esc(t.name)}</div>
+        <div class="saved-trip-name">${esc(t.name)}${t.kind === 'local' && t.serverId ? ' <span class="badge" title="Synced to local Trip Library">Sync</span>' : ''}</div>
         <div class="saved-trip-meta">${icon("calendar")} ${esc(t.date)} · saved ${esc(t.savedAt)}</div>
       </div>
       ${confirming
-        ? `<button type="button" class="saved-trip-del confirm" onclick="deleteSavedTrip(${i},event)" aria-label="Confirm delete ${esc(t.name)}">Delete?</button>
+        ? `<button type="button" class="saved-trip-del confirm" onclick="${delCall}" aria-label="Confirm delete ${esc(t.name)}">Delete?</button>
            <button type="button" class="saved-trip-cancel" onclick="cancelDeleteTrip(event)" aria-label="Cancel delete">Cancel</button>`
-        : `<button type="button" class="saved-trip-del" onclick="deleteSavedTrip(${i},event)" aria-label="Delete saved trip ${esc(t.name)}" title="Delete trip">${icon("trash")}</button>`}
+        : `<button type="button" class="saved-trip-del" onclick="${delCall}" aria-label="Delete saved trip ${esc(t.name)}" title="Delete trip">${icon("trash")}</button>`}
     </div>`;
   }).join('');
 }

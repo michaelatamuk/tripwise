@@ -1,0 +1,206 @@
+/* ── Trip Library backend bridge (Phase A) ─────────────────────────────
+   Keeps the legacy localStorage flow working instantly, and mirrors saved
+   trips + revisions to the local SQLite Trip Library API when available. */
+(function () {
+  const API = "/api";
+
+  async function api(path, opts) {
+    const res = await fetch(API + path, {
+      headers: { "Content-Type": "application/json", ...(opts && opts.headers) },
+      ...opts,
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) { data = null; }
+    if (!res.ok) {
+      const err = (data && data.error) || { code: "http_" + res.status, message: "Request failed" };
+      const e = new Error(err.message || "Request failed");
+      e.code = err.code; e.details = err.details || {};
+      throw e;
+    }
+    return data;
+  }
+
+  function _num(v, fallback) {
+    const n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, ""));
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function _priceOf(x) {
+    if (!x || typeof x !== "object") return 0;
+    return _num(x.price || x.total || x.estimatedCost || x.pricePerNight || x.cost, 0);
+  }
+
+  function canonicalStateFromLegacy(serverId) {
+    if (typeof S === "undefined") return null;
+    const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : JSON.parse(JSON.stringify(S));
+    const dest = S.selectedDest != null && S.destinations && S.destinations[S.selectedDest];
+    const title = dest && dest.name ? `${dest.name}${dest.country ? ", " + dest.country : ""}` : "My Trip";
+    const dateFrom = (S.budget && S.budget.dateFrom) || new Date().toISOString().slice(0, 10);
+    const dateTo = (S.budget && S.budget.dateTo) || dateFrom;
+    const adults = Math.max(1, _num(S.profile && S.profile.adults, 1) || 1);
+    const children = Math.max(0, _num(S.profile && S.profile.children, 0) || 0);
+    const total = Math.max(1, _num(S.budget && S.budget.total, 2000) || 2000);
+    const flight = S.selectedFlight != null && S.flights ? S.flights[S.selectedFlight] : null;
+    const hotel = S.selectedHotel != null && S.hotels ? S.hotels[S.selectedHotel] : null;
+    const car = S.selectedCar != null && S.carRentals ? S.carRentals[S.selectedCar] : null;
+    const atts = Array.isArray(S.selectedAttractions)
+      ? S.selectedAttractions.map(i => (S.attractions || [])[i]).filter(Boolean) : [];
+    const attSel = atts.map((a, i) => ({
+      id: "att-" + i, name: a.name || "Attraction", price: _priceOf(a) || _num(a.price, 0),
+      lat: a.lat, lng: a.lng, tags: a.type ? [String(a.type).toLowerCase()] : [],
+    }));
+    const selections = {
+      flight: flight ? {
+        airline: flight.airline || flight.name || "Flight",
+        flightNo: flight.flightNumber || flight.number || "",
+        price: _priceOf(flight), currency: "USD",
+        depart: flight.outboundDepart || flight.depart || "", arrive: flight.outboundArrive || flight.arrive || "",
+        returnDepart: flight.returnDepart || "", returnArrive: flight.returnArrive || "",
+      } : {},
+      hotel: hotel ? {
+        name: hotel.name || "Hotel", pricePerNight: _num(hotel.pricePerNight || hotel.price, 0),
+        nights: 1, total: _priceOf(hotel), currency: "USD",
+        lat: hotel.lat, lng: hotel.lng, neighborhood: hotel.neighborhood || "",
+      } : {},
+      car: car ? {
+        company: car.company || car.provider || "Car rental", model: car.model || car.name || "",
+        pricePerDay: _num(car.pricePerDay || car.price, 0), days: 1, total: _priceOf(car), currency: "USD",
+      } : {},
+      attractions: attSel,
+    };
+    const days = [];
+    if (S.itinerary && Array.isArray(S.itinerary.days)) {
+      S.itinerary.days.forEach((d, di) => {
+        const items = (d.items || []).map((it, ii) => ({
+          id: it.id || `d${di + 1}-i${ii + 1}`,
+          time: it.time || "09:00",
+          endTime: it.endTime || null,
+          activity: it.activity || it.title || "Activity",
+          location: it.location || "",
+          lat: it.lat, lng: it.lng,
+          cost: _num(it.cost, 0),
+          kind: it.type === "food" ? "food" : (it.kind || "sight"),
+          tags: Array.isArray(it.tags) ? it.tags : [],
+          notes: it.notes || "",
+          locked: !!it.locked,
+        }));
+        days.push({ date: d.date || dateFrom, title: d.title || `Day ${di + 1}`, items });
+      });
+    }
+    const st = {
+      version: 2,
+      id: serverId || "",
+      title,
+      status: S.phase === 9 ? "upcoming" : "draft",
+      origin: (S.profile && S.profile.origin) || "",
+      destination: dest ? (dest.name || "") : "",
+      dateFrom, dateTo,
+      travelers: { adults, children },
+      currency: "USD",
+      budget: { total, currency: "USD", city_tax: 0, onsite: 0, notes: "" },
+      selections,
+      itinerary: { days },
+      locks: { flights: !!flight, hotel: false, car: false, items: [], days: [] },
+      bookings: [], documents: [], claims: [], expenses: [], memoriesApplied: [],
+      preferences: S.prefs ? JSON.parse(JSON.stringify(S.prefs)) : {},
+      weatherSnapshot: {},
+      legacySnapshot: snap,
+      createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    };
+    return st;
+  }
+
+  async function saveLegacyTripToBackend(entry, index) {
+    try {
+      const state = canonicalStateFromLegacy(entry.serverId || null);
+      let res;
+      if (entry.serverId) {
+        state.id = entry.serverId;
+        try {
+          res = await api(`/trips/${entry.serverId}`, {
+            method: "PUT",
+            body: JSON.stringify({ state, baseRevisionSeq: entry.revisionSeq, label: "Saved trip", source: "manual" }),
+          });
+        } catch (err) {
+          if (err.code !== "stale_revision" && err.code !== "not_found") throw err;
+          res = await api("/trips", { method: "POST", body: JSON.stringify({ state: { ...state, id: "" } }) });
+        }
+      } else {
+        res = await api("/trips", { method: "POST", body: JSON.stringify({ state: { ...state, id: "" } }) });
+      }
+      const trip = res.trip;
+      const saves = getSavedTrips();
+      if (saves[index] && saves[index].savedAt === entry.savedAt) {
+        saves[index].serverId = trip.id;
+        saves[index].revisionSeq = trip.revisionSeq || 1;
+        localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
+      }
+      if (typeof showToast === "function") {
+        const btn = document.getElementById("saveTripBtn");
+        if (btn) btn.title = "Saved to local Trip Library";
+      }
+      return trip;
+    } catch (err) {
+      // Backend offline: keep localStorage save silently; user still has local copy.
+      return null;
+    }
+  }
+
+  async function listServerTrips() {
+    try {
+      const res = await api("/trips");
+      return (res && res.trips) || [];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function deleteServerTrip(id) {
+    try { await api(`/trips/${id}`, { method: "DELETE" }); return true; }
+    catch (_) { return false; }
+  }
+
+  async function fetchServerTrip(id) {
+    const res = await api(`/trips/${id}`);
+    return res.trip;
+  }
+
+  async function restoreLegacyFromServer(trip) {
+    const snap = trip && trip.legacySnapshot;
+    if (!snap || typeof snap !== "object" || !Object.keys(snap).length) return false;
+    const restored = typeof _restoreSnapshot === "function" ? _restoreSnapshot(snap) : snap;
+    Object.assign(S, restored);
+    if (typeof _afterTripRestore === "function") _afterTripRestore();
+    S.packingChecked = S.packingChecked || {};
+    S._serverTripId = trip.id;
+    S._serverRevisionSeq = trip.revisionSeq || 1;
+    return true;
+  }
+
+  async function fetchRevisions(tripId) {
+    const res = await api(`/trips/${tripId}/revisions`);
+    return (res && res.revisions) || [];
+  }
+
+  async function undoServerTrip(tripId) {
+    return api(`/trips/${tripId}/undo`, { method: "POST", body: JSON.stringify({}) });
+  }
+
+  async function restoreRevision(tripId, revisionId) {
+    return api(`/trips/${tripId}/restore/${revisionId}`, { method: "POST", body: JSON.stringify({}) });
+  }
+
+  window.TripLibrary = {
+    api,
+    canonicalStateFromLegacy,
+    saveLegacyTripToBackend,
+    listServerTrips,
+    deleteServerTrip,
+    fetchServerTrip,
+    restoreLegacyFromServer,
+    fetchRevisions,
+    undoServerTrip,
+    restoreRevision,
+  };
+})();

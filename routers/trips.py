@@ -1,0 +1,254 @@
+"""Trip Library, revisions, patching, backup and settings APIs (Phase A foundation)."""
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any, Optional
+
+from fastapi import APIRouter, Body
+
+from models.schemas import TripState
+from services import clock, evidence, patch_engine, sample_v2, store
+from services.errors import NotFoundError, TripWiseError
+
+router = APIRouter(prefix="/api")
+
+SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_key"}
+MASKED_SETTING_KEYS = {"openjiuwen_api_key", "jiuwenswarm_ws_url", "openjiuwen_base_url", "openjiuwen_model"}
+
+
+@router.get("/trips")
+def list_trips(status: Optional[str] = None):
+    store.init_db()
+    return {"trips": store.list_trips(status)}
+
+
+def _draft_state(body: dict[str, Any]) -> dict[str, Any]:
+    now = clock.iso()
+    start = clock.next_saturday_trip_start()
+    end = start + timedelta(days=2)
+    adults = int((body.get("travelers") or {}).get("adults", 1)) if isinstance(body.get("travelers"), dict) else 1
+    total = float(body.get("budget", 2000) or 2000)
+    cur = body.get("currency", "USD")
+    return {
+        "version": 2, "id": body.get("id") or "",
+        "title": body.get("title") or "New trip",
+        "status": body.get("status") or "draft",
+        "origin": body.get("origin") or body.get("from") or "",
+        "destination": body.get("destination") or "",
+        "dateFrom": body.get("dateFrom") or start.isoformat(),
+        "dateTo": body.get("dateTo") or end.isoformat(),
+        "travelers": {"adults": adults, "children": int((body.get("travelers") or {}).get("children", 0)) if isinstance(body.get("travelers"), dict) else 0},
+        "currency": cur,
+        "budget": {"total": total, "currency": cur, "city_tax": 0, "onsite": 0, "notes": ""},
+        "selections": {"flight": {}, "hotel": {}, "car": {}, "attractions": []},
+        "itinerary": {"days": []},
+        "locks": {"flights": True, "hotel": False, "car": False, "items": [], "days": []},
+        "bookings": [], "documents": [], "claims": [], "expenses": [], "memoriesApplied": [],
+        "preferences": {}, "weatherSnapshot": {}, "demoClock": None,
+        "createdAt": now, "updatedAt": now,
+    }
+
+
+@router.post("/trips", status_code=201)
+def create_trip(body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    raw = body.get("state") if isinstance(body.get("state"), dict) else _draft_state(body or {})
+    if isinstance(body.get("state"), dict):
+        raw = dict(raw)
+        for k in ("id",):
+            raw.pop(k, None)
+        raw["id"] = ""
+    try:
+        trip = store.create_trip(raw, label="Created", source="manual")
+    except TripWiseError:
+        raise
+    except Exception as exc:
+        raise TripWiseError(f"Invalid trip state: {exc}", code="invalid_schema", status_code=422) from exc
+    return {"trip": trip}
+
+
+@router.post("/trips/sample", status_code=201)
+def create_sample_trip():
+    store.init_db()
+    trip = sample_v2.ensure_sample_trip(store)
+    return {"trip": trip}
+
+
+@router.get("/sample/v2")
+def sample_v2_preview():
+    """Preview canonical sample v2 state without writing to the DB."""
+    return {"trip": sample_v2.build_sample_state()}
+
+
+@router.get("/trips/{trip_id}")
+def get_trip(trip_id: str):
+    store.init_db()
+    trip = store.get_trip_state(trip_id)
+    return {"trip": trip, "revisionsCount": trip.get("revisionSeq", 0)}
+
+
+@router.put("/trips/{trip_id}")
+def put_trip(trip_id: str, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    state = body.get("state")
+    if not isinstance(state, dict):
+        raise TripWiseError("Body must include state object", code="invalid_schema", status_code=422)
+    try:
+        res = store.save_trip(
+            trip_id, state,
+            label=body.get("label") or "Updated",
+            source=body.get("source") or "manual",
+            base_revision_seq=body.get("baseRevisionSeq"),
+            diff=body.get("diff") or {},
+        )
+    except TripWiseError:
+        raise
+    except Exception as exc:
+        raise TripWiseError(f"Invalid trip state: {exc}", code="invalid_schema", status_code=422) from exc
+    return {"trip": res["trip"], "revision": res["revision"], "diff": res["diff"]}
+
+
+@router.delete("/trips/{trip_id}", status_code=204)
+def delete_trip(trip_id: str):
+    store.init_db()
+    store.delete_trip(trip_id)
+    return None
+
+
+@router.post("/trips/{trip_id}/duplicate", status_code=201)
+def duplicate_trip(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    trip = store.duplicate_trip(trip_id, (body or {}).get("title"))
+    return {"trip": trip}
+
+
+@router.get("/trips/{trip_id}/revisions")
+def get_revisions(trip_id: str):
+    store.init_db()
+    return {"revisions": store.list_revisions(trip_id)}
+
+
+@router.post("/trips/{trip_id}/restore/{revision_id}")
+def restore_revision(trip_id: str, revision_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    res = store.restore_revision(trip_id, revision_id, base_revision_seq=(body or {}).get("baseRevisionSeq"))
+    return {"trip": res["trip"], "revision": res["revision"], "diff": res["diff"]}
+
+
+@router.post("/trips/{trip_id}/undo")
+def undo_trip(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    res = store.undo_trip(trip_id, base_revision_seq=(body or {}).get("baseRevisionSeq"))
+    return {"trip": res["trip"], "revision": res["revision"], "diff": res["diff"]}
+
+
+@router.get("/trips/{trip_id}/export")
+def export_trip(trip_id: str):
+    store.init_db()
+    return store.export_trip(trip_id)
+
+
+@router.post("/trips/import", status_code=201)
+def import_trip(body: dict[str, Any] = Body(...)):
+    store.init_db()
+    trip = store.import_trip(body)
+    return {"trip": trip, "warnings": []}
+
+
+@router.get("/backup")
+def backup():
+    store.init_db()
+    return store.export_backup()
+
+
+@router.post("/restore")
+def restore(body: dict[str, Any] = Body(...)):
+    store.init_db()
+    return store.restore_backup(body)
+
+
+@router.post("/trips/{trip_id}/patches/apply")
+def apply_patch(trip_id: str, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    patch = body.get("patch")
+    if not isinstance(patch, dict):
+        raise TripWiseError("Body must include patch object", code="invalid_patch", status_code=422)
+    res = patch_engine.apply_patch(trip_id, patch, base_revision_seq=body.get("baseRevisionSeq"))
+    return res
+
+
+@router.post("/trips/{trip_id}/patches/preview")
+def preview_patch(trip_id: str, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    patch = body.get("patch")
+    if not isinstance(patch, dict):
+        raise TripWiseError("Body must include patch object", code="invalid_patch", status_code=422)
+    return patch_engine.preview_patch(trip_id, patch)
+
+
+@router.get("/trips/{trip_id}/claims")
+def get_claims(trip_id: str):
+    store.init_db()
+    trip = store.get_trip_state(trip_id)
+    claims = evidence.build_claims(trip)
+    return {"claims": claims, "coverage": evidence.coverage(claims)}
+
+
+@router.get("/trips/{trip_id}/checks")
+def get_checks(trip_id: str):
+    from services import checker
+    store.init_db()
+    trip = store.get_trip_state(trip_id)
+    findings = checker.run_checks(trip)
+    return {"findings": findings, "score": checker.score_findings(findings)}
+
+
+def _mask_settings(raw: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for k, v in raw.items():
+        if k in SECRET_SETTING_KEYS:
+            s = str(v or "")
+            out[k] = {"set": bool(s), "masked": ("••••" + s[-4:]) if len(s) >= 4 else ("••••" if s else "")}
+        else:
+            out[k] = v
+    return out
+
+
+@router.get("/settings")
+def get_settings():
+    store.init_db()
+    return {"settings": _mask_settings(store.get_settings())}
+
+
+@router.put("/settings")
+def put_settings(body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    data = body.get("settings") if isinstance(body.get("settings"), dict) else body
+    if not isinstance(data, dict):
+        raise TripWiseError("Invalid settings", code="invalid_schema", status_code=422)
+    allowed = {
+        "homeCity", "currency", "travelers", "pace", "dietary", "mobility",
+        "openjiuwen_model", "openjiuwen_base_url", "jiuwenswarm_ws_url",
+        "show_agent_timer", "openjiuwen_api_key", "anthropic_api_key",
+    }
+    for k, v in data.items():
+        if k in allowed and v is not None:
+            # ignore masked placeholder values from the UI
+            if k in SECRET_SETTING_KEYS and isinstance(v, dict):
+                continue
+            store.set_setting(k, v)
+    return {"settings": _mask_settings(store.get_settings())}
+
+
+@router.post("/settings/test-connection")
+def test_connection(body: dict[str, Any] = Body(default_factory=dict)):
+    # Deterministic offline check: reports whether a key/setting is configured without calling network.
+    settings = store.get_settings()
+    mode = (body or {}).get("mode") or "quick"
+    if mode == "deep":
+        ok = bool(settings.get("jiuwenswarm_ws_url") or body.get("jiuwenswarm_ws_url"))
+        return {"ok": ok, "latencyMs": 0, "reportedModel": None,
+                "message": "Gateway URL configured; live check requires running gateway" if ok else "No gateway URL"}
+    key = settings.get("openjiuwen_api_key") or settings.get("anthropic_api_key") or ""
+    return {"ok": bool(key), "latencyMs": 0, "reportedModel": settings.get("openjiuwen_model"),
+            "message": "API key configured (offline stub; no network call)" if key else "No API key configured"}

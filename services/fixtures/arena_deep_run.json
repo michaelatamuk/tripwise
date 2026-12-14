@@ -1,0 +1,19 @@
+{
+  "id": "arena-deep-fixture",
+  "tripId": "sample_bca_5d",
+  "mode": "deep",
+  "source": "replayed",
+  "agents": ["orchestrator", "flights", "stays", "attractions", "itinerary", "budget_critic", "summary"],
+  "toolsCount": 6,
+  "elapsedMs": 38200,
+  "tokensIn": 12400,
+  "tokensOut": 6000,
+  "costUsd": 0.42,
+  "tokensReported": true,
+  "costReported": true,
+  "criticRevisions": 1,
+  "jsonValid": true,
+  "constraintsMet": {"budget": false, "schedule": true},
+  "schemaVersion": 2,
+  "createdAt": "2026-12-14T10:00:00Z"
+}

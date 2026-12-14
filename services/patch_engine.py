@@ -1,0 +1,409 @@
+"""Trip Patch Engine — the single path for all validated, lock-aware, undoable plan edits."""
+from __future__ import annotations
+
+import copy
+import uuid
+from datetime import date
+from typing import Any, Optional
+
+from models.schemas import ActivityItem, Day, Patch
+from services import checker, clock, store
+from services.errors import LockedConflictError, NotFoundError, PatchError, TripWiseError
+
+ALLOWED_ITEM_FIELDS = {
+    "time", "endTime", "durationMin", "activity", "location", "lat", "lng", "cost",
+    "kind", "tags", "notes", "placeKey", "walkingKm", "locked", "booked", "doneAt", "source",
+}
+ALLOWED_DAY_FIELDS = {"date", "title", "startTime"}
+ALLOWED_BUDGET_FIELDS = {"total", "currency", "city_tax", "onsite", "notes"}
+
+
+def _locked(affected: str, message: str, details: Optional[dict[str, Any]] = None) -> None:
+    raise LockedConflictError(message, details={"affected": affected, **(details or {})})
+
+
+def _trip_nights(state: dict[str, Any]) -> int:
+    try:
+        d1 = date.fromisoformat(state["dateFrom"])
+        d2 = date.fromisoformat(state["dateTo"])
+        return (d2 - d1).days
+    except Exception:
+        return 0
+
+
+def _trip_days(state: dict[str, Any]) -> int:
+    return len((state.get("itinerary") or {}).get("days") or [])
+
+
+def _days(state: dict[str, Any]) -> list[dict[str, Any]]:
+    return state.setdefault("itinerary", {}).setdefault("days", [])
+
+
+def _find_item(state: dict[str, Any], item_id: str, day_index: Optional[int] = None):
+    days = _days(state)
+    rng = [day_index] if day_index is not None else range(len(days))
+    for di in rng:
+        if di is None or di < 0 or di >= len(days):
+            continue
+        for idx, item in enumerate(days[di].get("items") or []):
+            if item.get("id") == item_id:
+                return di, idx, item
+    return None
+
+
+def _check_item_lock(state: dict[str, Any], di: int, item: dict[str, Any]) -> None:
+    locks = state.get("locks") or {}
+    if item.get("locked") or item.get("id") in (locks.get("items") or []):
+        _locked("item", f"Item {item.get('activity', item.get('id'))} is locked", {"itemId": item.get("id")})
+    if di in (locks.get("days") or []):
+        _locked("day", f"Day {di + 1} is locked", {"dayIndex": di})
+
+
+def _check_day_lock(state: dict[str, Any], di: int) -> None:
+    if di in ((state.get("locks") or {}).get("days") or []):
+        _locked("day", f"Day {di + 1} is locked", {"dayIndex": di})
+
+
+def _validate_coords(lat: Any, lng: Any) -> None:
+    if lat is not None and not (-90 <= float(lat) <= 90):
+        raise PatchError("lat out of range", details={"field": "lat"})
+    if lng is not None and not (-180 <= float(lng) <= 180):
+        raise PatchError("lng out of range", details={"field": "lng"})
+
+
+def _validate_time(value: Any, field: str = "time") -> str:
+    try:
+        clock.parse_hhmm(value)
+    except Exception as exc:
+        raise PatchError(f"Invalid {field}: {value!r}") from exc
+    h, m = str(value).split(":")
+    return f"{int(h):02d}:{int(m):02d}"
+
+
+def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
+    name = op.get("op")
+    fields = dict(op.get("fields") or {})
+    value = op.get("value")
+    di = op.get("dayIndex")
+    locks = state.setdefault("locks", {"flights": True, "hotel": False, "car": False, "items": [], "days": []})
+    sel = state.setdefault("selections", {})
+    changed = False
+
+    if name in ("swap_hotel", "update_hotel"):
+        if locks.get("hotel"):
+            _locked("hotel", "Hotel is locked and cannot be changed")
+        data = dict(value or {}) if isinstance(value, dict) and value else fields
+        if not data:
+            raise PatchError("swap_hotel/update_hotel requires fields")
+        hotel = sel.setdefault("hotel", {})
+        old = copy.deepcopy(hotel)
+        hotel.update(data)
+        if "pricePerNight" in data and float(data["pricePerNight"]) < 0:
+            raise PatchError("pricePerNight must be >= 0")
+        nights = int(hotel.get("nights") or _trip_nights(state) or 0)
+        if nights < 0 or nights > _trip_nights(state):
+            raise PatchError("Hotel nights must be between 0 and trip nights")
+        hotel["nights"] = nights
+        if "total" not in data:
+            if "pricePerNight" in data or "nights" in data:
+                hotel["total"] = round(float(hotel.get("pricePerNight") or 0) * nights, 2)
+        if float(hotel.get("total") or 0) < 0:
+            raise PatchError("Hotel total must be >= 0")
+        if nights < _trip_nights(state):
+            hotel.setdefault("_warning", f"Hotel covers {nights} of {_trip_nights(state)} nights")
+        else:
+            hotel.pop("_warning", None)
+        return old != hotel
+
+    if name in ("swap_flight", "update_flight"):
+        if locks.get("flights"):
+            _locked("flights", "Flights are locked and cannot be changed")
+        data = dict(value or {}) if isinstance(value, dict) and value else fields
+        if not data:
+            raise PatchError("swap_flight/update_flight requires fields")
+        flight = sel.setdefault("flight", {})
+        old = copy.deepcopy(flight)
+        flight.update(data)
+        if "price" in data and float(data["price"]) < 0:
+            raise PatchError("Flight price must be >= 0")
+        return old != flight
+
+    if name in ("swap_car", "update_car"):
+        if locks.get("car"):
+            _locked("car", "Car rental is locked and cannot be changed")
+        data = dict(value or {}) if isinstance(value, dict) and value else fields
+        if not data:
+            raise PatchError("swap_car/update_car requires fields")
+        car = sel.setdefault("car", {})
+        old = copy.deepcopy(car)
+        car.update(data)
+        if "pricePerDay" in data and float(data["pricePerDay"]) < 0:
+            raise PatchError("pricePerDay must be >= 0")
+        if "days" in data:
+            d = int(data["days"])
+            if d < 1 or d > _trip_days(state):
+                raise PatchError("Car rental days out of range")
+            car["days"] = d
+        if "total" not in data and ("pricePerDay" in data or "days" in data):
+            car["total"] = round(float(car.get("pricePerDay") or 0) * int(car.get("days") or 0), 2)
+        return old != car
+
+    if name == "add_item":
+        if not isinstance(value, dict):
+            raise PatchError("add_item requires value object")
+        if di is None or not isinstance(di, int) or not (0 <= di < len(_days(state))):
+            raise PatchError("add_item requires valid dayIndex")
+        _check_day_lock(state, di)
+        try:
+            item = ActivityItem.model_validate(value).model_dump(mode="json")
+        except Exception as exc:
+            raise PatchError(f"Invalid item: {exc}") from exc
+        if _find_item(state, item["id"]):
+            raise PatchError(f"Duplicate item id {item['id']}")
+        _days(state)[di].setdefault("items", []).append(item)
+        return True
+
+    if name == "update_item":
+        item_id = op.get("itemId")
+        found = _find_item(state, item_id, di if isinstance(di, int) else None)
+        if not found:
+            raise PatchError(f"Item {item_id} not found")
+        fdi, idx, item = found
+        _check_item_lock(state, fdi, item)
+        if not fields:
+            raise PatchError("update_item requires fields")
+        bad = set(fields) - ALLOWED_ITEM_FIELDS
+        if bad:
+            raise PatchError(f"Fields not allowed on item: {sorted(bad)}")
+        candidate = copy.deepcopy(item)
+        candidate.update(fields)
+        if "time" in fields:
+            candidate["time"] = _validate_time(fields["time"], "time")
+        if fields.get("endTime") is not None:
+            candidate["endTime"] = _validate_time(fields["endTime"], "endTime")
+        if "cost" in fields and float(fields["cost"]) < 0:
+            raise PatchError("Item cost must be >= 0")
+        _validate_coords(candidate.get("lat"), candidate.get("lng"))
+        if candidate.get("time") and candidate.get("endTime"):
+            if clock.parse_hhmm(candidate["endTime"]) < clock.parse_hhmm(candidate["time"]):
+                raise PatchError("endTime must be after time")
+        if "durationMin" in fields and candidate["durationMin"] is not None:
+            if int(candidate["durationMin"]) < 0:
+                raise PatchError("durationMin must be >= 0")
+        # keep durationMin in sync when both times supplied and duration absent
+        if ("time" in fields or "endTime" in fields) and "durationMin" not in fields:
+            if candidate.get("time") and candidate.get("endTime"):
+                candidate["durationMin"] = (clock.parse_hhmm(candidate["endTime"])
+                                            - clock.parse_hhmm(candidate["time"]))
+        changed = candidate != item
+        _days(state)[fdi]["items"][idx] = candidate
+        return changed
+
+    if name == "remove_item":
+        found = _find_item(state, op.get("itemId"), di if isinstance(di, int) else None)
+        if not found:
+            raise PatchError(f"Item {op.get('itemId')} not found")
+        fdi, idx, item = found
+        _check_item_lock(state, fdi, item)
+        _days(state)[fdi]["items"].pop(idx)
+        return True
+
+    if name == "move_item":
+        found = _find_item(state, op.get("itemId"))
+        if not found:
+            raise PatchError(f"Item {op.get('itemId')} not found")
+        fdi, idx, item = found
+        _check_item_lock(state, fdi, item)
+        target = op.get("toDayIndex")
+        if target is None:
+            target = di
+        if not isinstance(target, int) or not (0 <= target < len(_days(state))):
+            raise PatchError("move_item requires valid toDayIndex")
+        _check_day_lock(state, target)
+        item = copy.deepcopy(item)
+        if fields:
+            bad = set(fields) - ALLOWED_ITEM_FIELDS
+            if bad:
+                raise PatchError(f"Fields not allowed on item: {sorted(bad)}")
+            item.update(fields)
+            if "time" in fields:
+                item["time"] = _validate_time(fields["time"])
+            if fields.get("endTime") is not None:
+                item["endTime"] = _validate_time(fields["endTime"], "endTime")
+        _days(state)[fdi]["items"].pop(idx)
+        _days(state)[target].setdefault("items", []).append(item)
+        return fdi != target or bool(fields)
+
+    if name == "add_day":
+        if not isinstance(value, dict):
+            raise PatchError("add_day requires value object")
+        try:
+            day = Day.model_validate(value).model_dump(mode="json")
+        except Exception as exc:
+            raise PatchError(f"Invalid day: {exc}") from exc
+        days = _days(state)
+        if any(d.get("date") == day["date"] for d in days):
+            raise PatchError("Duplicate day date")
+        if days and day["date"] <= days[-1].get("date", ""):
+            raise PatchError("New day date must be after last day")
+        days.append(day)
+        return True
+
+    if name == "update_day":
+        if not isinstance(di, int) or not (0 <= di < len(_days(state))):
+            raise PatchError("update_day requires valid dayIndex")
+        _check_day_lock(state, di)
+        if not fields:
+            raise PatchError("update_day requires fields")
+        bad = set(fields) - ALLOWED_DAY_FIELDS
+        if bad:
+            raise PatchError(f"Fields not allowed on day: {sorted(bad)}")
+        day = _days(state)[di]
+        candidate = copy.deepcopy(day)
+        candidate.update(fields)
+        if "date" in fields:
+            try:
+                date.fromisoformat(str(fields["date"]))
+            except Exception as exc:
+                raise PatchError("Invalid day date") from exc
+            if any(i != di and d.get("date") == fields["date"] for i, d in enumerate(_days(state))):
+                raise PatchError("Duplicate day date")
+        if "startTime" in fields:
+            candidate["startTime"] = _validate_time(fields["startTime"], "startTime")
+        changed = candidate != day
+        _days(state)[di] = candidate
+        return changed
+
+    if name == "update_dates":
+        if not fields:
+            raise PatchError("update_dates requires fields")
+        df = fields.get("dateFrom", state.get("dateFrom"))
+        dt = fields.get("dateTo", state.get("dateTo"))
+        try:
+            d1, d2 = date.fromisoformat(str(df)), date.fromisoformat(str(dt))
+        except Exception as exc:
+            raise PatchError("Invalid dates") from exc
+        if d2 < d1:
+            raise PatchError("dateTo must be >= dateFrom")
+        changed = df != state.get("dateFrom") or dt != state.get("dateTo")
+        state["dateFrom"], state["dateTo"] = str(df), str(dt)
+        return changed
+
+    if name == "update_budget":
+        if not fields:
+            raise PatchError("update_budget requires fields")
+        bad = set(fields) - ALLOWED_BUDGET_FIELDS
+        if bad:
+            raise PatchError(f"Fields not allowed on budget: {sorted(bad)}")
+        budget = state.setdefault("budget", {})
+        candidate = copy.deepcopy(budget)
+        candidate.update(fields)
+        if float(candidate.get("total") or 0) <= 0:
+            raise PatchError("Budget total must be > 0")
+        if float(candidate.get("city_tax") or 0) < 0 or float(candidate.get("onsite") or 0) < 0:
+            raise PatchError("Budget components must be >= 0")
+        changed = candidate != budget
+        state["budget"] = candidate
+        return changed
+
+    raise PatchError(f"Unsupported patch op: {name}")
+
+
+def _summary_snapshot(state: dict[str, Any], summary: dict[str, Any]) -> dict[str, Any]:
+    sel = state.get("selections") or {}
+    return {
+        "hotel": (sel.get("hotel") or {}).get("name"),
+        "flight": (sel.get("flight") or {}).get("flightNo"),
+        "car": (sel.get("car") or {}).get("model"),
+        "days": len(_days(state)),
+        "dateFrom": state.get("dateFrom"),
+        "dateTo": state.get("dateTo"),
+        "budget": summary,
+    }
+
+
+def apply_patch(trip_id: str, patch: dict[str, Any] | Patch, *,
+                base_revision_seq: Optional[int] = None) -> dict[str, Any]:
+    store.init_db()
+    if isinstance(patch, Patch):
+        patch_data = patch.model_dump(mode="json")
+    elif isinstance(patch, dict):
+        try:
+            patch_data = Patch.model_validate(patch).model_dump(mode="json")
+        except Exception as exc:
+            raise PatchError(f"Invalid patch schema: {exc}") from exc
+    else:
+        raise PatchError("Patch must be an object")
+    if not patch_data.get("ops"):
+        raise PatchError("Patch has no ops")
+    if len(patch_data["ops"]) > 20:
+        raise PatchError("Patch exceeds 20 ops limit")
+
+    state = store.get_trip_state(trip_id)
+    state.pop("revisionSeq", None)
+    before = copy.deepcopy(state)
+    before_summary = checker.compute_budget_summary(before)
+    state["id"] = trip_id
+    changed = False
+    for op in patch_data["ops"]:
+        try:
+            if _apply_op(state, op):
+                changed = True
+        except TripWiseError:
+            raise
+        except Exception as exc:
+            raise PatchError(f"Op {op.get('op')} failed: {exc}") from exc
+    if not changed:
+        raise PatchError("No-op patch (nothing changed)", code="noop")
+
+    after_summary = checker.compute_budget_summary(state)
+    diff = {
+        "before": _summary_snapshot(before, before_summary),
+        "after": _summary_snapshot(state, after_summary),
+        "moneyDelta": round(after_summary["allIn"] - before_summary["allIn"], 2),
+        "opsCount": len(patch_data["ops"]),
+        "changes": patch_data.get("changes") or [],
+    }
+    warnings = list(patch_data.get("warnings") or [])
+    if (state.get("selections", {}).get("hotel") or {}).get("_warning"):
+        warnings.append(state["selections"]["hotel"]["_warning"])
+
+    label = patch_data.get("label") or "Plan updated"
+    source = patch_data.get("source") or "manual"
+    result = store.save_trip(
+        trip_id, state, label=label, source=source,
+        base_revision_seq=base_revision_seq, diff=diff,
+    )
+    return {
+        "status": "applied",
+        "revisionId": result["revision"]["id"],
+        "revisionSeq": result["revision"]["seq"],
+        "trip": result["trip"],
+        "diff": diff,
+        "warnings": warnings,
+        "findingsChanged": [],
+        "message": patch_data.get("summary") or label,
+    }
+
+
+def preview_patch(trip_id: str, patch: dict[str, Any] | Patch) -> dict[str, Any]:
+    """Validate/apply in memory (no revision) and return hypothetical trip + diff."""
+    store.init_db()
+    patch_data = patch.model_dump(mode="json") if isinstance(patch, Patch) else Patch.model_validate(patch).model_dump(mode="json")
+    state = store.get_trip_state(trip_id)
+    state.pop("revisionSeq", None)
+    before = copy.deepcopy(state)
+    before_summary = checker.compute_budget_summary(before)
+    changed = False
+    for op in patch_data["ops"]:
+        changed = _apply_op(state, op) or changed
+    if not changed:
+        raise PatchError("No-op patch (nothing changed)", code="noop")
+    after_summary = checker.compute_budget_summary(state)
+    diff = {
+        "before": _summary_snapshot(before, before_summary),
+        "after": _summary_snapshot(state, after_summary),
+        "moneyDelta": round(after_summary["allIn"] - before_summary["allIn"], 2),
+        "changes": patch_data.get("changes") or [],
+    }
+    return {"status": "preview", "trip": state, "diff": diff, "patch": patch_data}
