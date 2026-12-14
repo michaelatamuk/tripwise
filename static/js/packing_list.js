@@ -111,19 +111,19 @@ function togglePackItem(key){
 function showPackingModal(){
   if(!S.packingTab) S.packingTab='list';
   _loadPackChecked(); // restore checked state from localStorage
-  document.getElementById('packingModal').style.display='flex';
+  openModal('packingModal');
   renderPackingModal();
 }
-function closePackingModal(){document.getElementById('packingModal').style.display='none';}
+function closePackingModal(){closeModal('packingModal');}
 function setPackTab(t){S.packingTab=t;renderPackingModal();}
 
 function renderPackingModal(){
   const el=document.getElementById('packingContent'); if(!el) return;
   const tab=S.packingTab||'list';
   const hasDays=S.itinerary&&(S.itinerary.days||[]).length>0;
-  const tabs=`<div style="display:flex;gap:6px;margin-bottom:14px">
-    <button class="trip-btn${tab==='list'?' active':''}" onclick="setPackTab('list')">📋 Full List</button>
-    ${hasDays?`<button class="trip-btn${tab==='day'?' active':''}" onclick="setPackTab('day')">📅 By Day</button>`:''}
+  const tabs=`<div style="display:flex;gap:6px;margin-bottom:14px" role="group" aria-label="Packing list view">
+    <button type="button" class="trip-btn${tab==='list'?' active':''}" aria-pressed="${tab==='list'}" onclick="setPackTab('list')">${icon("list")} Full List</button>
+    ${hasDays?`<button type="button" class="trip-btn${tab==='day'?' active':''}" aria-pressed="${tab==='day'}" onclick="setPackTab('day')">${icon("calendar")} By Day</button>`:''}
   </div>`;
 
   if(tab==='day'&&hasDays){
@@ -153,7 +153,7 @@ function renderPackingModal(){
   const pct=total>0?Math.round(checked/total*100):0;
   el.innerHTML=tabs+`
     <div style="font-size:13px;color:var(--fg-dim)">
-      ✅ ${checked} / ${total} packed
+      ${icon("check")} ${checked} / ${total} packed
       <div class="pack-progress"><div class="pack-progress-bar" style="width:${pct}%"></div></div>
     </div>
     ${Object.entries(list).map(([cat,items])=>`
@@ -168,5 +168,5 @@ function renderPackingModal(){
           </label>`;
         }).join('')}
       </div>`).join('')}
-    <button class="btn small" onclick="S.packingChecked={};_savePackChecked();renderPackingModal()" style="margin-top:4px;font-size:12px">Reset all</button>`;
+    <button type="button" class="btn small" onclick="S.packingChecked={};_savePackChecked();renderPackingModal()" style="margin-top:4px;font-size:12.5px">${icon("refresh")} Reset all</button>`;
 }

@@ -11,11 +11,16 @@ def build_system_prompt(
     num_hotels: int = None,
     num_car_rentals: int = None,
     num_attractions: int = None,
+    allow_web_search: bool = True,
 ) -> str:
     """Build the system prompt for a given task.
 
     Per-step counts can be overridden by the caller (user settings).
     Falls back to DEFAULT_NUM_X values from .env when not provided.
+
+    ``allow_web_search`` must be False for in-process backends without tools
+    (openJiuwen Native): otherwise the model wastes its turn explaining that it
+    has no web search tool instead of returning the JSON result.
     """
     n = settings
     cur = currency
@@ -26,6 +31,17 @@ def build_system_prompt(
     nc = num_car_rentals   or n.default_num_car_rentals
     na = num_attractions   or n.default_num_attractions
 
+    if allow_web_search:
+        research = (
+            "Use web search to find current real details, availability and pricing for the requested dates. "
+            "Do not mention tools, searching or your process in the reply."
+        )
+    else:
+        research = (
+            "Use realistic estimates from your own knowledge of typical prices, routes, places and seasons. "
+            "Do not mention tools, search, browsing or your limitations — just return the requested JSON."
+        )
+
     prompts = {
         "destinations": (
             f"You are a travel destination expert. Given the traveler context, suggest {nd} destinations. "
@@ -33,11 +49,11 @@ def build_system_prompt(
             f'"description": string (2 sentences), "matchScore": number 0-100, "budgetScore": number 0-100, '
             f'"weatherScore": number 0-100, "estFlightCost": number, "estHotelPerNight": number, '
             f'"highlights": [3 strings] }}. '
-            f"Use web search to find current real pricing and weather data for the requested dates."
+            f"{research}"
         ),
         "flights": (
             f"You are a flight search expert. Suggest {nf} realistic round-trip flight options to the selected destination. "
-            f"Use web search for current routes and pricing. Return ONLY a JSON array. "
+            f"{research} Return ONLY a JSON array. "
             f'Each: {{ "airline": string, "route": string, "departTime": string, "arriveTime": string, '
             f'"duration": string, "stops": number, "price": number, "class": string, "pros": string, '
             f'"returnRoute": string, "returnDepartTime": string, "returnArriveTime": string, "returnDuration": string }}. '
@@ -45,21 +61,21 @@ def build_system_prompt(
         ),
         "hotels": (
             f"You are a hotel/accommodation expert. Suggest {nh} accommodations at the selected destination. "
-            f"Use web search for real hotels and pricing. Return ONLY a JSON array. "
+            f"{research} Return ONLY a JSON array. "
             f'Each: {{ "name": string, "type": string, "neighborhood": string, "pricePerNight": number, '
             f'"rating": number (out of 5), "description": string (2 sentences), "amenities": [3 strings], '
             f'"matchScore": number 0-100 }}. Price in {cur}.'
         ),
         "carrental": (
             f"You are a car rental expert. Suggest {nc} car rental options at the selected destination. "
-            f"Use web search for real companies and pricing. Return ONLY a JSON array. "
+            f"{research} Return ONLY a JSON array. "
             f'Each: {{ "company": string, "carType": string, "model": string, "pricePerDay": number, '
             f'"transmission": string, "features": [3 strings], "pickupLocation": string, "rating": number 0-5 }}. '
             f"Price in {cur}."
         ),
         "attractions": (
             f"You are a travel attractions expert. Find {na} top attractions/activities at {dest_name}. "
-            f"Use web search for current attractions, ticket prices, and hours. Return ONLY a JSON array. "
+            f"{research} Return ONLY a JSON array. "
             f'Each: {{ "name": string, "type": string, "description": string (2-3 sentences), '
             f'"estimatedCost": number (in {cur}, 0 if free), "duration": string, "rating": number 0-5, '
             f'"imageSearchQuery": string, "tips": string, '

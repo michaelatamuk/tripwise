@@ -2,31 +2,100 @@
 function updateModeBadge(){
   const txt=document.getElementById("modeBadgeText");
   if(txt){
+    // Toolbar shows engine context only — the planning mode is already in the chip subtitle
     txt.textContent=S.serverMode==="sample"
-      ? "Sample Trip (pre-built, no model)"
-      : (SERVER_LABELS[S.serverMode]||S.serverMode);
+      ? "pre-built example · no model"
+      : (SERVER_ENGINES[S.serverMode]||S.serverMode);
   }
+  const backend=document.getElementById("eventsBackend");
+  if(backend) backend.title=modeDisplay(S.serverMode);
+  const chip=document.getElementById("eventsModeChip");
+  if(chip) chip.textContent=modeDisplay(S.serverMode,{withEngine:false});
   const note=document.getElementById("sampleNote");
   if(note) note.style.display=S.serverMode==="sample"?"block":"none";
   const side=document.getElementById("sideCol");
   if(side) side.classList.toggle("has-sample", S.serverMode==="sample");
+  applyEventsOpenState();
 }
+function applyEventsOpenState(){
+  const pane=document.getElementById("eventsPane");
+  if(!pane) return;
+  const open=!!S.loading || !!S.agentLogOpen;
+  pane.classList.toggle("open", open);
+  const btn=document.getElementById("eventsToggle");
+  if(btn) btn.setAttribute("aria-expanded", open?"true":"false");
+  const chev=document.getElementById("eventsChevron");
+  if(chev) chev.style.transform=open?"rotate(180deg)":"";
+  const chip=document.getElementById("eventsLiveChip");
+  const count=S.agentEventLog.length;
+  if(chip){
+    const last=(S.agentStatus&&S.agentStatus.text)?S.agentStatus.text:"";
+    if(S.loading) chip.textContent=last||"Working…";
+    else if(count) chip.textContent=S.error?`Stopped with an issue · ${plural(count,"update")}`:`Completed · ${plural(count,"update")}`;
+    else chip.textContent="No activity yet";
+    chip.classList.toggle("running",!!S.loading);
+  }
+  const dot=document.getElementById("statusIndicator");
+  if(dot){
+    dot.classList.toggle("active",!!S.loading);
+    dot.classList.toggle("done",!S.loading&&count>0&&!S.error);
+    dot.classList.toggle("error",!S.loading&&!!S.error);
+  }
+  const sampleNote=document.getElementById("sampleNote");
+  if(sampleNote) sampleNote.style.display=S.serverMode==="sample"?"block":"none";
+}
+
 function renderStepper(){
+  const reachable=Math.max(S.maxPhase||0,S.phase);
   document.getElementById("stepper").innerHTML=PHASES.map((p,i)=>{
-    const cls=i===S.phase?"step active":i<S.phase?"step done":"step";
-    const click=i<S.phase?`onclick="setPhase(${i})"`:"";
-    return `<div class="${cls}" ${click}><span>${p.icon}</span>${esc(p.label)}${i<S.phase?'<span style="font-size:10px">✓</span>':""}</div>`;
+    const active=i===S.phase;
+    const canGo=i<=reachable && !active;
+    const cls="step"+(active?" active":"")+(canGo?" done":"");
+    const attrs=active?'aria-current="step"':"";
+    const click=canGo?`onclick="setPhase(${i})"`:"";
+    const action=canGo?"button":"div";
+    const type=canGo?'type="button"':"";
+    const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
+    return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(p.label)}</span>${check}</${action}>`;
   }).join("");
+}
+function _centerActiveStep(){
+  const sc=document.getElementById("stepper");
+  if(!sc) return;
+  const el=sc.querySelector(".step.active");
+  if(!el) return;
+  const target=el.offsetLeft-(sc.clientWidth-el.offsetWidth)/2;
+  if(Math.abs(sc.scrollLeft-target)>4) sc.scrollTo({left:Math.max(0,target),behavior:"smooth"});
+}
+
+function _syncLiveInputs(){
+  const originBtn=document.getElementById("profileContinueBtn");
+  if(originBtn) originBtn.disabled=!String(S.profile.origin||"").trim();
+  const budgetBtn=document.getElementById("budgetContinueBtn");
+  if(budgetBtn) budgetBtn.disabled=!S.budget.total||!S.budget.dateFrom||!S.budget.dateTo||!!dateRangeError();
+  const errEl=document.getElementById("dateRangeErr");
+  if(errEl){
+    const msg=dateRangeError();
+    errEl.style.display=msg?"flex":"none";
+    errEl.querySelector("span").textContent=msg||"";
+  }
+  const nightsEl=document.getElementById("budgetNightsHint");
+  if(nightsEl){
+    const n=tripNights(S.budget.dateFrom,S.budget.dateTo);
+    nightsEl.textContent=n>0?`${plural(n,"night")} · ${plural(n+1,"day")}`:"";
+  }
+  renderContextBar();
 }
 function bindInputs(){
   document.querySelectorAll("[data-bind]").forEach(el=>{
     const handler=e=>{
-      const [sec,key]=e.target.dataset.bind.split(".");
-      let v=e.target.value;
-      if(e.target.type==="number") v=v===""?"":Number(v);
+      const t=e.target;
+      const [sec,key]=t.dataset.bind.split(".");
+      let v=t.value;
+      if(t.type==="number") v=v===""?"":Number(v);
       S[sec][key]=v;
-      if(sec==="profile"&&key==="children") render();
-      else if(e.type==="change") render();
+      if(e.type==="change"){ render(); return; }
+      _syncLiveInputs();
     };
     el.addEventListener("input",handler);
     el.addEventListener("change",handler);
@@ -35,15 +104,29 @@ function bindInputs(){
 function msgs(){
   let errorHtml="";
   if(S.error){
-    const retryBtn=S.lastFailedTask?`<button class="btn small" onclick="${S.lastFailedTask}()" style="margin-top:12px">🔄 Try Again</button>`:"";
-    errorHtml=`<div class="notice">
-      <div style="font-weight:700;margin-bottom:8px">⚠️ Task Failed</div>
+    const retryBtn=S.lastFailedTask?`<button type="button" class="btn small" onclick="${S.lastFailedTask}()" style="margin-top:12px">${icon("refresh")} Try Again</button>`:"";
+    errorHtml=`<div class="notice" role="alert">
+      <div class="notice-title">${icon("warning")} Something went wrong</div>
       <div>${esc(S.error)}</div>
       ${retryBtn}
     </div>`;
   }
-  const infoHtml=S.info?`<div class="okbox">✅ ${esc(S.info)}</div>`:"";
+  const infoHtml=S.info?`<div class="okbox" role="status">${icon("check")} ${esc(S.info)}</div>`:"";
   return errorHtml+infoHtml;
+}
+function editingBanner(){
+  if(!S.editingFromSummary || !S.itinerary) return "";
+  return `<div class="edit-banner" role="status">
+    <span class="edit-banner-text">${icon("info")} Editing your trip — changes update the summary.</span>
+    <button type="button" class="btn small" onclick="setPhase(9)">← Back to Summary</button>
+  </div>`;
+}
+function sampleInputBanner(){
+  if(S.serverMode!=="sample") return "";
+  return `<div class="notice-info">
+    <div class="notice-info-text">${icon("sparkles")}<span><strong>Instant Preview</strong> uses a fixed sample trip — these values aren't editable.</span></div>
+    <button type="button" class="btn small primary" onclick="exitInstantPreview()">Plan my own trip</button>
+  </div>`;
 }
 const LOADING_TITLES={
   destinations:"Finding your destinations…",
@@ -59,14 +142,17 @@ function loader(){
     ? "Preparing your sample trip…"
     : (LOADING_TITLES[phaseId]||"Planning your trip…");
   const sub=S.serverMode==="sample"
-    ? "via Sample Trip · pre-built example, no AI model"
-    : "via "+esc(SERVER_LABELS[S.serverMode]||S.serverMode);
-  return `<div class="loader">
-    <div class="loader-top" style="gap:16px">
-      <div class="spinner"></div>
-      <span style="font-size:22px;font-weight:800;font-family:var(--heading)">${esc(title)}</span>
+    ? "Instant Preview · pre-built example, no AI model"
+    : `${esc(SERVER_LABELS[S.serverMode]||S.serverMode)} · ${esc(SERVER_ENGINES[S.serverMode]||"")}`;
+  const hint=S.serverMode==="sample"
+    ? "Loading a finished example trip — no AI model needed."
+    : "Watch planning progress — milestones appear as the agent works.";
+  return `<div class="loader" role="status" aria-live="polite">
+    <div class="loader-top">
+      <div class="spinner" aria-hidden="true"></div>
+      <span class="loader-title">${esc(title)}</span>
     </div>
-    <div style="margin-top:6px;font-size:14px;color:var(--fg-dim);text-align:center">${sub}</div>
-    <div style="margin-top:20px;font-size:12px;color:#6b7280;text-align:center">💡 Watch the Agent Activity panel on the right for live updates</div>
+    <div class="loader-sub">${sub}</div>
+    <div class="loader-hint">${icon("sparkles")} ${esc(hint)}</div>
   </div>`;
 }

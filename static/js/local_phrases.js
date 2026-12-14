@@ -22,23 +22,37 @@ const _PHRASES={
   'Egypt':       [['Hello','مرحبا (Marhaba)','mar-HAH-bah'],['Thank you','شكراً (Shukran)','SHOOK-ran'],['Please','من فضلك (Min fadlik)','min FAD-lik'],['Sorry','آسف (Aasif)','AH-sif'],['How much?','بكام؟ (Bekam)','beh-KAM'],['Where is…?','فين…? (Fein)','fayn'],['I don\'t understand','مش فاهم (Mish fahim)','mish FAH-him'],['Cheers!','في صحتك!','fee SEH-heh-tak'],['The bill, please','الحساب (El-hisab)','el-hee-SAHB']],
 };
 
+const _PHRASE_LANG={
+  'France':'French','Spain':'Spanish','Italy':'Italian','Germany':'German','Portugal':'Portuguese',
+  'Greece':'Greek','Japan':'Japanese','China':'Mandarin Chinese','South Korea':'Korean','Thailand':'Thai',
+  'Turkey':'Turkish','Morocco':'Moroccan Arabic','Indonesia':'Indonesian','Vietnam':'Vietnamese',
+  'Mexico':'Spanish','Brazil':'Portuguese','Netherlands':'Dutch','Austria':'German',
+  'UAE':'Arabic','Egypt':'Arabic',
+};
+function togglePhrases(){ S.phrasesOpen=!S.phrasesOpen; render(); }
 function renderLocalPhrasesCard(){
   const dest=S.destinations[S.selectedDest]; if(!dest) return '';
   // Try exact country match, then partial
-  const phrases=_PHRASES[dest.country]||_PHRASES[dest.name]||
-    Object.entries(_PHRASES).find(([k])=>dest.country&&dest.country.includes(k))?.[1];
+  const matchedKey=Object.keys(_PHRASES).find(k=>S.destinations[S.selectedDest]&&(k===dest.country||k===dest.name))
+    ||Object.keys(_PHRASES).find(k=>dest.country&&dest.country.includes(k));
+  const phrases=matchedKey?_PHRASES[matchedKey]:null;
   if(!phrases) return '';
-  return `<div class="card">
-    <div style="font-size:14px;font-weight:700;font-family:var(--heading);margin-bottom:14px">
-      🗣 Useful Phrases in ${esc(dest.country)}
+  const lang=_PHRASE_LANG[matchedKey]||matchedKey||"the local language";
+  const open=!!S.phrasesOpen;
+  return `<section class="card phrases-card" aria-labelledby="phrasesTitle">
+    <button type="button" class="accordion-head" aria-expanded="${open?"true":"false"}" aria-controls="phrasesBody" onclick="togglePhrases()">
+      <span class="section-title" id="phrasesTitle">${icon("chat")} Useful phrases in ${esc(lang)}</span>
+      <span class="accordion-meta">${plural(phrases.length,"phrase")} ${icon("chevron",open?"chev-open":"")}</span>
+    </button>
+    <div class="accordion-body" id="phrasesBody" ${open?"":"hidden"}>
+      <div class="phrases-grid">
+        ${phrases.map(([en,local,phon])=>`
+          <div class="phrase-card">
+            <div class="phrase-en">${esc(en)}</div>
+            <div class="phrase-local">${local}</div>
+            <div class="phrase-phon">${icon("speaker")} ${esc(phon)}</div>
+          </div>`).join('')}
+      </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
-      ${phrases.map(([en,local,phon])=>`
-        <div class="phrase-card">
-          <div class="phrase-en">${esc(en)}</div>
-          <div class="phrase-local">${local}</div>
-          <div class="phrase-phon">🔊 ${esc(phon)}</div>
-        </div>`).join('')}
-    </div>
-  </div>`;
+  </section>`;
 }

@@ -51,6 +51,49 @@ async def get_config():
     }
 
 
+@app.get("/api/geocode")
+async def geocode(q: str = ""):
+    """Same-origin geocoding proxy for weather, clocks and the hotel pin.
+
+    Uses Open-Meteo's geocoding API (same provider as weather, no key, reliable
+    CORS and rate limits). Falls back to the city part before a comma when the
+    full query (e.g. a street address) has no match.
+    """
+    raw = q.strip()
+    if not raw:
+        return {"ok": False, "results": []}
+    queries = [raw]
+    head = raw.split(",")[0].strip()
+    if head and head not in queries:
+        queries.append(head)
+    try:
+        import httpx
+
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            for query in queries:
+                res = await client.get(
+                    "https://geocoding-api.open-meteo.com/v1/search",
+                    params={"name": query, "count": 1, "language": "en", "format": "json"},
+                )
+                if res.status_code != 200:
+                    continue
+                results = []
+                for item in res.json().get("results") or []:
+                    try:
+                        results.append({
+                            "lat": float(item["latitude"]),
+                            "lon": float(item["longitude"]),
+                            "name": item.get("name", ""),
+                        })
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                if results:
+                    return {"ok": True, "results": results}
+    except Exception:
+        pass
+    return {"ok": False, "results": []}
+
+
 @app.get("/health")
 async def health():
     return {

@@ -1,6 +1,11 @@
 /* ── navigation ───────────────────────────────────────────────────── */
 function setPhase(p){
-  S.phase=p; S.error=""; S.info=""; render();
+  if(p===9) S.editingFromSummary=false;
+  else if(S.phase===9 && S.itinerary) S.editingFromSummary=true;
+  S.phase=p;
+  S.maxPhase=Math.max(S.maxPhase||0,p);
+  S.error=""; S.info="";
+  render();
   window.scrollTo({top:0,behavior:"smooth"});
   if(PHASES[p]?.id==="summary"){ setTimeout(fireConfetti,400); startLocalTime(); startCountdown(); }
 }
@@ -15,3 +20,63 @@ function toggleInterest(i){
   S.prefs.interests=l.includes(i)?l.filter(x=>x!==i):[...l,i];
   render();
 }
+
+/* ── Instant Preview (Sample Trip) canonical state ─────────────────── */
+function resetTripResults(){
+  S.destinations=[]; S.selectedDest=null; S.destImages={}; S.destHeroImage=null;
+  S.flights=[]; S.selectedFlight=null; S.flightsSkipped=false;
+  S.hotels=[]; S.selectedHotel=null; S.hotelsSkipped=false; S.hotelImages={};
+  S.carRentals=[]; S.selectedCar=null; S.carSkipped=false; S.carImages={};
+  S.attractions=[]; S.selectedAttractions=[]; S.attractionsSkipped=false; S.attractionImages={};
+  S.flightImages={};
+  S.itinerary=null;
+  S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.destCoords=null;
+  S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
+  S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
+  S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=false;
+}
+function applyCanonicalSampleState({resetResults=false}={}){
+  const d=_defaultTripDates(30,1); // 1 night · 2 days — matches the pre-built 2-day plan
+  S.profile={adults:"2", children:"0", childAges:"", specialNeeds:"", origin:"Paris"};
+  S.budget={total:"2000", currency:"USD ($)", dateFrom:d.dateFrom, dateTo:d.dateTo, flexibility:"±1 week"};
+  S.prefs={interests:["Culture","Food"], style:"Mid-range comfort", priority:"Best experience"};
+  if(resetResults) resetTripResults();
+}
+function startInstantPreview(){
+  S.serverMode="sample";
+  if(typeof _saveSettings==="function") _saveSettings();
+  applyCanonicalSampleState({resetResults:true});
+  S.phase=3; S.maxPhase=3;
+  if(typeof updateModeBadge==="function") updateModeBadge();
+  findDestinations();
+}
+function exitInstantPreview(){
+  S.serverMode="jiuwenswarm";
+  if(typeof _saveSettings==="function") _saveSettings();
+  if(typeof updateModeBadge==="function") updateModeBadge();
+  render();
+}
+function openSettingsForAI(){
+  showSettingsModal();
+}
+function selectDestination(i){
+  if(S.selectedDest!==i){
+    S.selectedDest=i;
+    S.flights=[]; S.selectedFlight=null; S.flightsSkipped=false;
+    S.hotels=[]; S.selectedHotel=null; S.hotelsSkipped=false;
+    S.carRentals=[]; S.selectedCar=null; S.carSkipped=false;
+    S.attractions=[]; S.selectedAttractions=[]; S.attractionsSkipped=false;
+    S.itinerary=null;
+    S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
+    S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
+    S.destHeroImage=null; S.destCoords=null; S._confettiFired=false;
+  }
+  render();
+}
+function toggleCtx(){ S.ctxOpen=!S.ctxOpen; renderContextBar(); }
+function toggleAgentLog(){
+  S.agentLogOpen=!S.agentLogOpen;
+  applyEventsOpenState();
+  if(S.agentLogOpen) renderEvents();
+}
+function toggleTechLog(){ S.techLogOpen=!S.techLogOpen; renderEvents(); }

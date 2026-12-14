@@ -2,22 +2,27 @@
 function copyItinerary(){
   const it=S.itinerary; if(!it) return;
   const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
-  let t=`✈️ ${it.title||'My Itinerary'}\n`;
-  if(dest) t+=`📍 ${dest.name}, ${dest.country}\n`;
-  t+=`📅 ${S.budget.dateFrom} – ${S.budget.dateTo}\n\n${it.summary||''}\n\n`;
+  let t=`${it.title||'My Itinerary'}\n`;
+  if(dest) t+=`${dest.name}, ${dest.country}\n`;
+  t+=`${fmtDate(S.budget.dateFrom)} – ${fmtDate(S.budget.dateTo)} (${plural(tripNights(S.budget.dateFrom,S.budget.dateTo),"night")} · ${plural(tripDays(S.budget.dateFrom,S.budget.dateTo),"day")})\n\n${it.summary||''}\n\n`;
   (it.days||[]).forEach(day=>{
     t+=`── Day ${day.day}: ${day.title} ──\n`;
     (day.items||[]).forEach(item=>{
       t+=`  ${item.time}  ${item.activity}`;
       if(item.location) t+=` · ${item.location}`;
-      if(item.cost>0) t+=` · ${item.cost} ${S.budget.currency}`;
+      if(item.cost>0) t+=` · ${fmtMoney(item.cost)}`;
       t+='\n';
-      if(item.notes) t+=`     💡 ${item.notes}\n`;
+      if(item.notes) t+=`     ${item.notes}\n`;
     });
     t+='\n';
   });
   navigator.clipboard.writeText(t).then(()=>{
     const btn=document.getElementById('copyItinBtn');
-    if(btn){btn.textContent='✅ Copied!';btn.classList.add('success');setTimeout(()=>{btn.textContent='📋 Copy Itinerary';btn.classList.remove('success');},2200);}
-  }).catch(()=>alert('Clipboard access denied.'));
+    if(btn){
+      btn.innerHTML=`${icon("check")} Copied!`;
+      btn.classList.add('success');
+      setTimeout(()=>{btn.innerHTML=`${icon("copy")} Copy`;btn.classList.remove('success');},2200);
+    }
+    showToast('Itinerary copied to clipboard');
+  }).catch(()=>showToast('Clipboard access denied.','error'));
 }

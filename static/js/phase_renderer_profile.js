@@ -1,13 +1,25 @@
 /* ── phase renderer profile ──────────────────────────────────────────────── */
-function renderProfile(){return `<div class="column">
-  <h2 class="title">Who's traveling?</h2>
-  <p class="desc">Tell us about your travel group so we can tailor the trip.</p>
-  <div class="grid-2">
-    <label class="label">Number of Adults<input class="input" type="number" min="1" data-bind="profile.adults" value="${esc(S.profile.adults)}"/></label>
-    <label class="label">Number of Children<input class="input" type="number" min="0" data-bind="profile.children" value="${esc(S.profile.children)}"/></label>
+function renderProfile(){
+  const ro=S.serverMode==="sample";
+  const roAttrs=ro?'readonly aria-readonly="true"':'';
+  const cls=`input${ro?" input-ro":""}`;
+  return `<div class="column">
+  <div class="step-head">
+    <div class="eyebrow">${icon("users")} Step 1 · Travelers</div>
+    <h2 class="title">Who's traveling?</h2>
+    <p class="desc">Tell us about your travel group so we can tailor the trip.</p>
   </div>
-  ${S.profile.children>0?`<label class="label">Children's Ages (comma separated)<input class="input" data-bind="profile.childAges" value="${esc(S.profile.childAges)}" placeholder="e.g. 4, 8, 12"/></label>`:""}
-  <label class="label">Departing From (City)<input class="input" data-bind="profile.origin" value="${esc(S.profile.origin)}" placeholder="e.g. Paris, New York"/></label>
-  <label class="label">Special Needs<input class="input" data-bind="profile.specialNeeds" value="${esc(S.profile.specialNeeds)}" placeholder="e.g. wheelchair access, vegetarian"/></label>
-  <div class="btn-row"><button class="btn primary" onclick="setPhase(1)" ${!S.profile.origin?"disabled":""}>Continue →</button></div>
+  ${sampleInputBanner()}
+  <div class="grid-2">
+    <label class="label">Number of Adults<input class="${cls}" type="number" min="1" data-bind="profile.adults" value="${esc(S.profile.adults)}" ${roAttrs}/></label>
+    <label class="label">Number of Children<input class="${cls}" type="number" min="0" data-bind="profile.children" value="${esc(S.profile.children)}" ${roAttrs}/></label>
+  </div>
+  ${Number(S.profile.children)>0?`<label class="label">Children's Ages (comma separated)<input class="${cls}" data-bind="profile.childAges" value="${esc(S.profile.childAges)}" placeholder="e.g. 4, 8, 12" ${roAttrs}/></label>`:""}
+  <label class="label">Departing From (City)<input class="${cls}" data-bind="profile.origin" value="${esc(S.profile.origin)}" placeholder="e.g. Paris, New York" ${roAttrs}/></label>
+  <label class="label">Special Needs<input class="${cls}" data-bind="profile.specialNeeds" value="${esc(S.profile.specialNeeds)}" placeholder="e.g. wheelchair access, vegetarian" ${roAttrs}/></label>
+  <div class="btn-row step-cta">
+    <button type="button" id="profileContinueBtn" class="btn primary" onclick="setPhase(1)" ${!String(S.profile.origin||"").trim()?"disabled":""}>Continue →</button>
+    ${ro?"":`<button type="button" class="btn secondary" onclick="startInstantPreview()">${icon("sparkles")} Preview a finished trip</button>`}
+  </div>
+  ${ro?"":`<div class="step-hint">Just want to look around first? <strong>Preview a finished trip</strong> opens a complete sample trip in one click — no setup needed.</div>`}
 </div>`;}

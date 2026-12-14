@@ -69,6 +69,7 @@ async def stream_travel(req: TravelRequest):
       - {_type:"done", data}     → final text to parse as JSON
       - {_type:"error", message} → error to display
     """
+    mode = resolve_server_mode(req.serverMode)
     system_prompt = build_system_prompt(
         task=req.task,
         currency=req.currency or "USD",
@@ -79,13 +80,13 @@ async def stream_travel(req: TravelRequest):
         num_hotels=req.num_hotels,
         num_car_rentals=req.num_car_rentals,
         num_attractions=req.num_attractions,
+        # openJiuwen Native runs in-process without tools, so don't ask for web search
+        allow_web_search=(mode != "openjiuwen"),
     )
     user_message = _build_user_message(req)
 
     async def generator():
         yield _sse({"event": "connection.start", "payload": {"status": "connecting"}})
-
-        mode = resolve_server_mode(req.serverMode)
 
         try:
             if mode == "jiuwenswarm":
@@ -140,6 +141,7 @@ async def stream_travel(req: TravelRequest):
 @router.post("")
 async def travel_non_streaming(req: TravelRequest):
     """Non-streaming fallback. Returns {ok, task, mode, data}."""
+    mode = resolve_server_mode(req.serverMode)
     system_prompt = build_system_prompt(
         task=req.task,
         currency=req.currency or "USD",
@@ -150,9 +152,9 @@ async def travel_non_streaming(req: TravelRequest):
         num_hotels=req.num_hotels,
         num_car_rentals=req.num_car_rentals,
         num_attractions=req.num_attractions,
+        allow_web_search=(mode != "openjiuwen"),
     )
     user_message = _build_user_message(req)
-    mode = resolve_server_mode(req.serverMode)
 
     try:
         if mode == "jiuwenswarm":

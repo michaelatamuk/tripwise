@@ -1,7 +1,7 @@
 /* ── 5. Voice readout ────────────────────────────────────────────── */
 function toggleVoiceReadout(){
   const synth=window.speechSynthesis;
-  if(!synth){alert('Speech synthesis not supported in your browser.');return;}
+  if(!synth){showToast('Speech synthesis is not supported in this browser.','error');return;}
   if(synth.speaking||synth.pending){synth.cancel();S.voicePlaying=false;render();return;}
   const it=S.itinerary; if(!it) return;
   const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;

@@ -1,15 +1,40 @@
 :root {
-  --bg:#000000; --fg:#F1EDE6; --fg-dim:#8B8680; --card:#181B23;
-  --border:#2A2D37; --accent:#E76F51; --accent2:#2A9D8F;
+  --bg:#0B0C10; --bg-deep:#07080B;
+  --surface-1:#14161D; --surface-2:#1B1E27; --surface-3:#232734;
+  --card:#14161D;
+  --fg:#F4F0E8; --fg-dim:#9C968E; --fg-faint:#7C7770;
+  --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.15);
+  --accent:#E76F51; --accent-soft:#F5B19E; --accent-ink:#1C0F0B;
+  --accent2:#2A9D8F; --gold:#E9C46A;
   --heading:'Playfair Display', Georgia, serif;
   --body:'DM Sans','Segoe UI',sans-serif;
-  --danger:#ff8b7a;
-  --ok:#79d3b2;
+  --danger:#ff8b7a; --ok:#79d3b2;
+  --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:26px;
+  --shadow-card:0 1px 0 rgba(255,255,255,.04) inset, 0 20px 44px -30px rgba(0,0,0,.85);
+  color-scheme:dark;
 }
 * {box-sizing:border-box}
-body {margin:0;background:var(--bg);color:var(--fg);font-family:var(--body)}
-a {color:var(--accent)}
+html {scroll-behavior:smooth}
+body {
+  margin:0; min-height:100vh; color:var(--fg); font-family:var(--body);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(231,111,81,.085), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(42,157,143,.07), transparent 55%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+a {color:var(--accent-soft);text-decoration:none}
+a:hover {text-decoration:underline}
+.ico {width:1.15em;height:1.15em;display:inline-block;vertical-align:-.18em;flex-shrink:0}
 .muted {color:var(--fg-dim)}
 .accent {color:var(--accent)}
+:focus-visible {outline:2px solid var(--accent-soft);outline-offset:2px}
+input,select,textarea {color-scheme:dark;accent-color:var(--accent)}
+::selection {background:rgba(231,111,81,.35)}
 @keyframes spin {to{transform:rotate(360deg)}}
-@keyframes pulse {0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes pulse {0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes screenIn {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
+  *,*::before,*::after {animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}

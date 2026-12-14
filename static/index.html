@@ -3,90 +3,135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TripWise</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0B0C10" />
+  <title>TripWise — AI Trip Planner</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230B0C10'/><path d='M82 18 16 43l24 9 4 25 10-10 14 8z' fill='%23E76F51'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="/static/css/style.css?v=10">
+  <link rel="stylesheet" href="/static/css/style.css?v=11">
 </head>
 <body>
 <div class="app">
 
-<div class="header">
-  <div class="brand-card">
-    <div style="display:flex;align-items:center;gap:20px">
-      <div>
-        <div class="brand-title">✈️ <span class="accent">TripWise</span></div>
-        <div class="brand-sub">Multi-Agent Travel Planner</div>
-      </div>
-      <div class="brand-credits">
-        <span>Powered by <img class="oj-created-logo" src="/static/pics/OpenJiuwenBlack.png" alt="OpenJiuwen"></span>
-        <span><a href="https://openjiuwen.com/en/" target="_blank" rel="noopener noreferrer">Website</a> | <a href="https://github.com/openJiuwen-ai" target="_blank" rel="noopener noreferrer">GitHub</a> | <a href="https://gitcode.com/openJiuwen" target="_blank" rel="noopener noreferrer">GitCode</a></span>
-      </div>
+<header class="header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3.8 9.7l6.3 2.4L10 18.5l2.6-2.6 3.6 2.3L21 3z"/></svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title">Trip<span class="accent">Wise</span></div>
+      <div class="brand-sub">AI Trip Planner</div>
     </div>
   </div>
-  <div class="header-right">
-    <button class="trip-btn" onclick="showSavedTripsModal()" style="font-size:13px;padding:8px 16px">📂 My Trips</button>
-    <button class="trip-btn" onclick="showSettingsModal()" style="font-size:13px;padding:8px 16px">⚙️ Settings</button>
+  <div class="header-mid">
+    <span class="powered-chip">Powered by <img class="oj-logo" src="/static/pics/OpenJiuwenBlack.png" alt="openJiuwen"></span>
   </div>
-</div>
+  <div class="header-right">
+    <button type="button" class="trip-btn header-btn" onclick="showSavedTripsModal()" title="My saved trips">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v7.3A2.5 2.5 0 0 1 18 19.5H6a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
+      <span>My Trips</span>
+    </button>
+    <button type="button" class="trip-btn header-btn" onclick="showSettingsModal()" title="Planning mode settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.3 3h-3.6l-.4 2.4A7.6 7.6 0 0 0 7.7 6.9l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h3.6l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</header>
 
-<div id="stepper" class="stepper"></div>
+<div id="stepper" class="stepper" aria-label="Planning steps"></div>
 <div id="contextBar" class="context-bar" style="display:none"></div>
 <div class="content">
+  <div class="side-col" id="sideCol">
+    <div class="events-sample-note" id="sampleNote" style="display:none">
+      <div class="events-sample-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.6 4.4 4.4 1.6-4.4 1.6L12 15.5l-1.6-4.4L6 9.5l4.4-1.6z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+        <span>Instant Preview · Sample trip</span>
+      </div>
+      <div class="events-sample-copy">Pre-built Paris → Barcelona trip with fixed sample values — your inputs aren't used.</div>
+      <button type="button" class="events-sample-btn" onclick="openSettingsForAI()">Plan your own trip →</button>
+    </div>
+    <section class="events-pane" id="eventsPane" aria-label="Agent activity">
+      <button type="button" class="events-toggle" id="eventsToggle" aria-expanded="false" aria-controls="eventsBody" onclick="toggleAgentLog()">
+        <span class="events-toggle-left">
+          <span class="events-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V4.8M9 13h.01M15 13h.01M9 16h6M2.8 12.5v2.5M21.2 12.5v2.5"/></svg>
+            <span class="status-indicator" id="statusIndicator"></span>
+          </span>
+          <span class="events-toggle-text">
+            <span class="events-toggle-title">Agent Activity</span>
+            <span class="events-subtitle">
+              <span class="events-mode-text" id="eventsModeChip"></span>
+              <span class="events-sub-dot" aria-hidden="true">·</span>
+              <span class="events-live-text" id="eventsLiveChip">No activity yet</span>
+            </span>
+          </span>
+        </span>
+        <span class="events-toggle-right">
+          <span class="events-chevron" id="eventsChevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>
+          </span>
+        </span>
+      </button>
+      <div class="events-body" id="eventsBody">
+        <div class="events-toolbar">
+          <span class="events-backend" id="eventsBackend"><span id="modeBadgeText"></span></span>
+          <div class="events-controls">
+            <span class="agent-timer" id="agentTimer">0:00</span>
+            <span class="event-count" id="eventCount">0</span>
+            <button type="button" class="events-btn" onclick="expandAll()" title="Expand all (press E)" aria-label="Expand all events">▼</button>
+            <button type="button" class="events-btn" onclick="collapseAll()" title="Collapse all" aria-label="Collapse all events">▶</button>
+            <button type="button" class="events-btn clear" onclick="clearEvents()" title="Clear all events" aria-label="Clear all events">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10 11v5M14 11v5"/></svg>
+            </button>
+            <button type="button" class="events-btn events-sheet-close" onclick="toggleAgentLog()" aria-label="Close activity panel" title="Close activity panel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="events-scroll" id="eventsScroll" role="log" aria-live="polite" aria-label="Agent activity log">
+          <div class="events-empty">Activity will appear here as the agent works.</div>
+        </div>
+        <details class="events-tech" ontoggle="var cb=document.getElementById('techLogToggle');if(cb)cb.checked=this.open;if(S.techLogOpen!==this.open){S.techLogOpen=this.open;renderEvents();}">
+          <summary>Technical log &amp; legend</summary>
+          <label class="tech-check"><input type="checkbox" id="techLogToggle" onchange="S.techLogOpen=this.checked;renderEvents()"> Show raw event payloads</label>
+          <div class="events-legend">
+            <div class="legend-item"><div class="legend-dot purple"></div><span>Agent call</span></div>
+            <div class="legend-item"><div class="legend-dot teal"></div><span>Agent result</span></div>
+            <div class="legend-item"><div class="legend-dot orange"></div><span>Tool call</span></div>
+            <div class="legend-item"><div class="legend-dot green"></div><span>Tool result</span></div>
+            <div class="legend-item"><div class="legend-dot blue"></div><span>Agent message</span></div>
+            <div class="legend-item"><div class="legend-dot gray"></div><span>System</span></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
   <div class="main-content">
     <div class="container">
       <div id="app"></div>
     </div>
   </div>
-  <div class="side-col" id="sideCol">
-    <div class="events-sample-note" id="sampleNote" style="display:none">
-      <div class="events-sample-title">✨ Sample Trip</div>
-      <div class="events-sample-copy">Pre-built Paris → Barcelona example — your inputs aren't used.</div>
-      <button class="events-sample-btn" onclick="showSettingsModal()">Switch to an AI engine →</button>
-    </div>
-    <div class="events-pane">
-      <div class="events-header">
-        <div class="events-title-block">
-          <div class="events-title">
-            <span>🤖</span>
-            <span>Agent Activity</span>
-            <div class="status-indicator" id="statusIndicator"></div>
-          </div>
-          <div class="events-backend">Backend: <span id="modeBadgeText"></span></div>
-        </div>
-        <div class="events-controls">
-          <span class="agent-timer" id="agentTimer">0:00</span>
-          <span class="event-count" id="eventCount">0</span>
-          <button class="events-btn" onclick="expandAll()" title="Expand all (press E)">▼</button>
-          <button class="events-btn" onclick="collapseAll()" title="Collapse all">▶</button>
-          <button class="events-btn clear" onclick="clearEvents()" title="Clear all events">🗑</button>
-        </div>
-      </div>
-      <div class="events-scroll" id="eventsScroll">
-        <div class="events-empty">Events will appear here as the agent works...</div>
-      </div>
-      <div class="events-legend">
-        <div class="legend-item"><div class="legend-dot purple"></div><span>Agent Call (Dispatched)</span></div>
-        <div class="legend-item"><div class="legend-dot teal"></div><span>Agent Result (Returned)</span></div>
-        <div class="legend-item"><div class="legend-dot orange"></div><span>Tool Usage (Actions)</span></div>
-        <div class="legend-item"><div class="legend-dot green"></div><span>Tool Results (Data)</span></div>
-        <div class="legend-item"><div class="legend-dot blue"></div><span>Agent Responses</span></div>
-        <div class="legend-item"><div class="legend-dot gray"></div><span>System Events</span></div>
-      </div>
-    </div>
-  </div>
 </div>
+<footer class="app-footer">
+  <span class="app-footer-brand">Powered by <a href="https://openjiuwen.com/en/" target="_blank" rel="noopener noreferrer">openJiuwen</a> · <a href="https://github.com/openJiuwen-ai" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://gitcode.com/openJiuwen" target="_blank" rel="noopener noreferrer">GitCode</a></span>
+  <span class="app-footer-meta">Prices are estimates · Photos via Wikimedia · Map © OpenStreetMap</span>
+</footer>
 </div>
 
 <!-- ── Saved Trips Modal ── -->
 <div class="modal-overlay" id="savedTripsModal" onclick="if(event.target===this)closeSavedTripsModal()">
-  <div class="modal-box">
+  <div class="modal-box settings-shell" role="dialog" aria-modal="true" aria-labelledby="savedTripsTitle">
     <div class="modal-title">
-      <span>📂 My Saved Trips</span>
-      <button class="modal-close" onclick="closeSavedTripsModal()">✕</button>
+      <span id="savedTripsTitle" class="modal-heading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v7.3A2.5 2.5 0 0 1 18 19.5H6a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
+        My Saved Trips
+      </span>
+      <button type="button" class="settings-close" onclick="closeSavedTripsModal()" aria-label="Close saved trips" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </div>
     <div class="modal-scroll" id="savedTripsContent"></div>
   </div>
@@ -97,9 +142,9 @@
     <div class="settings-head">
       <div class="settings-head-text">
         <h2 class="settings-title" id="settingsTitle">Settings</h2>
-        <p class="settings-subtitle" id="settingsSubtitle">Choose how TripWise plans your trip.</p>
+        <p class="settings-subtitle" id="settingsSubtitle">Choose how TripWise plans your trip. Changes apply instantly.</p>
       </div>
-      <button type="button" class="settings-close" onclick="closeSettingsModal()" aria-label="Close settings" title="Close (Esc)">
+      <button type="button" class="settings-close" onclick="closeSettingsModal()" aria-label="Close settings" title="Close (Esc)" data-autofocus>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
@@ -108,10 +153,15 @@
 </div>
 <!-- ── Packing List Modal ── -->
 <div class="modal-overlay" id="packingModal" onclick="if(event.target===this)closePackingModal()">
-  <div class="modal-box">
+  <div class="modal-box settings-shell" role="dialog" aria-modal="true" aria-labelledby="packingTitle">
     <div class="modal-title">
-      <span>🧳 Packing List</span>
-      <button class="modal-close" onclick="closePackingModal()">✕</button>
+      <span id="packingTitle" class="modal-heading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="12" height="13" rx="2.5"/><path d="M9.5 7V4.5h5V7M9 20v1.5M15 20v1.5M9.5 11v5M14.5 11v5"/></svg>
+        Packing List
+      </span>
+      <button type="button" class="settings-close" onclick="closePackingModal()" aria-label="Close packing list" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </div>
     <div class="modal-scroll" id="packingContent"></div>
   </div>
@@ -119,45 +169,47 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="/static/js/constants.js?v=10"></script>
-<script src="/static/js/state.js?v=10"></script>
-<script src="/static/js/helpers.js?v=10"></script>
-<script src="/static/js/agent_timer.js?v=10"></script>
-<script src="/static/js/agent_status.js?v=10"></script>
-<script src="/static/js/weather_fetch.js?v=10"></script>
-<script src="/static/js/local_time_live_clock.js?v=10"></script>
-<script src="/static/js/confetti.js?v=10"></script>
-<script src="/static/js/save_load_trips.js?v=10"></script>
-<script src="/static/js/share_trip_url.js?v=10"></script>
-<script src="/static/js/copy_itinerary.js?v=10"></script>
-<script src="/static/js/departure_countdown.js?v=10"></script>
-<script src="/static/js/budget_donut_chart.js?v=10"></script>
-<script src="/static/js/whatsapp_email_share.js?v=10"></script>
-<script src="/static/js/currency_convert.js?v=10"></script>
-<script src="/static/js/voice_readout.js?v=10"></script>
-<script src="/static/js/packing_list.js?v=10"></script>
-<script src="/static/js/settings_modal.js?v=10"></script>
-<script src="/static/js/itinerary_timeline_view.js?v=10"></script>
-<script src="/static/js/api_call.js?v=10"></script>
-<script src="/static/js/navigation.js?v=10"></script>
-<script src="/static/js/task_launchers.js?v=10"></script>
-<script src="/static/js/render_helpers.js?v=10"></script>
-<script src="/static/js/phase_renderer_profile.js?v=10"></script>
-<script src="/static/js/phase_renderer_budget.js?v=10"></script>
-<script src="/static/js/phase_renderer_preferences.js?v=10"></script>
-<script src="/static/js/phase_renderer_destinations.js?v=10"></script>
-<script src="/static/js/phase_renderer_flights.js?v=10"></script>
-<script src="/static/js/phase_renderer_hotels.js?v=10"></script>
-<script src="/static/js/phase_renderer_cars.js?v=10"></script>
-<script src="/static/js/phase_renderer_attractions.js?v=10"></script>
-<script src="/static/js/phase_renderer_itinerary.js?v=10"></script>
-<script src="/static/js/local_phrases.js?v=10"></script>
-<script src="/static/js/dest_hero_image.js?v=10"></script>
-<script src="/static/js/trip_health_score.js?v=10"></script>
-<script src="/static/js/phase_renderer_summary.js?v=10"></script>
-<script src="/static/js/expandable_cards.js?v=10"></script>
-<script src="/static/js/context_bar.js?v=10"></script>
-<script src="/static/js/trip_map.js?v=10"></script>
-<script src="/static/js/main_renderer.js?v=10"></script>
+<script src="/static/js/icons.js?v=11"></script>
+<script src="/static/js/constants.js?v=11"></script>
+<script src="/static/js/state.js?v=11"></script>
+<script src="/static/js/helpers.js?v=11"></script>
+<script src="/static/js/ui.js?v=11"></script>
+<script src="/static/js/agent_timer.js?v=11"></script>
+<script src="/static/js/agent_status.js?v=11"></script>
+<script src="/static/js/weather_fetch.js?v=11"></script>
+<script src="/static/js/local_time_live_clock.js?v=11"></script>
+<script src="/static/js/confetti.js?v=11"></script>
+<script src="/static/js/share_trip_url.js?v=11"></script>
+<script src="/static/js/save_load_trips.js?v=11"></script>
+<script src="/static/js/copy_itinerary.js?v=11"></script>
+<script src="/static/js/departure_countdown.js?v=11"></script>
+<script src="/static/js/budget_donut_chart.js?v=11"></script>
+<script src="/static/js/whatsapp_email_share.js?v=11"></script>
+<script src="/static/js/currency_convert.js?v=11"></script>
+<script src="/static/js/voice_readout.js?v=11"></script>
+<script src="/static/js/packing_list.js?v=11"></script>
+<script src="/static/js/settings_modal.js?v=11"></script>
+<script src="/static/js/itinerary_timeline_view.js?v=11"></script>
+<script src="/static/js/api_call.js?v=11"></script>
+<script src="/static/js/navigation.js?v=11"></script>
+<script src="/static/js/task_launchers.js?v=11"></script>
+<script src="/static/js/render_helpers.js?v=11"></script>
+<script src="/static/js/phase_renderer_profile.js?v=11"></script>
+<script src="/static/js/phase_renderer_budget.js?v=11"></script>
+<script src="/static/js/phase_renderer_preferences.js?v=11"></script>
+<script src="/static/js/phase_renderer_destinations.js?v=11"></script>
+<script src="/static/js/phase_renderer_flights.js?v=11"></script>
+<script src="/static/js/phase_renderer_hotels.js?v=11"></script>
+<script src="/static/js/phase_renderer_cars.js?v=11"></script>
+<script src="/static/js/phase_renderer_attractions.js?v=11"></script>
+<script src="/static/js/phase_renderer_itinerary.js?v=11"></script>
+<script src="/static/js/local_phrases.js?v=11"></script>
+<script src="/static/js/dest_hero_image.js?v=11"></script>
+<script src="/static/js/trip_health_score.js?v=11"></script>
+<script src="/static/js/phase_renderer_summary.js?v=11"></script>
+<script src="/static/js/expandable_cards.js?v=11"></script>
+<script src="/static/js/context_bar.js?v=11"></script>
+<script src="/static/js/trip_map.js?v=11"></script>
+<script src="/static/js/main_renderer.js?v=11"></script>
 </body>
 </html>

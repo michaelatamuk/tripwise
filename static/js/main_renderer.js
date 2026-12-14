@@ -16,10 +16,14 @@ function renderCurrent(){
   }
 }
 function render(){
+  S.maxPhase=Math.max(S.maxPhase||0,S.phase);
   renderStepper();
+  _centerActiveStep();
   renderContextBar();
   updateModeBadge();
-  document.getElementById("app").innerHTML=msgs()+renderCurrent();
+  const app=document.getElementById("app");
+  const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
+  app.innerHTML=msgs()+banner+renderCurrent();
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";
   const sideCol=document.getElementById("sideCol");
@@ -28,8 +32,8 @@ function render(){
   if(container) container.classList.toggle("summary-full",onSummary);
   const contentEl=document.querySelector(".content");
   if(contentEl) contentEl.classList.toggle("summary-mode",onSummary);
+  applyEventsOpenState();
   if(!onSummary) renderEvents();
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
 }
-_loadFromHash();
-render();
+_loadFromHash().finally(()=>render());

@@ -2,16 +2,16 @@
 function shareWhatsApp(){
   const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   const it=S.itinerary;
-  let txt=`✈️ Our trip to ${dest?dest.name+', '+dest.country:'paradise'}!\n📅 ${S.budget.dateFrom} – ${S.budget.dateTo}\n`;
+  let txt=`Our trip to ${dest?dest.name+', '+dest.country:'paradise'}!\n${fmtDate(S.budget.dateFrom)} – ${fmtDate(S.budget.dateTo)}\n`;
   if(it?.summary) txt+=`\n${it.summary}\n`;
-  txt+=`\nPlanned with Tripwise 🗺️`;
-  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+  txt+=`\nPlanned with TripWise`;
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
 }
 function shareEmail(){
   const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
-  const subj=`Our trip to ${dest?dest.name+', '+dest.country:'paradise'} – ${S.budget.dateFrom}`;
+  const subj=`Our trip to ${dest?dest.name+', '+dest.country:'paradise'} – ${fmtDate(S.budget.dateFrom)}`;
   const it=S.itinerary;
-  let body=`Trip to ${dest?dest.name+', '+dest.country:''}\n📅 ${S.budget.dateFrom} – ${S.budget.dateTo}\n\n${it?.summary||''}\n\n`;
+  let body=`Trip to ${dest?dest.name+', '+dest.country:''}\n${fmtDate(S.budget.dateFrom)} – ${fmtDate(S.budget.dateTo)}\n\n${it?.summary||''}\n\n`;
   (it?.days||[]).forEach(day=>{
     body+=`── Day ${day.day}: ${day.title} ──\n`;
     (day.items||[]).forEach(item=>{

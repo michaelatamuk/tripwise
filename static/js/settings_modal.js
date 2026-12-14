@@ -31,7 +31,6 @@ function _loadSettings(){
       S.serverMode=known.includes(d.serverMode)?d.serverMode:'jiuwenswarm';
     }
     if(d.jiuwenswarm_mode){
-      // Legacy approval-gated plan modes are mapped to their autonomous equivalents
       const legacy={'agent.plan':'agent','code.plan':'code.normal','team.plan':'team'};
       S.jiuwenswarm_mode=legacy[d.jiuwenswarm_mode]||d.jiuwenswarm_mode;
     }
@@ -65,19 +64,23 @@ function _restoreSettingsFocus(selector){
 }
 
 function showSettingsModal(){
-  document.getElementById('settingsModal').style.display='flex';
+  openModal('settingsModal');
   renderSettingsModal();
 }
-
 function closeSettingsModal(){
-  document.getElementById('settingsModal').style.display='none';
+  closeModal('settingsModal');
 }
 
 function setServerMode(mode){
   S.serverMode=mode;
+  if(mode==='sample'){
+    // Instant Preview always uses canonical sample values (never mixed user inputs)
+    applyCanonicalSampleState({resetResults:false});
+  }
   _saveSettings();
   if(typeof updateModeBadge==="function") updateModeBadge();
   renderSettingsModal();
+  if(!S.loading) render();
   _restoreSettingsFocus(`[data-mode="${mode}"]`);
 }
 
@@ -94,11 +97,11 @@ function renderSettingsModal(){
   const mode=S.serverMode;
   const isSample=mode==='sample';
 
-  const engineCard=(id,name,desc,icon,title)=>{
+  const engineCard=(id,name,desc,iconHtml,title)=>{
     const active=mode===id;
     return `<button type="button" class="engine-card${active?' is-active':''}" role="radio" aria-checked="${active}" data-mode="${id}" onclick="setServerMode('${id}')" title="${title}">
         <span class="engine-top">
-          <span class="engine-icon" aria-hidden="true">${icon}</span>
+          <span class="engine-icon" aria-hidden="true">${iconHtml}</span>
           <span class="engine-radio" aria-hidden="true"></span>
         </span>
         <span class="engine-name">${name}</span>
@@ -111,21 +114,21 @@ function renderSettingsModal(){
     contextHtml=`<div class="settings-subpanel chat-panel">
         <div class="chat-row">
           <span class="chat-label">Chat mode</span>
-          <div class="segmented" role="group" aria-label="JiuwenSwarm chat mode">
+          <div class="segmented" role="group" aria-label="Deep Planning chat mode">
             ${_CHAT_MODES.map(m=>`<button type="button" class="seg-btn${S.jiuwenswarm_mode===m.id?' is-active':''}" data-chat-mode="${m.id}" onclick="setJiuwenSwarmMode('${m.id}')" title="${m.title}" aria-pressed="${S.jiuwenswarm_mode===m.id}">${m.label}</button>`).join('')}
           </div>
         </div>
-        <div class="chat-hint">Deep Planning explores longer and uses more tokens — a step can take a few minutes.</div>
+        <div class="chat-hint">Explores longer and uses more tokens — a step can take a few minutes. Needs a local JiuwenSwarm gateway.</div>
       </div>`;
   }else if(mode==='openjiuwen'){
     contextHtml=`<div class="settings-subpanel context-panel">
         ${_ICON_INFO}
-        <span><strong>Quick Planning</strong> — runs the openjiuwen SDK in-process with your model API key. Fast, no gateway needed.</span>
+        <span><strong>Quick Planning</strong> — fast and in-process with your model API key. No gateway needed.</span>
       </div>`;
   }else if(mode==='sample'){
     contextHtml=`<div class="settings-subpanel context-panel">
         ${_ICON_INFO}
-        <span><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan and ignores your inputs. No AI model, API key or gateway.</span>
+        <span><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan with fixed sample values. No AI model, API key or gateway.</span>
       </div>`;
   }
 
@@ -142,9 +145,9 @@ function renderSettingsModal(){
     <div class="settings-group">
       <h3 class="settings-group-title">Planning mode</h3>
       <div class="engine-grid" role="radiogroup" aria-label="Planning mode">
-        ${engineCard('jiuwenswarm','JiuwenSwarm','Deep Planning · thorough',_ICON_SWARM,'Connect to a local JiuwenSwarm gateway — Deep Planning: slower, more tokens, more thorough')}
-        ${engineCard('openjiuwen','openJiuwen Native','Quick Planning · API key',_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
-        ${engineCard('sample','Sample Trip','Instant Preview · no AI',_ICON_PLAY,'Instant Preview — load a pre-built example trip, no AI model, API key or gateway')}
+        ${engineCard('jiuwenswarm','Deep Planning','JiuwenSwarm · slow, thorough, more tokens',_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
+        ${engineCard('openjiuwen','Quick Planning','openJiuwen Native · fast, in-process, API key',_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
+        ${engineCard('sample','Instant Preview','Sample Trip · pre-built, no AI model',_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
       </div>
       ${contextHtml}
     </div>
@@ -153,20 +156,13 @@ function renderSettingsModal(){
       <div class="results-head">
         <h3 class="settings-group-title">Results per step</h3>
         <span class="results-hint">${isSample
-          ? 'Not used in the sample preview · applies to AI planning'
+          ? "Not used in Instant Preview · applies to AI planning"
           : 'Default 2 · higher counts give more options but take longer'}</span>
       </div>
       <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}
       </div>
     </div>`;
 }
-
-// Close the settings modal with Escape (it is the top-most dialog when open)
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape') return;
-  const modal=document.getElementById('settingsModal');
-  if(modal&&modal.style.display==='flex') closeSettingsModal();
-});
 
 // Restore saved settings on page load
 _loadSettings();

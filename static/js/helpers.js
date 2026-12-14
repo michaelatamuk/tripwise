@@ -1,10 +1,6 @@
 /* ── helpers ──────────────────────────────────────────────────────── */
 function esc(v) {
-  // Convert to string and handle null/undefined/0/false
   const s = (v === null || v === undefined) ? "" : String(v);
-
-  // Use regex for maximum compatibility unless you are 100% sure
-  // your users are on modern browsers
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -12,55 +8,149 @@ function esc(v) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
-function scoreCircle(val,lbl){
-  const deg=Math.max(0,Math.min(100,Number(val||0)))*3.6;
-  return `<div class="score">
-    <div class="score-circle" style="background:conic-gradient(var(--accent) ${deg}deg,var(--border) 0deg)">
-      <div class="score-inner">${esc(val)}</div></div>
-    <div style="font-size:10px" class="muted">${esc(lbl)}</div></div>`;
+
+/* ── formatting helpers ───────────────────────────────────────────── */
+const _CCY_SYMBOLS={USD:"$",EUR:"€",GBP:"£",ILS:"₪",JPY:"¥",CNY:"CN¥",INR:"₹",KRW:"₩",SGD:"S$",AED:"AED "};
+function _ccyCode(){
+  try{
+    if(typeof _budgetCCY==="function") return _budgetCCY();
+  }catch(_){}
+  const m=String(S.budget.currency||"USD").match(/^([A-Z]{3})/);
+  return m?m[1]:"USD";
 }
+function fmtMoney(v, opts={}){
+  const n=Number(v||0);
+  const code=opts.code||_ccyCode();
+  const sym=_CCY_SYMBOLS[code]||(code+" ");
+  const dec=opts.decimals??0;
+  const abs=Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  const sign=n<0?"-":"";
+  return opts.codeOnly ? `${sign}${code} ${abs}` : `${sign}${sym}${abs}`;
+}
+function _dateObj(iso){
+  if(!iso) return null;
+  const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), 12, 0, 0, 0);
+  const d=new Date(iso);
+  return isNaN(d) ? null : d;
+}
+function fmtDate(iso, opts={}){
+  const d=_dateObj(iso);
+  if(!d) return "—";
+  const o={day:"numeric", month:opts.month||"short"};
+  if(opts.year!==false) o.year="numeric";
+  return d.toLocaleDateString("en-GB",o);
+}
+function plural(n, singular, pluralWord){
+  const num=Number(n||0);
+  return `${num} ${num===1?singular:(pluralWord||singular+"s")}`;
+}
+
+/* ── date model: dateFrom = check-in, dateTo = check-out ─────────── */
+function tripNights(from,to){
+  if(!from||!to) return 0;
+  const a=_dateObj(from), b=_dateObj(to);
+  if(!a||!b) return 0;
+  return Math.max(0, Math.round((b-a)/86400000));
+}
+function tripDays(from,to){
+  const n=tripNights(from,to);
+  return n>0?n+1:1;
+}
+/* Legacy helper — returns trip length in days (nights + 1) */
 function days(from,to){
-  return Math.max(1,Math.ceil((new Date(to)-new Date(from))/86400000));
+  return Math.max(1, tripDays(from,to));
 }
+function numTravelers(){
+  const n=Number(S.profile.adults||0)+Number(S.profile.children||0);
+  return Number.isFinite(n)&&n>0?n:1;
+}
+
+/* ── single source of truth for trip costs ───────────────────────── */
+function computeBudget(){
+  const nights=tripNights(S.budget.dateFrom,S.budget.dateTo);
+  const tripLen=tripDays(S.budget.dateFrom,S.budget.dateTo);
+  const travelers=numTravelers();
+  const fl=S.selectedFlight!=null?S.flights[S.selectedFlight]:null;
+  const ht=S.selectedHotel!=null?S.hotels[S.selectedHotel]:null;
+  const cr=(S.selectedCar!=null&&S.selectedCar>=0)?S.carRentals[S.selectedCar]:null;
+  const flights=fl?Number(fl.price||0)*travelers:0;
+  const hotels=ht?Number(ht.pricePerNight||0)*nights:0;
+  const car=cr?Number(cr.pricePerDay||0)*tripLen:0;
+  const attractions=S.selectedAttractions.reduce((s,i)=>s+Number(S.attractions[i]?.estimatedCost||0),0)*travelers;
+
+  // On-site costs from itinerary line items (meals, local transport, extra activities).
+  // Items already covered by selected attraction tickets are not counted twice.
+  const _stop=new Set(["park","tour","market","experience","walking","quarter","city","beach","tickets","ticket"]);
+  const selTokens=[];
+  S.selectedAttractions.forEach(i=>{
+    const name=(S.attractions[i]?.name||"").toLowerCase();
+    name.split(/[^a-z0-9à-ÿ]+/).forEach(w=>{ if(w.length>=4&&!_stop.has(w)) selTokens.push(w); });
+  });
+  let onSiteFood=0, onSiteTransport=0, onSiteActivities=0;
+  (S.itinerary?.days||[]).forEach(day=>{
+    (day.items||[]).forEach(it=>{
+      const cost=Number(it.cost||0);
+      if(!(cost>0)) return;
+      const text=((it.activity||"")+" "+(it.location||"")).toLowerCase();
+      if(selTokens.some(tok=>text.includes(tok))) return; // already in Attractions estimate
+      if(/breakfast|lunch|dinner|snack|brunch|tapas|restaurant|cafe|café|market|food|gelato|coffee/.test(text)) onSiteFood+=cost;
+      else if(/transfer|taxi|airport|metro|bus|train|rental|parking|fuel|transport/.test(text)) onSiteTransport+=cost;
+      else onSiteActivities+=cost;
+    });
+  });
+  const onSite=onSiteFood+onSiteTransport+onSiteActivities;
+  const booked=flights+hotels+car+attractions;
+  const total=booked+onSite;
+  const budget=Number(S.budget.total||0);
+  return {nights, days:tripLen, travelers, flights, hotels, car, attractions, booked, onSite, onSiteFood, onSiteTransport, onSiteActivities, total, budget, remaining:budget-total};
+}
+
+/* ── semantic score colors ───────────────────────────────────────── */
+function scoreColor(val){
+  const n=Number(val||0);
+  if(n>=80) return "var(--accent2)";
+  if(n>=60) return "var(--gold)";
+  return "var(--accent)";
+}
+function scoreCircle(val,lbl){
+  const num=Math.max(0,Math.min(100,Number(val||0)));
+  const deg=num*3.6;
+  const c=scoreColor(num);
+  return `<div class="score">
+    <div class="score-circle" style="background:conic-gradient(${c} ${deg}deg,var(--border) 0deg)">
+      <div class="score-inner" style="color:${c}">${esc(val)}</div></div>
+    <div class="score-label muted">${esc(lbl)}</div></div>`;
+}
+
 function parseJSON(raw) {
   if (Array.isArray(raw) || (raw && typeof raw === "object")) return raw;
 
-  // 1. Clean up the string: Remove potential wrapping quotes if passed as a string literal
   let t = typeof raw === "string" ? raw : JSON.stringify(raw || "");
 
   try {
-    // 2. The Regex: Optimized to find the first '{' or '[' and the last '}' or ']'
-    // The [\s\S] ensures it matches across newlines
     const m = t.match(/```json\s*([\s\S]*?)```/) ||
               t.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
 
     if (m) {
-      // Use the captured group, trim whitespace
       let jsonString = m[1].trim();
-
-      // 3. REPAIR LOGIC (for the truncated "paella" cases)
       const openBraces = (jsonString.match(/\{/g) || []).length;
       const closedBraces = (jsonString.match(/\}/g) || []).length;
       const openBrackets = (jsonString.match(/\[/g) || []).length;
       const closedBrackets = (jsonString.match(/\]/g) || []).length;
 
       if (openBraces > closedBraces) {
-        // Fix the specific LLM cutoff where it adds extra brackets
         if (jsonString.endsWith(']]')) jsonString = jsonString.slice(0, -1);
         jsonString += "}".repeat(openBraces - closedBraces);
       }
-
       const currentClosedBrackets = (jsonString.match(/\]/g) || []).length;
       if (openBrackets > currentClosedBrackets) {
         jsonString += "]".repeat(openBrackets - currentClosedBrackets);
       }
-
-      // 4. Parse the result
       return JSON.parse(jsonString);
     }
   } catch (e) {
     console.error("Parse Error Details:", e);
-    // If it fails, it might be due to double-escaped newlines in the string
     try {
         return JSON.parse(t.replace(/\\n/g, " "));
     } catch(secondError) {
@@ -73,11 +163,12 @@ function buildContextText(){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   return [
     `Traveler Profile: ${S.profile.adults} adults, ${S.profile.children} children (ages: ${S.profile.childAges||"N/A"}). Special needs: ${S.profile.specialNeeds||"none"}. Departing from: ${S.profile.origin}.`,
-    `Budget: ${S.budget.total} ${S.budget.currency} total. Dates: ${S.budget.dateFrom} to ${S.budget.dateTo}. Flexibility: ${S.budget.flexibility}.`,
+    `Budget: ${S.budget.total} ${_ccyCode()} total. Check-in: ${S.budget.dateFrom}, check-out: ${S.budget.dateTo} (${plural(tripNights(S.budget.dateFrom,S.budget.dateTo),"night")}, ${plural(tripDays(S.budget.dateFrom,S.budget.dateTo),"day")}). Flexibility: ${S.budget.flexibility}.`,
     `Preferences: Interests: ${S.prefs.interests.join(", ")}. Style: ${S.prefs.style}. Priority: ${S.prefs.priority}.`,
     d?`Selected Destination: ${d.name}, ${d.country}.`:"",
-    S.selectedFlight!=null?`Selected Flight: ${JSON.stringify(S.flights[S.selectedFlight])}`:"",
-    S.selectedHotel!=null?`Selected Hotel: ${JSON.stringify(S.hotels[S.selectedHotel])}`:"",
-    S.selectedCar!=null&&S.selectedCar>=0?`Selected Car: ${JSON.stringify(S.carRentals[S.selectedCar])}`:"",
+    S.selectedFlight!=null?`Selected Flight: ${JSON.stringify(S.flights[S.selectedFlight])}`:(S.flightsSkipped?"Flights: skipped (arranging independently).":""),
+    S.selectedHotel!=null?`Selected Hotel: ${JSON.stringify(S.hotels[S.selectedHotel])}`:(S.hotelsSkipped?"Hotels: skipped (arranging independently).":""),
+    S.selectedCar!=null&&S.selectedCar>=0?`Selected Car: ${JSON.stringify(S.carRentals[S.selectedCar])}`:(S.carSkipped?"Car rental: skipped.":""),
+    S.attractionsSkipped?"Attractions: skipped (general activities only).":"",
   ].filter(Boolean).join("\n");
 }

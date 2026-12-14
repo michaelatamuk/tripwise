@@ -3,7 +3,7 @@ async function callBackend(task){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   const selAttr=S.selectedAttractions.map(i=>S.attractions[i]).filter(Boolean);
   S.agentEventLog=[];
-  S.agentStatus={icon:"🔗",text:"Connecting..."};
+  S.agentStatus={icon:"link",text:"Connecting..."};
   render();
 
   const res=await fetch(S.apiEndpoint+"/stream",{
@@ -14,7 +14,7 @@ async function callBackend(task){
       serverMode: S.serverMode,
       jiuwenswarm_mode: S.jiuwenswarm_mode,
       context: buildContextText(),
-      currency: S.budget.currency,
+      currency: _ccyCode(),
       dest_name: d?`${d.name}, ${d.country}`:"",
       num_days: days(S.budget.dateFrom,S.budget.dateTo),
       selected_attractions: task==="itinerary"?selAttr:[],
@@ -46,7 +46,7 @@ async function callBackend(task){
         const e=JSON.parse(raw);
         if(e._type==="done"){ finalData=e.data; }
         else if(e._type==="error"){ throw new Error(e.message||"Stream error"); }
-        else{ const {icon,text,streamKey}=parseSSEEvent(e); updateStatus(icon,text,streamKey||e.event); }
+        else{ const ev=parseSSEEvent(e); updateStatus(ev.icon,ev.text,ev.streamKey||e.event,ev.raw); }
       }catch(err){
         if(err.message&&!err.message.includes("JSON")) throw err;
       }
@@ -59,13 +59,15 @@ async function callBackend(task){
 }
 
 async function runTask(task,onSuccess,onError){
-  S.loading=true; S.error=""; S.info=""; render();
+  S.loading=true; S.error=""; S.info="";
+  // Open the live activity panel while planning on desktop; collapsed chip on mobile
+  S.agentLogOpen = (typeof window!=="undefined" && window.innerWidth>820);
+  render();
   startTimer();
   try{
     const data=await callBackend(task);
     onSuccess(data);
     stopTimer();
-    collapseAll();
   }
   catch(err){
     stopTimer();
@@ -74,6 +76,8 @@ async function runTask(task,onSuccess,onError){
   }
   finally{
     S.loading=false;
+    S.agentLogOpen=false;
+    if(typeof _autoCollapseEvents==="function") _autoCollapseEvents();
     render();
     window.scrollTo({top:0,behavior:"smooth"});
   }

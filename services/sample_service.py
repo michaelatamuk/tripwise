@@ -2,7 +2,7 @@
 Sample Trip service — returns a pre-built example trip immediately, with no AI model or external calls.
 Simulates the same SSE event flow as real services so the frontend behaves identically.
 
-Example trip: Paris → Barcelona, 2 travelers (1 adult + 1 child), 2 days, USD budget.
+Example trip: Paris → Barcelona, 2 travelers, 1 night / 2 days, USD budget.
 """
 
 import asyncio
@@ -189,8 +189,8 @@ _ATTRACTIONS = [
 # ── Sample itinerary ────────────────────────────────────────────────────────────
 _ITINERARY = {
     "title": "Barcelona City Break — 2 Days",
-    "summary": "A perfectly curated 2-day break in Barcelona covering Gaudí's architectural marvels, the ancient Gothic Quarter, the legendary Boqueria Market, and the iconic Camp Nou. Ideal for a mixed adult-child party with a balance of culture, food, and fun.",
-    "totalEstimatedCost": 396,
+    "summary": "A perfectly curated 2-day break in Barcelona covering Gaudí's architectural marvels, the ancient Gothic Quarter, the legendary Boqueria Market, and the iconic Camp Nou. A balanced mix of culture, food and fun for two travelers.",
+    "totalEstimatedCost": 910,
     "days": [
         {
             "day": 1,
@@ -210,7 +210,7 @@ _ITINERARY = {
                     "activity": "Lunch at Cervecería Catalana",
                     "location": "Carrer de Mallorca 236, Eixample",
                     "cost": 35,
-                    "notes": "Excellent pintxos and tapas. Great for kids — try the croquetas.",
+                    "notes": "Excellent pintxos and tapas — try the croquetas.",
                     "lat": 41.3927,
                     "lng": 2.1629,
                 },
@@ -228,7 +228,7 @@ _ITINERARY = {
                     "activity": "La Boqueria Market browse & snack",
                     "location": "La Boqueria Market, La Rambla",
                     "cost": 20,
-                    "notes": "Pick up fresh fruit, local cheeses, and jamón. Kids love the colourful candy stalls.",
+                    "notes": "Pick up fresh fruit, local cheeses, and jamón. Don't miss the colourful juice stalls.",
                     "lat": 41.3817,
                     "lng": 2.1716,
                 },
@@ -288,7 +288,7 @@ _ITINERARY = {
                     "activity": "Camp Nou Experience tour",
                     "location": "Camp Nou Stadium, Les Corts",
                     "cost": 56,
-                    "notes": "2-person ticket (adult + child). Kids love the players' tunnel and interactive museum exhibits.",
+                    "notes": "Ticket for two. Walk through the players' tunnel and explore the interactive museum exhibits.",
                     "lat": 41.3809,
                     "lng": 2.1228,
                 },
@@ -315,11 +315,12 @@ _ITINERARY = {
     ],
     "budgetBreakdown": {
         "flights": 196,
-        "accommodation": 280,
-        "carRental": 0,
-        "food": 131,
-        "activities": 186,
-        "misc": 50,
+        "hotels": 280,
+        "carRental": 90,
+        "attractions": 72,
+        "food": 151,
+        "localTransport": 35,
+        "extraActivities": 86,
     },
 }
 
@@ -381,13 +382,10 @@ async def stream_sample(
         },
     }
 
-    # Emit per-task status ticks (short delays so the UI feels alive)
+    # Emit one clean status line per milestone (agent.status only — never both
+    # chat.delta and agent.status, which produced duplicated log entries).
     for icon, text in _STATUS_EVENTS.get(task, [("✨", "Preparing sample trip…")]):
         await asyncio.sleep(0.25)
-        yield {
-            "event": "chat.delta",
-            "payload": {"content": text},
-        }
         yield {
             "event": "agent.status",
             "payload": {"icon": icon, "text": text},
@@ -400,11 +398,9 @@ async def stream_sample(
     if sample is None:
         yield {
             "_type": "error",
-            "message": f"Sample Trip: no example data for task '{task}'",
+            "message": f"Instant Preview: no example data for task '{task}'",
         }
         return
 
     data = json.dumps(sample, ensure_ascii=False)
-
-    yield {"event": "chat.final", "payload": {"content": ""}}
     yield {"_type": "done", "data": data}

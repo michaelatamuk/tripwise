@@ -1,31 +1,35 @@
-/* ── 7. Itinerary timeline view ──────────────────────────────────── */
-function renderItineraryTimeline(){
+/* ── Itinerary timeline view ─────────────────────────────────────── */
+function renderItineraryTimeline(clickable=false){
   return `<div class="timeline">
     ${(S.itinerary?.days||[]).map((day,di)=>{
       const col=_DAY_COLORS[di%_DAY_COLORS.length];
       let seq=0;
-      return `<div class="tl-day">
-        <div class="tl-day-label" style="color:${col}">Day ${esc(String(day.day))}: ${esc(day.title)}</div>
+      return `<div class="tl-day" data-day="${di+1}">
+        <div class="tl-day-label" style="color:${col}"><span class="itin-day-dot" style="background:${col}"></span>Day ${esc(String(day.day))}: ${esc(day.title)}</div>
         ${(day.items||[]).map((item,ii,arr)=>{
           const hasCoords=!!(item.lat&&item.lng);
           if(hasCoords) seq++;
-          // Numbered circle for mapped items, plain dot for others — both inline (no absolute)
+          const mySeq=hasCoords?seq:null;
+          const canLink=clickable&&hasCoords;
           const badgeHtml=hasCoords
-            ?`<div style="width:22px;height:22px;border-radius:50%;background:${col};border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.4)">${seq<=9?seq:'…'}</div>`
-            :`<div style="width:12px;height:12px;border-radius:50%;background:${col};border:2px solid var(--bg);flex-shrink:0;margin:5px 5px 0"></div>`;
+            ?`<span class="map-badge" aria-hidden="true" style="background:${col}">${seq<=9?seq:'…'}</span>`
+            :`<span class="tl-plain-dot" style="background:${col}"></span>`;
           const vlineHtml=ii<arr.length-1
-            ?`<div style="flex:1;width:2px;background:var(--border);margin-top:4px;min-height:14px;align-self:stretch"></div>`
+            ?`<div class="tl-vline-inline"></div>`
             :'';
-          return `<div style="display:flex;align-items:stretch;padding-bottom:4px">
-            <div style="display:flex;flex-direction:column;align-items:center;width:32px;flex-shrink:0;margin-right:10px">
+          const attrs=canLink?`role="button" tabindex="0" onclick="focusMapStop(${di+1},${mySeq})" onkeydown="cardKey(event)" title="Show on map"`:"";
+          return `<div class="tl-item-row ${canLink?"map-link":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
+            <div class="tl-rail">
               ${badgeHtml}${vlineHtml}
             </div>
-            <div style="flex:1;min-width:0;padding-bottom:14px">
-              <div class="tl-time" style="color:${col}">${esc(item.time)}</div>
+            <div class="tl-item-body">
+              <div class="tl-item-head">
+                <span class="tl-time" style="color:${col}">${esc(item.time)}</span>
+                ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:''}
+              </div>
               <div class="tl-activity">${esc(item.activity)}</div>
-              ${item.location?`<div class="tl-loc">📍 ${esc(item.location)}</div>`:''}
-              ${item.notes?`<div class="tl-note">💡 ${esc(item.notes)}</div>`:''}
-              ${item.cost>0?`<div class="tl-cost">${esc(item.cost)} ${esc(S.budget.currency)}</div>`:''}
+              ${item.location?`<div class="tl-loc">${icon("compass")} ${esc(item.location)}</div>`:''}
+              ${item.notes?`<div class="tl-note">${icon("lightning")} ${esc(item.notes)}</div>`:''}
             </div>
           </div>`;
         }).join('')}

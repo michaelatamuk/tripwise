@@ -1,24 +1,41 @@
 const PHASES = [
-  { id:"profile",       label:"Travelers",    icon:"👤" },
-  { id:"budget",        label:"Budget",       icon:"💰" },
-  { id:"preferences",   label:"Preferences",  icon:"🎯" },
-  { id:"destinations",  label:"Destinations", icon:"🌍" },
-  { id:"flights",       label:"Flights",      icon:"✈️" },
-  { id:"accommodation", label:"Hotels",       icon:"🏨" },
-  { id:"carrental",     label:"Car Rental",   icon:"🚗" },
-  { id:"attractions",   label:"Attractions",  icon:"🎭" },
-  { id:"itinerary",     label:"Itinerary",    icon:"📅" },
-  { id:"summary",       label:"Summary",      icon:"🗺️" },
+  { id:"profile",       label:"Travelers",    icon:"users" },
+  { id:"budget",        label:"Budget",       icon:"wallet" },
+  { id:"preferences",   label:"Preferences",  icon:"target" },
+  { id:"destinations",  label:"Destinations", icon:"globe" },
+  { id:"flights",       label:"Flights",      icon:"plane" },
+  { id:"accommodation", label:"Hotels",       icon:"bed" },
+  { id:"carrental",     label:"Car Rental",   icon:"car" },
+  { id:"attractions",   label:"Attractions",  icon:"ticket" },
+  { id:"itinerary",     label:"Itinerary",    icon:"calendar" },
+  { id:"summary",       label:"Summary",      icon:"map" },
 ];
 
 const INTERESTS  = ["Beach","Culture","Adventure","Food","Nature","Nightlife","History","Shopping","Wellness","Family Fun","Photography","Architecture"];
 const STYLES     = ["Luxury","Backpacker","Mid-range comfort","Boutique","All-inclusive"];
 const PRIORITIES = ["Save money","Best experience","Least travel time","Off the beaten path","Family-friendly"];
 
+// User-facing planning mode names (order: Deep -> Quick -> Instant Preview)
 const SERVER_LABELS = {
+  jiuwenswarm: "Deep Planning",
+  openjiuwen:  "Quick Planning",
+  sample:      "Instant Preview",
+};
+const SERVER_ENGINES = {
   jiuwenswarm: "JiuwenSwarm",
   openjiuwen:  "openJiuwen Native",
   sample:      "Sample Trip",
 };
+function modeDisplay(mode,{withEngine=true}={}){
+  const name=SERVER_LABELS[mode]||mode;
+  const engine=SERVER_ENGINES[mode]||mode;
+  return withEngine?`${name} · ${engine}`:name;
+}
+function modeBadgeText(mode){
+  if(mode==="sample") return "Instant Preview · Sample Trip (no model)";
+  if(mode==="openjiuwen") return "Quick Planning · openJiuwen Native";
+  if(mode==="jiuwenswarm") return "Deep Planning · JiuwenSwarm";
+  return modeDisplay(mode);
+}
 
-const _DAY_COLORS=["#E76F51","#2A9D8F","#E9C46A","#F4A261","#2cc7ff","#a78bfa"];
+const _DAY_COLORS=["#E76F51","#2A9D8F","#E9C46A","#7C6FF0","#4EA8DE","#F4A261"];

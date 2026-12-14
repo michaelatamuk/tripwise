@@ -1,34 +1,43 @@
 /* ── agent status ─────────────────────────────────────────────────── */
 function getEventClass(evt){
-  // Agent dispatch events (calling an agent)
-  if(evt.includes("🤖")||evt.includes("Agent call:"))return "agent-call";
-  // Agent results (response from agent)
-  if(evt.includes("📨")||evt.includes("Agent result:"))return "agent-result";
-  // Tool-related events (actions the agent takes)
-  if(evt.includes("🔍")||evt.includes("🌐")||evt.includes("🔧")||evt.includes("Using tool"))return "tool-call";
-  // Tool results (data coming back from tools)
-  if(evt.includes("📥")||evt.includes("Result:"))return "tool-result";
-  // Agent responses (what the agent is saying/generating)
-  if(evt.includes("💬")||evt.includes("Agent response")||evt.includes("✅")||evt.includes("Final answer"))return "agent-response";
-  // System/connection events
+  if(evt.includes("🤖")||evt.includes("Agent call:")||evt.includes("Asking "))return "agent-call";
+  if(evt.includes("📨")||evt.includes("Agent result:")||evt.includes("returned results"))return "agent-result";
+  if(evt.includes("🔍")||evt.includes("🌐")||evt.includes("🔧")||evt.includes("Using tool")||evt.includes("Searching")||evt.includes("Reading a web"))return "tool-call";
+  if(evt.includes("📥")||evt.includes("Result:")||evt.includes("results received")||evt.includes("content received"))return "tool-result";
+  if(evt.includes("💬")||evt.includes("Agent response")||evt.includes("✅")||evt.includes("Final answer")||evt.includes("ready"))return "agent-response";
   if(evt.includes("🔗")||evt.includes("📦")||evt.includes("Connecting")||evt.includes("Connected"))return "system";
   return "";
 }
 function _now24(){ return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}); }
 
-// Debounce timer for delta message flushing
 let _deltaFlushTimer=null;
 function _flushDelta(){
   _deltaFlushTimer=null;
   renderEvents();
 }
-
 function _isStreamEvent(t){
   return t==="chat.delta" || t==="chat.reasoning" || (typeof t==="string" && t.startsWith("subagent:"));
 }
+const _EMOJI_TO_ICON={"✨":"sparkles","🌍":"globe","✈️":"plane","🏨":"bed","🚗":"car","🎭":"ticket","📅":"calendar","✅":"check"};
 
-function updateStatus(icon,text,evtType){
-  S.agentStatus={icon,text};
+/* An event is expandable only when it carries a real payload beyond the summary */
+function _hasDetail(e){
+  const raw=String(e.raw||"").trim();
+  return !!raw && raw!==String(e.text||"").trim();
+}
+function _autoCollapseEvents(){
+  const keepOpen=S.loading?4:2;
+  let open=0;
+  for(let i=S.agentEventLog.length-1;i>=0;i--){
+    const e=S.agentEventLog[i];
+    if(!_hasDetail(e)||e.userToggled) continue;
+    if(open<keepOpen){ e.collapsed=false; open++; }
+    else e.collapsed=true;
+  }
+}
+
+function updateStatus(iconName,text,evtType,raw){
+  S.agentStatus={icon:iconName,text};
 
   // Skip silently — no visible entry for compression notices
   if(evtType==="context.compressed"){ renderEvents(); return; }
@@ -36,200 +45,203 @@ function updateStatus(icon,text,evtType){
   // If a non-streaming event arrives while a stream flush is pending — flush immediately
   if(!_isStreamEvent(evtType) && _deltaFlushTimer){
     clearTimeout(_deltaFlushTimer); _deltaFlushTimer=null;
-    renderEvents(); // show the completed streamed message
+    renderEvents();
   }
 
   // Accumulate streaming fragments (answer deltas, reasoning, subagent thinking)
-  // and debounce rendering by 1 second.
   if(_isStreamEvent(evtType)){
     const last=S.agentEventLog.length>0?S.agentEventLog[S.agentEventLog.length-1]:null;
     const isDelta=evtType==="chat.delta";
     if(last&&last.type===evtType){
       last.text+=text;
+      last.raw=(last.raw||"")+text;
       if(!isDelta && last.text.length>4000) last.text=last.text.slice(0,4000)+"…";
     } else {
       let entryText=text;
       if(!isDelta && entryText.length>4000) entryText=entryText.slice(0,4000)+"…";
-      S.agentEventLog.push({icon,text:entryText,time:_now24(),type:evtType,collapsed:false,streaming:false,id:Date.now()+Math.random()});
+      S.agentEventLog.push({icon:iconName,text:entryText,raw:raw||entryText,time:_now24(),type:evtType,streaming:false,collapsed:false,userToggled:false,id:Date.now()+Math.random()});
       if(S.agentEventLog.length>50) S.agentEventLog.shift();
     }
-    // Reset debounce — render 1 second after last fragment arrives
     if(_deltaFlushTimer) clearTimeout(_deltaFlushTimer);
     _deltaFlushTimer=setTimeout(_flushDelta,1000);
-    return; // defer rendering
+    applyEventsOpenState();
+    return;
+  }
+
+  // Deduplicate consecutive identical status lines (defensive against backend repeats)
+  const prev=S.agentEventLog.length>0?S.agentEventLog[S.agentEventLog.length-1]:null;
+  if(prev && prev.text===text && prev.type===(evtType||"")){
+    applyEventsOpenState();
+    return;
   }
 
   S.agentEventLog.push({
-    icon, text,
+    icon:iconName, text,
+    raw: raw||"",
     time:_now24(),
     type:evtType||"",
-    collapsed:false,
     streaming:false,
+    collapsed:false,
+    userToggled:false,
     id:Date.now()+Math.random()
   });
   if(S.agentEventLog.length>50) S.agentEventLog.shift();
-
-  // Auto-collapse older entries (keep last 4 open while loading, last 2 at rest)
-  const expandedCount=S.loading?4:2;
-  S.agentEventLog.forEach((e,i)=>{
-    if(i<S.agentEventLog.length-expandedCount) e.collapsed=true;
-  });
+  _autoCollapseEvents();
   renderEvents();
 }
 function toggleEvent(id){
   const evt=S.agentEventLog.find(e=>e.id===id);
-  if(evt){
+  if(evt && _hasDetail(evt)){
     evt.collapsed=!evt.collapsed;
+    evt.userToggled=true;
     renderEvents();
   }
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+  if((e.key==='e'||e.key==='E')&&!e.ctrlKey&&!e.metaKey){
+    expandAll();
+    e.preventDefault();
+  }
+});
+function expandAll(){
+  S.agentEventLog.forEach(e=>{ if(_hasDetail(e)){ e.collapsed=false; e.userToggled=true; } });
+  renderEvents();
+}
+function collapseAll(){
+  S.agentEventLog.forEach(e=>{ if(_hasDetail(e)){ e.collapsed=true; e.userToggled=true; } });
+  renderEvents();
+}
+function _eventIconHtml(ic){
+  if(ICONS[ic]) return icon(ic);
+  const mapped=_EMOJI_TO_ICON[ic];
+  if(mapped) return icon(mapped);
+  return `<span class="event-emoji">${esc(ic||"•")}</span>`;
 }
 function renderEvents(){
   const el=document.getElementById("eventsScroll");
   const indicator=document.getElementById("statusIndicator");
   const counter=document.getElementById("eventCount");
 
-  // Update status indicator
-  if(indicator){
-    indicator.classList.toggle("active",S.loading);
-  }
-
-  // Update event count
+  if(indicator) indicator.classList.toggle("active",!!S.loading);
   if(counter){
-    // const collapsed=S.agentEventLog.filter(e=>e.collapsed).length;
-    // const expanded=S.agentEventLog.length-collapsed;
-    // if(collapsed>0){
-    //   counter.textContent=`${expanded}/${S.agentEventLog.length}`;
-    //   counter.title=`${expanded} expanded, ${collapsed} collapsed`;
-    // }else{
-      counter.textContent=S.agentEventLog.length;
-      counter.title=`${S.agentEventLog.length} events`;
-    // }
+    counter.textContent=S.agentEventLog.length;
+    counter.title=`${S.agentEventLog.length} events`;
   }
-
-  if(!el)return;
+  applyEventsOpenState();
+  if(!el) return;
   if(S.agentEventLog.length===0){
-    el.innerHTML='<div class="events-empty"><div class="events-empty-icon">💭</div><div>Events will appear here as the agent works...</div></div>';
+    el.innerHTML=`<div class="events-empty"><div class="events-empty-icon">${icon("bot")}</div><div>Activity will appear here as the agent works.</div></div>`;
     return;
   }
   el.innerHTML=S.agentEventLog.map((e,i)=>{
     const cls=getEventClass(e.icon+e.text);
-    const collapsedCls=e.collapsed?"collapsed":"";
     const isLatest=i===S.agentEventLog.length-1;
     const latestCls=isLatest?"latest":"";
-    const displayText=esc(e.text);
-    return `<div class="event-item ${cls} ${collapsedCls} ${latestCls}" onclick="toggleEvent(${e.id})">
-      <div class="event-item-header">
-        <div class="event-icon">${e.icon}</div>
-        <div class="event-content">
-          <div class="event-text">${displayText}</div>
-          <div class="event-text-preview">${displayText}</div>
+    const hasDetail=_hasDetail(e);
+    const collapsed=hasDetail && (S.techLogOpen?false:!!e.collapsed);
+    const preview=hasDetail?String(e.raw||"").replace(/\s+/g," ").trim().slice(0,150):"";
+    const toggleAttrs=hasDetail
+      ? `role="button" tabindex="0" aria-expanded="${collapsed?"false":"true"}" onclick="toggleEvent(${e.id})" onkeydown="cardKey(event)" title="${collapsed?"Expand":"Collapse"}"`
+      : "";
+    return `<div class="event-item ${cls} ${latestCls} ${hasDetail?"expandable":""} ${collapsed?"collapsed":""}" ${toggleAttrs}>
+      <div class="event-icon">${_eventIconHtml(e.icon)}</div>
+      <div class="event-content">
+        <div class="event-text">${esc(e.text)}</div>
+        ${hasDetail && collapsed?`<div class="event-preview">${esc(preview)}</div>`:""}
+        ${hasDetail && !collapsed?`<pre class="event-detail">${esc(e.raw)}</pre>`:""}
+        <div class="event-meta">
+          <span class="event-time">${esc(e.time)}</span>
+          ${S.techLogOpen&&e.type?`<span class="event-type-tag">${esc(e.type)}</span>`:""}
         </div>
-        <div class="event-expand-icon">▼</div>
       </div>
-      <div class="event-details">
-        <div class="event-time">${e.time}</div>
-      </div>
+      ${hasDetail?`<div class="event-expand-icon" aria-hidden="true">${icon("chevron")}</div>`:""}
     </div>`;
   }).join("");
   el.scrollTop=el.scrollHeight;
 }
 function clearEvents(){
   S.agentEventLog=[];
+  S.agentStatus="";
   renderEvents();
 }
-function expandAll(){
-  S.agentEventLog.forEach(e=>e.collapsed=false);
-  renderEvents();
-}
-function collapseAll(){
-  S.agentEventLog.forEach(e=>e.collapsed=true);
-  renderEvents();
-}
-// Keyboard shortcuts
-document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
-  if(e.key==='e'&&!e.ctrlKey&&!e.metaKey){
-    expandAll();
-    e.preventDefault();
-  }
-});
 
 function parseSSEEvent(evtData){
   const evt=evtData.event||"";
   const p=evtData.payload||{};
+  // ``raw`` is only set when there is extra detail worth revealing (Expand / Collapse).
   switch(evt){
-    // System/Connection events
-    case "connection.start":  return {icon:"🔗",text:`Connecting to backend...`};
-    case "connection.ack":    return {icon:"🔗",text:`Connected successfully`};
-    case "context.compressed": return {icon:"📦",text:`Context optimized (${p.after_compressed||0} tokens)`};
-    case "res":               return {icon:"✅",text:p.accepted?"Session started":"Acknowledged"};
+    case "connection.start":  return {icon:"share",text:"Connecting to the planner…"};
+    case "connection.ack":    return {icon:"check",text:"Connected"};
+    case "context.compressed": return {icon:"info",text:`Context optimized (${p.after_compressed||0} tokens)`};
+    case "res":               return {icon:"check",text:p.accepted?"Session started":"Acknowledged"};
 
-    // Agent thinking/processing
     case "chat.processing_status":
-      return p.is_processing?{icon:"🤔",text:"Agent is thinking..."}:{icon:"✅",text:"Thinking complete"};
+      return {icon:"sparkles",text:p.is_processing?"Thinking about your trip…":"Finished thinking"};
     case "chat.evolution_status":
-      return p.status==="start"?{icon:"🧠",text:"Refining response..."}:{icon:"✅",text:"Response refined"};
+      return {icon:"sparkles",text:p.status==="start"?"Refining the plan…":"Plan refined"};
 
-    // Agent responses (what the agent generates)
     case "chat.delta":{
       const content=p.content||"";
-      return {icon:"💬",text:content};
+      return {icon:"chat",text:content};
     }
     case "chat.final":{
       const finalContent=p.content||p.text||"";
-      return {icon:"✅",text:finalContent?`Final answer: ${finalContent}`:"Response complete"};
+      return {
+        icon:"check",
+        text:finalContent?"Final answer ready":"Response complete",
+        raw:finalContent?finalContent:""
+      };
     }
     case "chat.reasoning":{
-      return {icon:"🧠",text:p.content||p.text||""};
+      const c=p.content||p.text||"";
+      return {icon:"sparkles",text:c};
     }
     case "agent.status":{
-      return {icon:p.icon||"✨",text:p.text||""};
+      return {icon:p.icon||"sparkles",text:p.text||""};
     }
     case "chat.ask_user_question":{
       const qs=p.questions||[];
       const q=(qs[0]&&qs[0].question)||p.question||"";
-      return {icon:"❓",text:`Agent question: ${String(q).slice(0,500)}`};
+      return {icon:"chat",text:`Agent question: ${String(q).slice(0,500)}`,raw:JSON.stringify(p,null,2).slice(0,2000)};
     }
     case "chat.subtask_update":{
       const who=p.display_name||p.subagent_type||p.subagent_id||"subagent";
-      return {icon:"📋",text:`Subtask: ${who}${p.status?` (${p.status})`:""}`};
+      return {icon:"list",text:`Subtask: ${who}${p.status?` (${p.status})`:""}`,raw:JSON.stringify(p,null,2).slice(0,1200)};
     }
     case "chat.subagent_activity":{
       const kind=p.kind||"activity";
       const summary=String(p.summary||"").trim();
       if(kind==="thinking"){
-        return {icon:"🤖",text:summary,streamKey:`subagent:${p.subagent_id||p.task_id||"agent"}`};
+        return {icon:"sparkles",text:summary,streamKey:`subagent:${p.subagent_id||p.task_id||"agent"}`};
       }
-      if(kind==="tool_call") return {icon:"🔧",text:`Subagent tool: ${summary}`};
-      if(kind==="tool_result") return {icon:"📥",text:`Subagent result: ${summary}`};
-      return {icon:"🤖",text:`Subagent ${kind}: ${summary}`};
+      if(kind==="tool_call") return {icon:"settings",text:`Specialist is using a tool…`,raw:summary};
+      if(kind==="tool_result") return {icon:"check",text:`Specialist received tool results`,raw:summary};
+      return {icon:"bot",text:`Specialist activity: ${summary}`,raw:summary};
     }
 
-    // Tool usage (actions the agent takes)
     case "chat.tool_call":{
       const tc=p.tool_call||{};
       const name=tc.name||"tool";
       let args="";
       try{
         const parsed=JSON.parse(tc.arguments||"{}");
-        // Show full arguments in a readable format
         args=JSON.stringify(parsed,null,2);
       }catch(_){
         args=tc.arguments||"";
       }
-      const icon={free_search:"🔍",fetch_webpage:"🌐"}[name]||"🔧";
-      return {icon,text:`Using tool: ${name}\n${args}`};
+      const friendly={free_search:"Searching the web…",fetch_webpage:"Reading a web page…"}[name]||`Running ${name}…`;
+      return {icon:"search",text:friendly,raw:`${name}\n${args}`.trim()};
     }
 
-    // Tool results (data coming back from tools)
     case "chat.tool_result":{
       const toolName=p.tool_name||"unknown";
       const result=p.result||p.content||p.output||"";
       const resultText=typeof result==="object"?JSON.stringify(result,null,2):String(result);
-      return {icon:"📥",text:`Result: ${toolName}\n${resultText}`};
+      const friendly={free_search:"Web search results received",fetch_webpage:"Page content received"}[toolName]||`Tool finished: ${toolName}`;
+      return {icon:"check",text:friendly,raw:`${toolName}\n${resultText}`.trim()};
     }
 
-    // Agent dispatch (delegating to a sub-agent)
     case "chat.agent_call":{
       const ac=p.agent_call||{};
       const name=ac.name||"agent";
@@ -240,45 +252,41 @@ function parseSSEEvent(evtData){
       }catch(_){
         args=ac.arguments||"";
       }
-      return {icon:"🤖",text:`Agent call: ${name}\n${args}`};
+      return {icon:"bot",text:`Asking specialist agent "${name}" for help…`,raw:`${name}\n${args}`.trim()};
     }
 
-    // Agent result (response from sub-agent)
     case "chat.agent_result":{
       const agentName=p.agent_name||"unknown";
       const result=p.result||p.content||p.output||"";
       const resultText=typeof result==="object"?JSON.stringify(result,null,2):String(result);
-      return {icon:"📨",text:`Agent result: ${agentName}\n${resultText}`};
+      return {icon:"check",text:`Specialist agent "${agentName}" returned results`,raw:resultText};
     }
 
-    // Tool progress updates
     case "chat.tool_update":{
       const toolName=p.tool_name||p.name||"tool";
-      return {icon:"🔧",text:`Tool update: ${toolName}${p.status?` — ${p.status}`:""}`};
+      return {icon:"settings",text:`Updating ${toolName}${p.status?` — ${p.status}`:""}`,raw:p.status?`${toolName}: ${p.status}`:""};
     }
 
-    // Model / context telemetry — keep short instead of dumping raw JSON
     case "chat.llm_call_start":
-      return {icon:"🧠",text:"Model call started"};
+      return {icon:"sparkles",text:"Model call started"};
     case "chat.llm_call_end":
-      return {icon:"🧠",text:"Model call finished"};
+      return {icon:"check",text:"Model call finished"};
     case "chat.usage_metadata":{
       const u=(p.metadata&&p.metadata.usage_metadata)||{};
       const parts=[];
       if(u.model_name) parts.push(u.model_name);
       if(u.input_tokens!=null) parts.push(`in ${u.input_tokens}`);
       if(u.output_tokens!=null) parts.push(`out ${u.output_tokens}`);
-      return {icon:"📊",text:`Token usage: ${parts.join(" · ")||"updated"}`};
+      return {icon:"info",text:`Token usage: ${parts.join(" · ")||"updated"}`,raw:JSON.stringify(u,null,2)};
     }
     case "context.usage":
-      return {icon:"📊",text:"Context usage updated"};
+      return {icon:"info",text:"Context usage updated"};
 
-    // Unknown events — truncate long payloads so the pane stays readable
     default:{
       const rawContent=p.content||p.text||p.message||JSON.stringify(p);
       const content=String(rawContent);
       const capped=content.length>300?content.slice(0,300)+"…":content;
-      return {icon:"📡",text:`${evt||"event"}: ${capped}`};
+      return {icon:"info",text:`${evt||"event"}: ${capped}`,raw:content};
     }
   }
 }

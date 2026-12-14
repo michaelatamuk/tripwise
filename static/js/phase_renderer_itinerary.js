@@ -4,61 +4,73 @@
 function _mapMarkerBadge(dayIdx, seq){
   const color=_DAY_COLORS[dayIdx%_DAY_COLORS.length];
   const label=seq<=9?String(seq):'…';
-  return `<div title="Map marker Day ${dayIdx+1} #${seq}" style="flex-shrink:0;width:22px;height:22px;border-radius:50%;background:${color};border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${label}</div>`;
+  return `<span class="map-badge" aria-hidden="true" title="Map marker Day ${dayIdx+1} #${seq}" style="background:${color}">${label}</span>`;
+}
+
+/* Shared day-by-day list used by the Itinerary step and the Summary workspace */
+function renderItineraryDaysList({clickable=false}={}){
+  return (S.itinerary?.days||[]).map((day,di)=>{
+    let seq=0;
+    const color=_DAY_COLORS[di%_DAY_COLORS.length];
+    return `<div class="itin-day" data-day="${di+1}">
+      <div class="itin-day-head">
+        <span class="itin-day-dot" style="background:${color}"></span>
+        <span class="itin-day-title">Day ${esc(day.day)}: ${esc(day.title)}</span>
+      </div>
+      <div class="itin-items">${(day.items||[]).map(item=>{
+        const hasCoords=!!(item.lat&&item.lng);
+        if(hasCoords) seq++;
+        const mySeq=hasCoords?seq:null;
+        const canLink=clickable&&hasCoords;
+        const attrs=canLink?`role="button" tabindex="0" onclick="focusMapStop(${di+1},${mySeq})" onkeydown="cardKey(event)" title="Show on map"`:"";
+        return `<div class="itinerary-item ${canLink?"map-link":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
+          <div class="itin-time">${esc(item.time)}</div>
+          <div class="itin-main">
+            <div class="itin-head">
+              ${hasCoords?_mapMarkerBadge(di,seq):`<span class="itin-bullet" style="background:${color}66"></span>`}
+              <span class="itin-activity">${esc(item.activity)}</span>
+              ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:""}
+            </div>
+            <div class="itin-loc">${icon("compass")} ${esc(item.location)}</div>
+            ${item.notes?`<div class="itin-notes">${esc(item.notes)}</div>`:""}
+          </div>
+        </div>`;
+      }).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function _itinLegendHtml(){
+  const anyCoords=(S.itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
+  if(!anyCoords) return "";
+  return `<div class="itin-legend">
+    <span class="itin-legend-label">Map colors:</span>
+    ${(S.itinerary?.days||[]).map((d,di)=>`
+      <span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>Day ${esc(d.day)}</span>`).join('')}
+    <span class="itin-legend-note">Numbers match the map pins</span>
+  </div>`;
 }
 
 function renderItinerary(){
   const isTimeline=S.itineraryView==="timeline";
-
-  /* Map legend — shows which color = which day */
-  const anyCoords=(S.itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
-  const legendHtml=anyCoords?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center">
-    <span style="font-size:11px;color:var(--fg-dim)">Map:</span>
-    ${(S.itinerary?.days||[]).map((d,di)=>`
-      <div style="display:flex;align-items:center;gap:4px">
-        <div style="width:14px;height:14px;border-radius:50%;background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></div>
-        <span style="font-size:11px;color:var(--fg-dim)">Day ${d.day}</span>
-      </div>`).join('')}
-    <span style="font-size:11px;color:var(--fg-dim)">· numbers match pins</span>
-  </div>`:'';
-
-  const listContent=(S.itinerary?.days||[]).map((day,di)=>{
-    let seq=0;
-    return `<div>
-      <div style="font-size:16px;font-weight:700;font-family:var(--heading);color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--border)">
-        Day ${esc(day.day)}: ${esc(day.title)}
-      </div>
-      <div>${(day.items||[]).map(item=>{
-        const hasCoords=!!(item.lat&&item.lng);
-        if(hasCoords) seq++;
-        return `<div class="itinerary-item">
-          <div style="font-size:14px;font-weight:700;color:var(--accent)">${esc(item.time)}</div>
-          <div style="display:flex;align-items:flex-start;gap:7px;min-width:0">
-            ${hasCoords?_mapMarkerBadge(di,seq):'<div style="width:22px;flex-shrink:0"></div>'}
-            <div style="min-width:0">
-              <div style="font-size:14px;font-weight:600">${esc(item.activity)}</div>
-              <div class="muted" style="font-size:12px">📍 ${esc(item.location)}</div>
-              ${item.notes?`<div class="muted" style="font-size:11px;font-style:italic;margin-top:2px">${esc(item.notes)}</div>`:""}
-            </div>
-          </div>
-          ${item.cost>0?`<div style="font-size:13px;font-weight:600;color:var(--accent)">${esc(item.cost)} ${esc(S.budget.currency)}</div>`:"<div></div>"}
-        </div>`;}).join("")}
-      </div>
-    </div>`;}).join("");
-
   return `<div class="column">
-  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:4px">
-    <h2 class="title" style="margin:0">${esc(S.itinerary?.title||"Your Itinerary")}</h2>
-    <div style="display:flex;gap:6px">
-      <button class="trip-btn${!isTimeline?' active':''}" onclick="S.itineraryView='list';render()">☰ List</button>
-      <button class="trip-btn${isTimeline?' active':''}" onclick="S.itineraryView='timeline';render()">📅 Timeline</button>
+  <div class="step-head">
+    <div class="eyebrow">${icon("calendar")} Step 9 · Itinerary</div>
+    <div class="title-row">
+      <h2 class="title" style="margin:0">${esc(S.itinerary?.title||"Your Itinerary")}</h2>
+      <div class="view-toggle" role="group" aria-label="Itinerary view">
+        <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="S.itineraryView='list';render()">${icon("list")} List</button>
+        <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="S.itineraryView='timeline';render()">${icon("timeline")} Timeline</button>
+      </div>
     </div>
+    <p class="desc" style="margin-bottom:0">${esc(S.itinerary?.summary||"")}</p>
   </div>
-  <p class="desc">${esc(S.itinerary?.summary||"")}</p>
-  ${!isTimeline?legendHtml:''}
-  ${isTimeline ? renderItineraryTimeline() : listContent}
+  ${!isTimeline?_itinLegendHtml():''}
+  <div class="card itinerary-card">
+    ${isTimeline ? renderItineraryTimeline(false) : renderItineraryDaysList({clickable:false})}
+  </div>
   <div class="btn-row">
-    <button class="btn" onclick="setPhase(7)">← Back</button>
-    <button class="btn primary" onclick="setPhase(9)">View Trip Summary & Map →</button>
+    <button type="button" class="btn" onclick="setPhase(7)">← Back</button>
+    <button type="button" class="btn primary" onclick="setPhase(9)">View Trip Summary & Map →</button>
   </div>
 </div>`;}

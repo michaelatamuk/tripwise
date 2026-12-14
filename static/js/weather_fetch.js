@@ -11,19 +11,37 @@ const WMO={
 };
 const _wmo=code=>(WMO[code]||WMO[0]);
 
-/* ── Weather fetch ────────────────────────────────────────────────── */
+/* Shared fetch helper with timeout (used by weather + FX) */
+async function _fetchTimeout(url, opts={}, ms=9000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),ms);
+  try{
+    return await fetch(url,{...opts,signal:ctrl.signal});
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+let _weatherToken=0;
 async function fetchDestWeather(){
   const dest=S.destinations[S.selectedDest];
-  if(!dest||!S.budget.dateFrom||!S.budget.dateTo) return;
+  const token=++_weatherToken;
+  if(!dest||!S.budget.dateFrom||!S.budget.dateTo){ S.weatherStatus="idle"; return; }
+  const isSummary=()=>PHASES[S.phase]?.id==="summary";
+  S.weatherStatus="loading"; S.weatherError="";
+  if(isSummary()) render();
   try{
-    const geo=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(dest.name+', '+dest.country)}&format=json&limit=1`,{headers:{"Accept-Language":"en"}});
+    const geo=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(dest.name+', '+dest.country)}`,{},9000);
+    if(!geo.ok) throw new Error("Location lookup failed");
     const geoData=await geo.json();
-    if(!geoData||!geoData[0]) return;
-    const lat=parseFloat(geoData[0].lat), lng=parseFloat(geoData[0].lon);
+    const geoHit=geoData&&geoData.results&&geoData.results[0];
+    if(!geoHit) throw new Error("Destination not found");
+    if(token!==_weatherToken) return;
+    const lat=Number(geoHit.lat), lng=Number(geoHit.lon);
     S.destCoords={lat,lng};
 
     const today=new Date(); today.setHours(0,0,0,0);
-    const fromDate=new Date(S.budget.dateFrom);
+    const fromDate=new Date(S.budget.dateFrom+'T12:00:00');
     const daysUntil=Math.floor((fromDate-today)/86400000);
     const isForecast=daysUntil<=15;
 
@@ -33,27 +51,32 @@ async function fetchDestWeather(){
       url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&timezone=auto&start_date=${S.budget.dateFrom}&end_date=${S.budget.dateTo}`;
     } else {
       const ly1=new Date(fromDate); ly1.setFullYear(ly1.getFullYear()-1);
-      const ly2=new Date(S.budget.dateTo); ly2.setFullYear(ly2.getFullYear()-1);
+      const ly2=new Date(S.budget.dateTo+'T12:00:00'); ly2.setFullYear(ly2.getFullYear()-1);
       url=`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto&start_date=${_fmt(ly1)}&end_date=${_fmt(ly2)}`;
     }
-    const res=await fetch(url);
+    const res=await _fetchTimeout(url,{},10000);
+    if(!res.ok) throw new Error("Weather service error");
     const data=await res.json();
-    if(!data.daily) return;
-    S.tripTimezone=data.timezone||null;
-    // Fetch origin city timezone so home clock shows correct local time
+    if(!data.daily) throw new Error("No weather data");
+    if(token!==_weatherToken) return;
+
+    // Origin city timezone so the home clock shows correct local time
     if(S.profile.origin&&!S.originTimezone){
       try{
-        const origGeo=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(S.profile.origin)}&format=json&limit=1`,{headers:{"Accept-Language":"en"}});
-        const origData=await origGeo.json();
-        if(origData&&origData[0]){
-          const olat=parseFloat(origData[0].lat),olng=parseFloat(origData[0].lon);
-          const origTzRes=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${olat}&longitude=${olng}&daily=temperature_2m_max&forecast_days=1&timezone=auto`);
+        const origGeo=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(S.profile.origin)}`,{},6000);
+        const origJson=await origGeo.json();
+        const origHit=origJson&&origJson.results&&origJson.results[0];
+        if(origHit){
+          const origTzRes=await _fetchTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${origHit.lat}&longitude=${origHit.lon}&daily=temperature_2m_max&forecast_days=1&timezone=auto`,{},6000);
           const origTzData=await origTzRes.json();
           S.originTimezone=origTzData.timezone||null;
         }
-      }catch(e){console.warn('Origin timezone fetch failed:',e);}
+      }catch(e){ console.warn('Origin timezone fetch failed:',e); }
     }
+    if(token!==_weatherToken) return;
+
     const d=data.daily;
+    S.tripTimezone=data.timezone||null;
     S.weather={
       isForecast,
       timezone:data.timezone||null,
@@ -65,30 +88,45 @@ async function fetchDestWeather(){
         precipLabel:isHistorical?'mm':'%',
       })),
     };
-    render();
-    if(PHASES[S.phase].id==="summary") setTimeout(initTripMap,50);
-  }catch(e){ console.warn('Weather fetch failed:',e); }
+    S.weatherStatus="ok"; S.weatherError="";
+    if(isSummary()){ render(); setTimeout(initTripMap,50); }
+    startLocalTime();
+  }catch(e){
+    console.warn('Weather fetch failed:',e);
+    if(token!==_weatherToken) return;
+    S.weatherStatus="error"; S.weatherError="Weather unavailable";
+    if(isSummary()) render();
+  }
 }
 
 function renderWeatherCard(){
   const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   if(!dest) return '';
-  let ltHtml='';
-  if(S.tripTimezone&&dest){
-    // Use destination name, not IANA timezone city (avoids showing "Madrid" for Barcelona etc.)
-    ltHtml=`<div class="local-time-chip">🌐 ${esc(dest.name)}</div>`;
+  const ltHtml=S.tripTimezone&&S.weather?`<span class="local-time-chip">${icon("globe")} ${esc(dest.name)}</span>`:"";
+  const loading=S.weatherStatus==="loading"||(S.weatherStatus==="idle"&&!S.weather&&S.loading);
+
+  if(loading){
+    return `<div class="card info-card weather-card">
+      <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
+      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> Loading weather…</div>
+    </div>`;
   }
-  if(!S.weather){
-    return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <div style="font-size:14px;font-weight:700;font-family:var(--heading)">🌤 Loading weather…</div>
-      ${ltHtml}
+  if(S.weatherStatus==="error"||!S.weather){
+    return `<div class="card info-card weather-card">
+      <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
+      <div class="info-error">${icon("warning")} ${esc(S.weatherError||"Weather isn't loaded yet")} for ${esc(dest.name)}.</div>
+      <button type="button" class="btn small" onclick="S.weatherStatus='loading';render();fetchDestWeather()">${icon("refresh")} Retry weather</button>
     </div>`;
   }
 
   if(!S.weather.isForecast){
-    // Historical data: show a compact temperature range — no day-by-day (not meaningful far out)
     const wdays=S.weather.days;
-    if(!wdays||wdays.length===0) return '';
+    if(!wdays||wdays.length===0){
+      return `<div class="card info-card weather-card">
+        <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
+        <div class="info-error">${icon("warning")} No weather data for these dates.</div>
+      </div>`;
+    }
     const absMin=Math.min(...wdays.map(d=>d.minTemp));
     const absMax=Math.max(...wdays.map(d=>d.maxTemp));
     const avgMax=Math.round(wdays.reduce((s,d)=>s+d.maxTemp,0)/wdays.length);
@@ -99,28 +137,27 @@ function renderWeatherCard(){
     const dominantCode=parseInt(Object.entries(codeCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]??0);
     const wIcon=_wmo(dominantCode).i;
     const wLabel=_wmo(dominantCode).l;
-    return `<div class="card">
-      <div style="font-size:14px;font-weight:700;font-family:var(--heading);margin-bottom:12px">🌤 Historical Climate — ${esc(dest.name)}</div>
-      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
-        <div style="text-align:center">
-          <div style="font-size:40px">${wIcon}</div>
-          <div style="font-size:11px;color:var(--fg-dim);margin-top:2px">${wLabel}</div>
+    return `<div class="card info-card weather-card">
+      <div class="info-card-head">
+        <span class="info-card-title">${icon("sun")} Typical weather · ${esc(dest.name)}</span>
+        ${ltHtml}
+      </div>
+      <div class="weather-hist">
+        <div class="weather-hist-icon"><div class="weather-emoji">${wIcon}</div><div class="muted" style="font-size:12px">${wLabel}</div></div>
+        <div>
+          <div class="meta-label">Typical range for your dates</div>
+          <div class="weather-range">${avgMin}° – ${avgMax}°</div>
+          <div class="muted" style="font-size:12px">Last year's range: ${absMin}° to ${absMax}°</div>
         </div>
         <div>
-          <div style="font-size:12px;color:var(--fg-dim);margin-bottom:3px">Typical temperature range</div>
-          <div style="font-size:26px;font-weight:800;font-family:var(--heading)">${avgMin}° – ${avgMax}°</div>
-          <div style="font-size:11px;color:var(--fg-dim)">Record range: ${absMin}° to ${absMax}°</div>
-        </div>
-        <div>
-          <div style="font-size:12px;color:var(--fg-dim);margin-bottom:3px">Avg. precipitation</div>
-          <div style="font-size:20px;font-weight:700;font-family:var(--heading)">💧 ${avgPrecip} mm/day</div>
+          <div class="meta-label">Avg. precipitation</div>
+          <div class="weather-precip">${icon("sun")} ${avgPrecip} mm/day</div>
         </div>
       </div>
-      <div class="weather-note" style="margin-top:12px">📊 Trip is more than 2 weeks out — showing a historical temperature range from the same period last year. Day-by-day forecasts aren't reliable this far ahead.</div>
+      <div class="weather-note">Your trip is more than 2 weeks out — showing last year's weather for the same dates. Day-by-day forecasts aren't reliable this far ahead.</div>
     </div>`;
   }
 
-  // Forecast (≤15 days out): show normal day-by-day view
   const daysHtml=S.weather.days.map(d=>{
     const dt=new Date(d.date+'T12:00:00');
     const lbl=dt.toLocaleDateString('en',{weekday:'short',month:'numeric',day:'numeric'});
@@ -128,29 +165,36 @@ function renderWeatherCard(){
       <div class="w-icon">${_wmo(d.code).i}</div>
       <div class="w-date">${lbl}</div>
       <div class="w-temp">${d.maxTemp}° <span style="font-weight:400;color:var(--fg-dim)">${d.minTemp}°</span></div>
-      <div class="w-precip">💧${d.precip}${d.precipLabel}</div>
+      <div class="w-precip">${d.precip}${d.precipLabel}</div>
     </div>`;
   }).join('');
-  return `<div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px">
-      <div style="font-size:14px;font-weight:700;font-family:var(--heading)">🌤 Forecast for ${esc(dest.name)}</div>
+  return `<div class="card info-card weather-card">
+    <div class="info-card-head">
+      <span class="info-card-title">${icon("sun")} Forecast · ${esc(dest.name)}</span>
       ${ltHtml}
     </div>
-    <div class="weather-widget">${daysHtml||'<span style="color:var(--fg-dim);font-size:13px">No data available.</span>'}</div>
+    <div class="weather-widget">${daysHtml||'<span class="muted" style="font-size:13px">No data available.</span>'}</div>
   </div>`;
 }
 
 function renderTripActions(){
   const hasIt=!!S.itinerary;
-  const voiceLabel=S.voicePlaying?'⏹ Stop':'🗣 Read Aloud';
-  return `<div class="trip-actions">
-    <button id="saveTripBtn" class="trip-btn" onclick="saveTrip()">💾 Save Trip</button>
-    <button id="shareTripBtn" class="trip-btn" onclick="shareTrip()">🔗 Share Link</button>
-    <button class="trip-btn" onclick="shareWhatsApp()">💬 WhatsApp</button>
-    <button class="trip-btn" onclick="shareEmail()">📧 Email</button>
-    <button id="copyItinBtn" class="trip-btn" onclick="copyItinerary()" ${hasIt?'':'disabled'}>📋 Copy</button>
-    <button class="trip-btn" onclick="showPackingModal()">🧳 Packing List</button>
-    <button class="trip-btn" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${voiceLabel}</button>
-    <button class="trip-btn" onclick="window.print()">🖨 Print / PDF</button>
+  const voiceLabel=S.voicePlaying?'Stop':'Read Aloud';
+  return `<div class="trip-actions" id="tripActions">
+    <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} Save Trip</button>
+    <button type="button" id="shareTripBtn" class="trip-btn primary-action" onclick="shareTrip()">${icon("share")} Share Link</button>
+    <button type="button" class="trip-btn action-extra" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
+    <button type="button" class="trip-btn action-extra" onclick="shareEmail()">${icon("mail")} Email</button>
+    <button type="button" id="copyItinBtn" class="trip-btn action-extra" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} Copy</button>
+    <button type="button" class="trip-btn action-extra" onclick="showPackingModal()">${icon("luggage")} Packing List</button>
+    <button type="button" id="voiceBtn" class="trip-btn action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${voiceLabel}</button>
+    <button type="button" class="trip-btn action-extra" onclick="window.print()">${icon("printer")} Print / PDF</button>
+    <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripActions" onclick="toggleMoreActions(this)">${icon("more")} More</button>
   </div>`;
+}
+function toggleMoreActions(btn){
+  const bar=document.getElementById('tripActions');
+  if(!bar) return;
+  const open=bar.classList.toggle('expanded');
+  btn.setAttribute('aria-expanded', open?'true':'false');
 }

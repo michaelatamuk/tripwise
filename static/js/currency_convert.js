@@ -12,38 +12,63 @@ const _CCYMAP={'France':'EUR','Germany':'EUR','Italy':'EUR','Spain':'EUR','Portu
   'Israel':'ILS','Switzerland':'CHF','Norway':'NOK','Sweden':'SEK',
   'Denmark':'DKK','Poland':'PLN','Czech Republic':'CZK','Hungary':'HUF',
   'United States':'USD','USA':'USD'};
-function _budgetCCY(){const m=S.budget.currency.match(/^([A-Z]{3})/);return m?m[1]:'USD';}
+function _budgetCCY(){const m=String(S.budget.currency||"USD").match(/^([A-Z]{3})/);return m?m[1]:'USD';}
+function _destCurrency(){
+  const dest=S.destinations[S.selectedDest];
+  if(!dest) return null;
+  return _CCYMAP[dest.country]||_CCYMAP[dest.name]||null;
+}
 async function fetchCurrencyRate(){
   const dest=S.destinations[S.selectedDest]; if(!dest) return;
   const from=_budgetCCY();
-  const to=_CCYMAP[dest.country]||_CCYMAP[dest.name];
-  if(!to||to===from){S.currencyRate=null;return;}
+  const to=_destCurrency();
+  const isSummary=()=>PHASES[S.phase]?.id==="summary";
+  if(!to||to===from){S.currencyRate=null;S.currencyStatus="same";S.currencyError="";return;}
+  S.currencyStatus="loading"; S.currencyError="";
+  if(isSummary()) render();
   try{
     const fromL=from.toLowerCase(), toL=to.toLowerCase();
-    const res=await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${fromL}.json`);
+    const res=await _fetchTimeout(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${fromL}.json`,{},9000);
+    if(!res.ok) throw new Error("Rate service error");
     const data=await res.json();
-    const rate=data[fromL]?.[toL]; if(!rate) return;
-    S.currencyRate={from,to,rate,budget:Number(S.budget.total||0)};
-    render();
-  }catch(e){console.warn('Currency fetch failed:',e);}
+    const rate=data[fromL]?.[toL];
+    if(!rate) throw new Error("Rate not found");
+    S.currencyRate={from,to,rate,budget:Number(S.budget.total||0),asOf:new Date().toISOString()};
+    S.currencyStatus="ok";
+    if(isSummary()) render();
+  }catch(e){
+    console.warn('Currency fetch failed:',e);
+    S.currencyRate=null; S.currencyStatus="error"; S.currencyError="Exchange rate unavailable";
+    if(isSummary()) render();
+  }
 }
 function renderCurrencyCard(){
-  if(!S.currencyRate) return '';
-  const{from,to,rate,budget}=S.currencyRate;
-  const local=Math.round(budget*rate).toLocaleString();
+  const dest=S.destinations[S.selectedDest]; if(!dest) return '';
+  const from=_budgetCCY();
+  const to=_destCurrency();
+  if(!to||to===from) return ''; // budget already in local currency
+  if((S.currencyStatus==="loading"||S.currencyStatus==="idle")&&!S.currencyRate){
+    return `<div class="card info-card ccy-card">
+      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
+      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> Loading rate…</div>
+    </div>`;
+  }
+  if(S.currencyStatus==="error"||!S.currencyRate){
+    return `<div class="card info-card ccy-card">
+      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
+      <div class="info-error">${icon("warning")} ${esc(S.currencyError||"Exchange rate unavailable")}.</div>
+      <button type="button" class="btn small" onclick="S.currencyStatus='loading';render();fetchCurrencyRate()">${icon("refresh")} Retry rate</button>
+    </div>`;
+  }
+  const {rate,budget,asOf}=S.currencyRate;
+  const local=fmtMoney(Math.round(budget*rate),{code:to});
   const rd=rate>=1?rate.toFixed(2):rate.toFixed(4);
-  return `<div class="card">
-    <div style="font-size:14px;font-weight:700;font-family:var(--heading);margin-bottom:14px">💱 Live Exchange Rate</div>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
-      <div>
-        <div style="font-size:12px;color:var(--fg-dim);margin-bottom:3px">Rate</div>
-        <div class="ccy-rate">1 ${from} = <span style="color:#2cc7ff">${rd} ${to}</span></div>
-      </div>
-      <div style="border-left:1px solid var(--border);padding-left:16px">
-        <div style="font-size:12px;color:var(--fg-dim);margin-bottom:3px">Your budget locally</div>
-        <div style="font-size:26px;font-weight:800;font-family:var(--heading);color:var(--accent)">${local} ${to}</div>
-        <div style="font-size:11px;color:var(--fg-dim)">${Number(budget).toLocaleString()} ${from}</div>
-      </div>
-    </div>
+  return `<div class="card info-card ccy-card">
+    <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
+    <div class="ccy-rate">1 ${esc(from)} = <span style="color:var(--gold)">${rd} ${esc(to)}</span></div>
+    <div class="meta-label" style="margin-top:12px">Your budget locally</div>
+    <div class="ccy-local">${local}</div>
+    <div class="muted" style="font-size:12px">${fmtMoney(budget,{code:from})}</div>
+    <div class="card-foot-note">via currency-api · updated ${esc(fmtDate(asOf))}</div>
   </div>`;
 }
