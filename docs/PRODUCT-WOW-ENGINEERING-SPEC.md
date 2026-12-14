@@ -847,3 +847,36 @@ class Quote(BaseModel):
 3. Docker job: build image, run container smoke `/health` + demo load, scan image (Trivy); push GHCR only on main/tags after tests pass.
 4. Dependency/secret scan job (pip-audit/npm not needed; detect-secrets/grep keys).
 5. Migration job: migrate v2 fixture DB to v3, verify row counts/trip state, rollback test.
+
+---
+
+## 26. Cross-cutting technical specs (2026-12-15)
+
+### 26.1 Error catalog (API)
+- `invalid_schema` 422, `not_found` 404, `stale_revision` 409, `locked_conflict` 409, `invalid_patch` 422, `unrecognized_booking` 422, `unsupported_type` 415, `too_large` 413, `ocr_not_installed` 415, `unauthorized` 401, `forbidden` 403, `rate_limited` 429 (with Retry-After), `provider_error` 502/504 mapped to safe message, `provider_unavailable` in quote response (partial), `sync_conflict` 409 with server state/diff, `payment_not_enabled` 403, `not_implemented` 501 for planned stubs.
+- All API errors keep body shape `{error:{code, message, details}}`; message safe for direct UI display; internal details only in server logs.
+
+### 26.2 Security headers & upload middleware
+- Middleware adds: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(self)`, minimal CSP with explicit self + allowed map/image hosts (report-only first), HSTS when `TRIPWISE_HTTPS=1` behind proxy.
+- Upload limits: max 5MB currently; per-type allowlist text/md/eml/pdf/png/jpg/jpeg; PDF pages cap 3 OCR, parser timeout; reject encrypted PDFs; never execute HTML/JS from uploads; OCR/parse runs in worker/time-bounded call; file names sanitized; stored under `data/uploads/<trip_id>/` with random names (already mostly); document text stored redacted.
+- Rate limiter: in-memory sliding window keyed by IP/session; env `TRIPWISE_RATE_LIMIT_PER_MIN` (0=off local, recommended 120 hosted), stricter bucket for `/api/auth/*`, `/api/settings/test-connection`, `/api/notifications/test`, `/api/trips/*/quotes/refresh`, `/api/inbound/email/*`.
+
+### 26.3 Timezone/currency canonical fields
+- Flight selection: `departLocal`, `departTz`, `arriveLocal`, `arriveTz`, `departInstantUtc`, `arriveInstantUtc`.
+- Day/item: `date`, `time` local to trip day timezone; `tz` optional override per day; reminders computed from local tz.
+- Price object: `{amount, currency, fxRate?, fxSource?, fxAt?}`; expense stores base amount+rate snapshot.
+- Validation: invalid IANA tz rejected; DST gap times flagged; budget totals reject mixed currency without FX snapshot.
+
+### 26.4 Telemetry & analytics schema (opt-in)
+- Event envelope: `{name, ts, sessionId(random), appVersion, locale, props}`; no emails/names/addresses/trip content; queue local, send only if `TRIPWISE_ANALYTICS_URL` configured and user consented.
+- Event list fixed in plan 15.7; errors logged with code not payload.
+
+### 26.5 OpenAPI & ecosystem
+- FastAPI auto OpenAPI grouped with tags; public `/api/v1` contract frozen when external API offered; API keys hashed (`key_prefix + sha256`), scopes `trips:read`, `trips:write`, quotas; webhook payloads signed HMAC `X-TripWise-Signature`.
+
+### 26.6 Testing expansions
+- Migration fixture DBs v1/v2 stored in `tests/fixtures/db/`; CI runs upgrade + assertions + rollback.
+- Provider fixture recordings in `tests/fixtures/providers/<vendor>/*.json`; nightly optional live smoke excluded from pytest default.
+- Security tests: auth brute-force rate limit, invalid magic link token, webhook signature fail, XSS strings in trip/upload render escaped, CSP header present, upload limits.
+- A11y: axe-core scan in Playwright core pages; keyboard tab order assertions; contrast checks.
+- Load: k6 script optional job manual pre-launch; thresholds recorded in `docs/PERF.md` (to add when P4 starts).

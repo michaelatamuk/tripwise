@@ -705,3 +705,105 @@ If product owner does not choose otherwise, Phase 1–4 assume these defaults.
 
 ### 14.14 Final status of planning docs
 - This document + `docs/PRODUCT-WOW-ENGINEERING-SPEC.md` (sections 23–25) now cover product, UX, architecture, data, API, tasks, estimates, tests, security, legal, deployment and release. Ready to execute P1 immediately and P2+ as provider/account decisions are confirmed.
+
+---
+
+## 15. Completeness pass — remaining items needed for a truly full 3.0 plan (2026-12-15)
+
+Sections 13–14 cover product, workstreams, tasks, acceptance, data and delivery. The following gaps are now explicitly planned so nothing is left implicit. Items marked **[INPUT]** cannot be invented by engineering and need owner/vendor decisions.
+
+### 15.1 Vendor evaluation matrix (decide before P2)
+| Area | Candidates to evaluate | Evaluation criteria | Fallback |
+|---|---|---|---|
+| Flights | Amadeus Self-Service, Duffel, Kiwi/Tequila, Travelpayouts | coverage, price/availability accuracy, test sandbox, rate limits, ToS/affiliate terms, cost per search | deep links only + estimates |
+| Hotels | Amadeus, Hotelbeds, Booking.com Demand/affiliate, Expedia Rapid | inventory, taxes/fees, cancellation terms, deeplink rights, cost | affiliate deep links only |
+| Cars | Amadeus/Rentalcars affiliate, local aggregators | pickup coverage, currency, cancellation | affiliate deep links |
+| Attractions/tickets | Tiqets, Viator, GetYourGuide partner APIs | catalog, live availability, commission | provider links + curated snapshots |
+| Maps/geocoding | OpenStreetMap/Leaflet (current), Mapbox, Google Maps, Open-Meteo geocoding | tile ToS, rate limits, offline caching rights, cost | OSM + public geocoding |
+| Routing/transit | OpenRouteService/OSRM, Transitland, Google Routes | walking/driving/transit times, cost, coverage | haversine estimates labelled estimate |
+| Weather | Open-Meteo (current) | 15-day forecast, air quality, timezone | cached snapshot labelled estimate |
+| FX | Frankfurter/currencyapi (current) | currencies, freshness | cached rate labelled estimate |
+| Email/push | SMTP provider (Postmark/SendGrid/Mailgun), Web Push VAPID, ntfy/Pushover webhook | deliverability, cost, signing | SMTP env + webhook already supported |
+| Auth/cloud | Supabase/Auth0/Clerk or self-hosted magic-link + Postgres | data residency, cost, export, lock-in | self-hosted magic-link + Postgres |
+
+Expected cost model (fill with vendor quotes before P2):
+- AI: ~1 planning run = 6 model calls + optional review/scenario calls; track tokens/trip, set `TRIPWISE_AI_BUDGET_USD_PER_TRIP`.
+- Providers: cost per search/refresh; cache TTL 30 min; per-trip refresh cap; only refresh on explicit user action.
+- Hosting: container + managed Postgres + object/volume storage + email + domain + map tiles; compare Render/Fly/Railway/Azure/VPS in a table with monthly estimates.
+- Unit economics: free local mode = $0 server; hosted tier price must cover AI+provider+hosting+payment fees with target gross margin defined by owner **[INPUT]**.
+
+### 15.2 Security threat model & hardening checklist
+- Threat model assets: local SQLite DB, uploaded confirmations, API keys/SMTP tokens, cloud sessions, share links, inbound email webhook, provider deep links, model prompts.
+- Threats/mitigations:
+  - XSS/HTML injection from provider/model/upload text -> escape all renders, CSP header `default-src 'self'` with explicit allowances (inline styles/scripts needed by current SPA reviewed), sanitize share/offline pack HTML.
+  - CSRF/session theft (cloud) -> SameSite cookies, CSRF tokens, HTTPS-only cookies, session rotation, logout all devices.
+  - SSRF/webhooks -> allowlist provider hosts, validate webhook signatures, no user-controlled fetch URLs.
+  - Malicious uploads (PDF/image bombs, embedded JS) -> size limits (5MB current; per-type limits), page caps, parser timeouts, reject encrypted/executable files, never execute PDF JS; optional queue worker sandbox later.
+  - Prompt injection via uploaded text/emails -> treat documents as untrusted data, strip instructions before model context, model output strictly schema-validated and never grants permissions/actions.
+  - Secret leakage -> never log keys/tokens, redact logs, encrypt cloud secrets (KMS), mask settings UI (already), secret scan in CI.
+  - Abuse/rate limit -> limits per IP/session on auth magic link, test-connection, notifications test, quotes refresh, inbound email; share links token entropy >=128 bits, revocation/expiry.
+  - Dependency/supply chain -> pinned versions, pip-audit, Dependabot/Renovate, container Trivy scan, signed images optional.
+  - Headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy` minimal, HSTS on HTTPS host, CSP report-only rollout then enforce.
+  - Data protection: encrypted backups for cloud, secure delete semantics documented, local DB file permissions.
+
+### 15.3 SLOs, capacity and disaster recovery
+- SLOs (hosted): availability 99.5% monthly for app/login; `/health` p95 <200ms; API p95 <800ms excluding streaming; deterministic trip check p95 <2s; error rate <1%; RPO <=24h local export/cloud backup; RTO <=4h documented restore.
+- Capacity assumptions: target 100 concurrent users / 1k trips initial hosted tier; SQLite suitable for single-user/local; cloud uses Postgres; SSE connections limited per instance (uvicorn + reverse proxy timeout config documented); background worker separate or leader lock.
+- Backup: automatic pre-migration DB copy; daily cloud DB snapshot + weekly restore test; local "Download backup" encourages; documented restore steps and test fixture.
+- Load test plan: k6/Locust script for `/health`, `/api/config`, trip GET, check stream, quote refresh mock; run before hosted launch; results recorded.
+
+### 15.4 Data lifecycle, privacy & legal documents
+- Retention: trips kept until user deletes; uploaded documents redacted excerpts kept until trip/document delete; notifications/logs configurable retention (e.g. 90 days); cloud backups 30 days; analytics events aggregated/opt-in.
+- Data map: list every processor (model provider, provider APIs, SMTP/push, hosting/DB, map tiles, error tracking) with purpose, data categories, region; DPAs required for cloud vendors before launch **[INPUT legal/company details]**.
+- Documents to draft before hosted accounts: Privacy Policy, Terms of Service, Cookie Policy (minimal/no tracking by default), DPIA/internal data map, subprocessor list, security contact/vulnerability disclosure, refund/cancellation policy if paid tiers, affiliate disclosure, travel-information disclaimer, account deletion/export help page.
+- Consent records: email/calendar OAuth, marketing emails (none by default), analytics opt-in; export/delete endpoints tested.
+- Age/region requirements documented before hosting.
+
+### 15.5 AI safety & quality governance
+- Prompt/version registry; evaluation rubric for plan quality, evidence use, hallucination/contradiction rate, budget accuracy; golden fixtures for destinations/flights/hotels/itinerary/review/scenarios.
+- Model routing: default model, fallback model, timeout/retry, token caps, cost ledger, per-trip AI budget; BYO-key vs managed key clearly labelled.
+- PII policy: minimize trip context sent to model (names optional, no passport/payment data ever); redact uploaded docs before model use; document provider data retention settings.
+- Safety: dietary/medical/visa advice always shown as checklist/info with source and “check official source” disclaimer; no guarantee of availability/price; user confirmation required before plan-changing suggestions.
+- Feedback loop: thumbs up/down on plan steps/fixes (local or opt-in), eval regression gate in CI.
+
+### 15.6 Multi-timezone, multi-city & currency correctness rules
+- Flights: store departure/arrival local times + IANA timezone IDs; derive arrival/departure instants for duration/DST checks; never assume home timezone for local reminders.
+- Itinerary items: store local time + timezone; day boundaries stay in trip local time; multi-city moves shift timezone explicitly; overnight flights handled separately from day blocks.
+- Currency: each price has currency + optional FX snapshot rate/time/source; trip display currency converts for UI only; expense splits lock rate snapshot at entry; never mix currencies silently.
+- DST transitions tested with fixtures (spring/fall, overnight flights, date-line crossing warning).
+
+### 15.7 UX research, beta and analytics plan
+- Usability tests (5–8 users) on paper/clickable prototype: first-run plan, Check trip, Booking Inbox upload, group invite, wording comprehension (“On the ground”/“Summary”/“Stress-test” lessons already applied).
+- Beta cohorts: local alpha (friends), hosted private beta (10–30 users with provider keys), staged rollout with feature flags.
+- Analytics event taxonomy (opt-in, no PII): `trip_created`, `plan_step_completed`, `check_run`, `fix_applied`, `quote_refreshed`, `booking_uploaded`, `offline_pack_downloaded`, `share_link_created`, `invite_accepted`, `vote_cast`, `expense_added`, `push_enabled`, `locale_changed`, error codes; privacy policy covers it.
+- In-app feedback button + weekly review; success targets per phase (e.g. 70% of beta users finish first trip; 50% use Check trip; provider success >95%).
+- Include usability test script and feedback triage template in docs.
+
+### 15.8 Team, roles, budget and calendar
+- Roles: product owner (decisions/sign-off), full-stack engineer, designer/UX writer (0.5), QA/automation (0.5), legal/privacy advisor (as needed), security reviewer before hosted beta.
+- Calendar (assumes start 2027-01-04; adjust if start date differs): P1 Jan 4–22; P2 Jan 25–Feb 26; P3 Mar 1–Apr 9; P4 Apr 12–May 28; P5 Jun 1–Jul 9; P6 Jul 12–Aug 20; hosted beta 2 weeks after P4; 3.0 public launch after P6 exit + privacy/legal sign-off.
+- Budget lines **[INPUT actual quotes]**: hosting/DB, provider API/search credits, AI tokens, email/push, maps/tiles, domain/SSL, app-store accounts, design/legal, contingency 15–20%.
+- Staffing risk: if solo, halve weekly throughput or extend calendar; sequence P2/P3 provider work after P1 hardening.
+
+### 15.9 Open-source governance & release engineering
+- LICENSE chosen by owner (MIT/Apache-2.0 recommended for open local app) **[INPUT]**; CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.md, issue/PR templates, changelog, semantic versioning.
+- PR checklist: tests added, guardrail green, docs updated, no secrets, plain UI copy, mobile 390px checked, migration tested if schema touched.
+- Branch protection + required CI checks; release tags produce GHCR image + release notes; local update guidance for `start.bat`/`start.ps1` venv refresh.
+- Public API/ecosystem (later): versioned `/api/v1`, API keys hashed, per-key quotas, webhook signing, OpenAPI docs, import/export compatibility with TripIt/Google Maps lists/CSV.
+
+### 15.10 Support, SLAs and abuse moderation
+- Support channels: GitHub issues + in-app feedback; hosted tier email support with response target (e.g. 2 business days) defined by owner.
+- Account recovery via magic link; cannot recover local-only data — documented clearly; backup reminders.
+- User-generated content (comments, invite messages) moderation/reporting/blocking; rate limits/spam protection on invites and inbound email tokens.
+- Runbooks: provider outage, SMTP failures, DB restore, auth lockout, secret rotation, incident communication template.
+
+### 15.11 Explicit cut line / non-goals for 3.0
+- No in-app card checkout until legal/PSP review passes (P6 is design + affiliate only).
+- No native offline voice navigation or turn-by-turn GPS guidance in 3.0 (offline maps are read-only/schematic + cached tiles where permitted).
+- No visa application/processing service; entry rules are checklists with source links.
+- No corporate travel policy/billing engine; no social network features.
+- Kill criteria: if provider costs/ToS block live prices in P2, ship deep-link + estimate experience and defer live quotes; if group sync slips >3 weeks, ship accounts/sync single-user and defer voting/expenses to 3.1.
+
+### 15.12 Plan governance
+- Owner reviews status tracker weekly; scope changes documented with date; each phase starts with a refreshed task-level plan + updated spec; Definition of Ready: clear user story, acceptance criteria, testable data contract, UX copy, dependencies/keys available.
+- This section plus sections 13–14 and spec 24–26 is the complete 3.0 planning baseline; remaining unknowns are owner/vendor inputs explicitly marked **[INPUT]**, not missing plan sections.
