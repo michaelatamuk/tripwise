@@ -1,0 +1,707 @@
+# TripWise 2.0 — Detailed Feature Plan
+
+> Context: managers saw the original demo 1–2 months ago. The recent UX overhaul is polish — "nothing new" for them.
+> Goal: add capabilities that make executives feel **something new and worth it** in a **3–5 minute live demo**, while making TripWise a genuinely useful **personal trip planner** and using the **openJiuwen multi-agent platform** where it adds value.
+> Working checklist: tick items as they land. Every feature below has: data/contract, deterministic Sample path, UI, and tests.
+> **Canonical implementation details:** `docs/PRODUCT-WOW-ENGINEERING-SPEC.md` (exact DDL, Pydantic/JSON schemas, API catalog/errors, full fixture values, prompts, UI states/test-IDs, edge cases, NFRs, task backlog with estimates, test/guardrail matrix). If a value here differs from the spec, the spec is canonical.
+
+## Decision summary — right features, right priority
+
+**Core value loop (build first, show in main demo):**
+1. **Re-plan Copilot ("Change My Trip")** — safely change an existing plan.
+2. **Trip Review Board ("Stress-test my trip")** — find and fix costly mistakes with evidence.
+3. **Booking Inbox** — reconcile real confirmations with the plan.
+4. **Live trip survival** — Today view + disruption re-plan + Trip Watch + Offline Pack.
+
+**Shared engines (must exist before features):**
+- **Trip Patch Engine** — all plan mutations (locks, validation, revision, undo).
+- **Checker / Evidence Kernel** — deterministic checks + provenance.
+- **SQLite Trip Store** — durable state, revisions, documents, events, expenses, memories, runs.
+
+**Supporting / second-wave features (implement, but do not dilute main demo):**
+- Spend Tracker, Travel Memory, Scenario Compare / Budget Optimizer, Claim Ledger UI, Tradeoff Interrupts, Trip Simulator, Plan Arena, read-only companion share, eval strip, `.ics`/PWA.
+
+**Pitfalls to avoid:** no fake live data; no "chat with trip" without scoped validated patches; no multi-agent theatre without evidence; no group/social scope creep; no payments or real-booking claims; no Deep gateway on critical demo path; do not demo the old 1-night Paris → Barcelona sample.
+
+---
+
+## 1. Architecture, shared contracts, and demo data
+
+### 1.1 Runtime and module layout
+- [ ] **1.1.1 Single local process:** FastAPI (`main.py`) + `uvicorn` on `:3025`; SQLite file `data/tripwise.db` (create dir/file on startup, WAL mode, `foreign_keys=ON`, schema version table + idempotent migrations). No Redis/Celery/broker required.
+- [ ] **1.1.2 Backend modules:**
+  - `services/store.py` — sqlite3 connection/helpers, CRUD, migrations, transactions.
+  - `services/clock.py` — injectable `now()`; env `TRIPWISE_FAKE_NOW` for tests; timezone helpers.
+  - `services/sample_v2.py` — rich deterministic Barcelona + Costa Brava 5-day trip and fixtures.
+  - `services/patch_engine.py` — patch validation/apply/revision/undo.
+  - `services/checker.py`, `services/evidence.py` — checks, findings, claims.
+  - `services/replan_service.py`, `services/review_service.py`, `services/booking_service.py`.
+  - `services/today_service.py`, `services/watch_service.py`, `services/offline_pack_service.py`.
+  - `services/spend_service.py`, `services/memory_service.py`, `services/scenario_service.py`.
+  - `services/simulator_service.py`, `services/arena_service.py`, `services/eval_service.py`.
+  - `routers/trips.py`, `routers/features.py`, `routers/documents.py`, `routers/share.py`.
+- [ ] **1.1.3 Static modules:** `static/js/trip_store.js`, `replan_copilot.js`, `review_board.js`, `orchestration_canvas.js`, `booking_inbox.js`, `today_view.js`, `watch_alerts.js`, `offline_pack.js`, `spend_tracker.js`, `travel_memory.js`, `tradeoff_modal.js`, `scenario_compare.js`, `claim_ledger.js`, `trip_simulator.js`, `arena_panel.js`, `evals_strip.js`; CSS files matching existing warm dark identity; zero build.
+- [ ] **1.1.4 No regression:** preserve existing wizard, three modes, light OSM map, expanded Agent Activity payloads, 390px mobile no-overflow, README layout/media conventions, cache-busting `?v=`.
+
+### 1.2 Canonical data contracts (backend + frontend)
+- [ ] **1.2.1 Trip snapshot (`TripState`):**
+  `{id, title, status, origin, destination, dateFrom, dateTo, travelers:{adults,children}, currency, budget:{total, spent?}, selections:{flight, hotel, car, attractions[]}, itinerary:{days:[{date, title, items:[...]}]}, locks:{flights,hotel,car,items[],days[]}, bookings[], documents[], claims[], expenses[], memoriesApplied[]}`
+  Item: `{id, time, endTime?, activity, location, lat?, lng?, cost, kind, tags[], notes, locked, booked?, source}`.
+- [ ] **1.2.2 Patch object:**
+  `{id, tripId, label, source: sample|ai|review|booking|watch|manual, ops:[{op:"swap_hotel"|"update_hotel"|"swap_flight"|"update_flight"|"swap_car"|"add_item"|"update_item"|"remove_item"|"move_item"|"add_day"|"update_day"|"update_budget"|"update_dates", ...}], changes:[{kind, before, after, deltaMoney?, deltaMinutes?, deltaWalkingKm?}], summary:"human text", deltas:{money, time, walkingKm}, warnings[], requiresConfirmation:bool, unresolved[]}`
+- [ ] **1.2.3 Finding:** `{id, ruleId, lane:"budget"|"logistics"|"weather"|"fit"|"evidence", severity:"blocker"|"warning"|"info", title, detail, evidence:[{label, value, source, sourceUrl?, checkedAt?}], affectedItemIds[], fixPatchId?, fixable:bool, disabledReason?}`
+- [ ] **1.2.4 Claim:** `{id, tripId, field, value, sourceType:"live"|"official"|"estimate"|"unknown", sourceUrl?, checkedAt?, method, editable?}`. `verified` requires `http(s)` URL + `checkedAt` + method; otherwise forced `estimate`/`unknown`.
+- [ ] **1.2.5 Run metrics:** `{id, tripId, mode:"deep"|"quick"|"sample", source:"live"|"replayed"|"sample", agents[], toolsCount, elapsedMs, tokensIn?, tokensOut?, costUsd?, tokensReported:bool, costReported:bool, criticRevisions, jsonValid, constraintsMet, schemaVersion, createdAt}`. Missing backend numbers display `—`, never invented.
+- [ ] **1.2.6 Decision request:** `{id, tripId, prompt, options:[{id, label, impacts:{money?, time?, walkingKm?, note?}}], timeoutSec, defaultOptionId, status:"pending"}`.
+- [ ] **1.2.7 SSE envelope:** every stream event `{type, eventId, ts, ...}`; types: `step`, `workflow`, `proposal`, `decision.request`, `metrics`, `done`, `error`. Error `{code, message, retryable}`; one SSE stream per action; client reconciles by `eventId`.
+
+### 1.3 Rich demo dataset — `sample_barcelona_costa_brava`
+- [ ] **1.3.1 Trip:** "Barcelona & Costa Brava", 2 adults, from Paris, **5 days / 4 nights**, dates dynamically `today+7 .. today+11` (via `clock.now()`; frozen in tests) so live weather forecast/Trip Watch window works. Budget **$3,400** all-in target.
+- [ ] **1.3.2 Seeded selections/costs:**
+  - Flights: Air France CDG↔BCN, 2 travelers, **$640** total (`AF-1244` out, `AF-1251` return).
+  - Hotel: **Hotel Arts Barcelona**, 4 nights × $420 = **$1,680**.
+  - Car: Europcar Volkswagen Golf, 4 days × $60 = **$240**.
+  - Attractions: Sagrada Família ($104), Park Güell ($40), Camp Nou Experience ($92), Girona Cathedral & Jewish Quarter ($24) = **$260**.
+  - On-site estimate: meals/local transport/extra **$700**.
+  - Selected/booked subtotal: $3,520. **City tax $60 is omitted** from current estimate → all-in **$3,580**, **$180 over budget**.
+  - Full itinerary: Day 1 arrival + Gothic Quarter; Day 2 Sagrada + Park Güell + Barceloneta dinner (too packed); Day 3 Montjuïc/Mercat del Born (closed Monday); Day 4 Girona/Costa Brava day trip; Day 5 return. Include coordinates, times, walking distances, tags `outdoor|indoor|kid-friendly|vegetarian|paid|free`.
+- [ ] **1.3.3 Seeded real issues (used by Review Board, Simulator, Watch):**
+  - `BUDGET-TAX`: $180 over after city tax (fix: swap hotel to Casa Fuster $340/night → −$320 or trim car/onsite).
+  - `SCHEDULE-DAY2`: Sagrada timed entry 09:00–10:30 → Park Güell timed entry 10:15; Sagrada→Park ~3.3 km at 18 km/h = 11 min + parking 15 + buffer 10 = 36 min ⇒ arrive 11:06, **missed slot by 51 min** (canonical fix: rebook Park entry 12:00–13:30, shift lunch to 13:45–14:45).
+  - `WEATHER-DAY2`: simulated rain alert 09:00–12:00, 70% probability, Park Güell outdoor (options: swap Park Güell → Museu Nacional −$16 / −0.8 km walking, or move Park to Day 3 09:30 and Montjuïc to Day 2 15:00).
+  - `HOURS-DAY3`: Mercat del Born closed Monday (fix: swap to Santa Maria del Mar, free indoor).
+  - `FIT-DAY2`: walking ~9.4 km exceeds moderate pace 7 km (fix: remove Gothic walking tour / taxi transfer).
+  - `DIET-DAY3`: dinner venue has no vegetarian main (fix: swap restaurant).
+  - `EVIDENCE-PRICES`: hotel/flight/attraction prices are estimates, not live confirmed.
+- [ ] **1.3.4 Deterministic fixtures:** booking confirmations (hotel + flight text and simple PDF), sample expenses, sample memory profile, arena replay runs, simulated watch event, expected patches/revisions. All fixtures versioned under `services/fixtures/`.
+- [ ] **1.3.5 Acceptance:** loading sample v2 renders full 5-day summary, map, budget, health, review/claim data in <2s offline (no external calls required for core values; weather/FX/photos may use live with labeled fallback).
+
+---
+
+## 2. Phase A — Foundation & shared engines
+
+### A1. Durable local storage + Trip Library
+- [ ] **A1.1 SQLite schema (all tables/columns):**
+  - `schema_meta(key,value)`; `trips(id TEXT PK, title, status, destination, date_from, date_to, state_json, created_at, updated_at)`.
+  - `trip_revisions(id TEXT PK, trip_id FK, seq INTEGER, label, source, state_json, diff_json, created_at)` + index `(trip_id, seq)`.
+  - `bookings(id, trip_id, type, provider, confirmation, check_in, check_out, depart, return, location, price, currency, status, source_document_id, confidence, raw_json, created_at, updated_at)`.
+  - `trip_documents(id, trip_id, filename, mime, size, text_excerpt, stored_path, created_at)`.
+  - `watches(id, trip_id, active, settings_json, last_checked_at, created_at)`.
+  - `trip_events(id, trip_id, type, severity, title, detail_json, status, created_at, resolved_at)`.
+  - `expenses(id, trip_id, amount, currency, amount_base, category, note, spent_at, created_at)`.
+  - `profile_memories(id, key, value, source_trip_id, confidence, user_edited, enabled, created_at, updated_at)`.
+  - `claims(id, trip_id, field, value, source_type, source_url, checked_at, method, updated_at)`.
+  - `runs(id, trip_id, mode, source, metrics_json, created_at)`.
+  - `shares(id, trip_id, token, revoke_at?, created_at)` (optional H4).
+  - `trip_documents` local files under `data/uploads/{trip_id}/`; dev/test DB path override `TRIPWISE_DB`.
+- [ ] **A1.2 Trips API:** `GET /api/trips?status=`, `POST /api/trips`, `GET/PUT/DELETE /api/trips/{id}`, `POST /api/trips/{id}/duplicate`, `GET /api/trips/{id}/revisions`, `POST /api/trips/{id}/restore/{revisionId}`, `POST /api/trips/{id}/revisions/{revisionId}/undo`; autosave debounce 600ms; migrate legacy `localStorage` tripwise saves and URL-hash trips once; fallback to localStorage only when fetch fails.
+- [ ] **A1.3 Trip Library UI:** landing "My Trips" sheet/page with Upcoming / Drafts / Past, open/rename/duplicate/archive/delete confirm, "New trip", "Preview a finished trip"; active `tripId` in state and URL; empty states; mobile-friendly.
+- [ ] **A1.4 Export/Import/Backup:** `GET /api/trips/{id}/export` JSON; `POST /api/trips/import` (validate schema/version, duplicate-safe); `GET /api/backup` all trips+memories+settings; `POST /api/restore`; UI download/upload; privacy note "data stays on this machine".
+- [ ] **A1.5 Tests:** persistence across reload/browser; server survives cleared browser storage; export→import deep-equal (excluding ids/timestamps); revision restore; migration from localStorage; corrupt import rejected 422.
+
+### A2. Editable plan, locks, revisions
+- [ ] **A2.1 Inline editing UI/API:** edit itinerary item activity/time/duration/location/cost/notes; add item; delete; move up/down; move to another day; edit day title/time; hotel/flight/car/attraction selection override. All edits become a validated Patch (or manual patch source) + new revision; never mutate state outside Patch Engine.
+- [ ] **A2.2 Locks:** `locks.flights|hotel|car` booleans, `locks.items[]`, `locks.days[]`; UI lock toggle on booking cards and day/item headers; locked badge; lock state saved in TripState and respected by generator, re-plan, review fixes, watch recovery, simulator fixes, booking reconciliation; conflicting patches rejected with `reason:"locked"` and `affectedItem`.
+- [ ] **A2.3 Live recompute:** after any apply/undo/restore call single `recomputeTrip(trip)`: `computeBudget()`, donut, health score, map pins/bounds, context bar, itinerary totals, countdown, save indicator/toast; no duplicate budget formulas (server `checker.budget_summary` mirrors JS).
+- [ ] **A2.4 Revision history/undo:** every generation, edit, re-plan apply, review fix batch, booking reconcile, watch recovery, scenario choose creates revision `{seq,label,source,created_at,diff}`; UI History drawer with Restore + Undo last change (toast + topbar); max retention configurable (default keep all local).
+- [ ] **A2.5 Tests:** edit changes total/map; lock blocks overwrite; restore and undo produce exact prior state; revision sequence monotonic; concurrent debounce autosave safe.
+
+### A3. Shared engine — Trip Patch Engine
+- [ ] **A3.1 Allowed ops + validators:**
+  - `update_hotel`/`swap_hotel` (price/night, nights, name, location, lat/lng, amenities) — validate non-negative, dates match trip nights, not locked.
+  - `update_flight`/`swap_flight` — times/dates/price/airline, valid airport codes, not locked.
+  - `update_car`/`swap_car` — days/price/type, not locked.
+  - `update_item`/`add_item`/`remove_item`/`move_item` — time format HH:MM, day exists, no duplicate id, valid cost/coords, locked checks.
+  - `add_day`/`update_day`/`update_dates`/`update_budget` — date continuity, nights/date consistency, currency.
+  - No arbitrary state replacement; unknown fields rejected.
+- [ ] **A3.2 Validation pipeline:** schema (Pydantic) → no-op check → locks → references/indices → budget consistency (`all-in = selected + onsite + tax`; recompute server-side, reject mismatched claimed totals) → feasibility hard rules → apply in transaction → recompute checks → create revision/diff → return `{status, revisionId, trip, diff, findingsChanged}`. On over-constrained: `{status:"conflict", alternatives:[...]}` never silently breaks locks.
+- [ ] **A3.3 Undo/restore:** restore previous revision snapshot; undo operation returns new revision or pointer with `diff`; all sources call `patch_engine.apply()`.
+- [ ] **A3.4 Preview deterministic rules:** rule-based patch builders for hotel swap (Casa Fuster −$320), budget cut (target %), kid-friendly/less walking Day 2, add Girona day, cheaper, indoor swap, rain recovery, booking reconcile, review fixes; unknown → `{status:"unsupported", suggestions:[...]}`.
+- [ ] **A3.5 Tests:** each op valid/invalid; lock enforcement every source; no-op/invalid/unknown rejected; budget arithmetic invariant; conflict returns alternatives; undo/restore; transaction rollback on validator failure.
+
+### A4. Shared engine — Checker / Evidence Kernel
+- [ ] **A4.1 Deterministic rules (no model):**
+  - `BUDGET-MATH`: selected + onsite + taxes equals all-in; compare to budget; thresholds 90%/100%/over.
+  - `SCHEDULE-OVERLAP`: item intervals overlap; travel feasibility = haversine distance ÷ mode speed (walk 4.5 km/h, drive 25 km/h city, transit 18 km/h + 10 min buffer) + visit duration vs next start; flag infeasible.
+  - `OPENING-HOURS`: curated official-source snapshot for sample attractions/venues (closed weekday, open/close time) with source URL + fetched date; flag closed/disallowed slot.
+  - `WEATHER-RISK`: if forecast/typical weather precip probability ≥60% or temp extreme during outdoor-tagged item → warning; if beyond 15-day window label `climate normals` not forecast.
+  - `FIT-CONSTRAINT`: pace (walking km/day, stop count), child/mobility/dietary preferences vs item tags.
+  - `EVIDENCE`: price/weather/hours claims without live/official URL+timestamp flagged as `estimate`.
+  - `BOOKING-SYNC`: confirmed booking date/price/provider vs plan selection mismatch.
+- [ ] **A4.2 Finding schema + evidence requirement:** every finding has `ruleId`, `lane`, `severity`, numeric/string evidence, `affectedItemIds`; cannot emit finding without evidence; `fix` only via Patch Engine builder.
+- [ ] **A4.3 Claim ledger backend:** `claims` collected from sample snapshot, Open-Meteo weather response, FX response, `/api/geocode`, and planner output; `checkedAt` ISO timestamp; `verified` badge impossible unless `sourceUrl` http(s) + checkedAt + method; cache per trip; re-evaluate changed fields after edit.
+- [ ] **A4.4 Tests:** each rule catches seeded issue in sample v2 and does not false-positive on clean fixture; opening-hours snapshot fixture; forecast window guard; claim cannot be marked verified without URL/time; haversine/travel-time unit tests; budget math parity with JS.
+
+### A5. Strict AI validation & grounding
+- [ ] **A5.1 Pydantic result schemas:** destinations, flights, hotels, cars, attractions, itinerary, review findings, review narrative, booking extraction, scenario variants, review/replan patches; JSON parse failure → single repair/retry pass with error message → clear `502/422` SSE error if still invalid; never render unvalidated data.
+- [ ] **A5.2 Grounding checks:** normalize/validate stop/hotel coordinates via `/api/geocode` (country/city plausibility); only http/https URLs; price/date/cost bounds (positive, within 2× budget sanity unless flagged); date range validity; no NaN/empty required fields; reject invalid entry or mark estimate.
+- [ ] **A5.3 Provenance UI:** chips `Verified` / `Estimate` / `Unknown` with "Why this?" popover showing source link, checkedAt, method; applies to weather, FX, prices, photos, geocode; summary cards link to Claim Ledger.
+- [ ] **A5.4 Tests:** invalid JSON triggers one retry then structured error; fake URL/coords/negative cost rejected; schema roundtrip; provenance chip states; no unverified "Verified".
+
+### A6. Settings, connections, privacy
+- [ ] **A6.1 Connections tab:** store `OPENJIUWEN_API_KEY`, model, base URL, `JIUWENSWARM_GATEWAY_URL` server-side in local `data/settings.local.json` (gitignored, mode restricted), masked display, "Test connection" endpoint `POST /api/settings/test-connection`, clear button; never expose key to frontend logs.
+- [ ] **A6.2 Personal defaults:** home city, currency, travelers, pace, dietary/mobility notes persisted via `GET/PUT /api/settings`; prefill fields; memory integration.
+- [ ] **A6.3 Data controls:** export all, clear local data (trips, packing, settings, memories, documents, uploads) with typed confirm; privacy copy; `.gitignore` excludes data/settings/uploads.
+- [ ] **A6.4 Tests:** masked key, test connection failure/success stub, clear removes DB rows/files, defaults prefill, no secrets in responses/logs.
+
+---
+
+## 3. Phase B — Re-plan Copilot ("Change My Trip")
+
+### B1. Backend
+- [ ] **B1.1 Endpoint:** `POST /api/travel/replan/stream` (SSE) body `{tripId?, tripState(compact), instruction, locks, constraints?, mode}`. Emits: `step` (Understanding → Checking constraints → Patching → Critic/validation → Ready), `workflow` optional, `proposal {patch, summary, alternatives?}`, `done`/`error`. Proposal is NOT applied until explicit apply.
+- [ ] **B1.2 Live AI path:** revision prompt includes compact trip JSON, locks, allowed ops schema, instruction; asks ONLY patch JSON; server validates via Patch Engine; one repair retry; Critic pass checks locks/budget/feasibility; invalid/unsupported returns explanation + suggestions; endpoint `POST /api/trips/{id}/patches/apply` body `{patchId}` and `POST /api/trips/{id}/undo`.
+- [ ] **B1.3 Deterministic Sample intents (through same Patch Engine validator):**
+  - `swap hotel under $X / boutique`: Hotel Arts → Casa Fuster Hotel ($340/night, 4 nights → −$320; all-in $3,260, under budget $140; flights & locked items untouched).
+  - `cut budget by N%`: target all-in; swap hotel, downgrade car to compact $45/day (−$60), remove one paid museum (−$24); show savings breakdown; if impossible → alternatives.
+  - `make Day 2 kid-friendly and less walking`: swap Park Güell → CosmoCaixa Science Museum (indoor, kid-friendly, $24, −$16, −2.2 km walking) and Barceloneta Beach → Barcelona Aquarium (indoor, kid-friendly, $34, +$34, −1.7 km walking); net +$18, Day 2 walking −3.5 km; keep timed Sagrada; if Park Güell or beach locked → conflict alternatives.
+  - `add one day in Girona`: extend `dateTo` +1 day, move return flight +1 day (+$80 change fee), car 5 days (+$60), add Day 6 Girona overnight (hotel $210 + meals $90), city tax +$15 → all-in delta +$455; if flights locked (default) return conflict alternatives (cancel add-day / unlock + change return flight / new one-way return), no partial date change.
+  - `cheaper hotel`, `swap flight`, `add indoor`, `swap day`, `slower pace`, `make it cheaper` supported; unknown text returns `unsupported` with chips suggestions, no crash.
+  - Optional local fields missing on live AI output → server fills from deterministic defaults labeled `rule-based edit`.
+- [ ] **B1.4 Scope guard:** v1 edits itinerary/attraction swaps + at most one booking change; ambiguous/over-constrained returns `status:"conflict"` with 2–3 tradeoff options rendered as choices, no silent lock break.
+- [ ] **B1.5 Tests:** each intent produces expected ops/deltas via Patch Engine; locked hotel/flight/item rejected with clear reason; unknown request 200 unsupported; live invalid patch rejected/repaired; proposal not applied until apply; apply→undo restores exact state; concurrent replan conflict handled.
+
+### B2. UI
+- [ ] **B2.1 Command bar:** on Summary and Itinerary: input "Ask TripWise to change this trip…" + chips (`Cheaper`, `Swap hotel`, `Kid-friendly Day 2`, `Add Girona day`, `Less walking`); disabled/read-only state for past trips; keyboard accessible; mobile bottom-docked without covering map.
+- [ ] **B2.2 Streaming steps:** Agent Activity drawer shows replan steps with timings and payload expand/collapse; no duplicate mode labels; collapse to chip when done.
+- [ ] **B2.3 Diff proposal card:** before → after rows (`Hotel Arts $420/night → Casa Fuster $340/night · −$320`), summary deltas (`All-in $3,580 → $3,260 · $140 under`), affected items, walking/time deltas, warnings, locked notes, `Apply changes` / `Discard`; conflict state lists alternatives with tradeoff impact.
+- [ ] **B2.4 Apply/Undo/Discard:** Apply → `POST patches/apply` → skeleton ≤300ms → recompute map/budget/health + toast `Trip updated · Undo`; Discard leaves untouched and logs; Undo restores previous revision; map pin/labels update.
+- [ ] **B2.5 Locks UI:** lock icons on booking cards + day headers + item rows with tooltips; locked state respected; locks included in request; unlocked/flights behave clearly.
+- [ ] **B2.6 Guardrail:** desktop 1440×920 + mobile 390×844: run 4 chips, verify diff card, apply, budget/map updates, undo; locked hotel conflict; discard; zero console/page errors; screenshot.
+
+---
+
+## 4. Phase C — Trip Review Board, orchestration canvas, metrics / Plan Arena
+
+### C1. Trip Review Board ("Stress-test my trip")
+- [ ] **C1.1 Backend:** `POST /api/travel/review/stream` body `{tripId, tripState, mode}`; runs Checker Kernel on actual snapshot; groups findings into lanes `budget | logistics | weather | fit | evidence`; computes `scoreBefore`, `applyableCount`; emits `step`, `workflow`, `findings {lanes, findings[]}`, `done`.
+- [ ] **C1.2 Parallel reviewers + judge:** live modes run specialist reviewer calls concurrently (JiuwenSwarm team or `asyncio.gather` Native calls) → judge dedupes/ranks narratives, preserving rule IDs/evidence; deterministic Preview uses cached reviewer narratives generated from same checks, labeled `Local checks + cached review` vs `Live agent review`; no invented findings beyond kernel.
+- [ ] **C1.3 Seeded demo findings:** sample v2 produces: budget tax over $180; Day 2 missed Park Güell slot; rain risk 70% on outdoor Park Güell; Mercat del Born closed Monday; walking pace 9.2 km; non-vegetarian dinner option; estimated price claims; each with evidence + `fixable`.
+- [ ] **C1.4 Apply safe fixes:** select all safe fixes / per-fix toggles → combined patch via Patch Engine → itinerary reorders/swaps, budget under cap, score improves; show before/after summary + diff + Undo; unfixable items disabled with reason; conflicts (locked item) show disabled/reason.
+- [ ] **C1.5 API/tests:** `POST /api/trips/{id}/review/apply` body `{findingIds[]}` returns revised trip + diff; tests every seeded finding found, false-positive fixture clean, apply updates score/budget, locked fix rejected/disabled, deterministic output snapshot.
+
+### C2. Visible orchestration canvas + Critic loop
+- [ ] **C2.1 Workflow SSE schema:** `workflow {stepId, parentId?, agentId, agentName, role, status:"queued"|"running"|"done"|"rejected"|"approved", summary, tools[], elapsedMs?, tokens?, output?}`; JiuwenSwarm adapter maps agent/tool events; Sample deterministic script: Orchestrator → parallel Flights/Stays/Attractions → Itinerary → Budget Critic rejects first over-budget combo (`Over budget by $180 — city tax missing / swap hotel`) → Stays revises → Critic approves → Summary Writer; 250–400ms per step; same events power desktop Activity drawer and canvas.
+- [ ] **C2.2 Canvas UI:** nodes + animated edges (Orchestrator → specialists → Itinerary → Critic → Final), status spinner/check/reject badge, elapsed, one-line summary; click node focuses step details; Critic rejection visible with message + return edge + green approval; collapses to strip `5 agents · 1 critic revision · 38s`; mobile vertical/scrollable no overflow; graceful fallback to Activity log when backend lacks workflow events.
+- [ ] **C2.3 "How this trip was planned" upgrade:** timeline with workflow steps, critic notes, applied patches, review findings, evidence chips, approval status; opened from Summary.
+- [ ] **C2.4 Tests:** SSE fixture replays exact states; canvas renders rejection→revision→approval; node click; collapse/expand; mobile layout; no errors/missing workflow fallback.
+
+### C3. Run metrics & Plan Arena
+- [ ] **C3.1 Metrics capture:** `eval_service.record_run()` stores `runs` row per generation/review/replan/arena: mode, agents, tools, elapsedMs, token/cost only if backend reports (`tokensReported`, `costReported`), critic revisions, `jsonValid`, `constraintsMet` (via Checker), schemaVersion; missing values null → UI `—`; never estimate unless labeled estimate and computed from returned token usage.
+- [ ] **C3.2 Run strip UI:** completion strip e.g. `Deep Planning · 5 agents · 38.2s · 18.4k tokens · 1 critic revision · Verified JSON` / `Quick Planning · 1 turn · 2.2s · tokens n/a`; links to details.
+- [ ] **C3.3 Plan Arena:** `POST /api/travel/arena/stream` body `{brief, modes:["quick","deep"]}`; live mode runs through real paths with health check + timeouts; deterministic demo uses bundled real recorded benchmark fixtures labeled `Replayed benchmark` + `Instant Preview` sample; `GET /api/trips/{id}/arena`; scorecard compare time, agents/tokens, constraints met, budget accuracy, concrete Deep win/miss; `POST /api/trips/{id}/arena/merge` body `{baseRunId, pickByDay}` applies chosen days via Patch Engine revision.
+- [ ] **C3.4 Tests:** missing token/cost shows `—`; replay label enforced (`source:"replayed"`); merge produces valid revision/undo; arena endpoint offline fallback doesn't hang; recorded fixtures schema-valid.
+
+---
+
+## 5. Phase D — Booking Inbox
+
+### D1. Documents & extraction
+- [ ] **D1.1 API/storage:** `POST /api/trips/{id}/documents` multipart file (`.txt/.md/.eml/.pdf` up to 5 MB) or JSON `{text, filename}`; store file under `data/uploads/{trip_id}/{docId}` + `trip_documents` row; `GET /api/trips/{id}/documents`, `DELETE /api/trips/{id}/documents/{docId}`; local-only privacy note.
+- [ ] **D1.2 Redaction & safety:** regex-redact card numbers (13–19 digits with Luhn), CVV/payment fields, passwords before storage excerpt/model call; never store payment credentials; reject >5MB/unsupported with 415/413/422; sanitize filenames; shown "payment details removed" badge.
+- [ ] **D1.3 Extraction:**
+  - Normalized `Booking` fields from §1.2.1: `type flight|hotel|car|attraction, provider, confirmation, checkIn/out|depart/return, location, price, currency, status:"confirmed"|"selected", sourceDocumentId, confidence`.
+  - Deterministic parser templates for bundled sample hotel + flight confirmation text/PDF; structured LLM extraction (Pydantic schema + repair) for arbitrary text/PDF when live available; fallback to deterministic parser if LLM unavailable; fields editable in UI with confidence chips.
+  - Malformed/unrecognized doc: 422 `{error:"unrecognized_booking", hint}`; no crash/no partial junk.
+- [ ] **D1.4 Sample fixtures:** `fixtures/booking_hotel_arts.txt` (and PDF generated once): Hotel Arts Barcelona, guest 2 adults, **check-in 13 June (plan 12 June)**, check-out 16 June, 3 nights, **total $1,745 incl. tax/fees vs plan $1,680 → +$65**, confirmation `HA-7Q4K2M`, status confirmed. `fixtures/booking_flight_af.txt`: AF-1244 out 12 June 08:30 CDG→BCN, AF-1251 return 16 June 18:45 BCN→CDG, 2 travelers, $640, matches plan.
+- [ ] **D1.5 UI:** "Booking Inbox" tab/modal with dropzone + paste area; parsed booking cards with editable fields, confirmation/status/source chip; doc list; redaction note; mobile-friendly; no file leaves machine except structured extraction call (document excerpt only).
+
+### D2. Reconciliation & updates
+- [ ] **D2.1 API:** `POST /api/trips/{id}/bookings/reconcile` body `{bookingId?, booking?}`; compares booking vs plan selection/itinerary: date mismatch (check-in/out/night count), price delta, provider/confirmation mismatch, overlap/missing night, unconfirmed plan selection, extra/missing booking; returns conflicts `[{conflictId, type, severity, planned, actual, deltaMoney?, fixable}]` + proposed patch.
+- [ ] **D2.2 Apply reconciliation:** "Reconcile" applies patch via Patch Engine: e.g., hotel check-in 12→13 June, nights 4→3, price 1680→1745 (delta +$65), recompute budget/all-in, mark booking `confirmed`, update booking card `Selected → Confirmed` with confirmation `HA-7Q4K2M`, source doc link; flight confirmation marks flights confirmed; undoable revision.
+- [ ] **D2.3 Booking cards:** Summary bookings show confirmation number, status chip, source doc, parsed price; skip unbooked selection label remains honest.
+- [ ] **D2.4 Tests/guardrail:** paste/drop sample → fields + conflict banner (+$65, off-by-one date/night) → Reconcile → budget/booking card updated, revision/undo; matching flight no conflicts; malformed doc rejects gracefully; payment numbers never in DB/files/responses; missing PDF lib graceful error; zero console errors; mobile modal fits.
+
+---
+
+## 6. Phase E — Today / Live Companion, disruption re-plan, Trip Watch
+
+### E1. Today / Live Trip view
+- [ ] **E1.1 Today data:** derived from active TripState + `clock.now()`; `GET /api/trips/{id}/today?at=` returns destination local time, timezone, trip day index, today's items split `done|now|next|upcoming` using times/check-offs, next booking/confirmation codes, remaining budget, weather summary; demo override `?demoDay=2&demoTime=14:00` labeled "Demo clock" so 2027 trip is usable in demo/tests.
+- [ ] **E1.2 UI:** "Today" entry on Trip Library/summary; date/time at destination + home; Now/Next card; today timeline with check-offs persisted in trip state (item `doneAt`) + revision; map focuses today's pins (filter); booking/confirmation codes copy; notes; packing progress; phrases shortcut; day switcher chips; mobile-first, no overflow, printable day card (print CSS); past/today entry if date matches.
+- [ ] **E1.3 Tests:** clock freeze tests start/mid/end day; check-off persists across reload; demo day override; day switcher updates map/items; mobile no overflow; print view no buttons.
+
+### E2. Disruption-aware day re-plan
+- [ ] **E2.1 API:** `POST /api/travel/replan-day/stream` body `{tripId, dayIndex, reason:"rain"|"flight_delay"|"skip_walking"|"cut_cost"|"custom", instruction?, tripState}`; emits steps, proposal patch (day-scoped only + budget delta), `why` explanation; apply via Patch Engine → revision/undo.
+- [ ] **E2.2 Deterministic rules (Sample):**
+  - `rain` afternoon: Park Güell → Museu Nacional d'Art de Catalunya (indoor), adjust time, −$8, −0.4 km walking, keep timed Sagrada intact; locked outdoor item → conflict alternatives.
+  - `flight_delay +2h`: shift arrival/check-in/dinner +2h, mark missed item skipped/rebook option, add note, recalc day durations.
+  - `skip_walking/tired`: replace 3.2 km walking tour with taxi + 2 stops / café break, reduce walking ≥2 km, +$18 taxi, keep anchors.
+  - `cut_cost`: cheapest low-cost swaps with savings summary; target day savings shown.
+  - `custom`: rule fallback or live AI constrained to day ops; unknown → unsupported suggestions.
+- [ ] **E2.3 UI "Something changed?"** action on Today/Summary with chips Rain / Flight delay / Skip walking / Cut today's cost / Custom; streaming activity; proposal diff (Park Guell -> CosmoCaixa Science Museum, -$16, indoor, -2.2 km walking); Apply/Discard/Undo updates Today/map/budget/weather.
+- [ ] **E2.4 Guardrail/tests:** rain replan changes activity/indoor flag, budget/map update, undo restores; flight delay shifts times; locked item conflict alternatives; mobile no overflow; zero errors.
+
+### E3. Trip Watch + Recovery Playbook
+- [ ] **E3.1 Data/scheduler:** `watches` + `trip_events`; in-process asyncio scheduler started at app startup (`watch_service.start()`), configurable interval (default 30 min, `TRIPWISE_WATCH_INTERVAL`), polls Open-Meteo only for active saved trips within **15-day forecast window** (start/end within window; otherwise no fake forecast → status `outside_forecast_window` and note climate normals only); open-meteo failure logs, no alert; per-trip lock/rate limits.
+- [ ] **E3.2 Rules:** threshold config in watch settings (precip probability ≥60% during outdoor item time window, temp extremes, high wind); creates event `{type:"weather_rain", severity, title, detail:{source:"open-meteo", sourceUrl, checkedAt, window, probability}, affectedItemIds, options:[recoveryPatch...]}`; dedupe same event per trip/day/type.
+- [ ] **E3.3 Recovery options:** 2 options preserving locks/bookings (e.g., `Swap Park Güell to indoor museum (apply)`, `Move Park Güell to Day 3 morning`); each shows cost/time/walking/lock impact; apply via Patch Engine, event → `resolved` with applied revision; history/claim ledger; UI Alerts inbox card with source/timestamp and option buttons; watch on/off toggle.
+- [ ] **E3.4 Demo simulated alert:** `POST /api/trips/{id}/watch/simulate` allowed only when sample/preview; creates event through same pipeline labeled **"Simulated alert (demo)"** + `source:"simulated"` (never says live/real timestamp as live); triggers alert card.
+- [ ] **E3.5 API/tests:** `GET/POST /api/trips/{id}/watch`, `GET /api/trips/{id}/events`, `POST /api/trips/{id}/events/{eventId}/apply`, `POST .../dismiss`; tests simulated rain alert → recovery applied → event resolved/budget/map update; forecast-window guard blocks out-of-window live alert; dedupe; scheduler off in tests unless enabled; watch toggle persists.
+
+---
+
+## 7. Phase F — Offline Trip Pack, Spend Tracker, Travel Memory
+
+### F1. Offline Trip Pack + `.ics` + PWA
+- [ ] **F1.1 Offline pack API:** `POST /api/trips/{id}/offline-pack` returns HTML attachment (`Content-Disposition: tripwise-{trip}.html`) self-contained with inline CSS/JS/state JSON — **no external fonts/CDNs/tile requests**; works on `file://` airplane mode; includes Today/day cards, times, notes, confirmation codes, booking contacts, phrases, packing check-offs, item check-offs, spend quick-add + remaining budget, notes saved to embedded localStorage key; inline SVG schematic map from lat/lng (no tiles); "Open in maps" external links optional only when online; print styles; label "Offline snapshot {date}".
+- [ ] **F1.2 `.ics` calendar export:** `GET /api/trips/{id}/calendar.ics` (text/calendar; RFC5545, CRLF, UTC or TZID, UID, SUMMARY, LOCATION, DTSTART/DTEND, DESCRIPTION): flights, hotel check-in/out, timed itinerary items, car pickup/return; validate with ical parser in tests; include `?download=1`.
+- [ ] **F1.3 Booking/packing tracker:** per-trip packing check-offs keyed `tripId` (store in TripState/revision), booking confirmations/notes/links on booking cards, printable summary.
+- [ ] **F1.4 PWA (optional alongside offline pack):** `manifest.webmanifest` (name, icons, theme), service worker caching app shell/static (`?v=` cache name versioned, cleanup old caches on activate), active trip snapshot cached, offline banner `Offline — showing saved trip`, graceful retry when back online, no SW in local file; offline fallback for landing/summary/day/phrases/packing.
+- [ ] **F1.5 Tests:** Playwright offline mode loads cached trip + offline banner; downloaded pack opened via `file://` offline shows trip/check-offs/expense/remaining budget/SVG map; `.ics` parsed events counts/times; no external requests in pack (assert request interceptor zero network); pack size reasonable (<2MB).
+
+### F2. Spend Tracker / Budget Copilot
+- [ ] **F2.1 Data/API:** `expenses` table/expense schema `{id, tripId, amount, currency, amountBase, category, note, spentAt}`; `GET /api/trips/{id}/expenses`, `POST`, `PATCH /api/trips/{id}/expenses/{expenseId}`, `DELETE`; `POST /api/trips/{id}/expenses/quick-add` body `{text}` accepts patterns: `Dinner €48 for two, taxi €14`, `$25 museum`, `coffee 4.50 EUR`; regex parse amounts/currency/categories; cached FX conversion to trip currency (live FX if available, otherwise cached/fallback label); optional LLM fallback only if live available; returns created expenses + remaining budget.
+- [ ] **F2.2 Accounting model:** explicit definitions in `services/spend_service.py` and UI legend: `planned` selected+onsite, `prepaid` booked/category totals, `actual` expenses; avoid double-count: display `planned vs actual`, `remaining daily allowance`, `end-of-trip forecast` (actual run-rate + remaining planned), category bars; never subtract prepaid twice; budget strip in Summary/Today/offline pack.
+- [ ] **F2.3 Suggestions:** rules + Patch Engine: if forecast over budget, suggest low-cost swaps (`Swap tomorrow's paid museum for free walking tour → finish $120 under`), show diff/apply; CSV export `GET /api/trips/{id}/expenses.csv`.
+- [ ] **F2.4 UI/tests:** quick-add input with examples, category chips, editable/delete expenses, totals match budget math, CSV download, offline pack spend log sync only in pack local state; tests parse currency variants/FX fallback/accounting no double count/CSV/suggestions valid patch.
+
+### F3. Travel Memory (inspectable local profile)
+- [ ] **F3.1 Store/API:** `profile_memories` seeded sample: `avoid_rental_car` (prefer trains/taxis), `no_activities_before_0930`, `walkable_neighborhoods`, `vegetarian_friendly_dining`; fields `{id, key, value, sourceTripId, confidence, userEdited, enabled}`; `GET /api/memories`, `POST`, `PATCH /api/memories/{id}`, `DELETE`; no sensitive trait inference; user-editable text; opt-in toggle.
+- [ ] **F3.2 UI & application:** "For you" panel in Trip Library/Settings with toggle/edit/delete, source trip label, confidence; memory chips in wizard ("Prefilled because…") when defaults applied; merge rules into default preferences/prompts (`avoid car` hides/skips car suggestion, `no activities before 09:30` adjusts new itinerary start); post-trip debrief modal asks confirm before adding any memory; deleting/disabling immediately stops application.
+- [ ] **F3.3 Tests:** memory applied to new trip defaults/itinerary; disable/delete stops application; no auto-add without confirm; API validation; no sensitive attributes seeded.
+
+---
+
+## 8. Phase G — Tradeoff Interrupts ("Ask me before you commit")
+
+- [ ] **G1.1 Protocol:** SSE `decision.request {id, tripId, prompt, options:[{id,label,impacts:{money,time,walkingKm,note}}], timeoutSec, defaultOptionId}` emitted mid-stream; in-memory `DecisionRegistry` maps pending id → `asyncio.Future`; `POST /api/travel/decision` `{id, choiceId}` resolves and resumes same stream; timeout picks `defaultOptionId` and logs `timed_out`; disconnect cancels with safe default; concurrency safe per stream; max 2 gates per run (`decisionCount` cap).
+- [ ] **G1.2 Deterministic gates (Sample):**
+  - Gate `FLIGHT-BUDGET`: nonstop saves 5h but +$240 → would be $80 over budget: options `Nonstop + trim hotel` / `1-stop + keep hotel` / `Raise budget to $3,480`; each option produces a scoped Patch via Patch Engine after choice.
+  - Gate `TICKET-PARK`: timed Sagrada ticket $104 vs free park morning; option impacts cost/time/walking; second gate only if first fired; never >2 questions.
+  - JiuwenSwarm adapter maps gateway interactive question events if supported; else TripWise orchestration layer owns pause/resume.
+- [ ] **G1.3 UI:** decision card in activity/chat area with prompt, option cards + quantified impacts, choose button; loading/paused state; chosen option recorded in revision history/plan ledger (`decision` event); mobile accessible + keyboard; timeout visibly selects default.
+- [ ] **G1.4 Tests:** endpoint pauses until choice; resume returns final patch; timeout chooses default; invalid id 404/409; concurrent decisions isolated; >2 gate attempt blocked; Preview scripted gates use same protocol; zero console errors.
+
+---
+
+## 9. Phase H — Supporting features
+
+### H1. Scenario comparison + budget optimizer
+- [ ] **H1.1 API/data:** `POST /api/travel/scenarios` or `/stream` `{tripId, tripState}` returns 3 variants `Value | Balanced | Experience` with `variantId, label, allInCost, budgetDelta, pace, hotelClass, highlights[], healthScore, patch`; Sample builds deterministic variants from base trip via Patch Engine builders (Value: Casa Fuster + compact car + free walking; Balanced: base trimmed under budget; Experience: Hotel Arts + nonstop + extra Girona); live modes use AI schema + validator; no fake prices.
+- [ ] **H1.2 UI:** compare cards with all-in cost, pace, hotel class, highlights, health; "Choose this" applies variant patch via Patch Engine (revision/undo); budget slider + toggles (`Fit under $X`, faster flights, boutique, no car) recalculate using deterministic rules and show suggested swaps; mobile horizontal scroll/snap; tests each variant valid patch, choose applies/undo, slider clamps, no negative balance, zero errors.
+
+### H2. Ground Truth Claim Ledger ("Verify trip")
+- [ ] **H2.1 API/UI:** `GET /api/trips/{id}/claims` groups claims; `POST /api/trips/{id}/claims/recheck` refreshes live weather/FX/geocode claims; Coverage % = verified/material claims; ledger drawer lists material claims with value, source type (`live|official|estimate|unknown`), source link, checkedAt, method; filters `All / Grounded numbers only / Estimates`; provenance chips on Summary cards + "Why this?" popover; re-check changed claims after edit; claim status cannot say verified without URL+timestamp (enforced server-side).
+- [ ] **H2.2 Tests:** coverage math fixture; no verified without URL/timestamp; offline sample snapshot works; re-check updates checkedAt; UI filter/chips; zero errors.
+
+### H3. Trip Simulator ("Run the trip")
+- [ ] **H3.1 API/service:** `POST /api/travel/simulate-day` `{tripId, tripState, dayIndex}` returns `{timeline:[{t,lat,lng,itemId,phase}], conflicts:[findings], estimates:{travelMethod, speedKmh, bufferMin}}`; deterministic kinematic simulation along itinerary distances; Checker rules for overlap/travel/opening/slot (seeded Day 2 Sagrada→Park Güell conflict: arrive 16:20 vs slot 16:00 etc.); transparent estimated transit/hours labels.
+- [ ] **H3.2 UI:** in Summary/Itinerary "Simulate day" opens player: animate marker along route (Leaflet polyline or map pin), scrub timeline/speed, day selector; conflict cards at affected times; "Fix Day" applies selected fixes via Patch Engine preserving timed tickets where possible (revision/undo); mobile playable/no overflow; tests sim output deterministic, seeded conflict appears, fix updates itinerary/budget, undo, labels not fake live.
+
+### H4. Read-only companion share (optional, low priority)
+- [ ] **H4.1 API/page:** `POST /api/trips/{id}/share` creates token (`shares` table), `GET /s/{token}` renders read-only live snapshot responsive trip page (no edit controls, no API keys, show "Updated {time}" and expiry/revoke); `DELETE /api/trips/{id}/share/{token}` revokes → 404; copy share link; no group voting/social scope.
+- [ ] **H4.2 Tests:** token unguessable, revoke works, read-only no mutation endpoints, expired/invalid 404, no secrets in page, mobile render.
+
+### H5. Executive evaluation strip
+- [ ] **H5.1 Eval service/API:** automatically evaluate each run: `jsonValid`, `budgetArithmeticValid`, `coordsResolvable`, `openingDaySanity`, `retries`, `criticRevisions`, `latencyMs`, `tokens/cost (if reported)`, `constraintsMet`; store in `runs.metrics_json`; `GET /api/evals?mode=&limit=` + CSV; dashboard table per mode with seed fixture runs for fresh demo; label live/replayed/sample distinctly; no invented numbers.
+- [ ] **H5.2 Tests:** fixture eval calculations; missing data `—`; CSV columns; replay labels; UI table renders; zero errors.
+
+---
+
+## 10. Phase I — Demo package, docs, tests, Definition of Done
+
+### I1. Executive demo script (≈4 minutes)
+- [ ] **I1.1 Pre-demo:** preload rich `sample_barcelona_costa_brava` (5 days, 2 travelers, $3,400, seeded issues); pre-open hotel confirmation fixture and offline pack on phone/second tab; server running fresh DB; deterministic Preview path; clear cache-busted media.
+- [ ] **I1.2 Script:**
+  - `0:00–0:20` Open on loaded trip summary, not wizard: "Last time TripWise wrote a plan. Today it keeps the plan correct and alive."
+  - `0:20–1:00` **Trip Review Board:** stress-test → 5 lanes with evidence → apply 4 safe fixes → budget under cap, missed slot fixed, score up.
+  - `1:00–1:40` **Re-plan Copilot:** lock hotel + Sagrada → "Make Day 2 kid-friendly under $250" → diff (−$, walking, buffer) → Apply → Undo.
+  - `1:40–2:20` **Booking Inbox:** drop/paste hotel confirmation → off-by-one date/night + $65 gap → Reconcile → Confirmed booking + updated budget.
+  - `2:20–3:05` **Trip Watch / disruption:** turn Watch on → labeled demo rain alert Day 2 Park Güell → two recovery options with impacts → Apply → map/budget update + resolved history.
+  - `3:05–3:35` **Take it with you:** export/open offline pack in airplane mode on phone → Today/next stop/confirmation/SVG schematic map → check off ticket → log "taxi €14" → remaining budget.
+  - `3:35–4:00` **Close:** "How this trip was planned" timeline: planner → reviewer agents → applied patches → reconciled confirmation → watch recovery; metrics/evidence strip; "Models propose, deterministic tools verify, guardrails enforce — local-first."
+  - Backup if time/feature issue: swap Watch or Booking order; never exceed 4 min; show Spend/Memory/Scenarios only on questions.
+- [ ] **I1.3 Demo QA:** rehearse with network disabled (Preview/Sample all flagship flows), with API key absent, after browser storage clear; no console errors; verify timing; backup recorded video.
+
+### I2. README, media, docs
+- [ ] **I2.1 README features/copy:** add new capabilities concisely; keep existing layout/structure and responsive `<picture>` media; update captions only where needed; describe simulated/demo labels honestly; quickstart unchanged.
+- [ ] **I2.2 Media:** refresh desktop + mobile screenshots/video for new flows using new versioned filenames/queries (cache-busting); keep 1308×888 framed desktop style; mobile native 390px portraits; verify all local links.
+  - **Mobile tour contract:** must be a complete, smooth walkthrough — intro → first screen (Travelers) → Budget → Preferences → Destinations → Flights → Hotels → Car Rental → Attractions → Itinerary → Summary (all sections) → outro. Start on the first screen, show every step sequentially with visible cursor clicks/smooth scrolling, no skipped screens, no jump cuts/flicker, portrait frame that fits phone viewport; desktop tour follows the same full sequence.
+  - **Mobile README media contract:** hero SVG has separate raised walking trail/attractions vs car road; architecture diagram shows FastAPI forking to 3 parallel engines; summary phone shot shows map + daily itinerary together (not map-only or budget-only) in a frame that fits the screen.
+- [ ] **I2.3 Docs:** keep this plan local/internal (untracked or remove before public release; history retains); update `README` API/table if endpoints change.
+
+### I3. Tests & guardrail matrix
+- [ ] **I3.1 Pytest:** store/migrations/export-import; Patch Engine all ops/locks/rejections/undo/transactions; Checker each rule + clean fixture; schemas/grounding; replan intents; review findings/apply; booking parse/reconcile/redaction; watch window/simulated alert/recovery; offline HTML no external requests; ICS parser; expenses parser/accounting; memories; scenarios; claims; simulator; decisions timeout/concurrency; arena metrics/replay; share; evals.
+- [ ] **I3.2 `scripts/ux_guardrail.py`:** add desktop + mobile flows for Re-plan (chips/diff/locks/apply/undo), Review Board (findings/lanes/apply fixes), canvas (reject→approve/collapse), Booking Inbox (paste/drop/reconcile), Today/replan-day/watch alert/apply, Offline pack, Spend quick-add, Memory toggle, Tradeoffs, Scenarios, Claim Ledger, Simulator, Arena/evals; desktop 1440×920 + mobile 390×844 no overflow; zero console/page errors; zero 4xx/5xx; screenshots.
+- [ ] **I3.3 Final verification:** `pytest` all pass; guardrail 0 failures; network-off/API-key-off fallback check; cache-bust `?v=` bump; README links check; clean tree/commits pushed; plan doc status documented.
+
+### I4. Definition of Done (per capability)
+- [ ] Every feature has: backend/data contract + deterministic Sample path + valid live path/fallback + labeled provenance/simulation + mobile/desktop UI + pytest + guardrail + docs/demo script + zero regression in existing flows.
+- [ ] Managers see at least 3 never-before capabilities: Re-plan Copilot with locks/diff/undo; Trip Review Board with evidence + one-click fixes; Booking Inbox reconciliation; plus live-trip recovery/offline/spend/memory/scenarios/tradeoffs as supporting proofs.
+- [ ] All core scenarios work with no API key/gateway/network (Preview/Sample); simulated/replayed/estimated data clearly labeled; no fake live claims.
+- [ ] Shared engines power every mutation/check; all tests + guardrail green; mobile clean; README/media refreshed.
+
+---
+
+## 11. Feature coverage map (every proposed feature → section)
+- [ ] SQLite Trip Library + revisions/undo → **A1, A2**
+- [ ] Editable plan + locks → **A2**
+- [ ] Trip Patch Engine → **A3** (used by B, C, D, E, F, G, H)
+- [ ] Checker / Evidence Kernel → **A4** (used by C, E, H)
+- [ ] Strict AI validation + provenance chips → **A5**
+- [ ] Settings/connections/privacy → **A6**
+- [ ] Re-plan Copilot + diff/apply/undo → **B**
+- [ ] Trip Review Board + fixes → **C1**
+- [ ] Orchestration canvas + Critic loop + "How planned" → **C2**
+- [ ] Run metrics + run strip + Plan Arena + merge → **C3**
+- [ ] Booking Inbox + redaction + reconciliation → **D**
+- [ ] Today / Live Companion → **E1**
+- [ ] Disruption re-plan ("Something changed?") → **E2**
+- [ ] Trip Watch + Recovery Playbook + simulated alert → **E3**
+- [ ] Offline Trip Pack + `.ics` + PWA + packing tracker → **F1**
+- [ ] Spend Tracker / Budget Copilot → **F2**
+- [ ] Travel Memory → **F3**
+- [ ] Tradeoff Interrupts → **G**
+- [ ] Scenario compare + budget optimizer → **H1**
+- [ ] Claim Ledger ("Verify trip") → **H2**
+- [ ] Trip Simulator + Fix Day → **H3**
+- [ ] Read-only companion share (optional) → **H4**
+- [ ] Executive evaluation strip → **H5**
+- [ ] Demo script, README/media, tests/guardrail, DoD → **I**
+
+---
+
+## 12. Leftovers after 2.0 + next major version (TripWise 3.0) — saved 2026-12-15
+
+### 12.1 Leftovers to finish in current codebase
+- [ ] **Single canonical trip state (wizard rewrite):** wizard still stores legacy `S` and mirrors via `canonicalStateFromLegacy` / `legacySnapshot`; finish canonical-first flow so rendered trip, budget, patch history and saved library share one source of truth (removes whole class of mismatches).
+- [ ] **Cross-city data hygiene:** block Barcelona sample hotel/coordinates in non-Barcelona Patch Engine swaps (done in this slice) and repair saved mismatched trips at startup (done in this slice); add regression tests.
+- [ ] **One demo only:** Instant Preview (2-day Paris-Barcelona) and My Trips 5-day Barcelona & Costa Brava demo duplicate the same pitch; decide ONE visible demo (or make Instant Preview open the 5-day demo) to stop confusing users.
+- [ ] **Screenshots/README freshness:** old wizard screenshots still show pre-split/old labels in places; refresh after UI label changes; keep README plain, short and jargon-free for first-time readers.
+- [ ] **Guardrail labels:** update `scripts/ux_guardrail.py` expected tool strip names (`Check trip` after rename) and run full desktop + mobile guardrail again.
+- [ ] **Live planning validation:** validate model-generated hotel names/coordinates against the selected destination before saving; quick/deep results still rely on model estimates (must stay labeled as estimates).
+- [ ] **Destination-aware deterministic fallbacks:** sample-specific Barcelona fix ops in checker/replan/scenarios must stay gated to sample/Barcelona trips (continue auditing).
+- [ ] **Secrets at rest:** OpenJIUWEN key, SMTP password, webhook token are stored plaintext in SQLite; add OS keychain/encryption option and never expose masked values.
+- [ ] **Security baseline for public hosting:** optional login/password gate (this slice adds HTTP Basic auth via env), CORS restriction option, rate limiting for `/api`, safer `/health` payload.
+- [ ] **Tests/quality:** expand pytest around migrations, auth, deployment config, and rerun UX guardrail; keep docs/PRODUCT-WOW-* untracked.
+
+### 12.2 Big bets for TripWise 3.0 (next major version)
+1. **Real prices, availability and provider links** — connect flight/hotel/car/attraction providers (e.g. Amadeus/Kiwi/Skyscanner/Booking/Expedia/Tiqets partner APIs) so plans show live quotes, availability, deep links and price provenance instead of model estimates. Start with a provider abstraction + cached quotes + "live vs estimate" badges; booking/payments later (partner contracts, legal/tax).
+2. **Live trip companion during travel** — flight status/delays/gate changes, weather/transit/traffic alerts, calendar + email/booking sync, push notifications on phone, offline maps/navigation, automatic day recovery suggestions. Current Watch only checks Open-Meteo rain inside 15 days.
+3. **Optional accounts, cloud sync and group trips** — multi-device sync, family/friends co-planning, voting on options/scenarios, shared budget and expense splitting ("who owes whom"), comments/activity feed, permissions. Keep local-first mode and make cloud opt-in.
+4. **Mobile/desktop product packaging** — native-feeling mobile app or installable desktop app: push notifications, offline maps, ticket wallet, quick access to bookings; auto-updates and one-click installer.
+5. **Automated booking & payments** — only after provider links + accounts; partner checkout/affiliate first, in-app payment later (PCI, refunds, support, fraud, compliance).
+6. **Localization & accessibility** — multi-language UI, localized dates/currencies/units, RTL, screen-reader/keyboard audits, larger touch targets; multiple currencies in canonical state (currently USD assumptions in mapping).
+7. **Personalization & smarter planning** — richer travel profile, learned preferences across trips, budget/style personalization, explainable plan revisions, optional local/offline model mode, reusable trip templates and multi-city/round-the-world planning.
+8. **Platform & ecosystem** — plugin/provider SDK, import from email/PDF/calendar, public API/webhooks, trip export to other tools, analytics/quality dashboard (evals) for planning accuracy and user outcomes.
+
+### 12.3 Suggested order of execution
+- Phase 1 (NOW): finish leftovers (canonical state, demo consolidation, security/deploy readiness, tests/guardrail).
+- Phase 2: provider abstraction + live prices/availability/links with clear live/estimate badges.
+- Phase 3: live trip companion (flight status, notifications, calendar/mail sync, offline maps).
+- Phase 4: optional accounts/cloud sync + group collaboration/expense split.
+- Phase 5: localization/accessibility + packaging + booking/payments partnership.
+
+### 12.4 Deployment & public hosting plan (GitHub-ready)
+- **Constraint:** GitHub Pages is static-only — cannot run FastAPI/SQLite/SSE. Use GitHub repo + Actions + container hosting (Render/Railway/Fly.io/Azure Container Apps/Cloud Run/VPS) or GitHub Codespaces for temporary demos only.
+- **Assets added:** `Dockerfile` healthcheck, `docker-compose.yml` with named volume `/app/data`, `.github/workflows/docker-publish.yml` to build/push `ghcr.io/<owner>/tripwise`, `render.yaml` blueprint with disk + health path, `docs/DEPLOYMENT.md`.
+- **Required hosting setup:** persistent volume for `data/tripwise.db` + uploads; env secrets (`OPENJIUWEN_API_KEY`, SMTP/webhook, `TRIPWISE_ACCESS_PASSWORD`); HTTPS; single replica for watch poller; long request/SSE timeouts; health check `/health`; optional sample-only mode without key.
+- **Security gate before public URL:** enable `TRIPWISE_ACCESS_PASSWORD` (HTTP Basic auth, `/health` and read-only `/s/{token}` remain public), change default user, restrict CORS if needed, never commit `.env`.
+- **Acceptance:** `docker compose up --build` works locally with volume persistence; unauthenticated `/` prompts for login while `/health` is 200; CI publishes image; deploy doc explains Render/Fly/VPS steps and backup (`Settings → backup` / volume snapshot).
+
+### 12.5 What is still missing for a truly full 3.0 plan (added 2026-12-15)
+The 8 big bets above are the product direction; a complete 3.0 plan also needs these workstreams:
+1. **Privacy, security & compliance** — GDPR/CCPA-style export/delete, consent for email/calendar access, OAuth scope minimisation, encryption at rest/in transit, PII redaction beyond cards (passports, addresses, phone), audit log, data residency, vulnerability disclosure, abuse/rate limits.
+2. **Reliability & observability** — error tracking, structured logs/metrics/traces, uptime checks, provider timeout/retry/circuit-breaker rules, clear degraded states when live providers fail, backup/restore drills, status page, token/cost budgets per user.
+3. **Architecture & data evolution** — canonical schema v3 + migrations, multi-currency and time-zone correctness, provider quote cache with expiry, offline sync/conflict resolution (delta sync / CRDT), idempotent booking/document ingestion, stable IDs across providers.
+4. **Provider & partnership strategy** — exact flight/hotel/car/ticket/transit/maps/weather/email/calendar providers, ToS/licensing, cost per call, caching policy, affiliate vs booking model, fallback provider chain, sandbox/test fixtures.
+5. **Travel coverage gaps** — visas/entry rules/passport validity, travel advisories and emergency contacts, multi-city/open-jaw/one-way trips, trains/buses/ferries, accessibility needs, dietary/medical constraints, insurance, tax/fee breakdown, seasonality/crowds, carbon footprint.
+6. **Planning quality & optimisation** — deterministic route/time solver, real opening hours and travel times, budget optimiser under constraints, multi-city sequencing, explainable changes, benchmark/eval datasets measuring plan accuracy and user satisfaction.
+7. **Business model & AI cost controls** — free local mode vs paid hosted tier, bring-your-own key vs managed key, usage quotas, model routing/caching, cost ceilings, affiliate revenue, licensing of the open-source repo.
+8. **UX, distribution & growth** — first-run onboarding/templates, in-app feedback, email-forwarding address for confirmations, browser clipper/extension, app-store packaging, import/export compatibility, localisation rollout, accessibility audit.
+9. **Engineering release pipeline** — CI must run pytest + UX guardrail + security/dependency scanning (not just Docker publish), staging environment, feature flags, rollback plan, versioned API, migration tests and loading/performance tests.
+10. **Support & operations** — in-app help, backup/restore docs, account deletion, migration path local → cloud, incident runbook, customer feedback loop and analytics privacy controls.
+
+### 12.6 Decisions to lock before building the 3.0 phases
+- Target user: solo traveller, families/groups, or travel agents/teams?
+- Business model: fully open-source local tool, freemium hosted, or B2B/agency?
+- Primary platform: web app, mobile app, desktop app, or PWA first?
+- Local-first vs cloud stance: optional sync only, or cloud-default accounts?
+- Languages/markets and supported currencies for launch.
+- Provider partners/API budgets and whether real booking/payments are in scope.
+- AI data policy: which providers receive trip data, BYO-key default, local-model support.
+
+---
+
+## 13. TripWise 3.0 — Full product & delivery plan (2026-12-15)
+
+### 13.1 Vision, users and principles
+**Vision:** one trustworthy place to plan, check, book, share and live through a trip — usable offline on one computer, optionally synced across devices and travelling companions.
+
+**Primary users**
+- Solo/couple/family traveller planning a multi-day trip (primary).
+- Small group of friends/family co-planning and sharing costs.
+- Power traveller / travel organiser who wants saved preferences and repeatable workflows.
+- (Secondary, later) travel agent / small agency needing client-ready plans.
+
+**Principles**
+1. Honest data: live prices are labelled live with source + timestamp; estimates are labelled estimates; never invent live quotes, availability or bookings.
+2. Local-first by default: everything core works without account, cloud or key; cloud sync and accounts are opt-in.
+3. One canonical trip state drives UI, checks, patches, exports, offline pack and sync.
+4. Every mutation is validated, revisioned and undoable.
+5. Plain language first: simple default screens, advanced tools tucked away, no internal jargon.
+6. Privacy by design: minimal data sent to AI/providers, redaction, explicit consent, export/delete always available.
+7. Graceful degradation: if a provider/AI/network fails, core planning, saved trips and offline pack still work.
+
+**Non-goals for 3.0 initial release:** full OTA checkout/payment (affiliate/deep-link first), corporate travel policy engine, visa application processing, social network feed.
+
+### 13.2 Decisions and default assumptions
+| Decision | Recommended default | Alternative |
+|---|---|---|
+| Target segment first | solo/couple/family traveller | groups/agents first |
+| Business model | open-source local app + optional paid hosted plan | fully free / B2B |
+| Primary platform | responsive web/PWA first, mobile shell later | native mobile first |
+| Cloud stance | local-first, optional account + sync | cloud-default |
+| Launch languages | English first, add Russian/Spanish/Hebrew next | all at once |
+| Live data | provider abstraction with configurable keys | bundled single vendor |
+| Booking/payments | affiliate/deep links first, checkout later | partner checkout early |
+| AI data policy | BYO key supported; managed key only with explicit opt-in | managed only |
+
+If product owner does not choose otherwise, Phase 1–4 assume these defaults.
+
+### 13.3 Target architecture (3.0)
+- **Client:** existing vanilla JS SPA (zero build) + PWA service worker; optional Capacitor/Tauri wrapper later for store/desktop packaging.
+- **Server:** FastAPI on port 3025; SSE streaming; single process for background pollers; optional worker process for provider refresh/notifications.
+- **Canonical storage:** SQLite local file `data/tripwise.db`; schema v3 with migrations; optional PostgreSQL for cloud sync deployment (repository layer abstracted).
+- **Canonical model:** `TripState` v3 becomes the only source of truth; legacy `S` is deprecated and removed once wizard/rendering read/write canonical directly; legacy snapshot import stays for existing trips.
+- **Provider layer:** `services/providers/` with adapters: `flights`, `hotels`, `cars`, `attractions`, `weather`, `fx`, `geocode`, `routing/transit`; each returns normalized quotes with `sourceType(live|estimate|unavailable)`, `provider`, `quoteId`, `fetchedAt`, `expiresAt`, `deepLink`, `price`, `currency`, `conditions`. Cache table with TTL; no provider call in Sample/Instant Preview mode.
+- **AI layer:** model router (Quick/Deep/JiuwenSwarm; optional managed key/BYO key), strict JSON validation, prompt versioning, eval harness, token/cost metering and caps; AI never invents provider data — it may only propose actions on validated data.
+- **Auth/cloud (optional):** email magic-link or OAuth; sessions; per-user trips owned/shared via roles (`owner`, `editor`, `viewer`); invite links; sync endpoint with revision-based conflict detection; local export/import remains complete.
+- **Notifications:** background poller (single instance/lock), outbox table with retries; channels in-app, email SMTP, webhook push, mobile push later; user-configurable quiet hours.
+- **Observability:** structured JSON logs, request IDs, `/metrics` optional, error tracking hook (Sentry-compatible DSN env), provider latency/error counters, cost ledger per trip/user.
+- **Security:** optional HTTP Basic gate (already added) → full auth for cloud; secret encryption/keychain; rate limiting; CSRF/same-site cookies; strict CORS configurable; dependency and container scanning in CI.
+
+### 13.4 Workstreams — scope, deliverables, acceptance
+
+#### WS1 — Canonical trip state & wizard rewrite (finish leftover)
+- Scope: wizard renders/edits canonical `TripState` through a JS store bridge only; remove dual writes; define currency per trip; normalize dates/nights; direct patch preview in wizard; migrate existing saved trips and localStorage/URL snapshots.
+- Deliverables: canonical state adapter API, rewritten 10 wizard screens, migration tests for old snapshots, demo consolidation to ONE visible demo, screenshot refresh.
+- Acceptance: creating/editing/saving a new trip produces identical canonical state and budget from wizard and Manage tools; no legacy fields needed; all existing trip tests + guardrail pass; cross-city mismatch impossible (guard exists).
+
+#### WS2 — Live prices, availability and provider links (first big 3.0 value)
+- Scope: provider adapter layer + at least one flight and one hotel provider live if keys provided; attraction/car providers optional; quote cache TTL; price provenance & “fetched at” timestamps; refresh quotes per item; affiliate/deep-link URLs; fallback to clearly labelled estimates when no key/provider; provider settings/health in Settings.
+- Deliverables: `ProviderQuote` schema, `provider_quotes` table/cache, endpoints `POST /api/trips/{id}/quotes/refresh`, `GET /api/trips/{id}/quotes`, normalized UI badges + “Check live price” action, `.env` provider keys, sample fixtures/mock provider for tests.
+- Acceptance: with provider key, refresh stores live quote with provider/source/timestamp/url and UI shows live badge + price; without key/offline, estimates remain labelled estimates and nothing claims live; cached responses avoid duplicate costs; tests use recorded fixtures (no live network in pytest).
+
+#### WS3 — Live trip companion
+- Scope: flight status adapter (delay/gate/terminal) + manual confirmation fallback; weather/transit alerts beyond rain; calendar export + subscribe, optional Google/Outlook/Apple calendar OAuth read; email-forwarding/IMAP import of confirmations (with consent + redaction); push notifications (PWA Web Push / wrapper); offline vector maps fallback (schematic + cached tiles where licensed); day recovery remains patch/revision/undo.
+- Deliverables: `flight_status` adapter, push subscription storage + sender, calendar sync connector (read-only), email ingestion worker, notification outbox with retry, Today modal timeline refresh.
+- Acceptance: simulated flight delay creates labelled alert + recovery options; push subscription receives test notification; email forwarding parses confirmation with redaction; offline mode still shows saved trip and contacts; no duplicate alerts across restarts.
+
+#### WS4 — Optional accounts, cloud sync and group trips
+- Scope: opt-in account (email magic link or OAuth), encrypted auth sessions, cloud DB option (Postgres) or hosted SQLite for single-user; local→cloud migration wizard; sync protocol with revision conflict detection and offline queue; trip sharing by link (read-only existing) + invite collaborators; roles owner/editor/viewer; comments/activity; group voting on selected options/scenarios; shared expense ledger with split calculation (“who owes whom”), settle-up summary.
+- Deliverables: `users`, `sessions`, `trip_members`, `trip_invites`, `trip_comments`, `trip_votes`, `expense_shares` tables; REST endpoints; UI in Manage trip → Share & people; local-mode unchanged when unauthenticated cloud is disabled.
+- Acceptance: two test users co-edit one trip via invites with role enforcement; offline edits sync without lost updates (conflict surfaced); votes create revision only after owner/editor approval; expense split totals match; local user can export/delete cloud data.
+
+#### WS5 — Mobile / desktop packaging
+- Scope: PWA install polish (offline shell, update prompt, iOS safe areas), Web Push, then Capacitor/Tauri wrapper for app stores/desktop with native notifications, share-target, document scanner (camera→OCR), local calendar/contacts permissions; offline map tiles optional.
+- Deliverables: wrapper project or build scripts, store metadata/privacy policy, deep links, crash reporting; keep browser version first-class.
+- Acceptance: installable app passes smoke flow: plan/demo load offline, scan confirmation with OCR, push alert, reopen state; browser tests/guardrail remain green.
+
+#### WS6 — Booking & payments (later phase)
+- Scope: affiliate/deep-link handoff for flights/hotels/cars/tickets; optional partner checkout only after legal/tax/PCI review; booking confirmation ingestion reconciliation; refunds/cancellation links; no storage of full card data (tokenized PSP only).
+- Deliverables: provider deep links, affiliate tracking config, audit of external purchases, legal pages, PSP integration design doc (Stripe/partner), support runbook.
+- Acceptance: deep link opens provider with selected dates/guests; user-marked “booked” reconciliation updates trip; no card data stored in TripWise; compliance checklist signed.
+
+#### WS7 — Localization, accessibility, multi-currency, units
+- Scope: i18n framework (EN + RU + ES + HE/RTL next), locale-aware dates/number/currency/timezones, metric/imperial, localized content phrases, accessibility audit (WCAG 2.1 AA: keyboard, focus, contrast, screen readers, 44px targets), translated provider/error messages, trip currency conversion display.
+- Deliverables: translation catalogues, locale switch in Settings, RTL CSS support, automated a11y checks (axe/Playwright), multi-currency canonical fields + display rates.
+- Acceptance: full core flow in two languages with no clipped/overflow at 390px and 1440px; keyboard-only journey passes; zero critical axe violations; currency totals reconcile per currency.
+
+#### WS8 — Planning quality, optimization, personalization, evals
+- Scope: deterministic schedule/route feasibility solver (opening hours, travel times from provider/routing, day length limits), budget optimizer under constraints, multi-city/open-jaw sequencing, seasonality/crowds guidance, carbon estimate, personalized ranking from opt-in memory, explainable diff rationale, benchmark eval set + regression scores, user feedback loop.
+- Deliverables: `optimizer_service`, eval dataset + scoring dashboard/CSV, prompt/schema versions, confidence/evidence in UI.
+- Acceptance: benchmark suite runs offline deterministic; optimizer improves or preserves feasibility on fixture trips; every AI suggestion validated; eval metrics tracked per release.
+
+#### WS9 — Travel coverage content
+- Scope: entry/visa/passport validity checklist (source-linked, disclaimer), travel advisories & emergency contacts (embassy/local emergency numbers in offline pack), insurance reminders, accessibility/dietary/medical constraints, taxes/fees breakdown, trains/buses/ferries, multi-city and one-way trips, pet travel basics.
+- Deliverables: content sources/adapters with last-checked dates and disclaimer, UI sections in trip details/offline pack, tests for provenance labels.
+- Acceptance: destination-specific info shown only for matching destination/country; all external facts carry source + checked date; warnings clearly say “check official sources”.
+
+#### WS10 — Privacy, security, compliance
+- Scope: full data export/delete (local + cloud), consent flows for email/calendar/provider connections, OAuth scope minimization, DPIA-style data map, encryption at rest for secrets (keychain/env; cloud KMS), PII redaction extended to passports/addresses/phones, audit log for cloud actions, rate limiting, vulnerability disclosure, dependency/container scanning, backups with restore test.
+- Deliverables: privacy policy/terms, security checklist, export/delete endpoints, consent records, backup/restore tests.
+- Acceptance: user can export and delete all data; secrets not stored plaintext in cloud; security scan passes; restore drill succeeds; share links revocable/expirable.
+
+#### WS11 — Reliability, observability, operations
+- Scope: structured logs with request IDs, error tracking env hook, provider health/timeout/retry/circuit breaker, graceful degraded UI, outbox retries, background job single-leader lock, status/health details (public minimal), cost/token ledger, backup cron/snapshot docs, incident runbook.
+- Deliverables: logging/metrics helper, health watchdog tests, degradation tests with mocked failing providers, restore drill script.
+- Acceptance: provider outage shows clear fallback and recovers without crash; no duplicate notifications on restart; logs/metrics identify failing provider; backup restore verified.
+
+#### WS12 — Business model, distribution, growth and support
+- Scope: open-source license + hosted plan definition, pricing page/quota enforcement, BYO-key vs managed key, affiliate revenue tracking, onboarding/templates, email-forwarding address, browser clipper/extension, import/export compatibility, in-app feedback, docs/help, support runbook.
+- Deliverables: business model doc, licensing file, quota middleware for hosted mode, onboarding seeds/templates, feedback capture, support docs.
+- Acceptance: free local mode has no account/paywall; hosted limits enforced cleanly with clear messaging; new user completes first trip from a template in <5 minutes; support can reproduce issues from redacted diagnostics.
+
+### 13.5 Data model additions (schema v3)
+- `TripState` v3: `currency`, `timezone`, `quotes[]` references, `members` (cloud only), `sourceMode`, `schemaVersion`; keep compatibility fields while legacy import supported.
+- New tables: `provider_quotes(id, trip_id, item_ref, provider, source_type, price, currency, quote_id, deep_link, fetched_at, expires_at, raw_json)`; `users`, `sessions`, `trip_members`, `trip_invites`, `trip_comments`, `trip_votes`, `expense_shares`, `push_subscriptions`, `notification_outbox`, `audit_log`, `cost_ledger`, `sync_changes` (cloud).
+- Migrations: idempotent SQL migrations keyed by `schema_meta.schema_version`; automatic backup before migration; tests for upgrade from v2 DB fixture.
+
+### 13.6 Milestones, estimates and exit criteria
+| Phase | Weeks | Contents | Exit criteria |
+|---|---|---|---|
+| P0 Hardening (mostly done) | 1 | cross-city hotel guard + repair, auth gate, Docker/compose/GHCR/Render, docs, tests 93 pass | deployable container with login + persistent volume |
+| P1 Finish core leftovers | 2–4 | canonical wizard state, one demo, guardrail green, screenshots/README refresh, security baseline (CORS/rate limits/secrets) | no legacy S writes; guardrail 0 failures; one demo |
+| P2 Live prices | 5–9 | provider abstraction, 1 flight + 1 hotel provider, quotes cache/TTL, live badges, fixtures, Settings provider health | live quotes labelled + persisted + tested with fixtures |
+| P3 Live companion | 10–15 | flight status, push, calendar/email ingestion, outbox retries, offline maps fallback | alerts + recovery + forwarding tested; offline still works |
+| P4 Accounts/cloud/groups | 16–23 | auth, sync, invites/roles, comments, voting, expense split, migration local→cloud | 2-user collaboration acceptance passes; local mode intact |
+| P5 Packaging/localization/a11y | 24–29 | wrapper builds, i18n EN+RU+ES, a11y audit, multi-currency/units | 2 locales + keyboard/screen-reader checks pass |
+| P6 Booking/affiliate + travel coverage | 30–36 | deep links/affiliate, entry/advisory content, trains/transit, optimizer/evals | affiliate links live; travel info source-linked; eval baseline |
+
+### 13.7 Risks and mitigations
+- Provider access/cost/ToS uncertainty → start with affiliate/deep links and cached low-call APIs; keep provider interface pluggable; sample fixtures.
+- AI hallucinations/cost → strict schemas, patch validation, quote data only from providers, token budgets, evals, deterministic fallbacks.
+- Cloud complexity/security → opt-in sync, reuse local export/import, phase after live value; security audit before public accounts.
+- Scope explosion → each phase ships independently; local-first remains shippable at every point.
+- Legal/regulatory (payments, privacy, travel advice) → affiliate first, disclaimers + source links, privacy/terms before hosted accounts, legal review before payments.
+
+### 13.8 Non-functional requirements
+- Performance: first trip view <2s cached, check <2s deterministic, SSE first token <1s; provider refresh async with timeout <=10s each.
+- Reliability: core local flows work offline; provider failure degrades to labelled estimates; backups restorable.
+- Accessibility: WCAG 2.1 AA target, mobile 390px no overflow, 44px touch targets.
+- Privacy: no trip data sent to AI/provider without configured key/consent; payment data never stored.
+- Portability: Docker + volume; export/import JSON; DB migration automatic with backup.
+- Cost: per-trip AI/provider cost tracked; hard caps configurable.
+
+### 13.9 Definition of Done for 3.0
+- Every workstream has backend/data contract, tests (pytest + fixtures), UI states with plain labels, docs, migration path, and no fake live claims.
+- Full pytest + UX guardrail + container smoke test + migration test in CI are green.
+- Local-first mode without accounts/key still works end-to-end for sample/estimates/offline.
+- Public hosted mode has login, persistent data, secret handling, privacy export/delete and documented deploy/rollback.
+- README, deployment docs, screenshots and in-app help updated; plan/spec statuses synced.
+
+### 13.10 Status tracker
+- [x] P0 hardening: cross-city hotel guard + repair; optional Basic auth; Docker/compose/GHCR/Render; DEPLOYMENT.md; tests 93 pass (commit 65d6b9f).
+- [ ] P1 canonical wizard rewrite + single demo + guardrail/screenshot refresh + CORS/rate-limit hardening.
+- [ ] P2 provider abstraction + live flight/hotel quotes with cache/TTL and fixtures.
+- [ ] P3 flight status/push/calendar/email ingestion/outbox.
+- [ ] P4 accounts/cloud sync/groups/voting/expense split.
+- [ ] P5 wrappers/localization/accessibility/multi-currency.
+- [ ] P6 affiliate booking links/travel coverage/optimizer evals.
+
+---
+
+## 14. TripWise 3.0 — Task-level full delivery plan (final, 2026-12-15)
+
+### 14.1 Delivery assumptions
+- **Team model for estimates:** 1 full-stack engineer + 0.5 designer/QA; times are dev-days for one engineer. Solo execution means same order, calendar time ~2x.
+- **Defaults unless owner changes:** solo/couple/family traveller first; open-source local app + optional paid hosted tier; responsive web/PWA first; local-first with opt-in accounts/sync; English first then Russian + Spanish; provider layer with BYO keys, affiliate/deep links before checkout.
+- **Rule:** each task ends with tests, plain-language UI copy, docs update and demo check; no task ships with fake live claims.
+
+### 14.2 Phase P1 — Finish core leftovers (weeks 2–4, ~18 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P1-1 | Canonical JS store API (`TripStore.get/apply/preview/undo`, subscriptions) | 3 | — | wizard and Manage tools read/write only canonical state; unit tests via node/Playwright |
+| P1-2 | Wizard screens 3–10 rewritten to read/write canonical fields (destinations, flights, hotels, cars, attractions, itinerary, your trip) | 6 | P1-1 | creating trip yields same budget/itinerary in wizard, library and Check trip; no `S` writes for new trips |
+| P1-3 | Legacy migration: import old localStorage/URL/saved-trip snapshots once; drop `legacySnapshot` dependency for new saves | 2 | P1-1 | old saved trips still open; new saves store only canonical + optional legacy view for old imports |
+| P1-4 | Single demo consolidation: Instant Preview loads the ONE selected demo trip (or remove duplicate card from My Trips) | 2 | P1-2 | one visible demo entry; tests/guardrail updated; README/help consistent |
+| P1-5 | Regression pack: pytest, UX guardrail desktop+mobile, screenshots refresh, README link check | 3 | P1-2..4 | 0 guardrail failures, screenshots current labels, tests >=100 |
+| P1-6 | Security baseline: `TRIPWISE_CORS_ORIGINS` default same-origin, `/health` minimal public + protected detail, rate limits on `/api`/login | 2 | — | tests for CORS/rate limit/minimal health; local open mode unchanged |
+
+### 14.3 Phase P2 — Live prices, availability, provider links (weeks 5–9, ~24 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P2-1 | Provider framework: `Quote` model, adapter interface, timeout/retry/circuit breaker, config/env registry | 3 | P1 | fake adapter unit tests; disabled in sample mode; no network in tests |
+| P2-2 | Quote cache + TTL (`provider_quotes`), refresh endpoints, upgrade migration v3 | 3 | P2-1 | cache hit avoids provider call; expiry rules tested; migration rollback test |
+| P2-3 | Flight provider adapter #1 (e.g. Amadeus Self-Service or Kiwi/Tequila; final choice after ToS/key check) + fixture recordings | 4 | P2-1 | normalized live quotes with price/currency/deepLink/fetchedAt; fixture tests pass |
+| P2-4 | Hotel provider adapter #1 (e.g. Amadeus/Booking/Hotelbeds/Travelpayouts affiliate; final choice after ToS) + fixtures | 4 | P2-1 | same contract; availability/room/price mapping; fixture tests |
+| P2-5 | REST API: `POST /api/trips/{id}/quotes/refresh`, `GET /api/trips/{id}/quotes`, per-item refresh; errors/429/timeout normalized | 2 | P2-2..4 | API tests incl. provider failure fallback to estimate/unavailable |
+| P2-6 | UI: live/estimate badges with provider + checked time + deep link, “Check live price” per component, expiry refresh; plain wording | 4 | P2-5 | Playwright test: live badge only when live quote present; no badge on sample/estimate |
+| P2-7 | Settings: provider keys, provider test/health button, cost/usage counter, BYO-key messaging | 2 | P2-1 | masked keys; test connection uses mock in tests; usage visible per trip |
+| P2-8 | Cost controls + eval fixtures: per-trip call counter/limit, recorded fixtures for all tests | 2 | P2-3..5 | exceeding limit blocks refresh with clear message; CI offline tests green |
+
+### 14.4 Phase P3 — Live trip companion (weeks 10–15, ~26 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P3-1 | Flight-status adapter + normalized schema; manual flight override | 4 | P2-1 | fixture test: delayed/gate change creates normalized status; manual override stored |
+| P3-2 | Notification outbox table + worker with exponential backoff, dedupe keys, max attempts, single-leader DB lock | 3 | — | retry/dedupe/restart tests; no duplicate alerts; single leader enforced |
+| P3-3 | Web Push subscriptions + VAPID sender + Settings test push; PWA notification permission flow | 4 | P3-2 | subscribe/unsubscribe/test push endpoint tests; browser flow in Playwright (mocked push endpoint) |
+| P3-4 | Calendar connector: read-only OAuth (Google/Outlook), event matching by confirmation/flight number; `.ics` subscribe improvements | 4 | — | scope minimization documented; mocked OAuth test; matched booking updates check-in times only after confirm |
+| P3-5 | Email forwarding address + inbound parse webhook (signed token), reuse booking parser + redaction; optional IMAP connector | 4 | P3-2 | signed webhook test parses/redacts/reconciles; invalid token 401; no raw card stored |
+| P3-6 | Offline maps fallback: cache selected tiles/schematic route between saved points, offline notice; license-safe provider | 3 | — | offline pack/map renders route without network; no blocked tile fetching; guardrail |
+| P3-7 | Today/companion UX integration + tests: flight delay, rain, transit note, recovery options/undo | 4 | P3-1..3 | scenario tests create alert -> recovery patch -> undo; plain copy; mobile 390px clean |
+
+### 14.5 Phase P4 — Accounts, cloud sync, group trips (weeks 16–23, ~36 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P4-1 | Account auth: email magic link, signed HttpOnly session cookie, CSRF, logout/delete, optional OAuth | 4 | — | auth tests; no password storage; local mode unaffected when cloud disabled |
+| P4-2 | Repository abstraction + Postgres schema/migrations (trips JSONB, users, members, comments, votes, expenses, sync changes) | 5 | — | same trip tests run on SQLite and Postgres; migration/rollback test |
+| P4-3 | Local→cloud migration wizard + full export/delete | 3 | P4-1..2 | migrating local trip preserves state/revisions; export complete; delete removes user data |
+| P4-4 | Sync protocol + offline queue + optimistic concurrency conflict flow | 5 | P4-2..3 | offline edit queue syncs; conflict returns 409 with diff and UI resolves; no lost updates in test |
+| P4-5 | Sharing: invite links/tokens hashed+expiring, roles owner/editor/viewer, member management UI | 4 | P4-1..2 | role enforcement tests; revoke invite; viewer read-only |
+| P4-6 | Comments/activity feed + group voting on options/scenarios | 4 | P4-5 | comments ordered; vote majority suggestion applies only via owner/editor patch; tests |
+| P4-7 | Shared budget + expense splitting + settle-up summary; currency snapshot per expense | 4 | P4-5 | split math tests (equal/custom/shares), CSV export, no rounding drift |
+| P4-8 | Security/privacy hardening for cloud: audit log, rate limits, KMS/env secret encryption, account export/delete, policy docs | 4 | P4-1..7 | audit/export/delete tests; security checklist; no secret leakage |
+| P4-9 | End-to-end 2-user Playwright flow + load sanity | 3 | P4-4..8 | invite -> co-edit -> vote -> expense split -> delete data passes desktop+mobile |
+
+### 14.6 Phase P5 — Packaging, localization, accessibility, multi-currency (weeks 24–29, ~22 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P5-1 | PWA polish: update prompt, offline shell completeness, safe areas, install flow | 2 | — | Lighthouse PWA checks; offline reopen trip |
+| P5-2 | Capacitor/Tauri wrapper spike + builds, native notifications, camera/OCR share target (choose one wrapper) | 5 | P5-1 | wrapper smoke tests: open, offline, scan confirmation, push permission |
+| P5-3 | i18n framework + EN/RU/ES catalogs, locale switch, date/number/currency formats, RTL scaffold | 5 | — | switch locale updates UI without reload; no hardcoded visible strings in core flows |
+| P5-4 | Accessibility audit & fixes: keyboard journey, focus trap, labels, contrast, 44px targets, screen-reader notes | 4 | — | Playwright axe checks no critical violations; keyboard-only flow passes |
+| P5-5 | Multi-currency & units: trip currency, FX display, metric/imperial, provider currency normalization | 4 | — | budget totals reconcile with rate snapshot; tests per currency; no USD assumption |
+| P5-6 | Translated docs/help copy + locale guardrail screenshots | 2 | P5-3..4 | README/help screenshots and key flows in 2+ languages |
+
+### 14.7 Phase P6 — Affiliate/booking links, travel coverage, optimizer & evals (weeks 30–36, ~28 dev-days)
+| ID | Task | Days | Depends | Acceptance |
+|---|---|---|---|---|
+| P6-1 | Affiliate/deep-link tracking config + “Book with provider” handoff + external purchase audit log (no card data) | 3 | P2 | link opens with dates/guests/room; tracking tags configurable; tests/legal checklist |
+| P6-2 | Travel coverage content: entry/visa/passport checklist, advisories, emergency/embassy contacts, disclaimers + sources + checked dates | 4 | — | destination-matched content only; source+date badges; offline pack includes contacts |
+| P6-3 | Transit/train/bus/ferry & routing adapter (e.g. public transit + OSRM-like routing) integrated into itinerary timing | 5 | P2-1 | routing fixture tests; schedule warnings use real travel times when live, fallback estimate labelled |
+| P6-4 | Scheduling/route optimizer + budget optimizer under constraints; explainable diffs | 5 | — | fixture trips: feasibility preserved/improved; deterministic tests; explainability text |
+| P6-5 | Eval benchmark dataset + scoring report/CSV + release gate; user feedback capture | 4 | P6-4 | benchmark runs offline deterministic; score regression blocks release; feedback stored locally |
+| P6-6 | Multi-city/open-jaw/one-way planning flow + seasonality/crowds/carbon estimate | 4 | P6-3..4 | fixture multi-city plan feasible; badges labelled estimates |
+| P6-7 | Partner checkout/payment design only (no implementation without legal approval): PSP choice, PCI scope, refunds/support runbook | 3 | P2/P4 | signed design doc + legal/privacy checklist; code not enabled by default |
+
+### 14.8 UX screen inventory & plain-copy rules
+| Screen | Key plain copy / rule |
+|---|---|
+| Quote badge | `Live price · <Provider> · checked HH:MM` (tap opens provider); `Estimate only — check with the provider before booking` |
+| Check live price | `Refresh live prices` / `Live prices need a provider key in Settings` (never fake success) |
+| Account | `Sign in with email` / `Continue without account (this computer only)` |
+| Group trip | `Invite people` / roles `Can edit`, `Can view`, `Owner`; voting `Vote for a plan`; expenses `Who paid what` / `Settle up` |
+| Notifications | `Tell me about delays and rain` toggles per channel; test button says exactly what was sent |
+| Errors/degraded | `Live prices are unavailable right now — showing estimates` (honest, no internal jargon) |
+| Localization | no text in images only; all strings in catalogues; no "Stress-test"/"Summary"/old terms |
+
+### 14.9 Detailed test matrix
+- **Pytest fixtures/mocks:** provider fixtures per adapter, failing/timeout/429 adapters, migration v1/v2→v3 DB fixture, auth/session/CSRF, sync conflict, expense split math, flight status, outbox retry/dedupe, push subscribe, email webhook signing, transit routing fixtures.
+- **Playwright guardrail:** existing desktop+mobile flows updated + live badge (mock provider), settings provider test, push permission mock, group invite/vote/split (two contexts), locale switch EN/RU, keyboard/a11y, offline reopen, check trip labels.
+- **Security CI:** dependency audit, container scan (Trivy), secret grep (no keys committed), Basic auth/cloud auth tests.
+- **Performance budgets:** cached trip view <2s, deterministic check <2s, SSE first token <1s, mobile no overflow, provider refresh timeout <=10s, outbox worker no duplicate.
+- **Release gate:** pytest >= all green; guardrail 0 failures; container smoke test with persistent volume; migration backup+upgrade+rollback test; docs/README link check.
+
+### 14.10 Legal, privacy & operations checklist
+- Privacy policy + terms of service; data map (what is stored/sent to AI/providers, retention, processors).
+- Export/delete endpoints and UI (local + cloud); consent records for email/calendar/provider connections; OAuth scope list.
+- Redaction extended: passport numbers, addresses, phone, payment data; logs redact tokens/keys.
+- Backup/restore docs + restore drill; status/health docs; incident runbook; vulnerability disclosure contact.
+- Affiliate disclosure and travel-advice disclaimer (verify official sources); payment/PCI design review before any checkout.
+- Support runbook + feedback channel; account deletion and local→cloud migration docs.
+
+### 14.11 Product metrics & KPIs
+- Activation: first completed trip / first check / first saved trip; time to first plan <5 min with key/template.
+- Quality: eval benchmark accuracy, % findings fixed, undo rate, user feedback score.
+- Live value: % trips with live quotes, provider success rate, price refresh latency, affiliate click-through.
+- Collaboration: invite acceptance, group trips created, votes resolved, expense splits settled.
+- Reliability/cost: crash-free sessions, p95 latency, provider error rate, AI/provider cost per trip, offline pack usage.
+
+### 14.12 Open decisions requiring owner sign-off (defaults apply if silent)
+1. Primary persona & launch language/market.
+2. Business model/pricing and whether repo stays open-source.
+3. First provider vendors + API budget (Amadeus/Kiwi/Booking/Tiqets etc; contracts/ToS).
+4. Wrapper choice for mobile/desktop (Capacitor vs Tauri vs PWA-only) and app-store accounts.
+5. Cloud backend (managed Postgres vs hosted SQLite single-user) and domain/hosting provider.
+6. Whether email/calendar OAuth integrations are in 3.0 or 3.1.
+
+### 14.13 Release/rollback procedure
+- Feature flags/env for providers, sync, push, payments; default off until tested.
+- Before migration: automatic DB backup file; on startup migration failure keep old DB and surface clear server log.
+- Deploy via tagged GHCR image; smoke `/health`, login, demo trip, check; rollback to previous image tag + DB backup if smoke fails.
+
+### 14.14 Final status of planning docs
+- This document + `docs/PRODUCT-WOW-ENGINEERING-SPEC.md` (sections 23–25) now cover product, UX, architecture, data, API, tasks, estimates, tests, security, legal, deployment and release. Ready to execute P1 immediately and P2+ as provider/account decisions are confirmed.
