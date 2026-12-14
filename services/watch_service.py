@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -10,6 +11,8 @@ from services import clock, patch_engine, store
 from services.errors import NotFoundError, PatchError, TripWiseError
 
 FORECAST_WINDOW_DAYS = 15
+_LIVE_FORECAST_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+LIVE_FORECAST_TTL_SEC = 600.0
 
 
 def _get_watch_row(trip_id: str):
@@ -20,19 +23,41 @@ def _get_watch_row(trip_id: str):
         conn.close()
 
 
+def _default_forecast(eligible: bool, status: str) -> dict[str, Any]:
+    return {
+        "source": "live_forecast", "label": "Live forecast (Open-Meteo)",
+        "status": "not_checked" if eligible else "unavailable",
+        "summary": ("Live forecast not checked yet — press Check live forecast" if eligible
+                    else "Outside 15-day forecast window — live forecast unavailable"),
+        "forecastEligible": eligible, "forecastStatus": status, "days": [], "fetchedAt": None,
+    }
+
+
+def _cached_forecast(trip_id: str, eligible: bool, status: str) -> dict[str, Any]:
+    if not eligible:
+        return _default_forecast(False, status)
+    hit = _LIVE_FORECAST_CACHE.get(trip_id)
+    if hit:
+        return hit[1]
+    return _default_forecast(True, status)
+
+
 def get_watch(trip_id: str) -> dict[str, Any]:
     store.init_db()
-    store.get_trip_state(trip_id)
+    state = store.get_trip_state(trip_id)
     row = _get_watch_row(trip_id)
-    eligible, status = forecast_eligible(store.get_trip_state(trip_id))
+    eligible, status = forecast_eligible(state)
+    live_forecast = _cached_forecast(trip_id, eligible, status)
     if not row:
         return {"tripId": trip_id, "active": False, "settings": {"precipThreshold": 0.6},
-                "lastCheckedAt": None, "forecastEligible": eligible, "forecastStatus": status}
+                "lastCheckedAt": None, "forecastEligible": eligible, "forecastStatus": status,
+                "liveForecast": live_forecast}
     return {
         "tripId": trip_id, "active": bool(row["active"]),
         "settings": json.loads(row["settings_json"] or "{}"),
         "lastCheckedAt": row["last_checked_at"], "updatedAt": row["updated_at"],
         "forecastEligible": eligible, "forecastStatus": status,
+        "liveForecast": live_forecast,
     }
 
 
@@ -66,6 +91,150 @@ def forecast_eligible(state: dict[str, Any], now: datetime | None = None) -> tup
     if d1 > today + timedelta(days=FORECAST_WINDOW_DAYS) or d2 > today + timedelta(days=FORECAST_WINDOW_DAYS):
         return False, "outside_forecast_window"
     return True, "within_forecast_window"
+
+
+def _coords_for(state: dict[str, Any]) -> tuple[float, float] | None:
+    sel = state.get("selections") or {}
+    for candidate in (sel.get("hotel") or {}, sel.get("car") or {}):
+        if candidate.get("lat") is not None and candidate.get("lng") is not None:
+            try:
+                return float(candidate["lat"]), float(candidate["lng"])
+            except Exception:
+                pass
+    for day in (state.get("itinerary") or {}).get("days") or []:
+        for it in day.get("items") or []:
+            if it.get("lat") is not None and it.get("lng") is not None:
+                try:
+                    return float(it["lat"]), float(it["lng"])
+                except Exception:
+                    pass
+    return None
+
+
+def _http_get_json(url: str, params: dict[str, Any], timeout: float = 5.0) -> dict[str, Any]:
+    """Single seam for live weather calls (patched in tests)."""
+    import httpx
+    with httpx.Client(timeout=timeout) as client:
+        r = client.get(url, params=params)
+        r.raise_for_status()
+        return r.json()
+
+
+def get_live_forecast(trip_id: str, force: bool = False) -> dict[str, Any]:
+    """Open-Meteo forecast adapter, only inside the 15-day window; degrades gracefully."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    eligible, status = forecast_eligible(state)
+    base = {"source": "live_forecast", "label": "Live forecast (Open-Meteo)",
+            "fetchedAt": clock.iso(), "forecastEligible": eligible, "forecastStatus": status}
+    if not eligible:
+        return {**base, "status": "unavailable", "reason": status, "days": [],
+                "summary": "Outside 15-day forecast window — live forecast unavailable"}
+    now_ts = time.time()
+    if not force and trip_id in _LIVE_FORECAST_CACHE:
+        ts, cached = _LIVE_FORECAST_CACHE[trip_id]
+        if now_ts - ts < LIVE_FORECAST_TTL_SEC:
+            return cached
+    coords = _coords_for(state)
+    if not coords:
+        out = {**base, "status": "unavailable", "reason": "no_coordinates", "days": [],
+               "summary": "Live forecast unavailable — no coordinates saved"}
+        _LIVE_FORECAST_CACHE[trip_id] = (now_ts, out)
+        return out
+    lat, lng = coords
+    today = clock.now().date()
+    start = state.get("dateFrom") or today.isoformat()
+    end = state.get("dateTo") or start
+    window_end = (today + timedelta(days=FORECAST_WINDOW_DAYS)).isoformat()
+    if end > window_end:
+        end = window_end
+    try:
+        data = _http_get_json("https://api.open-meteo.com/v1/forecast", {
+            "latitude": lat, "longitude": lng,
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode",
+            "timezone": "auto", "start_date": start, "end_date": end,
+        })
+        daily = data.get("daily") or {}
+        dates = daily.get("time") or []
+        probs = daily.get("precipitation_probability_max") or []
+        codes = daily.get("weathercode") or []
+        tmax = daily.get("temperature_2m_max") or []
+        tmin = daily.get("temperature_2m_min") or []
+        days: list[dict[str, Any]] = []
+        for idx, d in enumerate(dates):
+            prob = probs[idx] if idx < len(probs) and probs[idx] is not None else 0
+            days.append({
+                "date": d,
+                "precipProbability": round(float(prob) / 100.0, 2),
+                "weatherCode": codes[idx] if idx < len(codes) else None,
+                "maxTemp": tmax[idx] if idx < len(tmax) else None,
+                "minTemp": tmin[idx] if idx < len(tmin) else None,
+            })
+        worst = max(days, key=lambda x: x.get("precipProbability") or 0) if days else None
+        peak_prob = float(worst["precipProbability"]) if worst else 0.0
+        if worst and peak_prob >= 0.4:
+            summary = f"{int(round(peak_prob * 100))}% precipitation on {worst['date']}"
+        elif worst and peak_prob > 0:
+            summary = f"Low rain risk — max {int(round(peak_prob * 100))}% on {worst['date']}"
+        else:
+            summary = "No significant rain expected"
+        out = {**base, "status": "ok", "provider": "Open-Meteo", "days": days, "summary": summary,
+               "peakDate": worst["date"] if worst else None, "peakProbability": peak_prob}
+    except Exception:
+        out = {**base, "status": "unavailable", "reason": "network_error", "days": [],
+               "summary": "Live forecast unavailable — check connection"}
+    _LIVE_FORECAST_CACHE[trip_id] = (now_ts, out)
+    return out
+
+
+def _touch_watch_checked(trip_id: str) -> None:
+    now = clock.iso()
+    existing = _get_watch_row(trip_id)
+    with store.tx() as conn:
+        if existing:
+            conn.execute("UPDATE watches SET last_checked_at=?, updated_at=? WHERE trip_id=?", (now, now, trip_id))
+        else:
+            conn.execute("INSERT INTO watches(id, trip_id, active, settings_json, last_checked_at, created_at, updated_at) VALUES(?,?,?,?,?,?,?)",
+                         (uuid.uuid4().hex, trip_id, 0, json.dumps({"precipThreshold": 0.6}), now, now, now))
+
+
+def run_live_check(trip_id: str) -> dict[str, Any]:
+    """Check live forecast for the watched trip and create labeled alerts above threshold."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    forecast = get_live_forecast(trip_id, force=True)
+    _touch_watch_checked(trip_id)
+    if forecast.get("status") != "ok":
+        return {"forecast": forecast, "events": [], "event": None, "created": False, "watch": get_watch(trip_id)}
+    row = _get_watch_row(trip_id)
+    threshold = float((json.loads(row["settings_json"] or "{}") if row else {}).get("precipThreshold", 0.6))
+    created: list[dict[str, Any]] = []
+    open_events = list_events(trip_id, "open")
+    for di, day in enumerate((state.get("itinerary") or {}).get("days") or []):
+        d = day.get("date")
+        fday = next((x for x in forecast.get("days") or [] if x["date"] == d), None)
+        if not fday or float(fday.get("precipProbability") or 0) < threshold:
+            continue
+        existing = next((e for e in open_events if (e.get("detail") or {}).get("source") == "live_forecast"
+                         and (e.get("detail") or {}).get("dayIndex") == di), None)
+        if existing:
+            created.append(existing)
+            continue
+        items = day.get("items") or []
+        affected = [it.get("id") for it in items if "outdoor" in (it.get("tags") or [])] or [it.get("id") for it in items[:1]]
+        options = _build_recovery_options(items, di, trip_id)
+        detail = {
+            "source": "live_forecast", "label": "Live forecast (Open-Meteo)",
+            "window": d, "probability": fday.get("precipProbability"), "dayIndex": di,
+            "affectedItemIds": affected, "options": options,
+            "provider": "Open-Meteo", "fetchedAt": forecast.get("fetchedAt"),
+        }
+        title = f"Live forecast: rain likely during Day {di + 1} ({d}) — {day.get('title', 'outdoor plans')}"
+        ev = _insert_event(trip_id, "weather_rain", "warning", title, detail)
+        created.append(ev)
+        open_events.append(ev)
+    return {"forecast": forecast, "events": created, "event": created[0] if created else None,
+            "created": bool(created), "watch": get_watch(trip_id)}
 
 
 def _event_dict(row) -> dict[str, Any]:
@@ -105,15 +274,7 @@ def _simulate_allowed(state: dict[str, Any]) -> bool:
     return str(state.get("id", "")).startswith("sample") or bool(state.get("legacySnapshot"))
 
 
-def simulate_alert(trip_id: str, day_index: int = 1, alert_type: str = "rain") -> dict[str, Any]:
-    store.init_db()
-    state = store.get_trip_state(trip_id)
-    if not _simulate_allowed(state):
-        raise TripWiseError("Simulated alerts are only available in Preview / Sample trips", code="simulate_not_allowed", status_code=409)
-    days = (state.get("itinerary") or {}).get("days") or []
-    di = max(0, min(len(days) - 1, int(day_index)))
-    day = days[di] if days else {"title": f"Day {di + 1}", "items": []}
-    items = day.get("items") or []
+def _build_recovery_options(items: list[dict[str, Any]], di: int, trip_id: str) -> list[dict[str, Any]]:
     affected = [it.get("id") for it in items if "outdoor" in (it.get("tags") or []) or "park" in (it.get("activity", "").lower())]
     if not affected:
         affected = [it.get("id") for it in items[:1]]
@@ -158,6 +319,22 @@ def simulate_alert(trip_id: str, day_index: int = 1, alert_type: str = "rain") -
                                               "notes": ((next((it.get("notes") or "" for it in items if it.get("id") == first_id), "")) + " Rain alert: keep an indoor backup ready.").strip()
                                           }}], "changes": [{"kind": "note", "before": "Outdoor stop", "after": "Indoor backup noted"}],
                                       "summary": "Add indoor backup to the affected stop"}})
+    return options
+
+
+def simulate_alert(trip_id: str, day_index: int = 1, alert_type: str = "rain") -> dict[str, Any]:
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    if not _simulate_allowed(state):
+        raise TripWiseError("Simulated alerts are only available in Preview / Sample trips", code="simulate_not_allowed", status_code=409)
+    days = (state.get("itinerary") or {}).get("days") or []
+    di = max(0, min(len(days) - 1, int(day_index)))
+    day = days[di] if days else {"title": f"Day {di + 1}", "items": []}
+    items = day.get("items") or []
+    affected = [it.get("id") for it in items if "outdoor" in (it.get("tags") or []) or "park" in (it.get("activity", "").lower())]
+    if not affected:
+        affected = [it.get("id") for it in items[:1]]
+    options = _build_recovery_options(items, di, trip_id)
     detail = {
         "source": "simulated", "label": "Simulated alert (demo)",
         "window": "09:00-12:00", "probability": 0.7, "dayIndex": di,

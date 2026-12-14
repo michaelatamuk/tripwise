@@ -322,35 +322,64 @@ async def stream_replan(trip_id: str, instruction: str, mode: str = "sample") ->
     yield evt("step", name="Understanding request", status="running")
     await asyncio.sleep(0.02)
     yield evt("step", name="Understanding request", status="done")
+
+    patch: dict[str, Any] | None = None
+    suggestions: list[str] = []
+    proposal: dict[str, Any] | None = None
+    ai_used = False
+
+    # Optional LLM proposer: only in ai/auto mode when an API key is configured.
+    # Anything it returns must pass the same Patch Engine preview/validation as
+    # deterministic intents; invalid output or errors silently fall back.
+    if mode in ("ai", "auto"):
+        try:
+            from services import llm_proposer
+        except Exception:
+            llm_proposer = None
+        if llm_proposer is not None and llm_proposer.available():
+            yield evt("step", name="AI proposer (validated patch)", status="running")
+            try:
+                candidate = await llm_proposer.propose_replan_patch(state, instruction)
+                if candidate:
+                    proposal = patch_engine.preview_patch(trip_id, candidate)
+                    patch = candidate
+                    ai_used = True
+            except Exception:
+                patch = None
+                proposal = None
+                ai_used = False
+            yield evt("step", name="AI proposer (validated patch)", status="done",
+                      summary=("AI patch validated by Patch Engine" if ai_used else "AI proposer unavailable — deterministic fallback"))
+
     yield evt("step", name="Checking locks & constraints", status="running")
-
-    patch, suggestions = build_deterministic_patch(state, instruction)
     if patch is None:
-        yield evt("step", name="Checking locks & constraints", status="done")
-        yield evt("error", code="unsupported_instruction",
-                  message="I could not map that request to a safe plan edit.",
-                  details={"suggestions": suggestions}, retryable=False)
-        return
-
+        patch, suggestions = build_deterministic_patch(state, instruction)
+        if patch is None:
+            yield evt("step", name="Checking locks & constraints", status="done")
+            yield evt("error", code="unsupported_instruction",
+                      message="I could not map that request to a safe plan edit.",
+                      details={"suggestions": suggestions}, retryable=False)
+            return
     yield evt("step", name="Checking locks & constraints", status="done")
     yield evt("step", name="Validating patch", status="running")
-    try:
-        proposal = patch_engine.preview_patch(trip_id, patch)
-    except LockedConflictError as exc:
-        yield evt("step", name="Validating patch", status="done")
-        affected = exc.details.get("affected", "item")
-        alternatives = [
-            {"id": "keep", "label": "Keep locked selection unchanged", "action": "discard"},
-            {"id": "unlock", "label": f"Unlock {affected} and apply this change", "action": "unlock_and_apply", "affected": affected},
-        ]
-        yield evt("error", code="locked_conflict", message=exc.message,
-                  details={"affected": affected, "alternatives": alternatives}, retryable=False)
-        return
-    except PatchError as exc:
-        yield evt("step", name="Validating patch", status="done")
-        yield evt("error", code=exc.code, message=exc.message,
-                  details={"suggestions": suggestions}, retryable=False)
-        return
+    if proposal is None:
+        try:
+            proposal = patch_engine.preview_patch(trip_id, patch)
+        except LockedConflictError as exc:
+            yield evt("step", name="Validating patch", status="done")
+            affected = exc.details.get("affected", "item")
+            alternatives = [
+                {"id": "keep", "label": "Keep locked selection unchanged", "action": "discard"},
+                {"id": "unlock", "label": f"Unlock {affected} and apply this change", "action": "unlock_and_apply", "affected": affected},
+            ]
+            yield evt("error", code="locked_conflict", message=exc.message,
+                      details={"affected": affected, "alternatives": alternatives}, retryable=False)
+            return
+        except PatchError as exc:
+            yield evt("step", name="Validating patch", status="done")
+            yield evt("error", code=exc.code, message=exc.message,
+                      details={"suggestions": suggestions}, retryable=False)
+            return
     yield evt("step", name="Validating patch", status="done")
     yield evt("proposal",
               patch=patch,
@@ -358,5 +387,8 @@ async def stream_replan(trip_id: str, instruction: str, mode: str = "sample") ->
               preview=proposal.get("diff", {}),
               changes=patch.get("changes", []),
               warnings=patch.get("warnings", []),
-              alternatives=[])
+              alternatives=[],
+              proposer=("ai" if ai_used else "deterministic"),
+              model=(llm_proposer.model_name() if ai_used and llm_proposer is not None else None),
+              validatedBy="patch_engine")
     yield evt("done", status="proposal_ready")

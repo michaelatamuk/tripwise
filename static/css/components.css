@@ -441,3 +441,6 @@
 .debrief-modal textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 13.5px/1.45 'DM Sans','Segoe UI',system-ui,sans-serif;padding:9px 11px;resize:vertical}
 .debrief-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media (max-width:640px){.spend-extra{grid-template-columns:1fr}.debrief-actions .btn{flex:1}}
+
+/* -- Live forecast (Open-Meteo) in Trip Watch ----------------------- */
+.today-live-forecast{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}

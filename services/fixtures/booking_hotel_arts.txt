@@ -9,3 +9,7 @@ Rate: $495/night
 Total: $1,745 incl. city tax & fees
 Status: Confirmed
 Payment: VISA 4111 1111 1111 1111, CVV 123
+Phone: +34 932 21 10 00
+Email: reservations@hotelarts.example
+Website: https://www.hotelarts.example
+Address: Marina 19-21, Barcelona

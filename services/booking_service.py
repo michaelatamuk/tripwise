@@ -110,6 +110,36 @@ def _parse_date_text(raw: str, trip_year: int) -> str | None:
         return None
 
 
+def _extract_contacts(text: str) -> dict[str, str]:
+    """Extract provider contact details from confirmation text (never invents values)."""
+    def _field(*names: str) -> str:
+        for n in names:
+            mm = re.search(rf"(?im)^\s*(?:{n})\s*[:：]\s*(.+)$", text)
+            if mm:
+                return mm.group(1).strip()[:200]
+        return ""
+
+    email = _field("email", "e-mail")
+    if not email:
+        em = re.search(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", text)
+        email = em.group(0).strip() if em else ""
+    phone = _field("phone", "tel", "telephone", "mobile")
+    if not phone:
+        pm = re.search(r"(?<![\w.])\+\d[\d\s().\-]{6,}\d", text)
+        phone = pm.group(0).strip() if pm else ""
+    url = _field("website", "url", "web")
+    if not url:
+        um = re.search(r"https?://[^\s<>\"']+", text)
+        url = um.group(0).rstrip(".,);") if um else ""
+    return {
+        "contact": _field("contact"),
+        "phone": phone[:80],
+        "email": email[:120],
+        "url": url[:200],
+        "address": _field("address", "hotel address", "property address")[:200],
+    }
+
+
 def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str, Any]:
     """Deterministic parser for bundled/structured confirmation text (Sample-safe, no LLM)."""
     t = text or ""
@@ -133,6 +163,7 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
                             details={"hint": "Include confirmation code, dates and total."})
 
     currency = "USD" if ("usd" in low or "$" in t) else ("EUR" if "eur" in low else "USD")
+    contacts = _extract_contacts(t)
     if "hotel" in low and ("check-in" in low or "check in" in low):
         provider = lines[0] if lines else "Hotel"
         provider = re.split(r"[—\-–]", provider)[0].strip().title() or "Hotel"
@@ -155,7 +186,8 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
             id=uuid.uuid4().hex, tripId=trip_id, type="hotel", provider=provider,
             confirmation=conf, location=state.get("destination", ""),
             checkIn=ci, checkOut=co, price=price, currency=currency,
-            status="confirmed", confidence=0.98, raw={"nights": nights, "rate": rate, "source": "deterministic_parser"},
+            status="confirmed", confidence=0.98, **contacts,
+            raw={"nights": nights, "rate": rate, "source": "deterministic_parser", "contacts": contacts},
         )
         return {"booking": b.model_dump(mode="json"), "warnings": (["Hotel confirmation covers fewer nights than the trip"] if nights is not None and nights < _trip_nights(state) else [])}
     if "flight" in low or "airlines" in low or "air france" in low:
@@ -163,7 +195,8 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
         b = Booking(
             id=uuid.uuid4().hex, tripId=trip_id, type="flight", provider=provider,
             confirmation=conf, location="", price=price, currency=currency,
-            status="confirmed", confidence=0.97, raw={"source": "deterministic_parser"},
+            status="confirmed", confidence=0.97, **contacts,
+            raw={"source": "deterministic_parser", "contacts": contacts},
         )
         return {"booking": b.model_dump(mode="json"), "warnings": []}
     raise TripWiseError("Unsupported booking type in document", code="unrecognized_booking", status_code=422)

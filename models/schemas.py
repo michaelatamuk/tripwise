@@ -173,6 +173,11 @@ class Booking(TWModel):
     price: float = Field(default=0, ge=0)
     currency: str = "USD"
     status: Literal["selected", "confirmed"] = "confirmed"
+    contact: str = ""
+    phone: str = ""
+    email: str = ""
+    url: str = ""
+    address: str = ""
     sourceDocumentId: Optional[str] = None
     confidence: float = Field(default=1.0, ge=0, le=1)
     raw: dict[str, Any] = Field(default_factory=dict)

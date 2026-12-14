@@ -111,7 +111,8 @@ def _booking_contact_html(b: dict[str, Any]) -> str:
         dates = str(b.get("date"))
     location = b.get("location") or b.get("address") or ""
     extra = " · ".join(x for x in [dates, location] if x)
-    contacts = [str(b.get(k)) for k in ("contact", "phone", "email", "url") if b.get(k)]
+    raw_contacts = [str(b.get(k)) for k in ("contact", "phone", "email", "url") if b.get(k)]
+    contacts = list(dict.fromkeys(raw_contacts))
     contact_html = " · ".join(_esc(c) for c in contacts) if contacts else "Contact: use provider app / confirmation email"
     return (f'<div class="code booking-code"><span>{_esc(btype)}</span>'
             f'<div style="min-width:0"><strong>{_esc(conf)}</strong> <span class="muted">{_esc(provider)}</span>'

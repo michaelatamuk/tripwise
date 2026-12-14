@@ -363,6 +363,12 @@ def put_watch(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
     return watch_service.set_watch(trip_id, bool(body.get("active", False)), body.get("settings"))
 
 
+@router.post("/trips/{trip_id}/watch/check")
+def check_watch_live(trip_id: str):
+    from services import watch_service
+    return watch_service.run_live_check(trip_id)
+
+
 @router.post("/trips/{trip_id}/watch/simulate")
 def simulate_watch(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
     from services import watch_service

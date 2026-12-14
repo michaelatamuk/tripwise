@@ -45,6 +45,10 @@ def test_ingest_hotel_parses_and_redacts(env, sample_trip):
     assert b["confirmation"] == "HA-7Q4K2M"
     assert b["checkIn"] == "2027-06-13" and b["checkOut"] == "2027-06-16"
     assert b["price"] == 1745.0 and b["currency"] == "USD"
+    assert b["phone"] == "+34 932 21 10 00"
+    assert b["email"] == "reservations@hotelarts.example"
+    assert b["url"] == "https://www.hotelarts.example"
+    assert "Marina 19-21" in b["address"]
     assert b["sourceDocumentId"] == res["document"]["id"]
     assert "4111" not in res["document"]["textExcerpt"] and "123" not in res["document"]["textExcerpt"]
     # DB never stores payment digits
@@ -86,7 +90,13 @@ def test_reconcile_and_apply_hotel_conflicts(env, sample_trip):
     assert hotel["checkIn"] == "2027-06-13" and hotel["nights"] == 3
     assert hotel["total"] == 1745.0 and hotel["confirmation"] == "HA-7Q4K2M"
     assert trip["legacySnapshot"]["marker"] == "booking-ui"
-    assert any(x["id"] == b["id"] and x["status"] == "confirmed" for x in trip["bookings"])
+    stored_booking = next(x for x in trip["bookings"] if x["id"] == b["id"] and x["status"] == "confirmed")
+    assert stored_booking["phone"] == "+34 932 21 10 00" and stored_booking["email"] == "reservations@hotelarts.example"
+    # offline pack shows parsed contacts (never invents missing ones)
+    from services import offline_pack_service
+    pack_html = offline_pack_service.generate_offline_pack(sample_trip)
+    assert "+34 932 21 10 00" in pack_html and "reservations@hotelarts.example" in pack_html
+    assert "https://www.hotelarts.example" in pack_html
     # warning that hotel covers 3 of 4 trip nights
     assert hotel.get("_warning")
     assert applied["revisionSeq"] >= 2

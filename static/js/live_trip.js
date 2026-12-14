@@ -113,6 +113,10 @@
     const open = (u.events || []).filter(e => e.status === 'open');
     const w = u.watch || {};
     const watchOn = !!w.active;
+    const lf = w.liveForecast || {};
+    const lfLine = lf.status === 'ok'
+      ? `<div class="today-live-forecast" data-testid="live-forecast-status"><span class="today-alert-badge">Live forecast (Open-Meteo)</span> <span class="muted today-meta">${_esc(lf.summary || '')}</span></div>`
+      : `<div class="muted today-meta" data-testid="live-forecast-status">${_esc(lf.summary || (w.forecastEligible ? 'Live forecast not checked yet' : 'Outside 15-day forecast window — live forecast unavailable'))}</div>`;
     const alerts = open.map(ev => {
       const d = ev.detail || {};
       const opts = (d.options || []).map(o => `<button type="button" class="btn small today-watch-option" data-watch-option="${_esc(o.id)}" onclick="applyWatchOption('${_esc(ev.id)}','${_esc(o.id)}')">${_esc(o.label)}</button>`).join('');
@@ -126,6 +130,11 @@
       <div class="today-watch-head">
         <div><strong>Trip Watch</strong><div class="muted today-meta">${w.forecastEligible ? 'Within 15-day forecast window' : 'Outside 15-day forecast window — live alerts disabled'}</div></div>
         <button type="button" class="btn small${watchOn ? ' primary' : ''}" id="watchToggleBtn" onclick="toggleWatch()">${watchOn ? 'Watch on' : 'Watch this trip'}</button>
+      </div>
+      ${lfLine}
+      <div class="today-watch-sim">
+        <button type="button" class="btn small" id="watchLiveCheckBtn" onclick="checkLiveWatch()" ${w.forecastEligible ? '' : 'disabled'}>Check live forecast</button>
+        <span class="muted today-meta">Open-Meteo · 15-day window</span>
       </div>
       <div class="today-watch-sim">
         <button type="button" class="btn small" id="watchSimulateBtn" onclick="simulateWatchAlert()">Simulate demo rain alert</button>
@@ -251,6 +260,20 @@
     } catch (e) { showToast(e.message || 'Could not update watch', 'error'); }
   }
 
+  async function checkLiveWatch() {
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    try {
+      const res = await window.TripLibrary.api(`/trips/${tripId}/watch/check`, { method: 'POST', body: JSON.stringify({}) });
+      const f = (res && res.forecast) || {};
+      if (f.status === 'ok') {
+        showToast(res.created ? 'Live forecast alert created' : (f.summary || 'Live forecast checked — no new rain alert'));
+      } else {
+        showToast(f.summary || 'Live forecast unavailable — check connection', 'error');
+      }
+      await loadLiveModal();
+    } catch (e) { showToast(e.message || 'Live forecast unavailable — check connection', 'error'); }
+  }
+
   async function simulateWatchAlert() {
     const u = ui();
     const tripId = S._serverTripId || await window._tripEnsureBackend();
@@ -304,6 +327,7 @@
   window.applyDayReplan = applyDayReplan;
   window.discardDayReplan = discardDayReplan;
   window.toggleWatch = toggleWatch;
+  window.checkLiveWatch = checkLiveWatch;
   window.simulateWatchAlert = simulateWatchAlert;
   window.applyWatchOption = applyWatchOption;
   window.dismissWatchEvent = dismissWatchEvent;

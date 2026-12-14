@@ -131,6 +131,80 @@ def test_simulate_not_allowed_for_non_preview(env):
     assert ei.value.code == "simulate_not_allowed"
 
 
+def test_live_forecast_adapter_creates_labeled_alert(env, sample_trip, monkeypatch):
+    watch_service._LIVE_FORECAST_CACHE.clear()
+    calls = []
+
+    def fake_get(url, params, timeout=5.0):
+        calls.append((url, params))
+        return {"daily": {
+            "time": ["2027-06-12", "2027-06-13", "2027-06-14", "2027-06-15", "2027-06-16"],
+            "temperature_2m_max": [26, 24, 25, 27, 28], "temperature_2m_min": [18, 17, 18, 19, 20],
+            "precipitation_probability_max": [10, 80, 20, 5, 0], "weathercode": [0, 61, 2, 1, 0],
+        }}
+
+    monkeypatch.setattr(watch_service, "_http_get_json", fake_get)
+    watch_service.set_watch(sample_trip, True, {"precipThreshold": 0.6})
+    res = watch_service.run_live_check(sample_trip)
+    f = res["forecast"]
+    assert f["source"] == "live_forecast" and f["status"] == "ok" and f["provider"] == "Open-Meteo"
+    assert f["peakProbability"] == 0.8 and f["peakDate"] == "2027-06-13"
+    assert calls and "open-meteo.com" in calls[0][0]
+    assert res["created"] is True
+    ev = res["event"]
+    assert ev["detail"]["source"] == "live_forecast" and ev["detail"]["label"] == "Live forecast (Open-Meteo)"
+    assert ev["detail"]["dayIndex"] == 1 and ev["detail"]["probability"] == 0.8
+    assert len(ev["detail"]["options"]) == 2
+    # repeated check reuses the open live event instead of duplicating it
+    res2 = watch_service.run_live_check(sample_trip)
+    assert len(res2["events"]) == 1 and res2["events"][0]["id"] == ev["id"]
+    open_live = [e for e in watch_service.list_events(sample_trip, "open") if e["detail"].get("source") == "live_forecast"]
+    assert len(open_live) == 1
+    w = watch_service.get_watch(sample_trip)
+    assert w["liveForecast"]["status"] == "ok" and w["lastCheckedAt"] is not None
+
+
+def test_live_forecast_degrades_and_respects_window(env, sample_trip, monkeypatch):
+    watch_service._LIVE_FORECAST_CACHE.clear()
+
+    def boom(*a, **k):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(watch_service, "_http_get_json", boom)
+    res = watch_service.run_live_check(sample_trip)
+    assert res["created"] is False and res["events"] == []
+    assert res["forecast"]["status"] == "unavailable" and res["forecast"]["reason"] == "network_error"
+
+    watch_service._LIVE_FORECAST_CACHE.clear()
+    st = store.get_trip_state(sample_trip)
+    st.pop("revisionSeq")
+    st["dateFrom"] = "2027-08-10"; st["dateTo"] = "2027-08-14"
+    store.save_trip(sample_trip, st, label="outside window", source="manual")
+    called = []
+    monkeypatch.setattr(watch_service, "_http_get_json", lambda *a, **k: called.append(1) or {})
+    res2 = watch_service.run_live_check(sample_trip)
+    assert res2["forecast"]["status"] == "unavailable" and res2["forecast"]["reason"] == "outside_forecast_window"
+    assert called == []
+    assert watch_service.get_watch(sample_trip)["liveForecast"]["status"] == "unavailable"
+
+    # clear-sky API path: ok forecast, no alert
+    store.create_trip(sample_v2.build_sample_state("t_live_dry"))
+    monkeypatch.setattr(watch_service, "_http_get_json", lambda url, params, timeout=5.0: {"daily": {
+        "time": ["2027-06-12", "2027-06-13", "2027-06-14", "2027-06-15", "2027-06-16"],
+        "precipitation_probability_max": [10, 10, 10, 10, 10],
+        "temperature_2m_max": [25] * 5, "temperature_2m_min": [15] * 5, "weathercode": [0] * 5,
+    }})
+    watch_service._LIVE_FORECAST_CACHE.clear()
+    from main import app
+    with TestClient(app) as client:
+        r = client.post("/api/trips/t_live_dry/watch/check")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["forecast"]["status"] == "ok" and data["created"] is False and data["events"] == []
+        assert "Low rain risk" in data["forecast"]["summary"]
+        assert client.get("/api/trips/t_live_dry/watch").json()["liveForecast"]["status"] == "ok"
+
+
 def test_today_watch_api(env, sample_trip):
     from main import app
     with TestClient(app) as client:

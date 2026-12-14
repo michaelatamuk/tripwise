@@ -95,8 +95,11 @@
         </div>`;
       }).join('');
       const budgetLine = prev.moneyDelta ? `<div class="replan-budget-line">All-in estimate ${prev.moneyDelta < 0 ? 'decreases' : 'increases'} by <strong>$${Math.abs(prev.moneyDelta)}</strong></div>` : '';
+      const aiNote = (p.proposer === 'ai' || (p.patch && p.patch.source === 'ai'))
+        ? `<div class="replan-warning" data-testid="replan-ai-note">AI-proposed edit${p.model ? ' (' + esc(p.model) + ')' : ''} · validated by Patch Engine; locks and budget checks enforced.</div>` : '';
       return `<div class="replan-result proposal" data-testid="replan-proposal">
         <div class="replan-result-title">${esc(p.summary || (p.patch && p.patch.label) || 'Proposed change')}</div>
+        ${aiNote}
         ${rows ? `<div class="replan-change-list">${rows}</div>` : ''}
         ${budgetLine}
         ${(p.warnings || []).map(w => `<div class="replan-warning">${esc(w)}</div>`).join('')}
@@ -155,7 +158,7 @@
     try {
       const res = await fetch('/api/travel/replan/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId, instruction, mode: 'sample' }),
+        body: JSON.stringify({ tripId, instruction, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }),
       });
       if (!res.ok) {
         let data = null; try { data = await res.json(); } catch (_) {}

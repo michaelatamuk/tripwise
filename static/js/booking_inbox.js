@@ -80,6 +80,7 @@
         <label>Check-out<input type="date" value="${_esc(b.checkOut || '')}" oninput="updateBookingField('checkOut', this.value)"></label>
         <label>Total (${_esc(b.currency || 'USD')})<input type="number" min="0" step="0.01" value="${_esc(b.price != null ? b.price : '')}" oninput="updateBookingField('price', this.value)"></label>
       </div>
+      ${(b.contact || b.phone || b.email || b.url || b.address) ? `<div class="booking-match booking-contact-line">Contact saved: ${_esc([b.contact, b.phone, b.email, b.url, b.address].filter(Boolean).join(' · '))}</div>` : ''}
       ${conflictHtml}
       <div class="replan-actions">
         <button type="button" class="btn small primary" id="bookingReconcile" onclick="applyBookingInbox()">${conflicts.length ? 'Reconcile booking' : 'Mark as confirmed'}</button>
