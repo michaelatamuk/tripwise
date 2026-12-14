@@ -1,0 +1,308 @@
+/* ── S4 Today / Live Companion + day re-plan + Trip Watch alerts ──── */
+(function () {
+  function ui() {
+    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, events: [], proposal: null, error: null, busy: false, applied: null };
+    return S._liveUI;
+  }
+  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+
+  function renderLiveTripCard() {
+    return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
+      <div class="review-head">
+        <div class="review-head-text">
+          <div class="review-title">Today &amp; Trip Watch</div>
+          <div class="muted review-sub">Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a demo clock.</div>
+        </div>
+        <button type="button" class="btn small primary" id="todayOpenBtn" onclick="openTodayModal()">Open Today</button>
+      </div>
+    </div>`;
+  }
+
+  function closeTodayModal() { closeModal('todayModal'); S._liveUI.open = false; }
+
+  async function openTodayModal() {
+    const u = ui();
+    u.open = true;
+    openModal('todayModal');
+    await loadLiveModal();
+  }
+
+  async function loadLiveModal() {
+    const u = ui();
+    const el = document.getElementById('todayContent');
+    if (el) el.innerHTML = '<div class="muted" style="padding:18px 4px">Loading today view…</div>';
+    try {
+      const tripId = await window._tripEnsureBackend();
+      const q = `?demoDay=${u.day}&demoTime=${encodeURIComponent(u.time)}`;
+      const [today, watch, eventsRes] = await Promise.all([
+        window.TripLibrary.api(`/trips/${tripId}/today${q}`),
+        window.TripLibrary.api(`/trips/${tripId}/watch`),
+        window.TripLibrary.api(`/trips/${tripId}/events`),
+      ]);
+      u.today = today; u.watch = watch; u.events = (eventsRes && eventsRes.events) || [];
+      u.error = null;
+      _renderTodayContent();
+    } catch (e) {
+      u.error = { message: e.message || 'Could not load Today view' };
+      _renderTodayContent();
+    }
+  }
+
+  async function todaySetDay(di) {
+    const u = ui();
+    u.day = Math.max(0, di);
+    await loadLiveModal();
+  }
+
+  async function todaySetTime(val) {
+    const u = ui();
+    u.time = val || "09:30";
+    await loadLiveModal();
+  }
+
+  function _statusChip(s) {
+    const labels = { done: "Done", now: "Now", upcoming: "Upcoming" };
+    return `<span class="today-status status-${_esc(s)}">${_esc(labels[s] || s)}</span>`;
+  }
+
+  function _todayHtml() {
+    const u = ui();
+    const t = u.today;
+    if (!t) return '';
+    const dayCount = Math.max(1, (S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1));
+    const dayChips = Array.from({ length: dayCount }, (_, i) => `<button type="button" class="pill today-day-chip${u.day === i ? ' selected' : ''}" onclick="todaySetDay(${i})">Day ${i + 1}</button>`).join('');
+    const next = t.next;
+    const items = (t.items || []).map(it => `<div class="today-item status-${_esc(it.status)}" data-today-item="${_esc(it.id)}">
+      <div class="today-time">${_esc(it.time)}</div>
+      <div class="today-main">
+        <div class="today-activity">${_esc(it.activity)}${it.locked ? ' <span class="today-lock">Locked</span>' : ''}</div>
+        <div class="muted today-meta">${_esc(it.location || '')}${it.cost > 0 ? ` · $${_esc(it.cost)}` : ''}</div>
+      </div>
+      ${_statusChip(it.status)}
+    </div>`).join('');
+    const reviews = (t.bookingCodes || []).map(b => `<div class="today-code"><span>${_esc(b.type)}</span><strong>${_esc(b.confirmation)}</strong></div>`).join('');
+    return `<div class="today-head">
+        <div>
+          <div class="today-title">Day ${t.dayNumber}: ${_esc(t.dayTitle)}</div>
+          <div class="muted today-sub">${_esc(t.dateLocal || '')} · ${_esc(t.nowLocal)} local · ${_esc(t.destination || '')}</div>
+        </div>
+        <div class="today-clock-controls">
+          ${t.demoClock ? '<span class="today-demo-badge">Demo clock</span>' : ''}
+          <label class="today-time-label">Time <input type="time" value="${_esc(u.time)}" onchange="todaySetTime(this.value)"></label>
+        </div>
+      </div>
+      <div class="today-day-chips">${dayChips}</div>
+      <div class="today-now-next">
+        <div class="today-next-card" data-testid="today-next">
+          <div class="muted today-next-label">${next ? (next.status === 'now' ? 'Now' : 'Next') : 'Next'}</div>
+          <div class="today-next-title">${_esc(next ? next.activity : 'No more activities today')}</div>
+          <div class="muted today-meta">${next ? `${_esc(next.time)}${next.location ? ' · ' + _esc(next.location) : ''}` : ''}</div>
+        </div>
+        <div class="today-budget">
+          <div class="muted today-next-label">Remaining budget</div>
+          <div class="today-budget-value">$${_esc(t.remainingBudget)}</div>
+          <div class="muted today-meta">All-in $${_esc(t.allIn)} of $${_esc(t.budgetTotal)}</div>
+        </div>
+      </div>
+      ${reviews ? `<div class="today-codes">${reviews}</div>` : ''}
+      <div class="today-items">${items}</div>`;
+  }
+
+  function _eventsHtml() {
+    const u = ui();
+    const open = (u.events || []).filter(e => e.status === 'open');
+    const w = u.watch || {};
+    const watchOn = !!w.active;
+    const alerts = open.map(ev => {
+      const d = ev.detail || {};
+      const opts = (d.options || []).map(o => `<button type="button" class="btn small today-watch-option" data-watch-option="${_esc(o.id)}" onclick="applyWatchOption('${_esc(ev.id)}','${_esc(o.id)}')">${_esc(o.label)}</button>`).join('');
+      return `<div class="today-alert" data-testid="watch-alert-card" data-event-id="${_esc(ev.id)}">
+        <div class="today-alert-head"><strong>${_esc(ev.title)}</strong><span class="today-alert-badge">${_esc(d.label || (d.source === 'simulated' ? 'Simulated alert (demo)' : 'Alert'))}</span></div>
+        <div class="muted today-alert-meta">${_esc(d.window || '')}${d.probability != null ? ` · ${Math.round(d.probability * 100)}% precipitation` : ''}</div>
+        <div class="today-alert-actions">${opts}<button type="button" class="btn small" onclick="dismissWatchEvent('${_esc(ev.id)}')">Dismiss</button></div>
+      </div>`;
+    }).join('');
+    return `<div class="today-watch" data-testid="watch-section">
+      <div class="today-watch-head">
+        <div><strong>Trip Watch</strong><div class="muted today-meta">${w.forecastEligible ? 'Within 15-day forecast window' : 'Outside 15-day forecast window — live alerts disabled'}</div></div>
+        <button type="button" class="btn small${watchOn ? ' primary' : ''}" id="watchToggleBtn" onclick="toggleWatch()">${watchOn ? 'Watch on' : 'Watch this trip'}</button>
+      </div>
+      <div class="today-watch-sim">
+        <button type="button" class="btn small" id="watchSimulateBtn" onclick="simulateWatchAlert()">Simulate demo rain alert</button>
+        <span class="muted today-meta">Demo-only, clearly labeled simulated</span>
+      </div>
+      ${alerts}
+    </div>`;
+  }
+
+  function _proposalHtml() {
+    const u = ui();
+    if (!u.proposal) return '';
+    const p = u.proposal;
+    const rows = (p.changes || []).map(c => `<div class="replan-change-row"><span class="replan-change-before">${_esc(c.before || '')}</span><span class="replan-arrow">→</span><span class="replan-change-after">${_esc(c.after || '')}</span></div>`).join('');
+    return `<div class="review-result proposal" data-testid="day-replan-proposal">
+      <div class="review-result-title">${_esc(p.summary || p.why || 'Proposed day change')}</div>
+      ${rows}
+      <div class="replan-actions">
+        <button type="button" class="btn small primary" id="dayReplanApply" onclick="applyDayReplan()">Apply day change</button>
+        <button type="button" class="btn small" onclick="discardDayReplan()">Discard</button>
+      </div>
+    </div>`;
+  }
+
+  function _renderTodayContent() {
+    const u = ui();
+    const el = document.getElementById('todayContent');
+    if (!el) return;
+    if (u.error) {
+      el.innerHTML = `<div class="review-result conflict" role="alert"><div class="review-result-title">Could not load Today view</div><div class="review-result-text">${_esc(u.error.message || '')}</div></div>`;
+      return;
+    }
+    if (!u.today) return;
+    el.innerHTML = `${_todayHtml()}
+      <div class="today-change" data-testid="something-changed">
+        <div class="today-change-title">Something changed?</div>
+        <div class="replan-chips">
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('rain')">Rain</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('flight_delay')">Flight delay</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('skip_walking')">Skip walking</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('cut_cost')">Cut today's cost</button>
+        </div>
+        <div id="dayReplanStatus">${_proposalHtml()}</div>
+      </div>
+      ${_eventsHtml()}`;
+  }
+
+  function _refreshDayReplan() {
+    const el = document.getElementById('dayReplanStatus');
+    if (el) el.innerHTML = _proposalHtml();
+  }
+
+  async function runDayReplan(reason) {
+    const u = ui();
+    if (u.busy) return;
+    u.busy = true; u.proposal = null; u.error = null;
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    try {
+      const res = await fetch('/api/travel/replan-day/stream', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripId, dayIndex: u.day, reason, mode: 'sample' }),
+      });
+      const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let got = false;
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buffer += decoder.decode(value, { stream: true }); let idx;
+        while ((idx = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, idx).trim(); buffer = buffer.slice(idx + 1);
+          if (!line.startsWith('data: ')) continue;
+          let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
+          if (evt.type === 'proposal') { u.proposal = evt; got = true; }
+          else if (evt.type === 'error') { u.error = { message: evt.message || 'Could not re-plan this day' }; u.proposal = null; got = true; }
+        }
+      }
+      u.busy = false;
+      if (!got) u.error = { message: 'Day re-plan stream ended early.' };
+      _renderTodayContent();
+    } catch (e) {
+      u.busy = false; u.error = { message: e.message || 'Day re-plan failed' };
+      _renderTodayContent();
+    }
+  }
+
+  function discardDayReplan() { const u = ui(); u.proposal = null; _refreshDayReplan(); showToast('Day change discarded'); }
+
+  async function applyDayReplan() {
+    const u = ui();
+    if (!u.proposal || !u.proposal.patch || u.busy) return;
+    u.busy = true;
+    const backupS = JSON.parse(JSON.stringify(S));
+    try {
+      window._applyOpsToLegacy(u.proposal.patch.ops || []);
+      window._updateSavedSnapshot();
+      const legacySnapshot = _compactSnapshot();
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
+        method: 'POST',
+        body: JSON.stringify({ patch: u.proposal.patch, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      u.busy = false; u.proposal = null; u.applied = true;
+      showToast('Day updated');
+      render();
+      await loadLiveModal();
+    } catch (e) {
+      Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
+      Object.assign(S, backupS);
+      u.busy = false; u.error = { message: (e && e.message) || 'Could not apply day change' };
+      _renderTodayContent();
+    }
+  }
+
+  async function toggleWatch() {
+    const u = ui();
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    try {
+      const res = await window.TripLibrary.api(`/trips/${tripId}/watch`, {
+        method: 'PUT', body: JSON.stringify({ active: !(u.watch && u.watch.active) }),
+      });
+      u.watch = res;
+      showToast(res.active ? 'Trip Watch is on' : 'Trip Watch is off');
+      _renderTodayContent();
+    } catch (e) { showToast(e.message || 'Could not update watch', 'error'); }
+  }
+
+  async function simulateWatchAlert() {
+    const u = ui();
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    try {
+      await window.TripLibrary.api(`/trips/${tripId}/watch/simulate`, {
+        method: 'POST', body: JSON.stringify({ dayIndex: u.day, type: 'rain' }),
+      });
+      await loadLiveModal();
+    } catch (e) { showToast(e.message || 'Could not simulate alert', 'error'); }
+  }
+
+  async function applyWatchOption(eventId, optionId) {
+    const u = ui();
+    const ev = (u.events || []).find(e => e.id === eventId);
+    const opt = ev && ev.detail && (ev.detail.options || []).find(o => o.id === optionId);
+    if (!ev || !opt) return;
+    const backupS = JSON.parse(JSON.stringify(S));
+    try {
+      if (opt.patch && opt.patch.ops) window._applyOpsToLegacy(opt.patch.ops);
+      window._updateSavedSnapshot();
+      const legacySnapshot = _compactSnapshot();
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/events/${eventId}/apply`, {
+        method: 'POST',
+        body: JSON.stringify({ optionId, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      showToast('Recovery applied');
+      render();
+      await loadLiveModal();
+    } catch (e) {
+      Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
+      Object.assign(S, backupS);
+      showToast(e.message || 'Could not apply recovery', 'error');
+    }
+  }
+
+  async function dismissWatchEvent(eventId) {
+    try {
+      await window.TripLibrary.api(`/trips/${S._serverTripId}/events/${eventId}/dismiss`, { method: 'POST', body: JSON.stringify({}) });
+      await loadLiveModal();
+    } catch (e) { showToast(e.message || 'Could not dismiss alert', 'error'); }
+  }
+
+  window.renderLiveTripCard = renderLiveTripCard;
+  window.openTodayModal = openTodayModal;
+  window.closeTodayModal = closeTodayModal;
+  window.todaySetDay = todaySetDay;
+  window.todaySetTime = todaySetTime;
+  window.runDayReplan = runDayReplan;
+  window.applyDayReplan = applyDayReplan;
+  window.discardDayReplan = discardDayReplan;
+  window.toggleWatch = toggleWatch;
+  window.simulateWatchAlert = simulateWatchAlert;
+  window.applyWatchOption = applyWatchOption;
+  window.dismissWatchEvent = dismissWatchEvent;
+})();

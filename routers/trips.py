@@ -322,6 +322,73 @@ def apply_booking(trip_id: str, body: dict[str, Any] = Body(...)):
     )
 
 
+@router.get("/trips/{trip_id}/today")
+def get_today(trip_id: str, at: Optional[str] = None, demoDay: Optional[int] = None, demoTime: Optional[str] = None):
+    from services import today_service
+    return today_service.get_today(trip_id, at=at, demo_day=demoDay, demo_time=demoTime)
+
+
+@router.post("/travel/replan-day/stream")
+async def replan_day_stream(body: dict[str, Any] = Body(...)):
+    from fastapi.responses import StreamingResponse
+    from services import today_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    store.get_trip_state(trip_id)
+    try:
+        day_index = int(body.get("dayIndex", 0))
+    except Exception:
+        raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422)
+    return StreamingResponse(
+        today_service.stream_replan_day(trip_id, day_index, body.get("reason") or "", body.get("instruction") or ""),
+        media_type="text/event-stream",
+    )
+
+
+@router.get("/trips/{trip_id}/watch")
+def get_watch(trip_id: str):
+    from services import watch_service
+    return watch_service.get_watch(trip_id)
+
+
+@router.put("/trips/{trip_id}/watch")
+def put_watch(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import watch_service
+    return watch_service.set_watch(trip_id, bool(body.get("active", False)), body.get("settings"))
+
+
+@router.post("/trips/{trip_id}/watch/simulate")
+def simulate_watch(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import watch_service
+    ev = watch_service.simulate_alert(trip_id, int(body.get("dayIndex", 1)), body.get("type") or "rain")
+    return {"event": ev}
+
+
+@router.get("/trips/{trip_id}/events")
+def get_events(trip_id: str, status: Optional[str] = None):
+    from services import watch_service
+    return {"events": watch_service.list_events(trip_id, status)}
+
+
+@router.post("/trips/{trip_id}/events/{event_id}/apply")
+def apply_event(trip_id: str, event_id: str, body: dict[str, Any] = Body(...)):
+    from services import watch_service
+    store.init_db()
+    return watch_service.apply_event_option(
+        trip_id, event_id, body.get("optionId") or "",
+        base_revision_seq=body.get("baseRevisionSeq"),
+        legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
+@router.post("/trips/{trip_id}/events/{event_id}/dismiss")
+def dismiss_event(trip_id: str, event_id: str):
+    from services import watch_service
+    return {"event": watch_service.dismiss_event(trip_id, event_id)}
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()

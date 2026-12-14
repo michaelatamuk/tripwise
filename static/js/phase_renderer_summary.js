@@ -208,6 +208,7 @@ function renderSummary(){
   ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
   ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
   ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
+  ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
   <div class="summary-grid">
     <div class="summary-main">
       ${renderMapCard()}
