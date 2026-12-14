@@ -204,12 +204,29 @@ function renderSummary(){
     <a class="summary-nav-link" href="#sm-extras">${icon("info")} Good to know</a>
     <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} Bookings</a>
   </nav>
-  ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
-  ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
-  ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
-  ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
-  ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
-  ${typeof renderTripToolsCard === "function" ? renderTripToolsCard() : ""}
+  <div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
+    <span class="summary-tools-label">Trip tools</span>
+    <div class="summary-tools-btns">
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">Change trip</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">Review board</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('arena')">Plan Arena</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">Booking Inbox</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">Today &amp; Watch</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">Offline &amp; Spend</button>
+    </div>
+  </div>
+  <div class="summary-tools-panel" id="summaryTools" ${S._summaryToolsOpen ? '' : 'hidden'}>
+    <div class="summary-tools-panel-head">
+      <span class="muted">Trip tools — change, review, compare, booking inbox, today &amp; offline</span>
+      <button type="button" class="btn small" id="summaryToolsClose" onclick="closeSummaryTools()">Hide trip tools</button>
+    </div>
+    ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
+    ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
+    ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
+    ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
+    ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
+    ${typeof renderTripToolsCard === "function" ? renderTripToolsCard() : ""}
+  </div>
   <div class="summary-grid">
     <div class="summary-main">
       ${renderMapCard()}

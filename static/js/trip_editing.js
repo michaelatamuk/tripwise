@@ -96,6 +96,28 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
+function openSummaryTools(tool) {
+  S._summaryToolsOpen = true;
+  const panel = document.getElementById('summaryTools');
+  if (panel) panel.hidden = false;
+  const map = { replan: 'replanBar', review: 'reviewBar', arena: 'arenaBar', tools: 'tripToolsBar' };
+  const targetId = map[tool] || 'replanBar';
+  setTimeout(() => {
+    const el = document.getElementById(targetId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (tool === 'replan') { const inp = document.getElementById('replanInput'); if (inp) inp.focus({ preventScroll: true }); }
+    if (tool === 'review') { const btn = document.getElementById('reviewRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
+    if (tool === 'arena') { const btn = document.getElementById('arenaRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
+  }, 60);
+}
+function closeSummaryTools() {
+  S._summaryToolsOpen = false;
+  const panel = document.getElementById('summaryTools');
+  if (panel) panel.hidden = true;
+  const strip = document.getElementById('summaryToolsStrip');
+  if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function syncCurrentTripToBackend(label) {
   if (!window.TripLibrary || typeof S === "undefined") return;
   try {

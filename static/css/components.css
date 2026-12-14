@@ -343,3 +343,14 @@
 .memory-row.disabled{opacity:.55}
 .memory-row-actions{display:flex;gap:6px;flex: none}
 @media (max-width:640px){.trip-tools-bar{padding:14px}.spend-row,.memory-row{flex-wrap:wrap}}
+
+/* -- Summary trip tools strip / collapsible panel ------------------- */
+.summary-tools-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 2px;margin:2px 0}
+.summary-tools-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-dim);white-space:nowrap}
+.summary-tools-btns{display:flex;gap:6px;flex-wrap:wrap}
+.summary-tool-btn{font-size:12.5px;min-height:34px;padding:6px 11px;cursor:pointer;background:rgba(255,255,255,.04)}
+.summary-tool-btn:hover{border-color:rgba(231,111,81,.5);color:var(--fg)}
+.summary-tools-panel{display:flex;flex-direction:column;gap:12px}
+.summary-tools-panel[hidden]{display:none!important}
+.summary-tools-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 2px}
+@media (max-width:640px){.summary-tools-strip{align-items:flex-start;flex-direction:column;gap:6px}.summary-tools-btns{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:3px;scrollbar-width:none}.summary-tools-btns::-webkit-scrollbar{display:none}.summary-tool-btn{flex:none}}
