@@ -20,9 +20,9 @@
 ## Watch the tour
 
 <p align="center">
-  <img src="docs/assets/tripwise-tour-v2.webp" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+  <img src="docs/assets/tripwise-tour.webp?v=2" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
 </p>
-<p align="center"><sub>71-second product tour · <a href="docs/assets/tripwise-tour-v2.mp4">Download MP4</a></sub></p>
+<p align="center"><sub>71-second product tour · <a href="docs/assets/tripwise-tour.mp4?v=2">Download MP4</a></sub></p>
 
 ---
 
