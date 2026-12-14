@@ -69,16 +69,14 @@
     <td align="center"><sub><strong>Useful on the ground</strong> — clocks, typical weather, live rates and Spanish phrases.</sub></td>
   </tr>
   <tr>
-    <td width="62%" align="center">
-      <img src="docs/assets/screens/settings-v5.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards">
+    <td width="62%" align="center" valign="top">
+      <img src="docs/assets/screens/settings-v5.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="100%">
+      <br><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub>
     </td>
-    <td width="38%" align="center">
-      <img src="docs/assets/screens/mobile-summary-v3.webp" alt="TripWise summary on a 390px phone screen with a sticky Save/Share bar">
+    <td width="38%" align="center" valign="top">
+      <img src="docs/assets/screens/mobile-summary-v3.webp" alt="TripWise summary on a 390px phone screen with a sticky Save/Share bar" width="64%">
+      <br><sub><strong>On your phone</strong> — sticky Save/Share bar, jump nav and no horizontal scrolling.</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub></td>
-    <td align="center"><sub><strong>On your phone</strong> — sticky Save/Share bar, jump nav and no horizontal scrolling.</sub></td>
   </tr>
 </table>
 
