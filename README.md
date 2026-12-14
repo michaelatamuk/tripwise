@@ -24,7 +24,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v6.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v7.webp">
     <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
   </picture>
 </p>
