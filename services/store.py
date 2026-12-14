@@ -167,6 +167,22 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_trip ON notifications(trip_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS provider_quotes (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  item_ref TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  source_type TEXT NOT NULL CHECK (source_type IN ('live','estimate','unavailable')),
+  price REAL CHECK (price IS NULL OR price >= 0),
+  currency TEXT,
+  deep_link TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  fetched_at TEXT NOT NULL,
+  expires_at TEXT,
+  raw_json TEXT NOT NULL DEFAULT '{}',
+  UNIQUE(trip_id, item_ref, provider)
+);
+CREATE INDEX IF NOT EXISTS idx_quotes_trip ON provider_quotes(trip_id, item_ref);
 """
 
 
@@ -769,3 +785,57 @@ def row_count(table: str) -> int:
         return int(conn.execute(f"SELECT COUNT(*) AS c FROM {table}").fetchone()["c"])
     finally:
         conn.close()
+
+def _quote_dict(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": row["id"], "tripId": row["trip_id"], "itemRef": row["item_ref"],
+        "provider": row["provider"], "sourceType": row["source_type"],
+        "price": row["price"], "currency": row["currency"],
+        "deepLink": row["deep_link"], "note": row["note"],
+        "fetchedAt": row["fetched_at"], "expiresAt": row["expires_at"],
+    }
+
+
+def list_provider_quotes(trip_id: str) -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM provider_quotes WHERE trip_id=? ORDER BY item_ref, provider", (trip_id,)
+        ).fetchall()
+        return [_quote_dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def upsert_provider_quote(trip_id: str, quote: dict[str, Any]) -> dict[str, Any]:
+    item_ref = str(quote.get("itemRef") or "").strip()
+    provider = str(quote.get("provider") or "").strip()
+    if not item_ref or not provider:
+        raise TripWiseError("Quote requires itemRef and provider", code="invalid_schema", status_code=422)
+    now = clock.iso()
+    with tx() as conn:
+        row = conn.execute(
+            "SELECT id FROM provider_quotes WHERE trip_id=? AND item_ref=? AND provider=?",
+            (trip_id, item_ref, provider),
+        ).fetchone()
+        if row:
+            qid = row["id"]
+            conn.execute(
+                "UPDATE provider_quotes SET source_type=?, price=?, currency=?, deep_link=?, note=?, "
+                "fetched_at=?, expires_at=?, raw_json=? WHERE id=?",
+                (quote.get("sourceType") or "live", quote.get("price"), quote.get("currency"),
+                 quote.get("deepLink"), quote.get("note") or "", quote.get("fetchedAt") or now,
+                 quote.get("expiresAt"), json.dumps(quote.get("raw") or {}, ensure_ascii=False), qid),
+            )
+        else:
+            qid = _uid()
+            conn.execute(
+                "INSERT INTO provider_quotes(id, trip_id, item_ref, provider, source_type, price, currency, "
+                "deep_link, note, fetched_at, expires_at, raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (qid, trip_id, item_ref, provider, quote.get("sourceType") or "live", quote.get("price"),
+                 quote.get("currency"), quote.get("deepLink"), quote.get("note") or "",
+                 quote.get("fetchedAt") or now, quote.get("expiresAt"),
+                 json.dumps(quote.get("raw") or {}, ensure_ascii=False)),
+            )
+        saved = conn.execute("SELECT * FROM provider_quotes WHERE id=?", (qid,)).fetchone()
+    return _quote_dict(saved)

@@ -775,3 +775,24 @@ def send_test_notification(body: dict[str, Any] = Body(default_factory=dict)):
         {"source": "test"},
     )
     return {"ok": True, "notifications": rows, "channels": notify_service.channels_status()}
+
+
+@router.get("/trips/{trip_id}/quotes")
+def get_trip_quotes(trip_id: str):
+    from services import providers
+    store.init_db()
+    store.get_trip_state(trip_id)
+    return {"quotes": store.list_provider_quotes(trip_id), "providers": providers.list_providers()}
+
+
+@router.post("/trips/{trip_id}/quotes/refresh")
+def refresh_trip_quotes(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import providers
+    store.init_db()
+    store.get_trip_state(trip_id)
+    body = body or {}
+    refs = body.get("itemRefs")
+    if refs is not None:
+        if not isinstance(refs, list) or len(refs) > 20 or not all(isinstance(x, str) and len(x) <= 80 for x in refs):
+            raise TripWiseError("itemRefs must be a list of up to 20 strings", code="invalid_schema", status_code=422)
+    return providers.refresh_quotes(trip_id, refs, force=bool(body.get("force")))
