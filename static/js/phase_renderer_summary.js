@@ -16,19 +16,22 @@ function _skipCard(ico,label,msg,step,cta){
 }
 
 function renderSummary(){
-  const dest=S.destinations[S.selectedDest];
-  const fl=S.selectedFlight!=null?S.flights[S.selectedFlight]:null;
-  const ht=S.selectedHotel!=null?S.hotels[S.selectedHotel]:null;
-  const cr=(S.selectedCar!=null&&S.selectedCar>=0)?S.carRentals[S.selectedCar]:null;
-  const flightSkipped=!!S.flightsSkipped;
-  const hotelSkipped=!!S.hotelsSkipped;
-  const carSkipped=!!S.carSkipped;
-  const attractionsSkipped=!!S.attractionsSkipped;
+  const rd=window.TripStore?TripStore.getResults():{destinations:S.destinations,flights:S.flights,hotels:S.hotels,carRentals:S.carRentals,attractions:S.attractions,skipped:{flights:S.flightsSkipped,hotels:S.hotelsSkipped,car:S.carSkipped,attractions:S.attractionsSkipped}};
+  const sd=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
+  const inputBudget=window.TripStore?TripStore.getInput().budget:S.budget;
+  const dest=rd.destinations[sd.destination];
+  const fl=sd.flight!=null?rd.flights[sd.flight]:null;
+  const ht=sd.hotel!=null?rd.hotels[sd.hotel]:null;
+  const cr=(sd.car!=null&&sd.car>=0)?rd.carRentals[sd.car]:null;
+  const flightSkipped=!!rd.skipped.flights;
+  const hotelSkipped=!!rd.skipped.hotels;
+  const carSkipped=!!rd.skipped.car;
+  const attractionsSkipped=!!rd.skipped.attractions;
   const b=computeBudget();
   const nn=b.nights, nd=b.days, tv=b.travelers;
-  const selAttrObjs=S.selectedAttractions.map(i=>S.attractions[i]).filter(Boolean);
+  const selAttrObjs=sd.attractions.map(i=>rd.attractions[i]).filter(Boolean);
 
-  if(fl&&S.flights.some(f=>f.airline&&!(f.airline in S.flightImages))) setTimeout(()=>{if(typeof fetchFlightImages==='function')fetchFlightImages();},0);
+  if(fl&&rd.flights.some(f=>f.airline&&!(f.airline in S.flightImages))) setTimeout(()=>{if(typeof fetchFlightImages==='function')fetchFlightImages();},0);
 
   /* ── Flight card ── */
   const flightCard=flightSkipped
@@ -97,7 +100,7 @@ function renderSummary(){
         <div class="muted" style="line-height:1.5">${esc(ht.description)}</div>
         <div>${(ht.amenities||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>
       </div>
-      <div class="muted detail-stay">${icon("calendar")} ${esc(fmtDate(S.budget.dateFrom))} → ${esc(fmtDate(S.budget.dateTo))} · ${plural(nn,"night")}</div>
+      <div class="muted detail-stay">${icon("calendar")} ${esc(fmtDate(inputBudget.dateFrom))} → ${esc(fmtDate(inputBudget.dateTo))} · ${plural(nn,"night")}</div>
       <button type="button" class="btn small booking-edit" onclick="setPhase(5)">${icon("refresh")} Change hotel</button>`:"<span class='muted'>No hotel selected</span>"
     );
 
