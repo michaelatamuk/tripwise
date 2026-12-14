@@ -103,7 +103,7 @@
     <!-- warm town terrace / ground -->
     <path d="M -20 460 L -20 434 C 240 418 360 410 455 406 C 552 386 642 372 722 366 C 790 361 850 368 910 362 C 970 356 1040 352 1110 374 C 1170 392 1230 394 1280 382 L 1280 460 Z" fill="url(#a_ground)"/>
     <path d="M 455 406 C 552 386 642 372 722 366 C 790 361 850 368 910 362 C 970 356 1040 352 1110 374 C 1170 392 1230 394 1280 382" fill="none" stroke="#68C7BB" stroke-opacity="0.20" stroke-width="1.6"/>
-    <ellipse cx="900" cy="372" rx="205" ry="58" fill="url(#a_townGlow)"/>
+    <ellipse cx="900" cy="340" rx="205" ry="58" fill="url(#a_townGlow)"/>
 
     <!-- ground texture: a few quiet contour hints, no clutter -->
     <path d="M 540 432 C 640 412 724 410 800 420" fill="none" stroke="#2A9D8F" stroke-opacity="0.14" stroke-width="1.5"/>
@@ -173,7 +173,7 @@
     </g>
 
     <!-- ============ TOWN LANDMARKS (attractions + stay) ============ -->
-    <g id="a-town">
+    <g id="a-town" transform="translate(0 -34)">
       <!-- cypress trees -->
       <g>
         <path d="M 848 384 C 855 372 856 362 850 352 C 844 362 844 373 848 384 Z" fill="#1E6B64"/>
@@ -234,12 +234,12 @@
     <!-- ============ 3. WALK ============ -->
     <g id="a-walk">
       <!-- soft teal underlay -->
-      <path d="M 772 390 C 776 376 788 366 806 368 C 826 370 842 386 864 386 C 884 386 898 384 912 372 C 924 358 942 360 960 368 C 976 375 992 372 1008 358" fill="none" stroke="#2A9D8F" stroke-opacity="0.25" stroke-width="10" stroke-linecap="round" filter="url(#a_blur6)"/>
+      <path d="M 772 388 C 778 360 790 342 808 334 C 828 324 844 350 864 350 C 884 350 898 348 914 336 C 926 322 944 324 962 332 C 978 339 994 336 1008 322" fill="none" stroke="#2A9D8F" stroke-opacity="0.25" stroke-width="10" stroke-linecap="round" filter="url(#a_blur6)"/>
       <!-- dotted footpath -->
-      <path d="M 772 390 C 776 376 788 366 806 368 C 826 370 842 386 864 386 C 884 386 898 384 912 372 C 924 358 942 360 960 368 C 976 375 992 372 1008 358" fill="none" stroke="#63CDBF" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="5.5 11.5"/>
+      <path d="M 772 388 C 778 360 790 342 808 334 C 828 324 844 350 864 350 C 884 350 898 348 914 336 C 926 322 944 324 962 332 C 978 339 994 336 1008 322" fill="none" stroke="#63CDBF" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="5.5 11.5"/>
 
       <!-- walker -->
-      <g transform="translate(936 358)">
+      <g transform="translate(936 326)">
         <circle cx="0" cy="-25" r="4.2" fill="#F8F3EA"/>
         <g fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M 0 -19.5 L -2 -8" stroke="#F8F3EA" stroke-width="4.4"/>
@@ -264,9 +264,9 @@
       <text x="768" y="402.7" font-size="19.5" fill="#1D1507">2</text>
 
       <!-- day 3: hotel -->
-      <circle cx="1014" cy="355" r="29" fill="none" stroke="#2A9D8F" stroke-opacity="0.45" stroke-width="1.6"/>
-      <circle cx="1014" cy="355" r="20" fill="#2A9D8F" stroke="#070A11" stroke-width="4"/>
-      <text x="1014" y="361.7" font-size="19.5" fill="#FFFFFF">3</text>
+      <circle cx="1014" cy="321" r="29" fill="none" stroke="#2A9D8F" stroke-opacity="0.45" stroke-width="1.6"/>
+      <circle cx="1014" cy="321" r="20" fill="#2A9D8F" stroke="#070A11" stroke-width="4"/>
+      <text x="1014" y="327.7" font-size="19.5" fill="#FFFFFF">3</text>
     </g>
 
     <!-- ============ COPY ============ -->

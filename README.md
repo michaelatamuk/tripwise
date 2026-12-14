@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/hero-mobile-v2.svg">
-    <img src="docs/assets/hero.svg" alt="TripWise — AI trip planner" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/hero-mobile-v3.svg">
+    <img src="docs/assets/hero-v2.svg" alt="TripWise — AI trip planner" width="100%">
   </picture>
 </div>
 
@@ -24,7 +24,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v5.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v6.webp">
     <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
   </picture>
 </p>
