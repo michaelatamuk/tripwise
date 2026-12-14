@@ -17,6 +17,13 @@
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JS-zero_build-181B23?style=flat-square&logo=javascript&logoColor=E9C46A">
 </p>
 
+## Watch the tour
+
+<p align="center">
+  <img src="docs/assets/tripwise-tour.webp" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+</p>
+<p align="center"><sub>77-second product tour · <a href="docs/assets/tripwise-tour.mp4">Download MP4</a></sub></p>
+
 ---
 
 ## Why TripWise
