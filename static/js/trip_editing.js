@@ -132,6 +132,11 @@ async function _refreshRichLegacyView() {
     Object.assign(S, snap);
     S._serverTripId = trip.id;
     S._serverRevisionSeq = trip.revisionSeq || S._serverRevisionSeq;
+    if(window.TripStore){
+      if(typeof TripStore.syncInputFromLegacy==="function") TripStore.syncInputFromLegacy();
+      if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+      if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
+    }
     return true;
   } catch (_) { return false; }
 }

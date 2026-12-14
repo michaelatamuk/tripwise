@@ -341,6 +341,7 @@ def run_desktop_flow(browser):
     clip = page.evaluate("""() => {
       S.attractions = S.attractions.concat(Array.from({length:6},(_,i)=>({name:'Extra Stop '+i,type:'Museum',description:'Extra stop for layout clipping test',estimatedCost:5,duration:'1h',rating:4,tips:'Bring water'})));
       S.selectedAttractions = S.attractions.map((_,i)=>i);
+      if (window.TripStore) { TripStore.syncSelectionsFromLegacy(); TripStore.syncResultsFromLegacy(); }
       render();
       return S.selectedAttractions.length;
     }""")

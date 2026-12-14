@@ -19,14 +19,16 @@ function _hotelMarkerIcon(){
 }
 
 function _isOriginItem(item){
-  const originCity=(S.profile.origin||'').split(',')[0].trim().toLowerCase();
+  const origin=(window.TripStore?TripStore.getInput().origin:S.profile.origin)||'';
+  const originCity=origin.split(',')[0].trim().toLowerCase();
   const itemLoc=(item.location||'').toLowerCase();
   return !!(originCity&&itemLoc.includes(originCity));
 }
 function _collectMapPoints(){
   const points=[];
-  if(S.itinerary&&S.itinerary.days){
-    S.itinerary.days.forEach((day,di)=>{
+  const mapItinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  if(mapItinerary&&mapItinerary.days){
+    mapItinerary.days.forEach((day,di)=>{
       let seq=0;
       (day.items||[]).forEach(item=>{
         if(!(item.lat&&item.lng)) return;
@@ -61,7 +63,8 @@ function _collectMapPoints(){
 
 function renderMapCard(){
   const pts=_collectMapPoints();
-  if(!S.itinerary||!pts.length){
+  const mapItinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  if(!mapItinerary||!pts.length){
     return `<section class="card map-card" id="sm-map" aria-labelledby="mapTitle">
       <div class="card-head"><h3 class="section-title" id="mapTitle">${icon("map")} Trip map</h3></div>
       <div class="map-empty">${icon("map")} Map preview isn't available for this itinerary — your day-by-day plan is below.</div>
@@ -134,8 +137,10 @@ async function initTripMap(){
   });
 
   // Hotel marker via Nominatim (async, adds after map loads)
-  const ht=S.selectedHotel!=null?S.hotels[S.selectedHotel]:null;
-  const dest=S.destinations[S.selectedDest];
+  const msel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,hotel:S.selectedHotel};
+  const mres=window.TripStore?TripStore.getResults():{destinations:S.destinations,hotels:S.hotels};
+  const ht=msel.hotel!=null?mres.hotels[msel.hotel]:null;
+  const dest=mres.destinations[msel.destination];
   if(ht&&dest){
     (async()=>{
       const queries=[`${ht.name}, ${dest.name}`, `${ht.neighborhood||""}, ${dest.name}, ${dest.country}`].filter(q=>q.trim());

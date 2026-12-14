@@ -15,8 +15,10 @@ function _computeHealthScore(){
   }
 
   // Activity variety (0–25): reward picking attractions of different types
-  const numActs=S.selectedAttractions.length;
-  const actTypes=new Set(S.selectedAttractions.map(i=>S.attractions[i]?.type).filter(Boolean));
+  const hsel=window.TripStore?TripStore.getSelections():{attractions:S.selectedAttractions};
+  const hres=window.TripStore?TripStore.getResults():{attractions:S.attractions};
+  const numActs=hsel.attractions.length;
+  const actTypes=new Set(hsel.attractions.map(i=>hres.attractions[i]?.type).filter(Boolean));
   const actPts=Math.min(25, numActs*5 + actTypes.size*3);
 
   // Duration balance (0–20): 4–12 days is ideal
