@@ -48,6 +48,7 @@ function resetTripResults(){
   S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
   S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
   S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=true;
+  if(window.TripStore && typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
 }
 function applyCanonicalSampleState({resetResults=false}={}){
   const d=_defaultTripDates(30,1); // 1 night · 2 days — matches the pre-built 2-day plan
@@ -78,7 +79,8 @@ function exitInstantPreview(){
 }
 function selectDestination(i){
   if(S.selectedDest!==i){
-    S.selectedDest=i;
+    if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("destination", i);
+    else S.selectedDest=i;
     S.flights=[]; S.selectedFlight=null; S.flightsSkipped=false;
     S.hotels=[]; S.selectedHotel=null; S.hotelsSkipped=false;
     S.carRentals=[]; S.selectedCar=null; S.carSkipped=false;
@@ -87,7 +89,29 @@ function selectDestination(i){
     S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
     S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
     S.destHeroImage=null; S.destCoords=null; S._confettiFired=false;
+    if(window.TripStore && typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+  } else if(window.TripStore && typeof TripStore.setSelection==="function") {
+    TripStore.setSelection("destination", i);
   }
+  render();
+}
+function selectFlight(i){
+  if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("flight", i); else S.selectedFlight=i;
+  render();
+}
+function selectHotel(i){
+  if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("hotel", i); else S.selectedHotel=i;
+  render();
+}
+function selectCar(i){
+  if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("car", i); else S.selectedCar=i;
+  render();
+}
+function toggleAttraction(i){
+  const cur=(window.TripStore?TripStore.getSelections().attractions:S.selectedAttractions)||[];
+  const next=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i];
+  if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("attractions", next);
+  else S.selectedAttractions=next;
   render();
 }
 function toggleCtx(){ S.ctxOpen=!S.ctxOpen; renderContextBar(); }

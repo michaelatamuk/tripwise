@@ -47,6 +47,7 @@ async function fetchAttractionImages(){
 /* ── phase renderer attractions ──────────────────────────────────────────────── */
 function renderAttractions(){
   const d=S.destinations[S.selectedDest];
+  const selAttractions=window.TripStore?TripStore.getSelections().attractions:S.selectedAttractions;
   const canContinueItin=!!S.itinerary;
 
   if(S.attractionsSkipped && !S.loading){
@@ -89,7 +90,7 @@ function renderAttractions(){
     <p class="desc">Select the ones you'd like to include in your itinerary. Or skip to let us choose.</p>
   </div>
   <div class="grid-2">${S.attractions.map((a,i)=>{
-    const sel=S.selectedAttractions.includes(i);
+    const sel=selAttractions.includes(i);
     const img=S.attractionImages&&S.attractionImages[a.name];
     const initial=esc((a.name||"?").trim().slice(0,1).toUpperCase());
     const imgContent=img
@@ -99,9 +100,7 @@ function renderAttractions(){
       ?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="learn-more" onclick="event.stopPropagation()">${icon("external")} Learn more</a>`
       :'';
     const selBadge=sel?`<div class="badge">${icon("check")} Selected</div>`:'';
-    return `<div class="card selectable ${sel?"selected":""}" role="button" tabindex="0" aria-pressed="${sel?"true":"false"}" onclick="
-      if(S.selectedAttractions.includes(${i})){S.selectedAttractions=S.selectedAttractions.filter(x=>x!==${i});}
-      else{S.selectedAttractions=[...S.selectedAttractions,${i}];}render();" onkeydown="cardKey(event)">
+    return `<div class="card selectable ${sel?"selected":""}" role="button" tabindex="0" aria-pressed="${sel?"true":"false"}" onclick="toggleAttraction(${i})" onkeydown="cardKey(event)">
       <div class="media-box media-box-sm">
         ${imgContent}
         ${selBadge}
@@ -120,6 +119,6 @@ function renderAttractions(){
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(6)">← Back</button>
     <button type="button" class="btn secondary" onclick="skipAttractions()">Skip attractions</button>
-    <button type="button" class="btn primary" onclick="${canContinueItin?"setPhase(8)":"generateItinerary()"}" ${S.selectedAttractions.length===0?"disabled":""}>${canContinueItin?"Continue to Itinerary →":"Generate Itinerary →"}</button>
+    <button type="button" class="btn primary" onclick="${canContinueItin?"setPhase(8)":"generateItinerary()"}" ${selAttractions.length===0?"disabled":""}>${canContinueItin?"Continue to Itinerary →":"Generate Itinerary →"}</button>
   </div>
 </div>`;}

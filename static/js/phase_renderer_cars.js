@@ -56,17 +56,17 @@ function renderCars(){
     <h2 class="title">Car Rental Options</h2>
     <p class="desc">Get around on your own terms.</p>
   </div>
-  <div class="grid-2">${S.carRentals.map((c,i)=>{
+  <div class="grid-2">${(()=>{const selCar=window.TripStore?TripStore.getSelections().car:S.selectedCar;return S.carRentals.map((c,i)=>{
     const key=`${c.company} ${c.model}`;
     const img=S.carImages&&S.carImages[key];
     const initial=esc((c.company||"?").trim().slice(0,1).toUpperCase());
-    const selBadge=S.selectedCar===i?`<div class="badge">${icon("check")} Selected</div>`:'';
+    const selBadge=selCar===i?`<div class="badge">${icon("check")} Selected</div>`:'';
     const imgHtml=`<div class="media-box media-box-sm">
       ${img?`<img src="${esc(img)}" alt="${esc(c.model)}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('media-fallback')">`:""}
       ${img?"":`<span class="media-initial">${initial}</span><span class="media-fallback-ico">${icon("car")}</span>`}
       ${selBadge}
     </div>`;
-    return `<div class="card selectable ${S.selectedCar===i?"selected":""}" role="button" tabindex="0" aria-pressed="${S.selectedCar===i?"true":"false"}" onclick="S.selectedCar=${i};render()" onkeydown="cardKey(event)">
+    return `<div class="card selectable ${selCar===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selCar===i?"true":"false"}" onclick="selectCar(${i})" onkeydown="cardKey(event)">
       ${imgHtml}
       <div class="card-title" style="font-size:16px">${esc(c.company)}</div>
       <div class="accent" style="font-size:14px">${esc(c.model)}</div>
@@ -77,11 +77,11 @@ function renderCars(){
         <span style="font-size:13px" aria-label="${esc(c.rating)} out of 5 stars">${"★".repeat(Math.round(c.rating))}${"☆".repeat(5-Math.round(c.rating))}</span>
         <span class="price-lg">${fmtMoney(c.pricePerDay)}<span class="price-unit">/day</span></span>
       </div>
-    </div>`;}).join("")}
+    </div>`;}).join("");})()}
   </div>
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(5)">← Back</button>
     <button type="button" class="btn secondary" onclick="skipCarRental()" title="Skip car rental — use public transport or taxis">Skip car rental</button>
-    <button type="button" class="btn primary" onclick="${hasAttractions?"setPhase(7)":"findAttractions()"}" ${S.selectedCar==null?"disabled":""}>${hasAttractions?"Continue to Attractions →":"Discover Attractions →"}</button>
+    <button type="button" class="btn primary" onclick="${hasAttractions?"setPhase(7)":"findAttractions()"}" ${(window.TripStore?TripStore.getSelections().car:S.selectedCar)==null?"disabled":""}>${hasAttractions?"Continue to Attractions →":"Discover Attractions →"}</button>
   </div>
 </div>`;}

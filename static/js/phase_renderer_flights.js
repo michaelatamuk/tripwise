@@ -34,6 +34,7 @@ function renderFlights(){
   </div>
 </div>`;}
   if(S.flights.some(f=>f.airline&&!(f.airline in S.flightImages))) setTimeout(()=>{if(typeof fetchFlightImages==='function')fetchFlightImages();},0);
+  const selFlight=window.TripStore?TripStore.getSelections().flight:S.selectedFlight;
   return `<div class="column">
   <div class="step-head">
     <div class="eyebrow">${icon("plane")} Step 5 · Flights</div>
@@ -41,8 +42,8 @@ function renderFlights(){
     <p class="desc">Select the best flight for your journey.</p>
   </div>
   <div class="column" style="gap:12px">${S.flights.map((f,i)=>`
-    <div class="card selectable flight-card ${S.selectedFlight===i?"selected":""}" role="button" tabindex="0" aria-pressed="${S.selectedFlight===i?"true":"false"}" onclick="S.selectedFlight=${i};render()" onkeydown="cardKey(event)">
-      ${S.selectedFlight===i?`<div class="badge">${icon("check")} Selected</div>`:""}
+    <div class="card selectable flight-card ${selFlight===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selFlight===i?"true":"false"}" onclick="selectFlight(${i})" onkeydown="cardKey(event)">
+      ${selFlight===i?`<div class="badge">${icon("check")} Selected</div>`:""}
       <div class="grid-4">
         <div style="min-width:0">
           <div class="flight-airline">
@@ -73,6 +74,6 @@ function renderFlights(){
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(3)">← Back</button>
     <button type="button" class="btn secondary" onclick="skipFlights()" title="Skip flight search — arrange travel yourself">Skip flights</button>
-    <button type="button" class="btn primary" onclick="${hasHotels?"setPhase(5)":"findHotels()"}" ${S.selectedFlight==null?"disabled":""}>${hasHotels?"Continue to Hotels →":"Find Hotels →"}</button>
+    <button type="button" class="btn primary" onclick="${hasHotels?"setPhase(5)":"findHotels()"}" ${selFlight==null?"disabled":""}>${hasHotels?"Continue to Hotels →":"Find Hotels →"}</button>
   </div>
 </div>`;}

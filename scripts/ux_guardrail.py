@@ -136,6 +136,8 @@ def run_desktop_flow(browser):
     page.keyboard.press("Enter")
     page.wait_for_timeout(200)
     check(page.evaluate("S.selectedDest===0"), "selectable card is keyboard operable (Enter selects)")
+    sel_check = page.evaluate("() => ({ts: TripStore.getSelections().destination, s: S.selectedDest})")
+    check(sel_check.get("ts") == 0 and sel_check.get("s") == 0, "TripStore records destination selection and mirrors legacy state", sel_check)
     check(page.locator("#app .card.selectable.selected .badge").count() == 1, "selected destination shows Selected badge")
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)

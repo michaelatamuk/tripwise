@@ -56,6 +56,7 @@ async function fetchFlightImages(){
 /* ── phase renderer hotels ──────────────────────────────────────────────── */
 function renderHotels(){
   const d=S.destinations[S.selectedDest];
+  const selHotel=window.TripStore?TripStore.getSelections().hotel:S.selectedHotel;
   const hasCars=S.carRentals.length>0&&!S.carSkipped;
   if(S.hotelsSkipped && !S.loading){
     return `<div class="column">
@@ -97,7 +98,7 @@ function renderHotels(){
   <div class="grid-2">${S.hotels.map((h,i)=>{
     const img=S.hotelImages&&S.hotelImages[h.name];
     const initial=esc((h.name||"?").trim().slice(0,1).toUpperCase());
-    const selBadge=S.selectedHotel===i?`<div class="badge">${icon("check")} Selected</div>`:'';
+    const selBadge=selHotel===i?`<div class="badge">${icon("check")} Selected</div>`:'';
     const imgHtmlWithBadge=`<div class="media-box">
       ${img
         ?`<img src="${esc(img)}" alt="${esc(h.name)}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('media-fallback')">`
@@ -105,7 +106,7 @@ function renderHotels(){
       ${img?"":`<span class="media-initial">${initial}</span><span class="media-fallback-ico">${icon("bed")}</span>`}
       ${selBadge}
     </div>`;
-    return `<div class="card selectable ${S.selectedHotel===i?"selected":""}" role="button" tabindex="0" aria-pressed="${S.selectedHotel===i?"true":"false"}" onclick="S.selectedHotel=${i};render()" onkeydown="cardKey(event)">
+    return `<div class="card selectable ${selHotel===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selHotel===i?"true":"false"}" onclick="selectHotel(${i})" onkeydown="cardKey(event)">
       ${imgHtmlWithBadge}
       <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
         <div style="min-width:0">
@@ -125,6 +126,6 @@ function renderHotels(){
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(4)">← Back</button>
     <button type="button" class="btn secondary" onclick="skipHotels()" title="Skip hotel search — arrange accommodation yourself">Skip hotels</button>
-    <button type="button" class="btn primary" onclick="${hasCars?"setPhase(6)":"findCarRentals()"}" ${S.selectedHotel==null?"disabled":""}>${hasCars?"Continue to Car Rental →":"Find Car Rentals →"}</button>
+    <button type="button" class="btn primary" onclick="${hasCars?"setPhase(6)":"findCarRentals()"}" ${selHotel==null?"disabled":""}>${hasCars?"Continue to Car Rental →":"Find Car Rentals →"}</button>
   </div>
 </div>`;}

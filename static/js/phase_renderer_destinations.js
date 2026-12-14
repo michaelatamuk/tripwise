@@ -52,6 +52,7 @@ function _destMedia(d){
 /* ── phase renderer destinations ──────────────────────────────────────────────── */
 function renderDestinations(){
   const hasFlights=S.flights.length>0&&!S.flightsSkipped;
+  const selDest=window.TripStore?TripStore.getSelections().destination:S.selectedDest;
   return `<div class="column">
   <div class="step-head">
     <div class="eyebrow">${icon("globe")} Step 4 · Destinations</div>
@@ -65,8 +66,8 @@ function renderDestinations(){
     <button type="button" class="btn primary" onclick="findDestinations()">${icon("search")} Find Destinations</button>
   </div>` : ""}
   <div class="grid-2">${S.destinations.map((d,i)=>`
-    <div class="card selectable ${S.selectedDest===i?"selected":""}" role="button" tabindex="0" aria-pressed="${S.selectedDest===i?"true":"false"}" onclick="selectDestination(${i})" onkeydown="cardKey(event)">
-      ${S.selectedDest===i?`<div class="badge">${icon("check")} Selected</div>`:""}
+    <div class="card selectable ${selDest===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selDest===i?"true":"false"}" onclick="selectDestination(${i})" onkeydown="cardKey(event)">
+      ${selDest===i?`<div class="badge">${icon("check")} Selected</div>`:""}
       ${_destMedia(d)}
       <div class="card-title">${esc(d.name)}</div>
       <div class="muted card-desc">${esc(d.description)}</div>
@@ -77,6 +78,6 @@ function renderDestinations(){
   </div>
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(2)">← Back</button>
-    <button type="button" class="btn primary" onclick="${hasFlights?"setPhase(4)":"findFlights()"}" ${S.selectedDest==null?"disabled":""}>${hasFlights?"Continue to Flights →":"Find Flights →"}</button>
+    <button type="button" class="btn primary" onclick="${hasFlights?"setPhase(4)":"findFlights()"}" ${selDest==null?"disabled":""}>${hasFlights?"Continue to Flights →":"Find Flights →"}</button>
   </div>
 </div>`;}

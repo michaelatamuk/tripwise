@@ -232,6 +232,7 @@
     S._serverRevisionSeq = trip.revisionSeq || 1;
     _canonicalCache = _clone(trip);
     _syncInputFromLegacy();
+    _syncSelectionsFromLegacy();
     return true;
   }
 
@@ -299,6 +300,18 @@
     };
   }
   function _syncInputFromLegacy() { _inputState = _readLegacyInput(); return _clone(_inputState); }
+  let _selectionState = null;
+  function _readLegacySelections() {
+    if (typeof S === "undefined") return { destination: null, flight: null, hotel: null, car: null, attractions: [] };
+    return {
+      destination: S.selectedDest == null ? null : S.selectedDest,
+      flight: S.selectedFlight == null ? null : S.selectedFlight,
+      hotel: S.selectedHotel == null ? null : S.selectedHotel,
+      car: S.selectedCar == null ? null : S.selectedCar,
+      attractions: Array.isArray(S.selectedAttractions) ? S.selectedAttractions.slice() : [],
+    };
+  }
+  function _syncSelectionsFromLegacy() { _selectionState = _readLegacySelections(); return _clone(_selectionState); }
 
   const TripStore = {
     getInput() {
@@ -307,6 +320,51 @@
     },
     syncInputFromLegacy() {
       return _syncInputFromLegacy();
+    },
+    getSelections() {
+      if (!_selectionState) _selectionState = _readLegacySelections();
+      return _clone(_selectionState);
+    },
+    syncSelectionsFromLegacy() {
+      return _syncSelectionsFromLegacy();
+    },
+    setSelection(kind, value) {
+      if (!_selectionState) _selectionState = _readLegacySelections();
+      const lengths = {
+        destination: ((typeof S !== "undefined" && S.destinations) || []).length,
+        flight: ((typeof S !== "undefined" && S.flights) || []).length,
+        hotel: ((typeof S !== "undefined" && S.hotels) || []).length,
+        car: ((typeof S !== "undefined" && S.carRentals) || []).length,
+        attractions: ((typeof S !== "undefined" && S.attractions) || []).length,
+      };
+      const fail = (msg) => { const err = new Error(msg); err.code = "invalid_selection"; throw err; };
+      if (kind === "destination" || kind === "flight" || kind === "hotel" || kind === "car") {
+        if (value !== null && value !== undefined) {
+          const idx = Number(value);
+          if (!Number.isInteger(idx) || idx < 0 || idx >= lengths[kind]) fail(`Invalid ${kind} selection`);
+          value = idx;
+        } else {
+          value = null;
+        }
+        _selectionState[kind] = value;
+        if (typeof S !== "undefined") {
+          if (kind === "destination") S.selectedDest = value;
+          if (kind === "flight") S.selectedFlight = value;
+          if (kind === "hotel") S.selectedHotel = value;
+          if (kind === "car") S.selectedCar = value;
+        }
+        _emitCanonical(_canonicalCache || _selectionState);
+        return value;
+      }
+      if (kind === "attractions" || kind === "attraction") {
+        const arr = Array.isArray(value) ? value : [value];
+        const clean = Array.from(new Set(arr.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < lengths.attractions)));
+        _selectionState.attractions = clean;
+        if (typeof S !== "undefined") S.selectedAttractions = clean.slice();
+        _emitCanonical(_canonicalCache || _selectionState);
+        return clean.slice();
+      }
+      fail(`Unknown selection kind: ${kind}`);
     },
     updateInput(path, value) {
       if (!_inputState) _inputState = _readLegacyInput();
