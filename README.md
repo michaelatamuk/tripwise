@@ -1,676 +1,205 @@
-# TripWise — AI-Powered Trip Planning Demo
+<div align="center">
+  <img src="docs/assets/hero.svg" alt="TripWise — AI trip planner" width="100%">
+</div>
 
-TripWise is a full-stack demo application that walks a user through every step of planning a trip — from traveler profile to a day-by-day itinerary — by calling an AI backend at each stage. The project is designed to showcase **five interchangeable AI backends** (Claude, JiuwenSwarm, OpenClaw, OpenJiuwen, and Debug) behind a single, polished browser UI.
+<h1 align="center">TripWise</h1>
 
-> **Note:** Claude and OpenClaw backends are currently **disabled** as their integration is not yet finalized. Active backends: **JiuwenSwarm**, **openJiuwen Native**, and **Debug**.
+<p align="center">
+  <strong>Plan a whole trip with an AI agent — and watch every step.</strong><br>
+  TripWise turns a short brief into scored destinations, flights, stays, attractions and a
+  day-by-day itinerary, then wraps it all in a shareable trip summary.
+</p>
 
-## Table of Contents
-
-- [Quick Start](#quick-start)
-- [Key Features](#key-features)
-- [What It Does](#what-it-does)
-- [Architecture Overview](#architecture-overview)
-- [Backend](#backend)
-  - [Services](#services--the-ai-backends-are-the-brain)
-  - [Configuration](#configuration--configpy--env)
-- [Frontend](#frontend)
-  - [Phase System](#phase-system)
-  - [Feature Modules](#feature-modules)
-- [Running Locally](#running-locally)
-- [API Endpoints](#api-endpoints)
-- [External APIs Used](#external-apis-used)
-- [Extending TripWise](#extending-tripwise)
-- [Troubleshooting](#troubleshooting)
-- [Project File Map](#project-file-map)
+<p align="center">
+  <a href="https://openjiuwen.com/en/"><img alt="Powered by openJiuwen" src="https://img.shields.io/badge/Powered_by-openJiuwen-181B23?style=flat-square&labelColor=E76F51"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-181B23?style=flat-square&logo=python&logoColor=F4A261">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-SSE-181B23?style=flat-square&logo=fastapi&logoColor=2A9D8F">
+  <img alt="Vanilla JS" src="https://img.shields.io/badge/JS-zero_build-181B23?style=flat-square&logo=javascript&logoColor=E9C46A">
+</p>
 
 ---
 
-## Quick Start
+## Why TripWise
+
+- **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
+- **You can watch the agent work.** A live Agent Activity panel shows which engine is answering, the status and timing of each step, and the events that engine reports. Tool calls and reasoning stream in when you use JiuwenSwarm.
+- **Three engines, one interface.** openJiuwen Native runs in-process with just a model API key. JiuwenSwarm connects to a local gateway for web research. Debug returns a full mock trip with no setup.
+- **One page for the whole trip.** Map pins by day, home and destination clocks, weather and climate, currency conversion, local phrases with pronunciation, budget breakdown, packing list, sharing and print/PDF.
+
+---
+
+## A look inside
+
+<p align="center">
+  <img src="docs/assets/screens/summary-map.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+</p>
+<p align="center"><sub><strong>Trip summary</strong> — every activity pinned to the map by day, with your hotel and bookings below.</sub></p>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/screens/destinations.webp" alt="Scored destination cards with live agent activity">
+    </td>
+    <td width="50%">
+      <img src="docs/assets/screens/itinerary.webp" alt="Day-by-day itinerary with timed activities and costs">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Pick a destination</strong> — scored matches, highlights and estimates.</sub></td>
+    <td align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/screens/summary-booking.webp" alt="Flight, accommodation and car rental cards">
+    </td>
+    <td width="50%">
+      <img src="docs/assets/screens/summary-cards.webp" alt="Live clocks, climate, exchange rate and local phrases">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Everything you booked</strong> — flight, stay and car side by side.</sub></td>
+    <td align="center"><sub><strong>Useful on the ground</strong> — clocks, climate, live rates and phrases.</sub></td>
+  </tr>
+</table>
+
+> Screenshots are real captures from an **openJiuwen Native** run: Paris → Lisbon, 2 days, 1 adult + 1 child, $2,000 budget.
+
+---
+
+## How it works
+
+<p align="center">
+  <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary" width="100%">
+</p>
+
+TripWise is a ten-screen wizard. You answer three quick questions; the agent plans up to six steps from that brief; the last screen brings everything together.
+
+1. **Travelers** — who's going and where from.
+2. **Budget** — dates, currency and total budget.
+3. **Preferences** — interests, travel style and top priority.
+4. **Destinations** — scored matches with highlights and price estimates.
+5. **Flights** — round-trip options; skippable.
+6. **Hotels** — stays with ratings, amenities and neighbourhoods; skippable.
+7. **Car Rental** — pickup, transmission and features; skippable.
+8. **Attractions** — pick what to include; skippable.
+9. **Itinerary** — a timed day-by-day plan.
+10. **Summary** — map, bookings, budget, packing and sharing tools.
+
+Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. Prices from **openJiuwen Native** are model estimates; **JiuwenSwarm** can use its gateway's web tools for current prices and weather.
+
+### Small details that matter
+
+| Plan | Explore | Take it with you |
+|---|---|---|
+| Photos, ratings, prices and tips on every option | Interactive map with numbered day pins and a hotel pin | Saved trips in your browser |
+| Outbound and return flight details with pros and cons | Home and destination clocks, weather and climate | Shareable link that restores the trip |
+| Skip flights, hotels, car rental or attractions | Live exchange rate and local budget conversion | Copy, WhatsApp, email and print/PDF |
+| Timeline view for the day-by-day plan | Budget bar, donut chart, trip health score and useful phrases | Packing list with check-offs and read-aloud |
+
+---
+
+## Run it in a minute
+
+**Prerequisites:** Python 3.11+ and [uv](https://docs.astral.sh/uv/). No Node.js or build step.
 
 ```bash
-cd Tripwise
+git clone https://github.com/michaelatamuk/tripwise.git
+cd tripwise
 cp .env.example .env
 uv sync
 uv run main.py
 ```
 
-Visit `http://localhost:3025` and select **Debug** mode for instant testing with mock data, or configure an AI backend in `.env` for real trip planning.
+Open **http://localhost:3025**.
+
+> **Before your first step:** TripWise starts in **JiuwenSwarm** mode. Open **Settings** and switch the engine to **Debug** (zero setup), **openJiuwen Native** (API key), or leave **JiuwenSwarm** if your gateway is running.
+
+- **No API key or gateway?** Pick **Debug** — the whole wizard runs instantly on mock data. The trip summary's map, images, weather and rates still use the internet.
+- **Want openJiuwen Native?** Put a key in `.env` (or export it):
+
+```env
+OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KEY
+# OPENJIUWEN_MODEL=deepseek-chat
+# OPENJIUWEN_BASE_URL=https://api.deepseek.com/anthropic
+```
+
+  `.env.example` ships with a placeholder `ANTHROPIC_API_KEY=sk-ant-your-key-here` — remove or replace it before using openJiuwen Native, which falls back to that variable. If you point `OPENJIUWEN_BASE_URL` at another provider, set `OPENJIUWEN_MODEL` to a model it serves.
+- **Want JiuwenSwarm?** It needs a running JiuwenSwarm gateway, which is not bundled in this repo. Keep `JIUWENSWARM_WS_URL=ws://localhost:19000/ws` or point it at your gateway.
 
 ---
 
-## Key Features
+## Pick your engine
 
-- **5 Interchangeable AI Backends** - Architected to support Claude, JiuwenSwarm, OpenClaw, openJiuwen Native, and Debug mode (currently: **JiuwenSwarm**, **openJiuwen Native**, and **Debug** active)
-- **Zero Build Step** - Pure vanilla JavaScript SPA (40 modular files, no bundler required)
-- **Real-Time Streaming** - Server-Sent Events (SSE) for live agent status and token-by-token responses
-- **Complete Trip Planning** - Destinations → Flights → Hotels → Car Rentals → Attractions → Day-by-day itinerary
-- **Rich Feature Set** - Interactive map, budget tracking, weather forecasts, currency conversion, packing lists, countdown timers
-- **Offline Development** - Debug mode with realistic mock data (no API keys needed)
-- **Production Ready** - Clean architecture, typed configs (Pydantic), comprehensive error handling
+| Engine | What it does | Typical speed | You need |
+|---|---|---|---|
+| **openJiuwen Native** | Runs the `openjiuwen` SDK inside the TripWise server — one model turn per planning step. Prices and availability are model estimates, not live lookups. | Seconds per step | A model API key (DeepSeek by default) |
+| **JiuwenSwarm** | Connects to a local JiuwenSwarm gateway over WebSocket. With the gateway's web tools, the agent can research current prices, hours and weather. | Can take minutes per step | A running JiuwenSwarm gateway (not bundled) |
+| **Debug** | Returns a pre-built mock trip immediately, ignoring your inputs. Best for trying the UI with zero setup. | Instant | Nothing |
 
----
+<details>
+<summary><strong>Which should I choose?</strong></summary>
 
-## What It Does
+- **Just want to see the app?** Pick **Debug** — no key, no gateway. The trip summary's map, images, weather and rates still fetch from the internet.
+- **Want real plans with the shortest setup?** Pick **openJiuwen Native** with a DeepSeek (or Anthropic-compatible) model key.
+- **Want live, researched prices and weather?** Pick **JiuwenSwarm** and allow a few minutes per step while the gateway's web tools research.
 
-The user fills in a short wizard (who is traveling, budget, dates, interests). From that point on, each planning step is handled by the AI:
+For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Performance**, **Cluster** (multi-agent team) or **Code**.
 
-1. Suggest matching **destinations**
-2. Find **flight** options to the chosen destination
-3. Find **hotel** options
-4. Find **car rental** options
-5. Pick **attractions and activities**
-6. Generate a detailed **day-by-day itinerary**
-7. Render a **summary page** with map, budget breakdown, packing list, weather, currency rate, and share/print options
+</details>
 
-Every step returns structured JSON that the frontend renders as selectable cards. The user can skip any step (e.g. "I'll arrange flights myself") and the workflow adjusts accordingly.
+<p align="center">
+  <img src="docs/assets/screens/settings.webp" alt="TripWise settings — engine selection and result counts" width="62%">
+</p>
+<p align="center"><sub><strong>Settings</strong> — switch engines, choose a JiuwenSwarm mode and set how many options each step returns.</sub></p>
 
 ---
 
-## Architecture Overview
+## Under the hood
 
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three engines" width="100%">
+</p>
+
+**Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash). Live weather, exchange rates, geocoding and some images come from public internet services.
+
+<details>
+<summary><strong>Project layout</strong></summary>
+
+```text
+main.py · config.py · routers/travel.py      FastAPI app, SSE endpoint, configuration
+services/    openjiuwen_service.py           openJiuwen Native (in-process SDK)
+             jiuwenswarm_service.py          JiuwenSwarm (WebSocket agent)
+             debug_service.py                instant mock trip
+utils/       prompts.py · json_parser.py · context_builder.py
+static/      index.html · css/ · js/ · pics/
+tests/       pytest suite (modes, routing, JSON parsing)
+docs/assets/ README visuals and screenshots
 ```
-Browser (Vanilla JS SPA)
-        │
-        │  HTTP POST → SSE stream
-        ▼
-FastAPI backend (Python)  ── port 3025
-        │
-        ├── Claude service      (Anthropic API, claude-haiku-4 + web_search)
-        ├── JiuwenSwarm service  (local WebSocket agent  ws://localhost:19000/ws)
-        ├── OpenClaw service    (local WebSocket gateway ws://localhost:18789/ws)
-        ├── openJiuwen Native service  (in-process openjiuwen SDK agent, no server)
-        └── Debug service       (mock data for testing — no external calls)
-```
 
-The backend exposes a single endpoint: `POST /api/travel/stream`. It accepts the current trip context and the task name, calls the selected AI backend, and streams the response back as **Server-Sent Events (SSE)**. The frontend consumes the stream, shows live agent status messages, and when the stream ends it parses the final JSON payload to update the UI.
+</details>
 
-All five backends are fully interchangeable. Switching between them is a single dropdown in the UI; the prompt, context, and expected response format are identical regardless of which backend processes the request.
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/travel/stream` | Run one planning step; streams SSE events and a final JSON result |
+| `POST /api/travel` | Same, non-streaming fallback |
+| `GET /health` · `GET /api/config` | Health and UI defaults |
 
-### Data Flow
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `OPENJIUWEN_MODEL` | `deepseek-chat` | Model used by openJiuwen Native |
+| `OPENJIUWEN_BASE_URL` | `https://api.deepseek.com/anthropic` | Model endpoint (Anthropic-compatible or OpenAI-style) |
+| `OPENJIUWEN_API_KEY` | — | Key for openJiuwen Native (falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`) |
+| `JIUWENSWARM_WS_URL` | `ws://localhost:19000/ws` | JiuwenSwarm gateway WebSocket |
+| `DEFAULT_JIUWENSWARM_MODE` | `agent` | `agent`, `agent.fast`, `team` or `code.normal` (older `*.plan` values are mapped automatically) |
+| `HOST` / `PORT` | `0.0.0.0` / `3025` | Where the app listens |
+| `WS_TIMEOUT` | `1800` | Max seconds per agent step |
+| `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
 
-```
-User fills wizard
-       ↓
-Frontend state (S) — tracks all inputs + selections
-       ↓
-Task launcher (e.g., findFlights)
-       ↓
-POST /api/travel/stream {task, serverMode, context, ...}
-       ↓
-Router builds system_prompt + user_message
-       ↓
-Delegate to selected service:
-       ├─→ claude_service.py    → Anthropic API → streaming tokens
-       ├─→ jiuwenswarm_service.py → WebSocket → chat.delta frames
-       ├─→ openclaw_service.py   → Gateway WS → event:"chat" + state:"delta"
-       ├─→ openjiuwen_service.py → in-process openJiuwen Native agent → response text
-       └─→ debug_service.py      → In-memory → instant mock JSON
-       ↓
-Yield SSE events: {event, payload} ... {_type:"done", data:"<json>"}
-       ↓
-Frontend receives SSE stream
-       ├─→ agent_status.js updates live log
-       ├─→ agent_timer.js shows elapsed time
-       └─→ On "done", json_parser.js extracts JSON
-       ↓
-Update state (S.destinations, S.flights, ...)
-       ↓
-render() → display as selectable cards
-       ↓
-User selects → stored in state S → included in next task's context
-```
+Run the tests with `uv run pytest`.
 
 ---
 
-## Backend
-
-### Entry point — `main.py`
-
-FastAPI application. Mounts the `static/` directory, registers the `/api/travel` router, and starts Uvicorn on port 3025. In `TripwisePython` folder, run:
-
-```
-python main.py
-```
-
-### Router — `routers/travel.py`
-
-Single route: `POST /api/travel/stream`
-
-Reads `serverMode` from the request (`claude` / `jiuwenswarm` / `openclaw` / `openjiuwen` / `debug`), builds the prompt, delegates to the matching service, and forwards each yielded event as an SSE frame. Terminates on `_type: "done"` or `_type: "error"`.
-
-### Services — The AI Backends Are the Brain
-
-TripWise does not contain any travel knowledge itself. It is a thin orchestration layer. All the intelligence — recommending destinations, finding flights, generating itineraries — lives entirely in the AI backend. TripWise's only job is to:
-
-1. Assemble the right **instructions** for the current task
-2. Bundle in the **context** the AI needs (everything the user has entered and chosen so far)
-3. Send both to whichever backend is selected
-4. Parse the structured JSON that comes back and display it as cards
-
-#### What TripWise sends to the AI
-
-Every request to any backend is composed of exactly two parts:
-
-**System prompt** (`utils/prompts.py`) — tells the AI what role to play and exactly which JSON schema to return. A different prompt is built for each task. For example, the `flights` prompt reads:
-
-```
-You are a flight search expert. Suggest 2 realistic flight options to the selected destination.
-Use web search for current routes and pricing. Return ONLY a JSON array.
-Each: { "airline": string, "route": string, "departTime": string, "arriveTime": string,
-"duration": string, "stops": number, "price": number, "class": string, "pros": string }.
-Price in USD.
-```
-
-**User message** (`utils/context_builder.py`) — a human-readable summary of everything the user has entered and selected up to this point. This is the "memory" passed to the AI on every call:
-
-```
-Traveler Profile: 2 adults, 1 child (age 5). Special needs: none. Departing from: Paris.
-Budget: 2000 USD total. Dates: 2026-06-01 to 2026-06-03. Flexibility: ±1 week.
-Preferences: Interests: Culture, Food. Style: Mid-range comfort. Priority: Best experience.
-Selected Destination: Rome, Italy.
-```
-
-For the itinerary task, the list of selected attractions is also appended so the AI can schedule them into specific days.
-
-The router (`routers/travel.py`) assembles both strings, then hands them off to the chosen service:
-
-```python
-system_prompt = build_system_prompt(task, currency, dest_name, num_days)
-user_message  = build_context_text(data)   # profile + budget + prefs + all prior selections
-# → delegate to stream_claude / stream_jiuwenswarm / stream_openjiuwen / ...
-```
-
-#### Claude (`services/claude_service.py`)
-
-> ⚠️ **Currently Disabled** - Integration not finalized.
-
-Calls the **Anthropic API** directly using the Python SDK with the `claude-haiku-4` model. The `web_search_20250305` tool is enabled, so Claude can perform live web searches during its reasoning — looking up real flight prices, real hotels, current weather, etc. — before composing its final JSON answer.
-
-The service streams the response token by token. Each token is forwarded to the browser as a `chat.delta` SSE event so the user sees the text building live. When the stream closes, the accumulated text is yielded as `_type: "done"` and the frontend parses it.
-
-#### JiuwenSwarm (`services/jiuwenswarm_service.py`)
-
-Connects to a **locally running JiuwenSwarm agent** over a persistent WebSocket (`ws://localhost:19000/ws`). JiuwenSwarm is an agent framework that can run multi-step reasoning internally — tool calls, sub-agents, memory, loops — all invisible to TripWise. TripWise simply sends a single `chat.send` message and streams back whatever the agent produces:
-
-```
-TripWise  →  {
-  "method": "chat.send",
-  "params": {
-    "session_id": "tripwise_flights_1234567890",
-    "content":    "[Task: flights]\n\n<system_prompt>\n\n---\n\n<user_message>"
-  }
-}
-
-JiuwenSwarm →  { "event": "chat.delta", "payload": { "content": "[\n  {\n    \"airline\"..." } }
-               ... many more delta frames ...
-JiuwenSwarm →  { "event": "chat.final", "payload": { "content": "<complete JSON>" } }
-```
-
-The system prompt and user message are concatenated into the single `content` field, prefixed with `[Task: flights]` so the agent knows which task it is handling without needing a separate API parameter. The service accumulates all `chat.delta` frames silently and emits one summarised log line when the stream ends, avoiding hundreds of noisy console prints per response.
-
-#### openJiuwen Native (`services/openjiuwen_service.py`)
-
-Runs an openJiuwen agent **in-process** through the `openjiuwen` Python SDK (DeepAgent harness + model client) - no webhook server, agent-studio install, database, or login is required. The system prompt and user message are passed to one native agent turn, which returns the completed JSON response.
-
-Configuration (`.env`):
-
-- `OPENJIUWEN_MODEL` (default `deepseek-chat`) - model name for the agent
-- `OPENJIUWEN_BASE_URL` (default `https://api.deepseek.com/anthropic`) - model endpoint; Anthropic-compatible endpoints use `anthropic_messages`, DeepSeek/OpenAI-compatible endpoints use `chat_completions`
-- `OPENJIUWEN_API_KEY` - model API key; falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY` when blank
-
-This mirrors the native harness pattern used by openJiuwen Works (`factory`): build a `DeepAgentSpec` (card, model config, prompt, workspace), resolve the `native` harness provider, run one harness turn, and read the final output. Each request uses a temporary workspace and cleans it up afterwards.
-
-#### OpenClaw (`services/openclaw_service.py`)
-
-> ⚠️ **Currently Disabled** - Integration not finalized.
-
-Connects to a **locally running OpenClaw gateway** over WebSocket (`ws://localhost:18789/ws`). OpenClaw is a next-generation agent framework with a standardized gateway protocol v3. Key differences from JiuwenSwarm:
-
-1. **Mandatory "connect" handshake** must complete before any other call
-2. Uses `sessionKey` + `message` + `idempotencyKey` (not `session_id` / `content`)
-3. Streaming arrives as `event:"chat"` with `payload.state = "delta"|"final"|"error"`
-4. Agent progress arrives as `event:"agent"` with `payload.stream = "assistant"|"tool"|"lifecycle"`
-5. Supports **agent routing** and **model overrides** per request
-
-Configuration options:
-- `OPENCLAW_GATEWAY_TOKEN` - Authentication token (leave blank if gateway auth is disabled)
-- `OPENCLAW_SESSION_KEY` - Format: `"agent:<agentId>:<channelId>"` or `"main"` for default
-- `OPENCLAW_AGENT_ID` - Specific agent to route to (optional)
-- `OPENCLAW_MODEL` - Model override (e.g., `"anthropic/claude-sonnet-4.5"`)
-
-Reference: https://docs.openclaw.ai/gateway/protocol
-
-#### Debug (`services/debug_service.py`)
-
-Returns **pre-canned mock data** immediately with no external API calls. Simulates the same SSE event flow as real services, so the frontend behaves identically. Perfect for:
-
-- Testing the UI without API costs
-- Developing offline
-- Demonstrating the application without backend dependencies
-
-Mock trip: Paris → Barcelona, 2 travelers (1 adult + 1 child), June 1-3 2026, USD budget. All planning steps return realistic sample data instantly.
-
-#### What the AI is expected to return
-
-Every backend must respond with a **raw JSON string** that matches the schema defined in the system prompt — no prose, no explanation, no markdown wrapper. For example, the `destinations` task expects:
-
-```json
-[
-  {
-    "name": "Rome",
-    "country": "Italy",
-    "description": "A city where ancient ruins meet vibrant street life.",
-    "matchScore": 87,
-    "budgetScore": 72,
-    "weatherScore": 91,
-    "estFlightCost": 320,
-    "estHotelPerNight": 95,
-    "highlights": ["Colosseum", "Vatican Museums", "Trastevere"]
-  }
-]
-```
-
-`utils/json_parser.py` extracts this from the raw text, stripping any markdown code fences the model may have added. The parsed array or object is stored in the frontend state (`S`) and immediately rendered as selectable cards.
-
-#### Summary
-
-| File | Backend | How it connects | Streaming protocol |
-|------|---------|----------------|--------------------|
-| `services/claude_service.py` | Anthropic Claude Haiku 4 + web_search | HTTPS (Anthropic SDK) | Token-by-token via SDK stream |
-| `services/jiuwenswarm_service.py` | JiuwenSwarm agent (local) | WebSocket `chat.send` | `chat.delta` → `chat.final` |
-| `services/openclaw_service.py` | OpenClaw gateway (local) | WebSocket gateway protocol v3 | `event:"chat"` with `state:"delta"|"final"` |
-| `services/openjiuwen_service.py` | openJiuwen Native agent (in-process) | openjiuwen Python SDK | One native turn per request (SSE-wrapped) |
-| `services/debug_service.py` | Mock data (no external calls) | In-memory | Simulated SSE events |
-
-All five implement the same Python async-generator contract: yield `{event, payload}` dicts for live status updates, then yield `{_type: "done", data: "<json>"}` as the terminal event.
-
-#### Choosing a Backend
-
-| Backend | Best For | Pros | Cons | Status |
-|---------|----------|------|------|--------|
-| **Claude** | Production use | Web search built-in, high quality, reliable | Requires API key, costs per request | ⚠️ **Disabled** |
-| **JiuwenSwarm** | Multi-step agent workflows | Advanced reasoning, tool usage, persistent memory | Requires local setup | ✅ **Active** |
-| **OpenClaw** | Next-gen agent routing | Agent selection, model overrides, gateway architecture | Requires OpenClaw gateway running | ⚠️ **Disabled** |
-| **openJiuwen Native** | Built-in SDK agent | In-process openjiuwen SDK, no server or login | Uses the configured model endpoint | ✅ **Active** |
-| **Debug** | Testing & development | Zero setup, instant responses, offline | Mock data only (not real results) | ✅ **Active** |
-
-### Utilities
-
-| File | Purpose |
-|------|---------|
-| `utils/prompts.py` | Builds task-specific system prompts. Each task (`destinations`, `flights`, `hotels`, `carrental`, `attractions`, `itinerary`) gets its own prompt with configurable result counts. |
-| `utils/context_builder.py` | Formats the accumulated trip state (profile, budget, preferences, selections) into a readable string that is appended to every AI request. |
-| `utils/json_parser.py` | Extracts the first JSON array or object from the AI's text response, stripping markdown code fences if present. |
-
-### Configuration — `config.py` / `.env`
-
-All tuneable values are in environment variables with sensible defaults. Copy `.env.example` to `.env` and configure:
-
-#### API Keys & Endpoints
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | — | Required for Claude mode |
-| `JIUWENSWARM_WS_URL` | `ws://localhost:19000/ws` | JiuwenSwarm WebSocket |
-| `DEFAULT_JIUWENSWARM_MODE` | `agent` | Mode: `agent`, `agent.fast`, `team`, `code.normal` (approval-gated `*.plan` modes such as `agent.plan` / `code.plan` are auto-mapped to non-plan equivalents) |
-| `OPENCLAW_WS_URL` | `ws://localhost:18789/ws` | OpenClaw gateway WebSocket |
-| `OPENCLAW_GATEWAY_TOKEN` | — | Auth token (leave blank if gateway auth disabled) |
-| `OPENCLAW_SESSION_KEY` | `agent:main:main` | Format: `agent:<agentId>:<channelId>` or `main` |
-| `OPENCLAW_AGENT_ID` | — | Optional: specific agent to route to |
-| `OPENCLAW_MODEL` | — | Optional: model override (e.g., `anthropic/claude-sonnet-4.5`) |
-| `OPENJIUWEN_MODEL` | `deepseek-chat` | openJiuwen Native model name |
-| `OPENJIUWEN_BASE_URL` | `https://api.deepseek.com/anthropic` | Model endpoint for the native agent |
-| `OPENJIUWEN_API_KEY` | - | Model API key (falls back to `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`) |
-
-#### Server & UI Settings
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `3025` | HTTP server port |
-| `WS_TIMEOUT` | `1800` | WebSocket timeout in seconds |
-| `SHOW_AGENT_TIMER` | `true` | Show elapsed-time counter in UI |
-| `VERBOSE_LOGS` | `false` | Log full prompts and raw JiuwenSwarm events to stdout |
-
-#### Default Result Counts
-
-User can override these in the Settings UI:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DEFAULT_NUM_DESTINATIONS` | `2` | How many destinations to suggest |
-| `DEFAULT_NUM_FLIGHTS` | `2` | How many flights to suggest |
-| `DEFAULT_NUM_HOTELS` | `2` | How many hotels to suggest |
-| `DEFAULT_NUM_CAR_RENTALS` | `2` | How many car rentals to suggest |
-| `DEFAULT_NUM_ATTRACTIONS` | `2` | How many attractions to suggest |
-
----
-
-## Frontend
-
-A single-page application written in plain JavaScript - no build step, no framework. `index.html` loads 40 modular JS files in dependency order; each file is self-contained and adds functions to the global scope.
-
-### State
-
-`state.js` holds the single global object `S`. Every piece of data — user inputs, AI results, UI flags — lives here. The entire UI is re-rendered from `S` on every state change by calling `render()`.
-
-### Phase System
-
-The app is divided into 10 phases (stored as `S.phase`). `main_renderer.js` dispatches to the correct renderer function based on the current phase.
-
-| Phase | Screen | AI task? |
-|-------|--------|----------|
-| 0 | Welcome | — |
-| 1 | Traveler profile | — |
-| 2 | Budget & dates | — |
-| 3 | Travel preferences | — |
-| 4 | Destinations | `findDestinations()` |
-| 5 | Flights | `findFlights()` |
-| 6 | Hotels | `findHotels()` |
-| 7 | Car rentals | `findCarRentals()` |
-| 8 | Attractions | `findAttractions()` |
-| 9 | Itinerary | `generateItinerary()` |
-| 10 | Summary & map | — |
-
-Each phase from 4 onward has a **skip option**: the user can click "No Flights →", "No Hotel →", or "No Car →" to navigate to the next screen without fetching data. The skipped screen opens in an empty state, shows an explanatory message and an "Anyway" button that triggers the real fetch if the user changes their mind.
-
-### AI Communication — `api_call.js` / `task_launchers.js`
-
-`task_launchers.js` exposes `findDestinations()`, `findFlights()`, `findHotels()`, `findCarRentals()`, `findAttractions()`, `generateItinerary()`. Each function:
-
-1. Advances `S.phase` to the target screen
-2. Calls `runTask(taskName, onSuccess, onError)`
-3. `runTask` opens an SSE connection to the backend
-4. Incoming `chat.delta` events accumulate in the last log entry (debounced, 1 s)
-5. On `_type: "done"`, the JSON payload is parsed and stored in `S`
-6. `render()` is called — results appear as selectable cards
-
-### Agent Status & Monitoring
-
-**`agent_status.js`** - Displays live agent activity in the right-hand events pane. Delta messages are accumulated and flushed after 1 second of silence to avoid flickering. All timestamps are shown in 24-hour format.
-
-**`agent_timer.js`** - Shows elapsed time counter during AI processing. Can be toggled via `SHOW_AGENT_TIMER` environment variable.
-
-### Feature Modules
-
-| File | Feature |
-|------|---------|
-| `agent_timer.js` | Live elapsed-time counter during AI processing |
-| `context_bar.js` | Persistent top bar showing selected destination / flight / hotel / dates + live budget meter |
-| `budget_donut_chart.js` | SVG donut chart breaking down spend by category |
-| `trip_map.js` | Leaflet map with colour-coded, day-numbered attraction pins and a hotel marker (geocoded via Nominatim) |
-| `trip_health_score.js` | Animated 0–100 score across four dimensions: budget fit, activities, duration, weather |
-| `itinerary_timeline_view.js` | Visual timeline rendering of the day-by-day itinerary |
-| `packing_list.js` | Checklist modal with a "Full List" tab and an itinerary-aware "Pack by Day" tab |
-| `departure_countdown.js` | Live countdown (days / hours / minutes) to departure |
-| `local_time_live_clock.js` | Dual clock: home timezone and destination timezone, ticking live |
-| `weather_fetch.js` | 14-day forecast via Open-Meteo |
-| `currency_convert.js` | Live exchange rate via @fawazahmed0 currency API (CORS-safe jsDelivr CDN) |
-| `dest_hero_image.js` | Destination hero image from Wikipedia REST API |
-| `local_phrases.js` | Common phrases in the destination language (built-in lookup for 19 countries) |
-| `save_load_trips.js` | Persist full trip state to / from `localStorage` |
-| `share_trip_url.js` | Encode trip state into a URL hash for sharing |
-| `copy_itinerary.js` | Copy itinerary as Markdown to clipboard |
-| `whatsapp_email_share.js` | Share itinerary via WhatsApp or email |
-| `voice_readout.js` | Text-to-speech narration of the trip summary |
-| `confetti.js` | Confetti animation on itinerary completion |
-| `settings_modal.js` | Configuration UI for backend selection and result count preferences |
-| `expandable_cards.js` | Card expand/collapse animations and interactions |
-| `constants.js` | Global constants and configuration values |
-| `helpers.js` | Utility functions used across modules |
-| `render_helpers.js` | Common rendering utilities for DOM manipulation |
-| `navigation.js` | Phase navigation and routing logic |
-
----
-
-## API Endpoints
-
-The backend exposes the following REST endpoints:
-
-### `POST /api/travel/stream`
-
-Server-Sent Events (SSE) endpoint for streaming AI responses.
-
-**Request body:**
-```json
-{
-  "task": "destinations" | "flights" | "hotels" | "carrental" | "attractions" | "itinerary",
-  "serverMode": "claude" | "jiuwenswarm" | "openclaw" | "openjiuwen" | "debug",
-  "context": "string",
-  "currency": "USD",
-  "dest_name": "string",
-  "num_days": 7,
-  "jiuwenswarm_mode": "agent" | "agent.fast" | "team" | "code.normal",
-  "openclaw_agent_id": "string (optional)",
-  "openclaw_model": "string (optional)",
-  "num_destinations": 2,
-  "num_flights": 2,
-  "num_hotels": 2,
-  "num_car_rentals": 2,
-  "num_attractions": 2
-}
-```
-
-**Response:** SSE stream with events:
-- `{event: "connection.start", payload: {...}}` - Connection established
-- `{event: "chat.delta", payload: {content: "..."}}` - Streaming content
-- `{_type: "done", data: "<json>"}` - Final JSON result
-- `{_type: "error", message: "..."}` - Error occurred
-
-### `POST /api/travel`
-
-Non-streaming fallback. Same request body, returns JSON directly.
-
-**Response:**
-```json
-{
-  "ok": true,
-  "task": "destinations",
-  "mode": "claude",
-  "data": "[{...}]"
-}
-```
-
-### `GET /api/config`
-
-Returns UI configuration settings.
-
-**Response:**
-```json
-{
-  "show_agent_timer": true,
-  "jiuwenswarm_mode": "agent"
-}
-```
-
-### `GET /health`
-
-Health check endpoint.
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "claude_key_set": true,
-  "jiuwenswarm_ws": "ws://localhost:19000/ws",
-  "openjiuwen_model": "deepseek-chat",
-  "openjiuwen_base_url": "https://api.deepseek.com/anthropic"
-}
-```
-
-### `GET /`
-
-Serves the frontend SPA (`index.html`).
-
----
-
-## External APIs Used
-
-| Service | What For | Cost |
-|---------|----------|------|
-| Anthropic Claude Haiku 4 | AI trip planning (Claude mode) | Paid |
-| Open-Meteo | 14-day weather forecast | Free |
-| Nominatim / OpenStreetMap | Geocoding hotel addresses for map | Free |
-| @fawazahmed0 currency API (jsDelivr) | Live exchange rates | Free |
-| Wikipedia REST API | Destination hero image + attraction photos | Free |
-| Leaflet.js + CARTO tiles | Interactive map | Free |
-| Google Fonts | Playfair Display, DM Sans | Free |
-
----
-
-## Extending TripWise
-
-### Adding a New Backend
-
-1. Create `services/yourbackend_service.py` with `async def stream_yourbackend(system_prompt, user_message, task) -> AsyncGenerator[dict, None]`
-2. Import in `routers/travel.py`
-3. Add `elif mode == "yourbackend":` branch in the router
-4. Update frontend to include new backend option in settings modal
-5. Document configuration in `.env.example`
-
-### Adding a New Planning Step
-
-1. Add prompt template in `utils/prompts.py`
-2. Create phase renderer in `static/js/phase_renderer_yourstep.js`
-3. Add task launcher in `static/js/task_launchers.js`
-4. Update phase sequence in `static/js/state.js`
-5. Wire up in `static/js/main_renderer.js`
-
-### Customizing Prompts
-
-All prompts are in `utils/prompts.py`. Modify `build_system_prompt()` to adjust task instructions, output schemas, or result counts.
-
----
-
-## Running Locally
-
-```bash
-cd Tripwise
-cp .env.example .env          # configure API keys and backend URLs
-uv sync
-uv run main.py                # starts on http://localhost:3025
-```
-
-Open `http://localhost:3025` in a browser. Select the AI backend in the settings dropdown:
-
-- **JiuwenSwarm** ✅ - Requires JiuwenSwarm agent running on `ws://localhost:19000/ws`
-- **openJiuwen Native** ✅ - Runs in-process via the `openjiuwen` SDK; needs `OPENJIUWEN_API_KEY` (or `ANTHROPIC_API_KEY`)
-- **Debug** ✅ - No setup required; returns mock data instantly (perfect for testing)
-- **Claude** ⚠️ **(Disabled)** - Integration not finalized
-- **OpenClaw** ⚠️ **(Disabled)** - Integration not finalized
-
-For a quick test without any backend setup, select **Debug** mode and start planning immediately.
-
-### One session + team mode
-
-- **One session** — every request reuses a single stable session id
-  (`JIUWENSWARM_SESSION_ID`, default `tripwise`), so later steps (flights, hotels,
-  itinerary) can reference the context of earlier ones. Parallelism is NOT done via
-  parallel pages; it comes from team mode.
-- **Team mode** — in the JiuwenSwarm settings pick **Cluster** (`mode: "team"`). The
-  request is sent with `"mode": "team"`; the server spawns a team inside that session
-  (members work in parallel) and the leader's final answer arrives as the normal
-  `chat.final` stream, with teammate activity surfacing as `team.*` / status events.
-
-### Backend Requirements
-
-Each AI backend has specific setup requirements:
-
-| Backend | Status | Setup Required | Configuration |
-|---------|--------|---------------|---------------|
-| **Debug** | ✅ Active | None | No configuration needed - instant mock data |
-| **JiuwenSwarm** | ✅ Active | Local agent process | 1. Start JiuwenSwarm: see JiuwenSwarm docs<br>2. Set `JIUWENSWARM_WS_URL=ws://localhost:19000/ws`<br>3. Optional: Set `DEFAULT_JIUWENSWARM_MODE` (this can be changed in the Settings UI) |
-| **openJiuwen Native** | ✅ Active | Model API key only | 1. Set OPENJIUWEN_API_KEY (or ANTHROPIC_API_KEY)<br>2. Optionally set OPENJIUWEN_MODEL and OPENJIUWEN_BASE_URL |
-| **Claude** | ⚠️ Disabled | Anthropic API key | *Integration not finalized* |
-| **OpenClaw** | ⚠️ Disabled | Local gateway process | *Integration not finalized* |
-
----
-
-## Troubleshooting
-
-### Backend Not Responding
-
-**JiuwenSwarm:** Ensure WebSocket server is running on port 19000. Test with: `curl ws://localhost:19000/ws`
-
-**openJiuwen Native:** No local server is required. Check that a model API key is set (`OPENJIUWEN_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY`) and that `OPENJIUWEN_BASE_URL` / `OPENJIUWEN_MODEL` point to a reachable model endpoint.
-
-**Claude:** ⚠️ Currently disabled - integration not finalized.
-
-**OpenClaw:** ⚠️ Currently disabled - integration not finalized.
-
-### Empty Response from JiuwenSwarm
-
-Current JiuwenSwarm versions treat `*.plan` modes (e.g. `agent.plan`) as interactive
-Plan mode: the agent proposes a plan, emits `chat.ask_user_question` and returns an
-empty `chat.final` until a human approves it. TripWise is a headless one-shot client,
-so `agent.plan` / `code.plan` / `team.plan` are automatically mapped to `agent` /
-`code.normal` / `team`. For best speed pick **Performance** (`agent.fast`) in Settings.
-
-### WebSocket Timeout
-
-If a planning step takes longer than 30 minutes (1800s), increase `WS_TIMEOUT` in `.env`.
-
-### Mock Data Not Loading
-
-Switch to **Debug** mode if AI backends are misconfigured. Debug mode always works offline.
-
-### Frontend Not Loading
-
-Ensure `static/` directory exists with `index.html` and `js/` subdirectory. Check browser console for errors.
-
----
-
-## Project File Map
-
-```
-TripwisePython/
-├── main.py                        FastAPI entry point
-├── config.py                      Environment-based settings (pydantic-settings)
-├── requirements.txt               Python dependencies
-├── .env.example                   Environment variable template
-├── routers/
-│   └── travel.py                  POST /api/travel/stream (SSE endpoint)
-├── services/
-│   ├── claude_service.py          Anthropic API streaming adapter
-│   ├── jiuwenswarm_service.py      JiuwenSwarm WebSocket adapter (delta aggregation)
-│   ├── openclaw_service.py        OpenClaw gateway protocol v3 adapter
-│   ├── openjiuwen_service.py      openJiuwen Native in-process SDK adapter
-│   └── debug_service.py           Mock data service (no external calls)
-├── utils/
-│   ├── prompts.py                 Per-task LLM prompt builder
-│   ├── context_builder.py         Trip-state → readable string
-│   └── json_parser.py             Extract JSON from LLM text
-├── blog/                          Marketing & technical blog posts
-└── static/
-    ├── index.html                 App shell
-    ├── style.css                  All styles + print media query
-    ├── pics/                      Logo and images
-    └── js/                        40 modular feature files (see table above)
-```
-
----
-
-## Architecture Philosophy
-
-TripWise demonstrates several key architectural principles:
-
-1. **Backend Agnostic** - The same prompts and context work with any LLM backend. No vendor lock-in.
-2. **Thin Orchestration** - TripWise has zero travel domain logic. All intelligence lives in the AI backend.
-3. **Progressive Enhancement** - Each planning step builds on previous selections, maintaining complete context.
-4. **Graceful Degradation** - Skip steps freely; the workflow adapts. Use Debug mode when backends are unavailable.
-5. **Real-time Streaming** - SSE provides live feedback without complex WebSocket management.
-6. **Zero Build Complexity** - Pure vanilla JS with no bundler, transpiler, or framework. Just serve static files.
-
-## Credits & License
-
-TripWise is a demonstration project showcasing the OpenJiuwen agentic infrastructure. It illustrates how different AI backends can power the same user experience through a unified interface.
-
-**Technologies:**
-- Backend: FastAPI, Uvicorn, Anthropic SDK, WebSockets, Pydantic
-- Frontend: Vanilla JavaScript, Leaflet.js, Open-Meteo, Wikipedia API
-- AI: openJiuwen Native, JiuwenSwarm, OpenClaw, Anthropic Claude
-
-**Purpose:** Educational demo for building agent-powered applications with interchangeable backends.
-
----
-
-**Built with ❤️ for the AI agent development community**
+<div align="center">
+  <sub>Powered by <a href="https://openjiuwen.com/en/">openJiuwen</a> — <a href="https://openjiuwen.com/en/">Website</a> · <a href="https://github.com/openJiuwen-ai">GitHub</a> · <a href="https://gitcode.com/openJiuwen">GitCode</a></sub><br>
+  <sub>Maps © OpenStreetMap contributors · Built with FastAPI and Leaflet.</sub>
+</div>

@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from config import settings
 from routers.travel import router as travel_router
 
-app = FastAPI(title="Tripwise", version="1.0.0", description="Multi-Agent Travel Planner — Python/FastAPI port")
+app = FastAPI(title="TripWise", version="1.0.0", description="Multi-Agent Travel Planner — Python/FastAPI port")
 
 app.add_middleware(
     CORSMiddleware,
@@ -58,7 +58,7 @@ async def index():
     html_path = os.path.join(_static_dir, "index.html")
     if os.path.exists(html_path):
         return FileResponse(html_path, media_type="text/html")
-    return {"message": "Tripwise Python API — see /docs for Swagger UI"}
+    return {"message": "TripWise Python API — see /docs for Swagger UI"}
 
 
 if __name__ == "__main__":
@@ -73,7 +73,7 @@ if __name__ == "__main__":
         local_ip = "127.0.0.1"
 
     print("\n" + "="*60)
-    print("🚀 Tripwise Travel Planner Starting...")
+    print("🚀 TripWise Travel Planner Starting...")
     print("="*60)
     if settings.host in ("0.0.0.0", "::"):
         print(f"\n📍 Server accessible at:")
