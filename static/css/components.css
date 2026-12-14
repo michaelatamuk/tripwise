@@ -366,3 +366,23 @@
 .decision-option-impact{font-size:12px}
 .decision-history{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
 .decision-history-item{border:1px solid var(--border);border-radius:9px;padding:7px 9px;background:rgba(255,255,255,.025);line-height:1.45}
+
+/* -- S7 Insights modal ---------------------------------------------- */
+.insights-modal{display:flex;flex-direction:column;gap:12px}
+.insight-section{border:1px solid var(--border);border-radius:12px;padding:11px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px}
+.insight-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.insight-sub{font-size:12px;line-height:1.45}
+.claim-list,.sim-conflicts,.eval-list{display:flex;flex-direction:column;gap:5px}
+.claim-row,.eval-row{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;border-top:1px solid var(--border);padding-top:5px;flex-wrap:wrap}
+.claim-field{font-weight:600;min-width:120px}
+.claim-source{font-size:12px;border-radius:999px;padding:1px 7px;border:1px solid var(--border);color:var(--fg-dim)}
+.claim-source.src-official,.claim-source.src-live{color:#57C7B8;border-color:rgba(42,157,143,.45)}
+.scenario-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.scenario-card{border:1px solid var(--border);border-radius:10px;padding:9px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:6px}
+.scenario-head{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+.scenario-meta{font-size:12px;line-height:1.4}
+.scenario-highlights{display:flex;gap:4px;flex-wrap:wrap}
+.sim-conflict{font-size:12.5px;line-height:1.45;border-top:1px solid var(--border);padding-top:5px}
+.share-link-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.share-link-row code{font-size:12px;background:rgba(255,255,255,.06);padding:5px 7px;border-radius:7px;overflow-wrap:anywhere;flex:1;min-width:160px}
+@media (max-width:640px){.insights-modal{padding:0}.claim-field{min-width:0}}

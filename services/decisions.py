@@ -112,18 +112,16 @@ registry = DecisionRegistry()
 
 
 def scripted_gates(trip_id: str) -> list[dict[str, Any]]:
-    return [
-        {
-            "id": "gate-flight-budget", "tripId": trip_id,
-            "prompt": "Nonstop flights save 5 hours but cost $240 more — which tradeoff do you prefer?",
-            "options": [
-                {"id": "nonstop-trim-hotel", "label": "Nonstop + trim hotel", "impacts": {"money": 240, "timeMin": -300, "note": "$80 over budget before trims"}},
-                {"id": "one-stop-keep-hotel", "label": "1-stop + keep hotel", "impacts": {"money": 0, "timeMin": 300, "note": "Keeps budget and hotel"}},
-                {"id": "raise-budget", "label": "Raise budget to $3,480", "impacts": {"money": 240, "timeMin": -300, "note": "Explicit budget override"}},
-            ],
-            "timeoutSec": 20, "defaultOptionId": "one-stop-keep-hotel",
-        },
-        {
+    try:
+        state = store.get_trip_state(trip_id)
+    except Exception:
+        state = {}
+    dest_raw = str(state.get("destination") or "").strip()
+    dest = dest_raw.title() if dest_raw.islower() else (dest_raw or "your destination")
+    blob = f"{state.get('destination', '')} {state.get('title', '')}".lower()
+    is_barcelona = "barcelona" in blob or "costa brava" in blob
+    if is_barcelona:
+        gate2 = {
             "id": "gate-ticket-park", "tripId": trip_id,
             "prompt": "Timed Sagrada ticket ($104) or a free park morning?",
             "options": [
@@ -131,7 +129,29 @@ def scripted_gates(trip_id: str) -> list[dict[str, Any]]:
                 {"id": "free-park", "label": "Free park morning", "impacts": {"money": 0, "timeMin": 60, "note": "Saves $104"}},
             ],
             "timeoutSec": 20, "defaultOptionId": "ticket-sagrada",
+        }
+    else:
+        gate2 = {
+            "id": "gate-highlight-ticket", "tripId": trip_id,
+            "prompt": f"Add a timed {dest} highlight ticket ($40) or keep a free old-town morning?",
+            "options": [
+                {"id": "ticket-highlight", "label": f"Keep timed {dest} highlight ticket", "impacts": {"money": 40, "note": "Guaranteed entry"}},
+                {"id": "free-old-town", "label": "Free old-town morning", "impacts": {"money": 0, "timeMin": 60, "note": "Saves $40"}},
+            ],
+            "timeoutSec": 20, "defaultOptionId": "free-old-town",
+        }
+    return [
+        {
+            "id": "gate-flight-budget", "tripId": trip_id,
+            "prompt": f"Nonstop flights to {dest} save ~5 hours but cost $240 more — which tradeoff do you prefer?",
+            "options": [
+                {"id": "nonstop-trim-hotel", "label": "Nonstop + trim hotel", "impacts": {"money": 240, "timeMin": -300, "note": "Needs hotel trims to stay near budget"}},
+                {"id": "one-stop-keep-hotel", "label": "1-stop + keep hotel", "impacts": {"money": 0, "timeMin": 300, "note": "Keeps budget and hotel"}},
+                {"id": "raise-budget", "label": "Raise budget by $240", "impacts": {"money": 240, "timeMin": -300, "note": "Explicit budget override"}},
+            ],
+            "timeoutSec": 20, "defaultOptionId": "one-stop-keep-hotel",
         },
+        gate2,
     ]
 
 

@@ -68,12 +68,14 @@
           let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
           if (evt.type === 'decision.request') {
             u.request = evt;
+            u._activePrompt = evt.prompt;
+            u._activeOptions = evt.options || [];
             _renderDecision();
           } else if (evt.type === 'decision.resolved') {
-            const reqLabel = u.request ? (u.request.options || []).find(o => o.id === evt.choiceId) : null;
-            const prompt = u.request ? u.request.prompt : '';
+            const reqLabel = (u._activeOptions || []).find(o => o.id === evt.choiceId);
+            const prompt = u._activePrompt || '';
             u.history.push({ prompt, choiceId: evt.choiceId, label: reqLabel ? reqLabel.label : evt.label, status: evt.status });
-            u.request = null;
+            u.request = null; u._activePrompt = ''; u._activeOptions = [];
             _renderDecision();
           } else if (evt.type === 'decisions') {
             u.decisions = evt.decisions || [];

@@ -126,6 +126,16 @@ async def health():
     }
 
 
+@app.get("/s/{token}")
+async def shared_trip(token: str):
+    from fastapi.responses import HTMLResponse
+    from services import share_service
+    try:
+        return HTMLResponse(share_service.render_shared(token))
+    except Exception:
+        return JSONResponse(status_code=404, content={"error": {"code": "not_found", "message": "Shared trip not found", "details": {}}})
+
+
 @app.get("/")
 async def index():
     html_path = os.path.join(_static_dir, "index.html")

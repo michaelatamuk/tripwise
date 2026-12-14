@@ -507,6 +507,110 @@ def resolve_decision(body: dict[str, Any] = Body(...)):
     return {"ok": True, "decision": res}
 
 
+@router.post("/travel/scenarios")
+def get_scenarios(body: dict[str, Any] = Body(...)):
+    from services import scenario_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    return scenario_service.build_scenarios(trip_id)
+
+
+@router.post("/trips/{trip_id}/scenarios/choose")
+def choose_scenario(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import scenario_service
+    store.init_db()
+    return scenario_service.choose_scenario(
+        trip_id, body.get("variantId") or "",
+        base_revision_seq=body.get("baseRevisionSeq"), legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
+@router.post("/travel/simulate-day")
+def simulate_day(body: dict[str, Any] = Body(...)):
+    from services import simulator_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    try:
+        day_index = int(body.get("dayIndex", 0))
+    except Exception:
+        raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422)
+    return simulator_service.simulate_day(trip_id, day_index)
+
+
+@router.post("/trips/{trip_id}/simulate-day/fix")
+def fix_simulated_day(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import simulator_service
+    store.init_db()
+    try:
+        day_index = int(body.get("dayIndex", 0))
+    except Exception:
+        raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422)
+    return simulator_service.fix_day(
+        trip_id, day_index, body.get("findingIds"),
+        base_revision_seq=body.get("baseRevisionSeq"), legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
+@router.post("/trips/{trip_id}/claims/recheck")
+def recheck_claims(trip_id: str):
+    from services import evidence
+    store.init_db()
+    trip = store.get_trip_state(trip_id)
+    claims = evidence.build_claims(trip)
+    cov = evidence.coverage(claims)
+    return {"claims": claims, "updated": len(claims), "coverage": cov}
+
+
+@router.post("/trips/{trip_id}/share")
+def create_share_link(trip_id: str):
+    from services import share_service
+    return share_service.create_share(trip_id)
+
+
+@router.delete("/trips/{trip_id}/share/{token}")
+def revoke_share_link(trip_id: str, token: str):
+    from services import share_service
+    share_service.revoke_share(trip_id, token)
+    return {"ok": True}
+
+
+@router.get("/evals")
+def list_evals(tripId: Optional[str] = None, limit: int = 50):
+    from services import eval_service, store as _store
+    store.init_db()
+    runs = store.list_runs(tripId, limit)
+    summary = {
+        "count": len(runs),
+        "live": sum(1 for r in runs if r.get("source") == "live"),
+        "replayed": sum(1 for r in runs if r.get("source") == "replayed"),
+        "sample": sum(1 for r in runs if r.get("source") == "sample"),
+    }
+    return {"runs": runs, "summary": summary}
+
+
+@router.get("/evals.csv")
+def evals_csv(tripId: Optional[str] = None, limit: int = 50):
+    import csv as _csv
+    import io as _io
+    from fastapi.responses import Response
+    store.init_db()
+    runs = store.list_runs(tripId, limit)
+    buf = _io.StringIO()
+    w = _csv.writer(buf)
+    w.writerow(["id", "trip_id", "mode", "source", "elapsed_ms", "tokens_in", "tokens_out", "cost_usd",
+                "tokens_reported", "critic_revisions", "json_valid", "constraints_met", "created_at"])
+    for r in runs:
+        w.writerow([r.get("id"), r.get("tripId"), r.get("mode"), r.get("source"), r.get("elapsedMs"),
+                    r.get("tokensIn"), r.get("tokensOut"), r.get("costUsd"), r.get("tokensReported"),
+                    r.get("criticRevisions"), r.get("jsonValid"), json.dumps(r.get("constraintsMet") or {}), r.get("createdAt")])
+    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="tripwise-evals.csv"'})
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()

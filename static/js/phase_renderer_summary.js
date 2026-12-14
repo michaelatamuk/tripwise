@@ -213,6 +213,7 @@ function renderSummary(){
       <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">Booking Inbox</button>
       <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">Today &amp; Watch</button>
       <button type="button" class="pill summary-tool-btn" onclick="openTradeoffDemo()">Tradeoffs</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openInsightsModal()">Insights</button>
       <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">Offline &amp; Spend</button>
     </div>
   </div>
