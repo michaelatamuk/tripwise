@@ -12,8 +12,8 @@ from services.errors import NotFoundError, TripWiseError
 
 router = APIRouter(prefix="/api")
 
-SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_key"}
-MASKED_SETTING_KEYS = {"openjiuwen_api_key", "jiuwenswarm_ws_url", "openjiuwen_base_url", "openjiuwen_model"}
+SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_key", "smtp_password", "notify_webhook_token"}
+MASKED_SETTING_KEYS = {"openjiuwen_api_key", "jiuwenswarm_ws_url", "openjiuwen_base_url", "openjiuwen_model", "smtp_password", "notify_webhook_token"}
 
 
 @router.get("/trips")
@@ -693,6 +693,8 @@ def put_settings(body: dict[str, Any] = Body(default_factory=dict)):
         "homeCity", "currency", "travelers", "pace", "dietary", "mobility",
         "openjiuwen_model", "openjiuwen_base_url", "jiuwenswarm_ws_url",
         "show_agent_timer", "openjiuwen_api_key", "anthropic_api_key",
+        "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from", "smtp_starttls",
+        "notify_email_to", "notify_webhook_url", "notify_webhook_token",
     }
     for k, v in data.items():
         if k in allowed and v is not None:
@@ -703,15 +705,70 @@ def put_settings(body: dict[str, Any] = Body(default_factory=dict)):
     return {"settings": _mask_settings(store.get_settings())}
 
 
+def _probe_quick_connection(base_url: str, api_key: str, model: str) -> tuple[bool, int, str]:
+    """One tiny real request to check model connectivity (mocked in tests)."""
+    import time as _time
+    import httpx
+    started = _time.time()
+    base = (base_url or "https://api.deepseek.com/anthropic").rstrip("/")
+    headers = {"x-api-key": api_key, "authorization": f"Bearer {api_key}", "content-type": "application/json"}
+    try:
+        if "anthropic" in base:
+            r = httpx.post(base + "/v1/messages", headers={**headers, "anthropic-version": "2023-06-01"},
+                           json={"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}, timeout=8.0)
+        else:
+            r = httpx.post(base + "/v1/chat/completions", headers=headers,
+                           json={"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}, timeout=8.0)
+        ms = int((_time.time() - started) * 1000)
+        if r.status_code == 200:
+            return True, ms, "Connection OK"
+        if r.status_code in (401, 403):
+            return False, ms, f"API key rejected ({r.status_code})"
+        return False, ms, f"Model endpoint returned HTTP {r.status_code}"
+    except Exception as exc:
+        ms = int((_time.time() - started) * 1000)
+        return False, ms, f"Could not reach model endpoint: {str(exc)[:120]}"
+
+
 @router.post("/settings/test-connection")
 def test_connection(body: dict[str, Any] = Body(default_factory=dict)):
-    # Deterministic offline check: reports whether a key/setting is configured without calling network.
+    from models.schemas import TripState  # noqa: F401 (keeps schema import side effects)
     settings = store.get_settings()
-    mode = (body or {}).get("mode") or "quick"
+    body = body or {}
+    mode = body.get("mode") or "quick"
     if mode == "deep":
         ok = bool(settings.get("jiuwenswarm_ws_url") or body.get("jiuwenswarm_ws_url"))
         return {"ok": ok, "latencyMs": 0, "reportedModel": None,
-                "message": "Gateway URL configured; live check requires running gateway" if ok else "No gateway URL"}
-    key = settings.get("openjiuwen_api_key") or settings.get("anthropic_api_key") or ""
-    return {"ok": bool(key), "latencyMs": 0, "reportedModel": settings.get("openjiuwen_model"),
-            "message": "API key configured (offline stub; no network call)" if key else "No API key configured"}
+                "message": "Gateway URL configured — start the local JiuwenSwarm gateway to plan" if ok else "No gateway URL"}
+    if mode == "sample":
+        return {"ok": True, "latencyMs": 0, "reportedModel": None,
+                "message": "Instant Preview needs no key or gateway"}
+    key = settings.get("openjiuwen_api_key") or settings.get("anthropic_api_key") or body.get("openjiuwen_api_key") or ""
+    if isinstance(key, dict):
+        key = ""
+    model = settings.get("openjiuwen_model") or body.get("openjiuwen_model") or "deepseek-chat"
+    base = settings.get("openjiuwen_base_url") or body.get("openjiuwen_base_url") or "https://api.deepseek.com/anthropic"
+    if not str(key).strip():
+        return {"ok": False, "latencyMs": 0, "reportedModel": model, "message": "No API key configured"}
+    ok, ms, message = _probe_quick_connection(str(base), str(key), str(model))
+    return {"ok": ok, "latencyMs": ms, "reportedModel": model, "message": message}
+
+
+@router.post("/notifications/test")
+def send_test_notification(body: dict[str, Any] = Body(default_factory=dict)):
+    from services import notify_service
+    store.init_db()
+    body = body or {}
+    trip_id = body.get("tripId")
+    if not trip_id:
+        trips = store.list_trips()
+        if trips:
+            trip_id = trips[0]["id"]
+    if not trip_id:
+        raise TripWiseError("Open or save a trip first, then send a test notification.", code="not_found", status_code=409)
+    rows = notify_service.notify_event(
+        trip_id, None, "TripWise test notification",
+        "This is a test alert from Settings — your Trip Watch notifications are working.",
+        {"source": "test"},
+    )
+    return {"ok": True, "notifications": rows, "channels": notify_service.channels_status()}

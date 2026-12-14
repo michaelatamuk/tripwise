@@ -58,6 +58,7 @@ The final step of the wizard now has two clear views:
 - **Insights.** Ground-truth **Claim Ledger** with coverage and source validation, **Scenario Compare** (Value / Balanced / Experience) with one-click apply, **Trip Simulator** with estimated travel timing and **Fix Day**, read-only **share links** that can be revoked, and a **run metrics / evals** strip with CSV export.
 - **Local-first trip library.** SQLite-backed trips with revision history, undo/restore, export/import/backup, plus client fallback; My Trips is newest-first with search by destination or date.
 - **Data & privacy.** Settings now exposes local data controls: download a full JSON backup (trips, revisions, memories, settings), restore from a backup file, and export the current trip JSON. Everything stays in local `data/tripwise.db` by default.
+- **Connections & notifications in Settings.** The Settings modal now edits the Quick Planning model key/model/base URL and Trip Watch email/phone-webhook settings (secrets are masked), with **Test connection** (real lightweight model request, deep/sample checks) and **Send test notification** buttons. Settings are stored locally in `tripwise.db` and fall back to `.env` values.
 - **Full 5-day demo dataset in the GUI.** Open **My Trips → Load 5-day demo** to load the rich canonical sample_bca_5d trip (Barcelona & Costa Brava, 5 days / 4 nights, 2 travelers, ,580 all-in vs ,400 budget) directly into the real Overview/Manage trip screen: all 5 Review lanes with 6 safe fixes, Booking Inbox reconciliation, Plan Arena merge, 3 scenarios, Today & Watch, offline pack and spend tracker. Review fixes, scenario apply, booking confirmation and undo refresh the canonical totals and hotel/confirmation state automatically.
 
 ---
@@ -346,7 +347,7 @@ docs/assets/ README visuals and screenshots
 | `TRIPWISE_SMTP_HOST` / `TRIPWISE_SMTP_PORT` / `TRIPWISE_SMTP_USER` / `TRIPWISE_SMTP_PASSWORD` / `TRIPWISE_SMTP_FROM` / `TRIPWISE_NOTIFY_EMAIL_TO` | — / `587` / — | Optional SMTP delivery for Trip Watch email notifications |
 | `TRIPWISE_NOTIFY_WEBHOOK_URL` / `TRIPWISE_NOTIFY_WEBHOOK_TOKEN` | — | Optional phone-push webhook (JSON `{title,message,text,meta}`) for Trip Watch notifications |
 
-Run the tests with `uv run pytest` (82 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
+Run the tests with `uv run pytest` (83 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts and supporting features).
 
 Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
 

@@ -270,6 +270,43 @@ def test_watch_notifications_in_app_email_and_webhook(env, sample_trip, monkeypa
     assert len(rows_after) == rows_before + 1 and rows_after[0]["channel"] == "in_app"
 
 
+def test_settings_notifications_and_connection_test(env, sample_trip, monkeypatch):
+    from main import app
+    with TestClient(app) as client:
+        r = client.put("/api/settings", json={"settings": {
+            "notify_email_to": "me@example.com", "smtp_host": "smtp.test", "smtp_from": "bot@example.com",
+            "smtp_password": "secret", "notify_webhook_url": "https://push.example/x", "notify_webhook_token": "hooktoken1234",
+        }})
+        assert r.status_code == 200
+        saved = r.json()["settings"]
+        assert saved["smtp_password"]["masked"].endswith("cret") and saved["notify_webhook_token"]["masked"].endswith("1234")
+        assert notify_service.channels_status()["email"]["configured"] is True
+        assert notify_service.channels_status()["webhook"]["configured"] is True
+        sent = []
+        monkeypatch.setattr(notify_service, "_deliver_email", lambda s, b: sent.append("email") or (True, "sent"))
+        monkeypatch.setattr(notify_service, "_deliver_webhook", lambda s, b, m=None: sent.append("webhook") or (True, "http 200"))
+        r = client.post("/api/notifications/test", json={"tripId": sample_trip})
+        assert r.status_code == 200 and r.json()["ok"] is True
+        chans = {x["channel"]: x for x in r.json()["notifications"]}
+        assert chans["email"]["status"] == "sent" and chans["webhook"]["status"] == "sent"
+        assert set(sent) == {"email", "webhook"}
+        import routers.trips as rt
+        monkeypatch.setattr(rt, "_probe_quick_connection", lambda base, key, model: (True, 42, "Connection OK"))
+        r = client.post("/api/settings/test-connection", json={
+            "mode": "quick", "openjiuwen_api_key": "sk-test", "openjiuwen_model": "test-model",
+            "openjiuwen_base_url": "https://api.example/anthropic",
+        })
+        assert r.status_code == 200 and r.json()["ok"] is True and r.json()["latencyMs"] == 42
+        r = client.post("/api/settings/test-connection", json={"mode": "sample"})
+        assert r.json()["ok"] is True
+        assert client.put("/api/settings", json={"settings": {"openjiuwen_api_key": "sk-saved"}}).status_code == 200
+        r = client.post("/api/settings/test-connection", json={"mode": "quick"})
+        assert r.status_code == 200 and r.json()["ok"] is True  # saved key is used
+        monkeypatch.setattr(rt, "_probe_quick_connection", lambda base, key, model: (False, 10, "API key rejected (401)"))
+        r = client.post("/api/settings/test-connection", json={"mode": "quick"})
+        assert r.json()["ok"] is False and "401" in r.json()["message"]
+
+
 def test_today_watch_api(env, sample_trip):
     from main import app
     with TestClient(app) as client:

@@ -66,6 +66,13 @@ function _restoreSettingsFocus(selector){
 function showSettingsModal(){
   openModal('settingsModal');
   renderSettingsModal();
+  if(window.TripLibrary && window.TripLibrary.api){
+    window.TripLibrary.api('/settings').then(res=>{
+      S._remoteSettings = (res && res.settings) || {};
+      const modal = document.getElementById('settingsModal');
+      if(modal && modal.style.display !== 'none') renderSettingsModal();
+    }).catch(()=>{});
+  }
 }
 function closeSettingsModal(){
   closeModal('settingsModal');
@@ -94,6 +101,7 @@ function setJiuwenSwarmMode(mode){
 function renderSettingsModal(){
   const el=document.getElementById('settingsContent');
   if(!el) return;
+  const saved=(S._remoteSettings && typeof S._remoteSettings==='object') ? S._remoteSettings : {};
   const mode=S.serverMode;
   const isSample=mode==='sample';
 
@@ -163,6 +171,46 @@ function renderSettingsModal(){
       </div>
     </div>
 
+    <div class="settings-group" id="settingsConnections">
+      <h3 class="settings-group-title">AI connection</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Used by <strong>Quick Planning</strong> (openJiuwen Native). Saved locally on this machine; the key is masked when shown again.</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>Model API key<input id="setOpenjiuwenKey" type="password" autocomplete="off" placeholder="${(saved.openjiuwen_api_key && saved.openjiuwen_api_key.set) ? 'Saved — leave blank to keep' : 'Paste model API key'}"></label>
+        <label>Model<input id="setOpenjiuwenModel" type="text" value="${esc((saved.openjiuwen_model && saved.openjiuwen_model.masked) ? '' : (saved.openjiuwen_model || 'deepseek-chat'))}" placeholder="deepseek-chat"></label>
+        <label>Base URL<input id="setOpenjiuwenBaseUrl" type="text" value="${esc(saved.openjiuwen_base_url || 'https://api.deepseek.com/anthropic')}"></label>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSaveConnBtn" onclick="saveConnectionSettings()">Save connections</button>
+        <button type="button" class="btn small" id="settingsTestConnBtn" onclick="testConnectionStatus()">Test connection</button>
+      </div>
+      <div id="settingsTestResult" class="muted settings-test-result" data-testid="settings-test-result"></div>
+    </div>
+
+    <div class="settings-group" id="settingsNotifications">
+      <h3 class="settings-group-title">Notifications</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Trip Watch alerts are always logged in the app. Fill email and/or phone webhook details to also receive them outside the app.</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>Email to<input id="setNotifyEmail" type="email" value="${esc(saved.notify_email_to || '')}" placeholder="you@example.com"></label>
+        <label>SMTP host<input id="setSmtpHost" type="text" value="${esc(saved.smtp_host || '')}" placeholder="smtp.gmail.com"></label>
+        <label>SMTP port<input id="setSmtpPort" type="number" min="1" max="65535" value="${esc(saved.smtp_port || '587')}"></label>
+        <label>SMTP user<input id="setSmtpUser" type="text" value="${esc(saved.smtp_user || '')}" autocomplete="off"></label>
+        <label>SMTP password<input id="setSmtpPassword" type="password" autocomplete="off" placeholder="${(saved.smtp_password && saved.smtp_password.set) ? 'Saved — leave blank to keep' : ''}"></label>
+        <label>SMTP from<input id="setSmtpFrom" type="email" value="${esc(saved.smtp_from || '')}" placeholder="bot@example.com"></label>
+        <label>Phone webhook URL<input id="setWebhookUrl" type="text" value="${esc(saved.notify_webhook_url || '')}" placeholder="https://ntfy.sh/your-topic"></label>
+        <label>Webhook token<input id="setWebhookToken" type="password" autocomplete="off" placeholder="${(saved.notify_webhook_token && saved.notify_webhook_token.set) ? 'Saved — leave blank to keep' : 'optional'}"></label>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSendTestBtn" onclick="sendTestNotification()">Send test notification</button>
+      </div>
+      <div id="settingsNotifyResult" class="muted settings-test-result" data-testid="settings-notify-result"></div>
+    </div>
+
     <div class="settings-group">
       <h3 class="settings-group-title">Data &amp; privacy</h3>
       <div class="settings-subpanel context-panel">
@@ -220,6 +268,59 @@ async function exportCurrentTripJson(){
     _downloadJsonFile(data, `tripwise-trip-${S._serverTripId}.json`);
     showToast('Trip exported');
   }catch(e){ showToast(e.message||'Could not export trip','error'); }
+}
+
+function _collectConnectionSettings(){
+  const val=id=>{ const el=document.getElementById(id); return el ? String(el.value||'').trim() : ''; };
+  const out={};
+  const fields={ setOpenjiuwenModel:'openjiuwen_model', setOpenjiuwenBaseUrl:'openjiuwen_base_url',
+    setNotifyEmail:'notify_email_to', setSmtpHost:'smtp_host', setSmtpPort:'smtp_port',
+    setSmtpUser:'smtp_user', setSmtpFrom:'smtp_from', setWebhookUrl:'notify_webhook_url' };
+  Object.entries(fields).forEach(([id,key])=>{ const v=val(id); if(v) out[key]=v; });
+  const key=val('setOpenjiuwenKey'); if(key) out.openjiuwen_api_key=key;
+  const smtpPass=val('setSmtpPassword'); if(smtpPass) out.smtp_password=smtpPass;
+  const hookTok=val('setWebhookToken'); if(hookTok) out.notify_webhook_token=hookTok;
+  if(document.getElementById('setSmtpHost') && !out.smtp_starttls) out.smtp_starttls='true';
+  return out;
+}
+
+async function saveConnectionSettings(){
+  try{
+    const payload=_collectConnectionSettings();
+    const res=await window.TripLibrary.api('/settings',{method:'PUT',body:JSON.stringify({settings:payload})});
+    S._remoteSettings=(res && res.settings) || {};
+    showToast('Connections saved');
+    renderSettingsModal();
+  }catch(e){ showToast(e.message||'Could not save connections','error'); }
+}
+
+async function testConnectionStatus(){
+  const el=document.getElementById('settingsTestResult');
+  if(el) el.textContent='Checking connection…';
+  try{
+    const mode=S.serverMode==='openjiuwen'?'quick':(S.serverMode==='jiuwenswarm'?'deep':'sample');
+    const res=await window.TripLibrary.api('/settings/test-connection',{method:'POST',body:JSON.stringify({mode,..._collectConnectionSettings()})});
+    if(el) el.textContent=(res.ok?'✓ ':'✗ ')+(res.message||'')+(res.latencyMs?` (${res.latencyMs} ms)`:'');
+    showToast(res.ok?'Connection OK':'Connection check failed');
+  }catch(e){ if(el) el.textContent='✗ '+(e.message||'Connection check failed'); }
+}
+
+async function sendTestNotification(){
+  const el=document.getElementById('settingsNotifyResult');
+  if(el) el.textContent='Sending test notification…';
+  try{
+    const tripId=S._serverTripId || (Array.isArray(S._serverTrips) && S._serverTrips[0] && S._serverTrips[0].id) || null;
+    const res=await window.TripLibrary.api('/notifications/test',{method:'POST',body:JSON.stringify({tripId})});
+    const rows=res.notifications||[];
+    const email=rows.find(r=>r.channel==='email'); const hook=rows.find(r=>r.channel==='webhook');
+    const parts=['In-app: recorded'];
+    if(email) parts.push('Email: '+email.status+(email.detail?' ('+email.detail+')':''));
+    else parts.push('Email: not configured');
+    if(hook) parts.push('Phone webhook: '+hook.status+(hook.detail?' ('+hook.detail+')':''));
+    else parts.push('Phone webhook: not configured');
+    if(el) el.textContent=parts.join(' · ');
+    showToast('Test notification sent');
+  }catch(e){ if(el) el.textContent='✗ '+(e.message||'Could not send test notification'); }
 }
 
 // Restore saved settings on page load

@@ -7,8 +7,34 @@ from typing import Any
 from services import store
 
 
+_SETTING_KEYS = {
+    "TRIPWISE_SMTP_HOST": "smtp_host",
+    "TRIPWISE_SMTP_PORT": "smtp_port",
+    "TRIPWISE_SMTP_USER": "smtp_user",
+    "TRIPWISE_SMTP_PASSWORD": "smtp_password",
+    "TRIPWISE_SMTP_FROM": "smtp_from",
+    "TRIPWISE_SMTP_STARTTLS": "smtp_starttls",
+    "TRIPWISE_NOTIFY_EMAIL_TO": "notify_email_to",
+    "TRIPWISE_NOTIFY_WEBHOOK_URL": "notify_webhook_url",
+    "TRIPWISE_NOTIFY_WEBHOOK_TOKEN": "notify_webhook_token",
+}
+
+
 def _env(key: str, default: str = "") -> str:
-    return os.environ.get(key, default).strip()
+    val = os.environ.get(key)
+    if val is not None and str(val).strip():
+        return str(val).strip()
+    sk = _SETTING_KEYS.get(key)
+    if sk:
+        try:
+            saved = store.get_settings().get(sk)
+            if isinstance(saved, str) and saved.strip():
+                return saved.strip()
+            if isinstance(saved, (int, float)):
+                return str(saved)
+        except Exception:
+            pass
+    return default
 
 
 def channels_status() -> dict[str, Any]:
