@@ -171,10 +171,16 @@ function parseJSON(raw) {
 }
 function buildContextText(){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
+  const mem=[];
+  if(S.profile.skipCarRental) mem.push("prefers trains/taxis over rental cars (avoid rental car)");
+  if(S.prefs.earliestActivityTime) mem.push(`no activities before ${S.prefs.earliestActivityTime}`);
+  if(S.prefs.neighborhoodPreference) mem.push(`prefer ${S.prefs.neighborhoodPreference} neighbourhoods`);
+  if(Array.isArray(S.prefs.dietary)&&S.prefs.dietary.length) mem.push(`dietary: ${S.prefs.dietary.join(", ")}`);
+  const memLine=mem.length?` Travel Memory defaults: ${mem.join("; ")}.`:"";
   return [
     `Traveler Profile: ${S.profile.adults} adults, ${S.profile.children} children (ages: ${S.profile.childAges||"N/A"}). Special needs: ${S.profile.specialNeeds||"none"}. Departing from: ${S.profile.origin}.`,
     `Budget: ${S.budget.total} ${_ccyCode()} total. Check-in: ${S.budget.dateFrom}, check-out: ${S.budget.dateTo} (${plural(tripNights(S.budget.dateFrom,S.budget.dateTo),"night")}, ${plural(tripDays(S.budget.dateFrom,S.budget.dateTo),"day")}). Flexibility: ${S.budget.flexibility}.`,
-    `Preferences: Interests: ${S.prefs.interests.join(", ")}. Style: ${S.prefs.style}. Priority: ${S.prefs.priority}.`,
+    `Preferences: Interests: ${S.prefs.interests.join(", ")}. Style: ${S.prefs.style}. Priority: ${S.prefs.priority}.${memLine}`,
     d?`Selected Destination: ${d.name}, ${d.country}.`:"",
     S.selectedFlight!=null?`Selected Flight: ${JSON.stringify(S.flights[S.selectedFlight])}`:(S.flightsSkipped?"Flights: skipped (arranging independently).":""),
     S.selectedHotel!=null?`Selected Hotel: ${JSON.stringify(S.hotels[S.selectedHotel])}`:(S.hotelsSkipped?"Hotels: skipped (arranging independently).":""),
