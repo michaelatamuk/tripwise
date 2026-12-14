@@ -328,3 +328,18 @@
 .today-alert-badge{font-size:12px;font-weight:700;color:#E9C46A}
 .today-alert-actions{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:640px){.today-now-next{grid-template-columns:1fr}.live-trip-bar{padding:14px}}
+
+/* -- S5 Trip Tools / Spend / Memory --------------------------------- */
+.trip-tools-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.trip-tools-actions{display:flex;gap:8px;flex-wrap:wrap}
+.spend-modal,.memory-modal{display:flex;flex-direction:column;gap:10px}
+.spend-summary{display:flex;flex-direction:column;gap:4px;border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(255,255,255,.025)}
+.spend-quick,.memory-add{display:flex;gap:8px;flex-wrap:wrap}
+.spend-quick input,.memory-add input{flex:1;min-width:160px;min-height:42px;padding:8px 11px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 13.5px/1.4 'DM Sans','Segoe UI',system-ui,sans-serif;box-sizing:border-box}
+.spend-list,.memory-list{display:flex;flex-direction:column;gap:6px}
+.spend-row,.memory-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.025);font-size:12.5px}
+.spend-row-main,.memory-row-main{min-width:0;flex:1}
+.spend-row-right{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.memory-row.disabled{opacity:.55}
+.memory-row-actions{display:flex;gap:6px;flex: none}
+@media (max-width:640px){.trip-tools-bar{padding:14px}.spend-row,.memory-row{flex-wrap:wrap}}

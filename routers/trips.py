@@ -389,6 +389,101 @@ def dismiss_event(trip_id: str, event_id: str):
     return {"event": watch_service.dismiss_event(trip_id, event_id)}
 
 
+@router.post("/trips/{trip_id}/offline-pack")
+def offline_pack(trip_id: str):
+    from fastapi.responses import HTMLResponse
+    from services import offline_pack_service
+    html = offline_pack_service.generate_offline_pack(trip_id)
+    return HTMLResponse(html, headers={
+        "Content-Disposition": f'attachment; filename="tripwise-{trip_id}-offline.html"',
+    })
+
+
+@router.get("/trips/{trip_id}/calendar.ics")
+def calendar_ics(trip_id: str):
+    from fastapi.responses import Response
+    from services import offline_pack_service
+    ics = offline_pack_service.generate_ics(trip_id)
+    return Response(ics, media_type="text/calendar; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="tripwise-{trip_id}.ics"',
+    })
+
+
+@router.get("/trips/{trip_id}/expenses")
+def get_expenses(trip_id: str):
+    from services import spend_service
+    store.init_db()
+    return {"expenses": spend_service.list_expenses(trip_id), "budgetSummary": spend_service.budget_summary(trip_id)}
+
+
+@router.post("/trips/{trip_id}/expenses", status_code=201)
+def create_expense(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import spend_service
+    store.init_db()
+    e = spend_service.add_expense(
+        trip_id, float(body.get("amount") or 0), body.get("currency") or "USD",
+        body.get("category") or "other", body.get("note") or "", body.get("spentAt"),
+    )
+    return {"expense": e, "budgetSummary": spend_service.budget_summary(trip_id)}
+
+
+@router.post("/trips/{trip_id}/expenses/quick-add")
+def quick_add_expense(trip_id: str, body: dict[str, Any] = Body(...)):
+    from services import spend_service
+    store.init_db()
+    return spend_service.quick_add(trip_id, body.get("text") or "", body.get("spentAt"))
+
+
+@router.patch("/trips/{trip_id}/expenses/{expense_id}")
+def patch_expense(trip_id: str, expense_id: str, body: dict[str, Any] = Body(...)):
+    from services import spend_service
+    store.init_db()
+    return {"expense": spend_service.update_expense(trip_id, expense_id, body), "budgetSummary": spend_service.budget_summary(trip_id)}
+
+
+@router.delete("/trips/{trip_id}/expenses/{expense_id}", status_code=204)
+def remove_expense(trip_id: str, expense_id: str):
+    from services import spend_service
+    store.init_db()
+    spend_service.delete_expense(trip_id, expense_id)
+    return None
+
+
+@router.get("/trips/{trip_id}/expenses.csv")
+def expenses_csv(trip_id: str):
+    from fastapi.responses import Response
+    from services import spend_service
+    csv_text = spend_service.expenses_csv(trip_id)
+    return Response(csv_text, media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="tripwise-{trip_id}-expenses.csv"',
+    })
+
+
+@router.get("/memories")
+def get_memories():
+    from services import memory_service
+    return {"memories": memory_service.seed_memories()}
+
+
+@router.post("/memories", status_code=201)
+def post_memory(body: dict[str, Any] = Body(...)):
+    from services import memory_service
+    return {"memory": memory_service.create_memory(body)}
+
+
+@router.patch("/memories/{memory_id}")
+def patch_memory(memory_id: str, body: dict[str, Any] = Body(...)):
+    from services import memory_service
+    return {"memory": memory_service.update_memory(memory_id, body)}
+
+
+@router.delete("/memories/{memory_id}", status_code=204)
+def remove_memory(memory_id: str):
+    from services import memory_service
+    memory_service.delete_memory(memory_id)
+    return None
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()

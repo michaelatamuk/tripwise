@@ -1,0 +1,224 @@
+"""Offline Trip Pack (single self-contained HTML) + .ics calendar export (Phase F1)."""
+from __future__ import annotations
+
+import html
+import json
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from services import checker, clock, store
+
+
+def _esc(v: Any) -> str:
+    return html.escape(str(v or ""), quote=True)
+
+
+def _json_for_script(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/").replace("<script", "<\\script")
+
+
+def _schematic_svg(state: dict[str, Any]) -> str:
+    pts = []
+    for di, day in enumerate((state.get("itinerary") or {}).get("days") or []):
+        for it in day.get("items") or []:
+            if it.get("lat") is not None and it.get("lng") is not None:
+                pts.append((di, it))
+    if not pts:
+        return '<div class="muted">No coordinates available for schematic map.</div>'
+    lats = [p[1]["lat"] for p in pts]
+    lngs = [p[1]["lng"] for p in pts]
+    min_lat, max_lat = min(lats), max(lats)
+    min_lng, max_lng = min(lngs), max(lngs)
+    span_lat = max(max_lat - min_lat, 0.01)
+    span_lng = max(max_lng - min_lng, 0.01)
+    w, h, pad = 640, 260, 24
+    colors = ["#E76F51", "#2A9D8F", "#E9C46A", "#9B8AFB", "#F4A261"]
+    circles = []
+    for di, it in pts:
+        x = pad + (it["lng"] - min_lng) / span_lng * (w - 2 * pad)
+        y = h - pad - (it["lat"] - min_lat) / span_lat * (h - 2 * pad)
+        c = colors[di % len(colors)]
+        circles.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{c}" stroke="#10141d" stroke-width="2"><title>{_esc(it.get("activity"))} — Day {di + 1} {_esc(it.get("time"))}</title></circle>')
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Offline schematic route map" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{",".join(circles)}</svg>'
+
+
+def generate_offline_pack(trip_id: str) -> str:
+    """Self-contained HTML: inline CSS/JS/state, no external fonts/CDNs/tiles/requests."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    state.pop("revisionSeq", None)
+    days = (state.get("itinerary") or {}).get("days") or []
+    budget = checker.compute_budget_summary(state)
+    bookings = [b for b in (state.get("bookings") or []) if b.get("status") == "confirmed"]
+    phrases = [
+        ("Hello", "Hola / Szia"), ("Thank you", "Gracias / Köszönöm"),
+        ("How much?", "¿Cuánto cuesta? / Mennyibe kerül?"), ("Where is…?", "¿Dónde está…? / Hol van…?"),
+    ]
+    day_blocks = []
+    for di, day in enumerate(days):
+        items = []
+        for it in day.get("items") or []:
+            items.append(f'''<div class="item" data-item="{_esc(it.get("id"))}">
+              <label><input type="checkbox" class="pack-check" data-key="{_esc(it.get("id"))}"> <span class="time">{_esc(it.get("time"))}</span></label>
+              <div><strong>{_esc(it.get("activity"))}</strong><div class="muted">{_esc(it.get("location"))}{" · $" + _esc(it.get("cost")) if it.get("cost") else ""}</div>
+              {f'<div class="note">{_esc(it.get("notes"))}</div>' if it.get("notes") else ""}</div>
+            </div>''')
+        day_blocks.append(f'''<section class="card day" data-day="{di}">
+          <h2>Day {di + 1}: {_esc(day.get("title"))} <span class="muted">({_esc(day.get("date"))})</span></h2>
+          {"".join(items) or '<div class="muted">No activities</div>'}
+        </section>''')
+    booking_html = "".join(
+        f'<div class="code"><span>{_esc(b.get("type"))}</span><strong>{_esc(b.get("confirmation"))}</strong> <span class="muted">{_esc(b.get("provider"))}</span></div>'
+        for b in bookings
+    ) or '<div class="muted">No confirmed booking codes yet.</div>'
+    exp = state.get("expenses") or []
+    pack_state = {
+        "tripId": state.get("id"), "title": state.get("title"), "currency": state.get("currency", "USD"),
+        "remainingBudget": budget["remaining"], "budgetTotal": budget["totalBudget"],
+        "bookings": [{"type": b.get("type"), "provider": b.get("provider"), "confirmation": b.get("confirmation")} for b in bookings],
+        "expenses": exp,
+    }
+    generated = clock.iso()
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripWise Offline Pack — {_esc(state.get("title"))}</title>
+<style>
+  body{{margin:0;background:#070a11;color:#f6f2ea;font-family:'Segoe UI',system-ui,sans-serif;line-height:1.5}}
+  main{{max-width:760px;margin:0 auto;padding:18px 16px 40px}}
+  h1{{font-family:Georgia,serif;font-size:28px;margin:0 0 4px}} h2{{font-size:17px;margin:0 0 10px}}
+  .muted{{color:#a9a39b;font-size:12.5px}} .card{{background:#10141d;border:1px solid #2a2f3d;border-radius:14px;padding:14px;margin-top:12px}}
+  .item{{display:flex;gap:10px;padding:8px 0;border-top:1px solid #222838}} .item:first-of-type{{border-top:0}}
+  .time{{color:#f4a261;font-weight:700;min-width:48px;display:inline-block}} .note{{color:#a9a39b;font-style:italic;font-size:12.5px}}
+  .cat-row{{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}} input[type=text],input[type=number]{{min-height:40px;border-radius:10px;border:1px solid #3a3f4d;background:#171c28;color:#f6f2ea;padding:7px 10px;box-sizing:border-box}}
+  button{{min-height:40px;border-radius:10px;border:1px solid #3a3f4d;background:#e76f51;color:#120d0a;font-weight:700;padding:7px 12px;cursor:pointer}}
+  .code{{display:flex;gap:8px;align-items:center;padding:5px 0;text-transform:capitalize}} .code span:first-child{{color:#a9a39b;min-width:60px}}
+  .grid{{display:grid;grid-template-columns:1fr 1fr;gap:10px}} @media(max-width:520px){{.grid{{grid-template-columns:1fr}}}}
+  a{{color:#57c7b8}} @media print{{body{{background:#fff;color:#000}} .card{{border-color:#ccc;background:#fff}} button,input{{display:none}}}}
+</style></head><body><main>
+  <header>
+    <div class="muted">OFFLINE TRIP PACK · snapshot {_esc(generated)}</div>
+    <h1>{_esc(state.get("title"))}</h1>
+    <div class="muted">{_esc(state.get("origin"))} → {_esc(state.get("destination"))} · {_esc(state.get("dateFrom"))} – {_esc(state.get("dateTo"))} · budget ${_esc(budget["totalBudget"])} · all-in ${_esc(budget["allIn"])}</div>
+    <div class="muted">Works fully offline on file:// — no tiles, fonts, CDNs or network calls are required.</div>
+  </header>
+  <div class="grid">
+    <section class="card"><h2>Today / next stop</h2><div id="todayCard" class="muted">Choose a day below or use the next upcoming stop list.</div></section>
+    <section class="card"><h2>Budget &amp; spend (offline)</h2><div>Remaining: <strong id="remaining">${_esc(budget["remaining"])}</strong> of ${_esc(budget["totalBudget"])}</div>
+      <div class="cat-row"><input id="expText" type="text" placeholder="e.g. taxi €14, lunch $22" style="flex:1;min-width:140px"><button type="button" id="expAdd">Log spend</button></div>
+      <div id="expList" class="muted" style="margin-top:8px"></div>
+      <div class="muted" id="expSaved" style="margin-top:6px"></div>
+    </section>
+  </div>
+  <section class="card"><h2>Offline route schematic</h2>{_schematic_svg(state)}<div class="muted">Schematic pin plot from saved coordinates — not live map tiles. <a href="https://www.openstreetmap.org/?mlat={_esc(next((it.get("lat") for d in days for it in d.get("items", []) if it.get("lat") is not None), 0))}&mlon={_esc(next((it.get("lng") for d in days for it in d.get("items", []) if it.get("lng") is not None), 0))}">Open in maps when online</a></div></section>
+  <section class="card"><h2>Confirmations</h2>{booking_html}</section>
+  <section class="card"><h2>Useful phrases</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases)}</section>
+  <div class="grid">
+    <section class="card"><h2>Packing checklist</h2><div id="packList"></div></section>
+    <section class="card"><h2>Notes</h2><textarea id="notes" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #3a3f4d;background:#171c28;color:#f6f2ea;padding:8px"></textarea></section>
+  </div>
+  {"".join(day_blocks)}
+</main>
+<script id="tripwise-offline-state" type="application/json">{_json_for_script(pack_state)}</script>
+<script>
+(function(){{
+  var KEY='tripwise_offline_'+({json.dumps(str(state.get("id")))});
+  var state=JSON.parse(document.getElementById('tripwise-offline-state').textContent||'{{}}');
+  var saved={{}}; try{{saved=JSON.parse(localStorage.getItem(KEY)||'{{}}');}}catch(e){{saved={{}};}}
+  function persist(){{try{{localStorage.setItem(KEY,JSON.stringify(saved));}}catch(e){{}}}}
+  saved.checks=saved.checks||{{}}; saved.expenses=saved.expenses||[]; saved.notes=saved.notes||'';
+  document.querySelectorAll('.pack-check').forEach(function(cb){{
+    cb.checked=!!saved.checks[cb.dataset.key];
+    cb.addEventListener('change',function(){{saved.checks[cb.dataset.key]=cb.checked;persist();}});
+  }});
+  var plist=document.getElementById('packList');
+  ['Passport / ID','Phone charger','Adapter','Comfortable shoes','Rain layer','Reusable bottle'].forEach(function(name){{
+    var id='pack:'+name; var lab=document.createElement('label'); lab.style.display='flex'; lab.style.gap='8px'; lab.style.padding='4px 0';
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!saved.checks[id];
+    cb.addEventListener('change',function(){{saved.checks[id]=cb.checked;persist();}});
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(name)); plist.appendChild(lab);
+  }});
+  var notes=document.getElementById('notes'); notes.value=saved.notes||'';
+  notes.addEventListener('input',function(){{saved.notes=notes.value;persist();}});
+  function renderExp(){{
+    var remaining=Number(state.remainingBudget||0)-saved.expenses.reduce(function(a,e){{return a+Number(e.amountBase||e.amount||0);}},0);
+    document.getElementById('remaining').textContent='$'+remaining.toFixed(2);
+    document.getElementById('expList').innerHTML=saved.expenses.length?saved.expenses.map(function(e){{return '<div>'+e.note+' — $'+Number(e.amountBase||e.amount||0).toFixed(2)+'</div>';}}).join(''):'No expenses logged yet.';
+    document.getElementById('expSaved').textContent=saved.expenses.length?'Saved locally in this offline file.':'';
+  }}
+  document.getElementById('expAdd').addEventListener('click',function(){{
+    var input=document.getElementById('expText'); var txt=(input.value||'').trim(); if(!txt)return;
+    var m=txt.match(/(?:[$€£]\\s*)?([0-9]+(?:\\.[0-9]+)?)/); if(!m)return; var amount=parseFloat(m[1]); var rate=txt.indexOf('€')>=0?1.08:(txt.indexOf('£')>=0?1.27:1);
+    saved.expenses.push({{note:txt,amount:amount,amountBase:Math.round(amount*rate*100)/100}}); input.value=''; persist(); renderExp();
+  }});
+  renderExp();
+  var today=document.getElementById('todayCard');
+  var now=new Date(); var hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  var all=[]; document.querySelectorAll('.day').forEach(function(sec){{sec.querySelectorAll('.item').forEach(function(row){{all.push({{time:(row.querySelector('.time')||{{textContent:''}}).textContent,text:row.innerText.split('\\n')[0]}});}});}});
+  var next=all.find(function(x){{return x.time>=hh;}})||all[0];
+  today.textContent=next?('Next: '+next.time+' · '+next.text.replace(/^\\s*[^\\s]*\\s*/, '')):'No activities in pack.';
+}})();
+</script>
+</body></html>'''
+
+
+def _ics_escape(v: Any) -> str:
+    return str(v or "").replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _ics_dt(day: str, hhmm: str) -> str:
+    try:
+        d = date.fromisoformat(day)
+    except Exception:
+        d = date(2027, 1, 1)
+    try:
+        h, m = str(hhmm).split(":")[:2]
+        h, m = int(h), int(m)
+    except Exception:
+        h, m = 9, 0
+    return f"{d.strftime('%Y%m%d')}T{h:02d}{m:02d}00"
+
+
+def generate_ics(trip_id: str) -> str:
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    stamp = clock.now().strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TripWise//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
+    events = []
+    days = (state.get("itinerary") or {}).get("days") or []
+    for di, day in enumerate(days):
+        d = day.get("date") or state.get("dateFrom")
+        for it in day.get("items") or []:
+            start = it.get("time") or "09:00"
+            end = it.get("endTime")
+            if not end:
+                h, m = (int(x) for x in start.split(":"))
+                total = h * 60 + m + int(it.get("durationMin") or 60)
+                end = f"{(total // 60) % 24:02d}:{total % 60:02d}"
+            summary = it.get("activity") or "Activity"
+            desc = " · ".join(x for x in [f"Day {di + 1}: {day.get('title', '')}", it.get("notes") or "", it.get("location") or ""] if x)
+            events.append((summary, start, end, d, desc, it.get("location") or ""))
+    # flights
+    flight = (state.get("selections") or {}).get("flight") or {}
+    if flight:
+        if flight.get("date") and flight.get("depart"):
+            events.append((f"Flight {flight.get('flightNo', '')} {flight.get('from', '')}→{flight.get('to', '')}",
+                           flight["depart"], flight.get("arrive") or flight["depart"], flight["date"],
+                           f"Flight confirmation: {flight.get('confirmation', '')}", f"{flight.get('from','')} → {flight.get('to','')}"))
+        if flight.get("returnDate") and flight.get("returnDepart"):
+            events.append((f"Return flight {flight.get('returnFlightNo', '')}",
+                           flight["returnDepart"], flight.get("returnArrive") or flight["returnDepart"], flight["returnDate"],
+                           f"Flight confirmation: {flight.get('confirmation', '')}", ""))
+    for idx, (summary, start, end, day, desc, loc) in enumerate(events):
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:tripwise-{state.get('id', 'trip')}-{idx}@local",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART:{_ics_dt(day, start)}",
+            f"DTEND:{_ics_dt(day, end)}",
+            f"SUMMARY:{_ics_escape(summary)}",
+            f"DESCRIPTION:{_ics_escape(desc)}",
+            f"LOCATION:{_ics_escape(loc)}",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"

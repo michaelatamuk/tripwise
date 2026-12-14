@@ -1,0 +1,213 @@
+/* ── S5 Trip Tools: Offline Pack, ICS, Spend Tracker, Travel Memory ── */
+(function () {
+  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function spendUI() { if (!S._spendUI) S._spendUI = { list: [], summary: null, busy: false }; return S._spendUI; }
+  function memUI() { if (!S._memUI) S._memUI = { list: [], busy: false }; return S._memUI; }
+
+  function renderTripToolsCard() {
+    return `<div class="card trip-tools-bar" id="tripToolsBar" data-testid="trip-tools-bar">
+      <div class="review-head">
+        <div class="review-head-text">
+          <div class="review-title">Trip Tools</div>
+          <div class="muted review-sub">Take the trip offline, add it to your calendar, track actual spend and manage your local travel preferences.</div>
+        </div>
+      </div>
+      <div class="trip-tools-actions">
+        <button type="button" class="btn small" id="offlinePackBtn" onclick="downloadOfflinePack()">Download Offline Pack</button>
+        <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">Add to Calendar (.ics)</button>
+        <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">Spend Tracker</button>
+        <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">For You · Memory</button>
+      </div>
+    </div>`;
+  }
+
+  async function _downloadBlobResponse(res, filename) {
+    if (!res.ok) throw new Error('Download failed (' + res.status + ')');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadOfflinePack() {
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await fetch(`/api/trips/${tripId}/offline-pack`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      await _downloadBlobResponse(res, `tripwise-${tripId}-offline.html`);
+      showToast('Offline Trip Pack downloaded');
+    } catch (e) { showToast(e.message || 'Could not generate offline pack', 'error'); }
+  }
+
+  async function downloadTripIcs() {
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await fetch(`/api/trips/${tripId}/calendar.ics`);
+      await _downloadBlobResponse(res, `tripwise-${tripId}.ics`);
+      showToast('Calendar .ics downloaded');
+    } catch (e) { showToast(e.message || 'Could not export calendar', 'error'); }
+  }
+
+  // ── Spend Tracker ────────────────────────────────────────────────
+  function openSpendModal() {
+    openModal('spendModal');
+    loadSpendData();
+  }
+  function closeSpendModal() { closeModal('spendModal'); }
+
+  function _spendHtml() {
+    const u = spendUI();
+    const s = u.summary;
+    const rows = (u.list || []).map(e => `<div class="spend-row" data-expense-id="${_esc(e.id)}">
+      <div class="spend-row-main"><strong>${_esc(e.note || e.category)}</strong><span class="muted"> ${_esc(e.category)} · ${_esc(e.currency)} ${_esc(e.amount)}</span></div>
+      <div class="spend-row-right"><span>$${Number(e.amountBase).toFixed(2)}</span><button type="button" class="lock-btn" aria-label="Delete expense" onclick="deleteSpend('${_esc(e.id)}')">${typeof _UNLOCK_SVG !== 'undefined' ? '' : '×'}</button></div>
+    </div>`).join('');
+    return `<div class="spend-summary" data-testid="spend-summary">
+      <div class="arena-metric"><span>Budget total</span><strong>$${s ? Number(s.budgetTotal).toFixed(0) : '—'}</strong></div>
+      <div class="arena-metric"><span>Planned all-in</span><strong>$${s ? Number(s.plannedAllIn).toFixed(0) : '—'}</strong></div>
+      <div class="arena-metric"><span>Actual logged</span><strong>$${s ? Number(s.actual).toFixed(2) : '0.00'}</strong></div>
+      <div class="arena-metric"><span>Remaining</span><strong>$${s ? Number(s.remaining).toFixed(2) : '—'}</strong></div>
+    </div>
+    <div class="spend-quick">
+      <input id="spendQuickInput" type="text" placeholder="e.g. Dinner €48 for two, taxi €14" aria-label="Quick add expense">
+      <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
+    </div>
+    <div class="spend-toolbar"><button type="button" class="btn small" id="spendCsvBtn" onclick="downloadSpendCsv()">Export CSV</button></div>
+    <div class="spend-list" data-testid="spend-list">${rows || '<div class="muted" style="font-size:12.5px">No expenses logged yet.</div>'}</div>`;
+  }
+
+  function _renderSpend() {
+    const el = document.getElementById('spendContent');
+    if (el) el.innerHTML = _spendHtml();
+  }
+
+  async function loadSpendData() {
+    const el = document.getElementById('spendContent');
+    if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading spend…</div>';
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/expenses`);
+      const u = spendUI();
+      u.list = res.expenses || []; u.summary = res.budgetSummary || null;
+      _renderSpend();
+    } catch (e) {
+      if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(e.message || 'Could not load expenses')}</div></div>`;
+    }
+  }
+
+  async function quickAddSpend() {
+    const u = spendUI();
+    if (u.busy) return;
+    const input = document.getElementById('spendQuickInput');
+    const text = (input ? input.value : '').trim();
+    if (!text) { showToast('Enter an expense like "taxi €14".', 'error'); return; }
+    u.busy = true;
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/expenses/quick-add`, { method: 'POST', body: JSON.stringify({ text }) });
+      u.busy = false;
+      showToast('Expense added');
+      await loadSpendData();
+    } catch (e) {
+      u.busy = false;
+      showToast(e.message || 'Could not add expense', 'error');
+    }
+  }
+
+  async function deleteSpend(id) {
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/expenses/${id}`, { method: 'DELETE' });
+      await loadSpendData();
+    } catch (e) { showToast(e.message || 'Could not delete expense', 'error'); }
+  }
+
+  async function downloadSpendCsv() {
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await fetch(`/api/trips/${tripId}/expenses.csv`);
+      await _downloadBlobResponse(res, `tripwise-${tripId}-expenses.csv`);
+    } catch (e) { showToast(e.message || 'Could not export CSV', 'error'); }
+  }
+
+  // ── Travel Memory ────────────────────────────────────────────────
+  function openMemoryModal() { openModal('memoryModal'); loadMemories(); }
+  function closeMemoryModal() { closeModal('memoryModal'); }
+
+  function _memHtml() {
+    const u = memUI();
+    const rows = (u.list || []).map(m => `<div class="memory-row${m.enabled ? '' : ' disabled'}" data-memory-id="${_esc(m.id)}" data-memory-key="${_esc(m.key)}">
+      <div class="memory-row-main"><strong>${_esc(m.value)}</strong><div class="muted">${_esc(m.key)} · confidence ${Math.round((m.confidence || 0) * 100)}%${m.userEdited ? ' · edited' : ''}</div></div>
+      <div class="memory-row-actions">
+        <button type="button" class="btn small memory-toggle" onclick="toggleMemory('${_esc(m.id)}', ${m.enabled ? 'false' : 'true'})">${m.enabled ? 'On' : 'Off'}</button>
+        <button type="button" class="btn small memory-delete" onclick="deleteMemoryItem('${_esc(m.id)}')">Delete</button>
+      </div>
+    </div>`).join('');
+    return `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Local, editable, opt-in preferences. Disabled or deleted memories are not applied to new trips.</p>
+      <div class="memory-list" data-testid="memory-list">${rows || '<div class="muted">No saved memories yet.</div>'}</div>
+      <div class="memory-add">
+        <input id="memoryNewValue" type="text" placeholder="Add a preference (e.g. Prefer quiet hotels)" aria-label="New memory">
+        <button type="button" class="btn small primary" id="memoryAddBtn" onclick="addMemoryItem()">Add memory</button>
+      </div>`;
+  }
+
+  function _renderMemories() {
+    const el = document.getElementById('memoryContent');
+    if (el) el.innerHTML = _memHtml();
+  }
+
+  async function loadMemories() {
+    const el = document.getElementById('memoryContent');
+    if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading memories…</div>';
+    try {
+      const res = await window.TripLibrary.api('/memories');
+      memUI().list = res.memories || [];
+      _renderMemories();
+    } catch (e) {
+      if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(e.message || 'Could not load memories')}</div></div>`;
+    }
+  }
+
+  async function toggleMemory(id, enabled) {
+    try {
+      await window.TripLibrary.api(`/memories/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) });
+      await loadMemories();
+    } catch (e) { showToast(e.message || 'Could not update memory', 'error'); }
+  }
+
+  async function deleteMemoryItem(id) {
+    try {
+      await window.TripLibrary.api(`/memories/${id}`, { method: 'DELETE' });
+      showToast('Memory deleted');
+      await loadMemories();
+    } catch (e) { showToast(e.message || 'Could not delete memory', 'error'); }
+  }
+
+  async function addMemoryItem() {
+    const input = document.getElementById('memoryNewValue');
+    const value = (input ? input.value : '').trim();
+    if (!value) { showToast('Type a preference first.', 'error'); return; }
+    try {
+      const key = 'user_' + value.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32) + '_' + Date.now().toString(36).slice(-3);
+      await window.TripLibrary.api('/memories', { method: 'POST', body: JSON.stringify({ key, value, confidence: 0.75, userEdited: true, enabled: true }) });
+      if (input) input.value = '';
+      showToast('Memory added');
+      await loadMemories();
+    } catch (e) { showToast(e.message || 'Could not add memory', 'error'); }
+  }
+
+  window.renderTripToolsCard = renderTripToolsCard;
+  window.downloadOfflinePack = downloadOfflinePack;
+  window.downloadTripIcs = downloadTripIcs;
+  window.openSpendModal = openSpendModal;
+  window.closeSpendModal = closeSpendModal;
+  window.quickAddSpend = quickAddSpend;
+  window.deleteSpend = deleteSpend;
+  window.downloadSpendCsv = downloadSpendCsv;
+  window.openMemoryModal = openMemoryModal;
+  window.closeMemoryModal = closeMemoryModal;
+  window.toggleMemory = toggleMemory;
+  window.deleteMemoryItem = deleteMemoryItem;
+  window.addMemoryItem = addMemoryItem;
+})();
