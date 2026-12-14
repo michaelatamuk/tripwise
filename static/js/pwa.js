@@ -8,7 +8,7 @@
       el.className = 'offline-banner';
       el.setAttribute('role', 'status');
       el.setAttribute('data-testid', 'offline-banner');
-      el.innerHTML = '<strong>You\'re offline.</strong> Cached TripWise pages still work — open your downloaded Offline Trip Pack for the full itinerary.';
+      el.innerHTML = '<strong>You\'re offline.</strong> Showing your last opened trip and cached pages — open your downloaded Offline Trip Pack for the full itinerary.';
       document.body.prepend(el);
     }
     return el;

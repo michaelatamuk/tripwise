@@ -251,3 +251,42 @@ function renderSavedTripsList() {
     </div>`;
   }).join('');
 }
+
+/* ── Active trip snapshot for offline PWA fallback ─────────────────── */
+const _ACTIVE_TRIP_KEY = 'tripwise_active_trip';
+
+function saveActiveTripSnapshot() {
+  try {
+    if (typeof S === 'undefined' || S.selectedDest == null || !S.destinations || !S.destinations[S.selectedDest]) return;
+    if (!S.itinerary) return;
+    const payload = {
+      state: _compactSnapshot(),
+      serverId: S._serverTripId || null,
+      revisionSeq: S._serverRevisionSeq || null,
+      savedAtIso: new Date().toISOString(),
+    };
+    localStorage.setItem(_ACTIVE_TRIP_KEY, JSON.stringify(payload));
+  } catch (_) { /* storage full / private mode */ }
+}
+
+function restoreActiveTripOffline() {
+  try {
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) return false;
+    const raw = localStorage.getItem(_ACTIVE_TRIP_KEY);
+    if (!raw) return false;
+    const payload = JSON.parse(raw);
+    if (!payload || !payload.state) return false;
+    const restored = typeof _restoreSnapshot === 'function' ? _restoreSnapshot(payload.state) : payload.state;
+    Object.assign(S, restored);
+    if (payload.serverId) S._serverTripId = payload.serverId;
+    if (payload.revisionSeq) S._serverRevisionSeq = payload.revisionSeq;
+    S.phase = 9;
+    S.maxPhase = Math.max(Number(S.maxPhase) || 9, 9);
+    S._summaryToolsOpen = false;
+    if (typeof _afterTripRestore === 'function') _afterTripRestore();
+    S.packingChecked = S.packingChecked || {};
+    return true;
+  } catch (_) { return false; }
+}
+window.saveActiveTripSnapshot = saveActiveTripSnapshot;
+window.restoreActiveTripOffline = restoreActiveTripOffline;

@@ -100,6 +100,10 @@ async function initTripMap(){
     mapEl.innerHTML=`<div class="map-empty">${icon("map")} No mapped stops in this itinerary.</div>`;
     return;
   }
+  if(typeof L==="undefined"){
+    mapEl.innerHTML=`<div class="map-empty">${icon("map")} Map is unavailable offline — your day-by-day plan is still here.</div>`;
+    return;
+  }
   const map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false});
   _mapInstance=map;
   let tileErrors=0;

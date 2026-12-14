@@ -26,6 +26,7 @@ function render(){
   app.innerHTML=msgs()+banner+renderCurrent();
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";
+  if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const sideCol=document.getElementById("sideCol");
   if(sideCol) sideCol.style.display=onSummary?"none":"flex";
   const container=document.querySelector(".container");
@@ -36,4 +37,13 @@ function render(){
   if(!onSummary) renderEvents();
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
 }
-_loadFromHash().finally(()=>render());
+(async()=>{
+  let fromLink=false;
+  try{ fromLink=await _loadFromHash(); }catch(_){}
+  if(!fromLink){
+    try{
+      if(typeof restoreActiveTripOffline==="function") restoreActiveTripOffline();
+    }catch(_){}
+  }
+  render();
+})();
