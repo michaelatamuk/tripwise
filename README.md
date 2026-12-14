@@ -34,7 +34,17 @@
 
 ## Why TripWise
 
-From a few answers to a full trip: suggested destinations with match scores, flights, stays and a day-by-day plan with times. The final **Your Trip** screen has two tabs: **Overview** (a clean trip view) and **Manage trip** (all the tools).
+TripWise plans a trip with you, in plain words.
+
+- **You answer a few questions** — who is going, dates, budget and what you like.
+- **It suggests a full trip** — where to go, flights, hotels, what to see, and a day-by-day plan on a map.
+- **You can change and check the plan** — ask for changes in plain words, check the trip for problems, and keep bookings and spending in one place.
+- **It stays on your computer** — no account or cloud needed.
+
+Open **Overview** to look at your trip, and **Manage trip** when you want to change or check it. You do not need to learn any tools before you start.
+
+<details>
+<summary><strong>All trip tools — after you know the basics</strong></summary>
 
 | Plan and change | During the trip | Your data |
 |---|---|---|
@@ -49,6 +59,8 @@ From a few answers to a full trip: suggested destinations with match scores, fli
 - Prices in Quick and Deep are **estimates from the planner**, not live booking quotes.
 - Scans and photos are read **on your computer** — no online text-recognition service.
 - TripWise runs **on your computer for one person**: no account or cloud needed.
+
+</details>
 
 ---
 
