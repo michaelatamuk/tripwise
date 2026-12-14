@@ -180,7 +180,7 @@ async function loadServerTrip(id) {
   try {
     const trip = await window.TripLibrary.fetchServerTrip(id);
     const ok = await window.TripLibrary.restoreLegacyFromServer(trip);
-    if (!ok) { showToast('This trip has no legacy view yet (TripWise 2.0 view coming soon).', 'error'); return; }
+    if (!ok) { showToast('This saved trip could not be opened in the trip screen.', 'error'); return; }
     closeSavedTripsModal();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
