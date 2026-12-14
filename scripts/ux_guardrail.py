@@ -640,7 +640,7 @@ def run_v2_tools_flow(browser):
     check(page.locator("#summaryManage").is_visible() and page.locator("#replanBar").is_visible(), "Manage trip view shows management tools")
     check(page.locator("#summaryTools").is_visible(), "Trip tools panel visible in Manage trip")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
-    check(set(["Change trip", "Review board", "Plan Arena", "Booking Inbox", "Today & Watch", "Tradeoffs", "Insights", "Offline & Spend"]).issubset(set(btns)), "all trip tool buttons present", btns)
+    check(set(["Change trip", "Check trip", "Plan Arena", "Booking Inbox", "Today & Watch", "Tradeoffs", "Insights", "Offline & Spend"]).issubset(set(btns)), "all trip tool buttons present", btns)
     page.locator(".summary-tool-btn", has_text="Change trip").click()
     page.wait_for_timeout(400)
     check(page.locator("#replanBar").is_visible(), "Change trip jumps to copilot in Manage trip")

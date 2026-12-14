@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import hmac
 import os
 import sys
 
@@ -12,7 +14,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from config import settings
@@ -88,6 +90,38 @@ async def _revalidate_static(request, call_next):
     if request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+@app.middleware("http")
+async def _access_guard(request, call_next):
+    """Optional HTTP Basic login for public deployments (TRIPWISE_ACCESS_PASSWORD).
+
+    Empty password keeps the local-first open behaviour. /health stays public for
+    hosting checks and /s/{token} read-only share links stay available to guests.
+    """
+    password = os.environ.get("TRIPWISE_ACCESS_PASSWORD", "")
+    path = request.url.path
+    if not password or path == "/health" or path.startswith("/s/"):
+        return await call_next(request)
+    username = (os.environ.get("TRIPWISE_ACCESS_USER") or "tripwise").strip()
+    header = request.headers.get("authorization", "")
+    allowed = False
+    if header.lower().startswith("basic "):
+        try:
+            raw = base64.b64decode(header.split(None, 1)[1]).decode("utf-8")
+            user, supplied = raw.split(":", 1)
+            allowed = hmac.compare_digest(user, username) and hmac.compare_digest(supplied, password)
+        except Exception:
+            allowed = False
+    if not allowed:
+        headers = {"WWW-Authenticate": 'Basic realm="TripWise"'}
+        if path.startswith("/api/"):
+            return JSONResponse(
+                status_code=401, headers=headers,
+                content={"error": {"code": "unauthorized", "message": "Login required", "details": {}}},
+            )
+        return Response(status_code=401, content="Login required", headers=headers)
+    return await call_next(request)
 
 # Serve static assets (logo image, etc.)
 _static_dir = os.path.join(os.path.dirname(__file__), "static")

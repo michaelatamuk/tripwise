@@ -1,0 +1,19 @@
+services:
+  tripwise:
+    build: .
+    image: tripwise:local
+    ports:
+      - "3025:3025"
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3025
+      # Set a password in .env before exposing this container publicly.
+      TRIPWISE_ACCESS_PASSWORD: ${TRIPWISE_ACCESS_PASSWORD:-}
+    volumes:
+      - tripwise-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  tripwise-data:

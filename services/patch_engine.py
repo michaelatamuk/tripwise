@@ -71,6 +71,36 @@ def _validate_coords(lat: Any, lng: Any) -> None:
         raise PatchError("lng out of range", details={"field": "lng"})
 
 
+_SAMPLE_BARCELONA_HOTELS = ("casa fuster", "hotel arts barcelona")
+
+
+def _destination_is_barcelona(state: dict[str, Any]) -> bool:
+    blob = f"{state.get('destination', '')} {state.get('title', '')}".lower()
+    return "barcelona" in blob or "costa brava" in blob
+
+
+def _validate_hotel_destination(state: dict[str, Any], data: dict[str, Any]) -> None:
+    """Reject hotel swaps that leak the bundled Barcelona sample hotel into another destination."""
+    if _destination_is_barcelona(state):
+        return
+    name = str(data.get("name") or "").lower()
+    if any(hint in name for hint in _SAMPLE_BARCELONA_HOTELS):
+        raise PatchError(
+            "Hotel option belongs to Barcelona, not this trip's destination",
+            details={"destination": state.get("destination", ""), "hotel": data.get("name")},
+        )
+    try:
+        lat = data.get("lat")
+        lng = data.get("lng")
+        if lat is not None and lng is not None and 41.2 <= float(lat) <= 41.5 and 2.0 <= float(lng) <= 2.3:
+            raise PatchError(
+                "Hotel location belongs to Barcelona, not this trip's destination",
+                details={"destination": state.get("destination", "")},
+            )
+    except (TypeError, ValueError):
+        pass
+
+
 def _validate_time(value: Any, field: str = "time") -> str:
     try:
         clock.parse_hhmm(value)
@@ -95,6 +125,7 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
         data = dict(value or {}) if isinstance(value, dict) and value else fields
         if not data:
             raise PatchError("swap_hotel/update_hotel requires fields")
+        _validate_hotel_destination(state, data)
         hotel = sel.setdefault("hotel", {})
         old = copy.deepcopy(hotel)
         hotel.update(data)

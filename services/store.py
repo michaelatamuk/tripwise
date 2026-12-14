@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -202,8 +203,125 @@ def init_db() -> None:
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (str(SCHEMA_VERSION),),
         )
+        try:
+            _repair_stored_trips(conn)
+        except Exception:
+            pass
     finally:
         conn.close()
+
+
+_BARCELONA_SAMPLE_HOTEL_HINTS = ("casa fuster", "hotel arts barcelona")
+
+
+def _destination_is_barcelona(state: dict[str, Any]) -> bool:
+    blob = f"{state.get('destination', '')} {state.get('title', '')}".lower()
+    return "barcelona" in blob or "costa brava" in blob
+
+
+def _hotel_from_itinerary(state: dict[str, Any]) -> dict[str, Any] | None:
+    """Read the hotel actually named in the trip's own check-in item."""
+    for day in (state.get("itinerary") or {}).get("days") or []:
+        for item in day.get("items") or []:
+            activity = str(item.get("activity") or "")
+            location = str(item.get("location") or "")
+            blob = f"{activity} {location}".lower()
+            if item.get("kind") != "stay" and "check in" not in blob and "check-in" not in blob:
+                continue
+            name = ""
+            match = re.search(r"(?i)check[\s-]*in(?:\s+at)?\s+(.+?)(?:\s*\(|$)", activity)
+            if match:
+                name = match.group(1).strip(" .,-–—")
+            if not name or name.lower() in ("hotel", "the hotel", "your hotel", "a hotel"):
+                first = location.split(",")[0].strip()
+                if any(word in first.lower() for word in ("hotel", "riad", "hostel", "resort", "apartment", "apartments")):
+                    name = first
+            if not name or name.lower() in ("hotel", "the hotel", "your hotel", "check in", "check-in"):
+                continue
+            cost = 0.0
+            try:
+                cost = float(item.get("cost") or 0)
+            except (TypeError, ValueError):
+                cost = 0.0
+            return {"name": name[:120], "pricePerNight": cost if cost > 0 else None, "location": location}
+    return None
+
+
+def _repair_cross_city_hotel(state: dict[str, Any]) -> dict[str, Any] | None:
+    """If a non-Barcelona trip carries a bundled Barcelona sample hotel, replace it with the hotel named in the plan."""
+    if _destination_is_barcelona(state):
+        return None
+    hotel = (state.get("selections") or {}).get("hotel") or {}
+    name = str(hotel.get("name") or "").strip()
+    if not name or not any(hint in name.lower() for hint in _BARCELONA_SAMPLE_HOTEL_HINTS):
+        return None
+    if hotel.get("confirmation"):
+        return None
+    candidate = _hotel_from_itinerary(state)
+    if not candidate:
+        return None
+    try:
+        from datetime import date
+        nights = (date.fromisoformat(state["dateTo"]) - date.fromisoformat(state["dateFrom"])).days
+    except Exception:
+        nights = int(hotel.get("nights") or 0)
+    nights = nights if nights > 0 else int(hotel.get("nights") or 0)
+    price = float(candidate.get("pricePerNight") or hotel.get("pricePerNight") or 0)
+    old_name = name
+    new_hotel = {
+        "name": candidate["name"],
+        "neighborhood": "",
+        "roomType": "Room",
+        "pricePerNight": round(price, 2),
+        "nights": nights,
+        "total": round(price * nights, 2),
+        "currency": hotel.get("currency") or state.get("currency") or "USD",
+        "rating": hotel.get("rating"),
+        "amenities": [],
+        "checkIn": hotel.get("checkIn") or state.get("dateFrom"),
+        "checkOut": hotel.get("checkOut") or state.get("dateTo"),
+    }
+    new_hotel = {k: v for k, v in new_hotel.items() if v is not None}
+    state.setdefault("selections", {})["hotel"] = new_hotel
+    snap = state.get("legacySnapshot")
+    if isinstance(snap, dict) and snap:
+        hotels_key = "ht" if isinstance(snap.get("ht"), list) else ("hotels" if isinstance(snap.get("hotels"), list) else None)
+        sel_key = "sh" if "sh" in snap else ("selectedHotel" if "selectedHotel" in snap else None)
+        if hotels_key and snap.get(hotels_key):
+            idx = snap.get(sel_key) if isinstance(snap.get(sel_key), int) else 0
+            hotels = snap[hotels_key]
+            if 0 <= idx < len(hotels) and isinstance(hotels[idx], dict):
+                entry = hotels[idx]
+                if hotels_key == "ht":
+                    entry.update({"nm": candidate["name"], "ty": "Room", "nb": "", "pn": new_hotel["pricePerNight"], "am": []})
+                else:
+                    entry.update({"name": candidate["name"], "type": "Room", "neighborhood": "", "pricePerNight": new_hotel["pricePerNight"], "amenities": []})
+                entry.pop("lat", None)
+                entry.pop("lng", None)
+    state.pop("claims", None)
+    return {"hotel": {"before": old_name, "after": candidate["name"]},
+            "pricePerNight": {"before": hotel.get("pricePerNight"), "after": new_hotel["pricePerNight"]},
+            "total": {"before": hotel.get("total"), "after": new_hotel["total"]}}
+
+
+def _repair_stored_trips(conn: sqlite3.Connection) -> int:
+    rows = conn.execute("SELECT id, state_json FROM trips").fetchall()
+    repaired = 0
+    for row in rows:
+        try:
+            state = json.loads(row["state_json"])
+        except Exception:
+            continue
+        diff = _repair_cross_city_hotel(state)
+        if not diff:
+            continue
+        state["updatedAt"] = clock.iso()
+        seq = _latest_seq(conn, row["id"]) + 1
+        _insert_revision(conn, row["id"], seq, "Fixed hotel for destination", "manual", state, diff)
+        conn.execute("UPDATE trips SET state_json=?, updated_at=? WHERE id=?",
+                     (json.dumps(state, ensure_ascii=False), state["updatedAt"], row["id"]))
+        repaired += 1
+    return repaired
 
 
 @contextmanager

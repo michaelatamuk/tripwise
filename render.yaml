@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: tripwise
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 3025
+      - key: TRIPWISE_ACCESS_USER
+        value: tripwise
+      - key: TRIPWISE_ACCESS_PASSWORD
+        sync: false
+      - key: OPENJIUWEN_API_KEY
+        sync: false
+      - key: OPENJIUWEN_MODEL
+        value: deepseek-chat
+      - key: OPENJIUWEN_BASE_URL
+        value: https://api.deepseek.com/anthropic
+      - key: TRIPWISE_DISABLE_WATCH_POLLER
+        value: "false"
+    disk:
+      name: tripwise-data
+      mountPath: /app/data
+      sizeGB: 1
