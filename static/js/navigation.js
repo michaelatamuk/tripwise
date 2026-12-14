@@ -34,6 +34,11 @@ function setPrefPriority(p){
   if(window.TripStore) TripStore.updateInput('preferences.priority', p); else S.prefs.priority=p;
   render();
 }
+function setItineraryView(v){
+  if(window.TripStore && typeof TripStore.setResults==="function") TripStore.setResults({itineraryView:v});
+  else S.itineraryView=v;
+  render();
+}
 
 /* ── Instant Preview (Sample Trip) canonical state ─────────────────── */
 function resetTripResults(){
@@ -48,7 +53,10 @@ function resetTripResults(){
   S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
   S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
   S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=true;
-  if(window.TripStore && typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+  if(window.TripStore){
+    if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+    if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
+  }
 }
 function applyCanonicalSampleState({resetResults=false}={}){
   const d=_defaultTripDates(30,1); // 1 night · 2 days — matches the pre-built 2-day plan

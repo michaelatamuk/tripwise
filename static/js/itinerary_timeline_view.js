@@ -1,7 +1,7 @@
 /* ── Itinerary timeline view ─────────────────────────────────────── */
 function renderItineraryTimeline(clickable=false){
   return `<div class="timeline">
-    ${(S.itinerary?.days||[]).map((day,di)=>{
+    ${((window.TripStore?TripStore.getItinerary():S.itinerary)?.days||[]).map((day,di)=>{
       const col=_DAY_COLORS[di%_DAY_COLORS.length];
       let seq=0;
       return `<div class="tl-day" data-day="${di+1}">

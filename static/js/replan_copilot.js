@@ -282,6 +282,11 @@
         if (f.city_tax != null) S.budget.cityTax = f.city_tax;
       }
     }
+    if(window.TripStore){
+      if(typeof TripStore.syncInputFromLegacy==="function") TripStore.syncInputFromLegacy();
+      if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+      if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
+    }
   }
 
   function _updateSavedSnapshot() {

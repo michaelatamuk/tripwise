@@ -177,18 +177,20 @@ function renderSummary(){
   const plannedCard=renderPlannedCard();
 
   /* ── Itinerary section ── */
-  const itinSection=S.itinerary?(()=>{
-    const isTL=S.itineraryView==='timeline';
+  const summaryItinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  const summaryItinView=window.TripStore?TripStore.getResults().itineraryView:S.itineraryView;
+  const itinSection=summaryItinerary?(()=>{
+    const isTL=summaryItinView==='timeline';
     const dayLegend=`<div class="itin-legend">
-      ${(S.itinerary.days||[]).map((d,di)=>`<span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>Day ${esc(d.day)}</span>`).join('')}
+      ${(summaryItinerary.days||[]).map((d,di)=>`<span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>Day ${esc(d.day)}</span>`).join('')}
       <span class="itin-legend-note">Tap a row to see it on the map</span>
     </div>`;
     return `<section class="card itinerary-card summary-itin" id="sm-itinerary" aria-labelledby="summaryItinTitle">
       <div class="card-head">
         <h3 class="section-title" id="summaryItinTitle">${icon("calendar")} Daily itinerary</h3>
         <div class="view-toggle" role="group" aria-label="Itinerary view">
-          <button type="button" class="trip-btn${!isTL?' active':''}" aria-pressed="${!isTL}" onclick="S.itineraryView='list';render()">${icon("list")} List</button>
-          <button type="button" class="trip-btn${isTL?' active':''}" aria-pressed="${isTL}" onclick="S.itineraryView='timeline';render()">${icon("timeline")} Timeline</button>
+          <button type="button" class="trip-btn${!isTL?' active':''}" aria-pressed="${!isTL}" onclick="setItineraryView('list')">${icon("list")} List</button>
+          <button type="button" class="trip-btn${isTL?' active':''}" aria-pressed="${isTL}" onclick="setItineraryView('timeline')">${icon("timeline")} Timeline</button>
         </div>
       </div>
       ${!isTL?dayLegend:''}

@@ -233,6 +233,7 @@
     _canonicalCache = _clone(trip);
     _syncInputFromLegacy();
     _syncSelectionsFromLegacy();
+    _syncResultsFromLegacy();
     return true;
   }
 
@@ -312,6 +313,23 @@
     };
   }
   function _syncSelectionsFromLegacy() { _selectionState = _readLegacySelections(); return _clone(_selectionState); }
+  let _resultsState = null;
+  function _readLegacyResults() {
+    const arr = (k) => Array.isArray(typeof S !== "undefined" && S[k]) ? _clone(S[k]) : [];
+    return {
+      destinations: arr("destinations"), flights: arr("flights"), hotels: arr("hotels"),
+      carRentals: arr("carRentals"), attractions: arr("attractions"),
+      itinerary: (typeof S !== "undefined" && S.itinerary) ? _clone(S.itinerary) : null,
+      itineraryView: (typeof S !== "undefined" && S.itineraryView) || "list",
+      skipped: {
+        flights: !!(typeof S !== "undefined" && S.flightsSkipped),
+        hotels: !!(typeof S !== "undefined" && S.hotelsSkipped),
+        car: !!(typeof S !== "undefined" && S.carSkipped),
+        attractions: !!(typeof S !== "undefined" && S.attractionsSkipped),
+      },
+    };
+  }
+  function _syncResultsFromLegacy() { _resultsState = _readLegacyResults(); return _clone(_resultsState); }
 
   const TripStore = {
     getInput() {
@@ -403,6 +421,51 @@
       if (sec === "budget") return this.updateInput(`budget.${key}`, value);
       if (sec === "prefs") return this.updateInput(`preferences.${key}`, value);
       return false;
+    },
+    getResults() {
+      if (!_resultsState) _resultsState = _readLegacyResults();
+      return _clone(_resultsState);
+    },
+    getItinerary() {
+      return this.getResults().itinerary;
+    },
+    syncResultsFromLegacy() {
+      return _syncResultsFromLegacy();
+    },
+    setResults(partial) {
+      if (!_resultsState) _resultsState = _readLegacyResults();
+      const p = partial || {};
+      const listKeys = ["destinations", "flights", "hotels", "carRentals", "attractions"];
+      for (const k of listKeys) {
+        if (Array.isArray(p[k])) {
+          _resultsState[k] = _clone(p[k]);
+          if (typeof S !== "undefined") S[k] = _clone(p[k]);
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(p, "itinerary")) {
+        _resultsState.itinerary = p.itinerary ? _clone(p.itinerary) : null;
+        if (typeof S !== "undefined") S.itinerary = p.itinerary ? _clone(p.itinerary) : null;
+      }
+      if (p.itineraryView) {
+        _resultsState.itineraryView = String(p.itineraryView);
+        if (typeof S !== "undefined") S.itineraryView = _resultsState.itineraryView;
+      }
+      if (p.skipped && typeof p.skipped === "object") {
+        for (const [k, v] of Object.entries(p.skipped)) {
+          _resultsState.skipped[k] = !!v;
+          if (typeof S !== "undefined") {
+            if (k === "flights") S.flightsSkipped = !!v;
+            if (k === "hotels") S.hotelsSkipped = !!v;
+            if (k === "car") S.carSkipped = !!v;
+            if (k === "attractions") S.attractionsSkipped = !!v;
+          }
+        }
+      }
+      _emitCanonical(_canonicalCache || _resultsState);
+      return _clone(_resultsState);
+    },
+    setItinerary(itinerary) {
+      return this.setResults({ itinerary });
     },
     capture() {
       return canonicalStateFromLegacy((typeof S !== "undefined" && S._serverTripId) || null);

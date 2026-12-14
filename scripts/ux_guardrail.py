@@ -652,6 +652,8 @@ def run_v2_tools_flow(browser):
       return {ok: valid.ok === true && valid.errors.length === 0 && badCheck.ok === false && badCheck.errors.some(e => e.includes('Barcelona')) && setOk && notified === 1, valid, badCheck, setOk, notified};
     }""")
     check(store_check.get("ok") is True, "TripStore canonical API validates state and rejects cross-city hotel", store_check)
+    itin_store = page.evaluate("() => { const r = TripStore.getResults(); return {days: ((r.itinerary && r.itinerary.days) || []).length, view: r.itineraryView}; }")
+    check(itin_store.get("days", 0) >= 1, "TripStore holds itinerary results", itin_store)
     store_apply = page.evaluate("""async () => {
       const before = TripStore.capture();
       const onsiteBefore = Number(before.budget && before.budget.onsite);

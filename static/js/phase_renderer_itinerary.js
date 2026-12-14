@@ -9,7 +9,8 @@ function _mapMarkerBadge(dayIdx, seq){
 
 /* Shared day-by-day list used by the Itinerary step and the Overview / Manage trip workspace */
 function renderItineraryDaysList({clickable=false}={}){
-  return (S.itinerary?.days||[]).map((day,di)=>{
+  const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  return (itinerary?.days||[]).map((day,di)=>{
     let seq=0;
     const color=_DAY_COLORS[di%_DAY_COLORS.length];
     return `<div class="itin-day" data-day="${di+1}">
@@ -46,29 +47,32 @@ function renderItineraryDaysList({clickable=false}={}){
 }
 
 function _itinLegendHtml(){
-  const anyCoords=(S.itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
+  const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  const anyCoords=(itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
   if(!anyCoords) return "";
   return `<div class="itin-legend">
     <span class="itin-legend-label">Map colors:</span>
-    ${(S.itinerary?.days||[]).map((d,di)=>`
+    ${(itinerary?.days||[]).map((d,di)=>`
       <span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>Day ${esc(d.day)}</span>`).join('')}
     <span class="itin-legend-note">Numbers match the map pins</span>
   </div>`;
 }
 
 function renderItinerary(){
-  const isTimeline=S.itineraryView==="timeline";
+  const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
+  const itinView=window.TripStore?TripStore.getResults().itineraryView:S.itineraryView;
+  const isTimeline=itinView==="timeline";
   return `<div class="column">
   <div class="step-head">
     <div class="eyebrow">${icon("calendar")} Step 9 · Itinerary</div>
     <div class="title-row">
-      <h2 class="title" style="margin:0">${esc(S.itinerary?.title||"Your Itinerary")}</h2>
+      <h2 class="title" style="margin:0">${esc(itinerary?.title||"Your Itinerary")}</h2>
       <div class="view-toggle" role="group" aria-label="Itinerary view">
-        <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="S.itineraryView='list';render()">${icon("list")} List</button>
-        <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="S.itineraryView='timeline';render()">${icon("timeline")} Timeline</button>
+        <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="setItineraryView('list')">${icon("list")} List</button>
+        <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="setItineraryView('timeline')">${icon("timeline")} Timeline</button>
       </div>
     </div>
-    <p class="desc" style="margin-bottom:0">${esc(S.itinerary?.summary||"")}</p>
+    <p class="desc" style="margin-bottom:0">${esc(itinerary?.summary||"")}</p>
   </div>
   ${!isTimeline?_itinLegendHtml():''}
   <div class="card itinerary-card">
