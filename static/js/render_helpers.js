@@ -117,8 +117,8 @@ function msgs(){
 function editingBanner(){
   if(!S.editingFromSummary || !S.itinerary) return "";
   return `<div class="edit-banner" role="status">
-    <span class="edit-banner-text">${icon("info")} Editing your trip — changes update the summary.</span>
-    <button type="button" class="btn small" onclick="setPhase(9)">← Back to Summary</button>
+    <span class="edit-banner-text">${icon("info")} Editing your trip - changes update the overview.</span>
+    <button type="button" class="btn small" onclick="setPhase(9)">← Back to overview</button>
   </div>`;
 }
 const LOADING_TITLES={

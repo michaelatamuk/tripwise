@@ -150,6 +150,9 @@ function loadSavedTrip(idx) {
 async function loadRichDemoTrip() {
   if (!window.TripLibrary) { showToast('Trip Library API unavailable', 'error'); return; }
   try {
+    // Always reload a pristine copy of the 5-day demo trip (previous demos may
+    // have been edited by Review fixes / scenarios / bookings during a walkthrough).
+    try { await window.TripLibrary.api('/trips/sample_bca_5d', { method: 'DELETE' }); } catch (_) {}
     const res = await window.TripLibrary.api('/trips/sample', { method: 'POST', body: JSON.stringify({}) });
     const trip = res && res.trip;
     if (!trip) throw new Error('Could not load demo trip');
@@ -160,6 +163,7 @@ async function loadRichDemoTrip() {
     }
     if (!ok) throw new Error('Rich demo snapshot unavailable');
     S._summaryToolsOpen = false;
+    S._summaryView = 'overview';
     closeSavedTripsModal();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -283,6 +287,7 @@ function restoreActiveTripOffline() {
     S.phase = 9;
     S.maxPhase = Math.max(Number(S.maxPhase) || 9, 9);
     S._summaryToolsOpen = false;
+    S._summaryView = 'overview';
     if (typeof _afterTripRestore === 'function') _afterTripRestore();
     S.packingChecked = S.packingChecked || {};
     return true;

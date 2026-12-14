@@ -23,7 +23,8 @@ def env(tmp_path, monkeypatch):
 @pytest.fixture()
 def sample_trip(env):
     st = sample_v2.build_sample_state("sample_t_s5")
-    st["bookings"] = [{"id": "b1", "type": "hotel", "provider": "Hotel Arts Barcelona", "confirmation": "HA-7Q4K2M", "status": "confirmed", "price": 1680}]
+    st["bookings"] = [{"id": "b1", "type": "hotel", "provider": "Hotel Arts Barcelona", "confirmation": "HA-7Q4K2M",
+                       "status": "confirmed", "price": 1680, "contact": "+34 932 21 10 00"}]
     store.create_trip(st)
     return "sample_t_s5"
 
@@ -52,6 +53,10 @@ def test_offline_pack_is_self_contained_and_has_key_content(env, sample_trip):
     # phrases are destination-aware (no mixed Spanish/Hungarian for Barcelona)
     assert "Hola / Bon dia" in html and "Gràcies" in html
     assert "Szia" not in html and "Köszönöm" not in html
+    # booking contacts/fallback are shown with confirmation codes
+    assert "+34 932 21 10 00" in html and "HA-7Q4K2M" in html
+    fallback = offline_pack_service._booking_contact_html({"type": "hotel", "provider": "Hotel X", "confirmation": "HX-1"})
+    assert "Contact: use provider app / confirmation email" in fallback
 
 
 def test_offline_phrases_are_destination_aware(env, sample_trip):
@@ -73,9 +78,13 @@ def test_ics_export_has_events_and_crlf(env, sample_trip):
     assert ics.startswith("BEGIN:VCALENDAR\r\n")
     assert ics.endswith("END:VCALENDAR\r\n")
     assert ics.count("BEGIN:VEVENT") == ics.count("END:VEVENT")
-    assert ics.count("BEGIN:VEVENT") >= 20
+    assert ics.count("BEGIN:VEVENT") >= 28
     assert "SUMMARY:Sagrada" in ics or "SUMMARY:Sagrada Fam" in ics
     assert "SUMMARY:Flight AF-1244" in ics
+    assert "SUMMARY:Check in: Hotel Arts Barcelona" in ics
+    assert "SUMMARY:Check out: Hotel Arts Barcelona" in ics
+    assert "SUMMARY:Pick up Europcar Volkswagen Golf" in ics
+    assert "SUMMARY:Return car Europcar Volkswagen Golf" in ics
     assert "DTSTART:" in ics and "DTEND:" in ics and "UID:tripwise-" in ics
     assert "LOCATION:" in ics
 
@@ -112,6 +121,18 @@ def test_spend_quick_add_categories_fx_and_accounting(env, sample_trip):
     spend_service.add_expense(sample_trip, 4000, "USD", "other", "big splurge")
     bs2 = spend_service.budget_summary(sample_trip)
     assert bs2["suggestion"] and "Barcelona" in bs2["suggestion"] and "Gothic Quarter" in bs2["suggestion"]
+    patch = bs2["suggestionPatch"]
+    assert patch and bs2["suggestionDelta"] == -60
+    assert {op["op"] for op in patch["ops"]} == {"update_item", "update_budget"}
+    from services import patch_engine
+    preview = patch_engine.preview_patch(sample_trip, patch)
+    assert preview["diff"]["moneyDelta"] == -60
+    applied = patch_engine.apply_patch(sample_trip, patch, base_revision_seq=1)
+    assert applied["status"] == "applied" and applied["diff"]["moneyDelta"] == -60
+    new_state = store.get_trip_state(sample_trip)
+    gothic = next(it for d in new_state["itinerary"]["days"] for it in d["items"] if it["id"] == "d1-gothic")
+    assert gothic["cost"] == 0 and "Free Barcelona walk" in gothic["activity"] and gothic["tags"] == ["free", "walking"]
+    assert new_state["budget"]["onsite"] == 640
     bud_state = sample_v2.build_sample_state("bud_s5")
     bud_state["destination"] = "Budapest"
     bud_state["title"] = "Budapest long weekend"

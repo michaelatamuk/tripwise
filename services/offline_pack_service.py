@@ -100,6 +100,25 @@ def _phrases_for(state: dict[str, Any]) -> list[tuple[str, str]]:
     return []
 
 
+def _booking_contact_html(b: dict[str, Any]) -> str:
+    btype = str(b.get("type") or "booking").strip()
+    provider = b.get("provider") or ""
+    conf = b.get("confirmation") or ""
+    dates = ""
+    if b.get("checkIn") or b.get("checkOut"):
+        dates = f"{b.get('checkIn') or '?'} → {b.get('checkOut') or '?'}"
+    elif b.get("date"):
+        dates = str(b.get("date"))
+    location = b.get("location") or b.get("address") or ""
+    extra = " · ".join(x for x in [dates, location] if x)
+    contacts = [str(b.get(k)) for k in ("contact", "phone", "email", "url") if b.get(k)]
+    contact_html = " · ".join(_esc(c) for c in contacts) if contacts else "Contact: use provider app / confirmation email"
+    return (f'<div class="code booking-code"><span>{_esc(btype)}</span>'
+            f'<div style="min-width:0"><strong>{_esc(conf)}</strong> <span class="muted">{_esc(provider)}</span>'
+            f'{f"<div class=muted>{_esc(extra)}</div>" if extra else ""}'
+            f'<div class="muted">{contact_html}</div></div></div>')
+
+
 def generate_offline_pack(trip_id: str) -> str:
     """Self-contained HTML: inline CSS/JS/state, no external fonts/CDNs/tiles/requests."""
     store.init_db()
@@ -122,15 +141,13 @@ def generate_offline_pack(trip_id: str) -> str:
           <h2>Day {di + 1}: {_esc(day.get("title"))} <span class="muted">({_esc(day.get("date"))})</span></h2>
           {"".join(items) or '<div class="muted">No activities</div>'}
         </section>''')
-    booking_html = "".join(
-        f'<div class="code"><span>{_esc(b.get("type"))}</span><strong>{_esc(b.get("confirmation"))}</strong> <span class="muted">{_esc(b.get("provider"))}</span></div>'
-        for b in bookings
-    ) or '<div class="muted">No confirmed booking codes yet.</div>'
+    booking_html = "".join(_booking_contact_html(b) for b in bookings) or '<div class="muted">No confirmed booking codes yet.</div>'
     exp = state.get("expenses") or []
     pack_state = {
         "tripId": state.get("id"), "title": state.get("title"), "currency": state.get("currency", "USD"),
         "remainingBudget": budget["remaining"], "budgetTotal": budget["totalBudget"],
-        "bookings": [{"type": b.get("type"), "provider": b.get("provider"), "confirmation": b.get("confirmation")} for b in bookings],
+        "bookings": [{"type": b.get("type"), "provider": b.get("provider"), "confirmation": b.get("confirmation"),
+                      "contact": b.get("contact") or b.get("phone") or b.get("email") or ""} for b in bookings],
         "expenses": exp,
     }
     generated = clock.iso()
@@ -252,8 +269,16 @@ def generate_ics(trip_id: str) -> str:
             summary = it.get("activity") or "Activity"
             desc = " · ".join(x for x in [f"Day {di + 1}: {day.get('title', '')}", it.get("notes") or "", it.get("location") or ""] if x)
             events.append((summary, start, end, d, desc, it.get("location") or ""))
+    sel = state.get("selections") or {}
+
+    def _confirmation(kind: str) -> str:
+        for b in state.get("bookings") or []:
+            if isinstance(b, dict) and b.get("type") == kind and b.get("status") == "confirmed" and b.get("confirmation"):
+                return str(b.get("confirmation"))
+        return ""
+
     # flights
-    flight = (state.get("selections") or {}).get("flight") or {}
+    flight = sel.get("flight") or {}
     if flight:
         if flight.get("date") and flight.get("depart"):
             events.append((f"Flight {flight.get('flightNo', '')} {flight.get('from', '')}→{flight.get('to', '')}",
@@ -263,6 +288,41 @@ def generate_ics(trip_id: str) -> str:
             events.append((f"Return flight {flight.get('returnFlightNo', '')}",
                            flight["returnDepart"], flight.get("returnArrive") or flight["returnDepart"], flight["returnDate"],
                            f"Flight confirmation: {flight.get('confirmation', '')}", ""))
+    # hotel check-in / check-out
+    hotel = sel.get("hotel") or {}
+    hname = hotel.get("name")
+    if hname:
+        hconf = hotel.get("confirmation") or _confirmation("hotel")
+        hdesc = " · ".join(x for x in [
+            f"Stay: {hname}", hotel.get("roomType") or "", hotel.get("neighborhood") or "",
+            f"Confirmation: {hconf}" if hconf else "",
+        ] if x)
+        hloc = " · ".join(x for x in [hname, hotel.get("neighborhood") or "", state.get("destination") or ""] if x)
+        ci = hotel.get("checkIn") or state.get("dateFrom")
+        co = hotel.get("checkOut") or state.get("dateTo")
+        if ci:
+            events.append((f"Check in: {hname}", hotel.get("checkInTime") or "15:00",
+                           hotel.get("checkInEndTime") or "15:30", ci, hdesc, hloc))
+        if co:
+            events.append((f"Check out: {hname}", hotel.get("checkOutTime") or "10:00",
+                           hotel.get("checkOutEndTime") or "10:30", co, hdesc, hloc))
+    # car pickup / return
+    car = sel.get("car") or {}
+    if car:
+        cname = f"{car.get('company') or 'Car rental'} {car.get('model') or ''}".strip()
+        cconf = car.get("confirmation") or _confirmation("car")
+        cdesc = " · ".join(x for x in [
+            f"Rental: {cname}", car.get("type") or "", f"Confirmation: {cconf}" if cconf else "",
+        ] if x)
+        cloc = car.get("pickup") or car.get("pickupLocation") or state.get("destination") or ""
+        pd = car.get("pickupDate") or state.get("dateFrom")
+        rd = car.get("returnDate") or state.get("dateTo")
+        if pd:
+            events.append((f"Pick up {cname}", car.get("pickupTime") or "10:00",
+                           car.get("pickupEndTime") or "10:30", pd, cdesc, cloc))
+        if rd:
+            events.append((f"Return car {cname}", car.get("returnTime") or "16:00",
+                           car.get("returnEndTime") or "16:30", rd, cdesc, cloc))
     for idx, (summary, start, end, day, desc, loc) in enumerate(events):
         lines += [
             "BEGIN:VEVENT",

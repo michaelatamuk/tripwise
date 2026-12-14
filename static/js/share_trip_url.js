@@ -74,6 +74,7 @@ function _restoreSnapshot(snap){
   return hasCompact?_remapKeys(snap,_SHARE_UNMAP,false):snap;
 }
 function _afterTripRestore(){
+  S._summaryView='overview'; S._summaryToolsOpen=false;
   if(S.selectedDest==null||!S.destinations[S.selectedDest]) return;
   S.phase=Number(S.phase)||0;
   S.maxPhase=Math.max(Number(S.maxPhase)||0, S.phase);

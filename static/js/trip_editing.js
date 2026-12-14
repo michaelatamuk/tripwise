@@ -96,10 +96,18 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
+function setSummaryView(view) {
+  const next = view === 'manage' ? 'manage' : 'overview';
+  S._summaryView = next;
+  S._summaryToolsOpen = next === 'manage';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function openSummaryTools(tool) {
+  const wasOverview = S._summaryView !== 'manage';
+  S._summaryView = 'manage';
   S._summaryToolsOpen = true;
-  const panel = document.getElementById('summaryTools');
-  if (panel) panel.hidden = false;
+  if (wasOverview) render();
   const map = { replan: 'replanBar', review: 'reviewBar', arena: 'arenaBar', tools: 'tripToolsBar' };
   const targetId = map[tool] || 'replanBar';
   setTimeout(() => {
@@ -108,14 +116,10 @@ function openSummaryTools(tool) {
     if (tool === 'replan') { const inp = document.getElementById('replanInput'); if (inp) inp.focus({ preventScroll: true }); }
     if (tool === 'review') { const btn = document.getElementById('reviewRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
     if (tool === 'arena') { const btn = document.getElementById('arenaRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
-  }, 60);
+  }, 80);
 }
 function closeSummaryTools() {
-  S._summaryToolsOpen = false;
-  const panel = document.getElementById('summaryTools');
-  if (panel) panel.hidden = true;
-  const strip = document.getElementById('summaryToolsStrip');
-  if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setSummaryView('overview');
 }
 
 async function _refreshRichLegacyView() {

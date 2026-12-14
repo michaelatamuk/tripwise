@@ -43,18 +43,21 @@
 
 ## TripWise 2.0 — from plan to trip cockpit
 
-On the Summary screen, a compact **Trip tools** strip keeps the map, budget and daily itinerary first, with the deeper tools one tap away:
+The final step of the wizard now has two clear views:
+
+- **Overview** (default) — a clean, view-only trip screen: hero, map, daily itinerary, budget breakdown, bookings, good to know, local phrases and sharing/print. No management clutter.
+- **Manage trip** — a separate tab with all live operations in one place: **Change My Trip**, **Trip Review Board**, **Plan Arena**, **Booking Inbox**, **Today & Watch**, **Tradeoffs**, **Insights** and **Offline & Spend**.
 
 - **Change My Trip (Re-plan Copilot).** Ask for a change in plain language (swap hotel, cut budget 15%, make Day 2 kid-friendly, add a day). It streams a validated preview diff before anything changes, respects locked bookings/days/items, supports Apply / Discard / Undo, and adapts suggestions to the destination.
 - **Review Board.** Deterministic checks across budget, schedule/travel time, opening hours, weather and fit/diet, each with evidence and a source label. Safe findings can be fixed together through the Trip Patch Engine; locked items stay protected.
 - **Plan Arena.** Compare Quick Planning and Deep Planning side by side with workflow nodes, critic notes, replay fixtures and a scorecard that shows `—` for values a run did not report.
 - **Booking Inbox.** Drop or paste confirmation text for hotels/flights. Payment card, CVV and password data are redacted before storage; parsed fields are editable, reconciled against the plan into conflicts, and applied as confirmed bookings with Undo.
 - **Today & Trip Watch.** A day-by-day live view with current/next stop, remaining budget, confirmation codes and statuses. “Something changed?” chips (rain, flight delay, skip walking, cut today's cost) stream a day re-plan with diff and Undo. Trip Watch checks forecast eligibility, supports a clearly labeled simulated demo alert, and offers recovery options.
-- **Offline & Spend.** Download a single self-contained **Offline Trip Pack** HTML (inline CSS/JS/state, schematic SVG route map, checklists, notes, offline spend logging, no external requests), export **.ics** calendar events, install as a **PWA** with app-shell caching, an offline banner and automatic restore of the last opened trip from a local snapshot when the network drops (the map degrades to a clear offline notice), log actual spend via quick-add with FX normalization, planned-vs-actual accounting, CSV export, and manage opt-in **Travel Memory** preferences (toggle/delete/add; disabled or deleted preferences are not applied).
+- **Offline & Spend.** Download a single self-contained **Offline Trip Pack** HTML (inline CSS/JS/state, schematic SVG route map, checklists, notes, offline spend logging, no external requests), export **.ics** calendar events, install as a **PWA** with app-shell caching, an offline banner and automatic restore of the last opened trip from a local snapshot when the network drops (the map degrades to a clear offline notice), log actual spend via quick-add with FX normalization, planned-vs-actual accounting, CSV export, one-click **Apply saving** proposals through the Patch Engine, and manage opt-in **Travel Memory** preferences (toggle/delete/add; disabled or deleted preferences are not applied) and show a **Prefilled from Travel Memory** hint with chips on the Travelers, Budget and Preferences wizard steps.
 - **Tradeoff Interrupts.** Pauses before committing a major tradeoff, asks for a choice among 2–3 options with money/time impacts, and falls back to a safe default on timeout. Destination-aware, with at most 2 gates per run.
 - **Insights.** Ground-truth **Claim Ledger** with coverage and source validation, **Scenario Compare** (Value / Balanced / Experience) with one-click apply, **Trip Simulator** with estimated travel timing and **Fix Day**, read-only **share links** that can be revoked, and a **run metrics / evals** strip with CSV export.
 - **Local-first trip library.** SQLite-backed trips with revision history, undo/restore, export/import/backup, plus client fallback; My Trips is newest-first with search by destination or date.
-- **Full 5-day demo dataset in the GUI.** Open **My Trips → Load 5-day demo** to load the rich canonical sample_bca_5d trip (Barcelona & Costa Brava, 5 days / 4 nights, 2 travelers, ,580 all-in vs ,400 budget) directly into the real summary: all 5 Review lanes with 6 safe fixes, Booking Inbox reconciliation, Plan Arena merge, 3 scenarios, Today & Watch, offline pack and spend tracker. Review fixes, scenario apply, booking confirmation and undo refresh the canonical totals and hotel/confirmation state automatically.
+- **Full 5-day demo dataset in the GUI.** Open **My Trips → Load 5-day demo** to load the rich canonical sample_bca_5d trip (Barcelona & Costa Brava, 5 days / 4 nights, 2 travelers, ,580 all-in vs ,400 budget) directly into the real Overview/Manage trip screen: all 5 Review lanes with 6 safe fixes, Booking Inbox reconciliation, Plan Arena merge, 3 scenarios, Today & Watch, offline pack and spend tracker. Review fixes, scenario apply, booking confirmation and undo refresh the canonical totals and hotel/confirmation state automatically.
 
 ---
 
@@ -115,22 +118,22 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/rich-summary-mobile-v1.webp?v=1">
-    <img src="docs/assets/screens/rich-summary-v1.webp?v=1" alt="TripWise 2.0 summary of the 5-day Barcelona & Costa Brava demo trip with compact Trip tools strip, budget and itinerary" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/rich-summary-mobile-v1.webp?v=2">
+    <img src="docs/assets/screens/rich-summary-v1.webp?v=2" alt="TripWise 2.0 Overview of the 5-day Barcelona & Costa Brava demo trip with Overview and Manage trip tabs, map, budget and itinerary" width="100%">
   </picture>
 </p>
-<p align="center"><sub><strong>5-day demo trip</strong> — load it from <strong>My Trips → Load 5-day demo</strong>: compact Trip tools strip, $3,580 all-in vs $3,400 budget (incl. city tax) and the full daily itinerary.</sub></p>
+<p align="center"><sub><strong>5-day demo trip · Overview</strong> — load it from <strong>My Trips → Load 5-day demo</strong>: a clean view-only trip with <strong>Overview / Manage trip</strong> tabs, $3,580 all-in vs $3,400 budget (incl. city tax) and the full daily itinerary.</sub></p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/review-board-mobile-v1.webp?v=1">
-        <img src="docs/assets/screens/review-board-v1.webp?v=1" alt="Trip Review Board showing 5 lanes, findings with evidence and Apply safe fixes">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/review-board-mobile-v1.webp?v=2">
+        <img src="docs/assets/screens/review-board-v1.webp?v=2" alt="Trip Review Board showing 5 lanes, findings with evidence and Apply safe fixes">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/booking-inbox-v1.webp?v=1" alt="Booking Inbox parsing a hotel confirmation, redaction badge and mismatches against the plan">
+      <img src="docs/assets/screens/booking-inbox-v1.webp?v=2" alt="Booking Inbox parsing a hotel confirmation, redaction badge and mismatches against the plan">
     </td>
   </tr>
   <tr>
@@ -139,10 +142,10 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/insights-v1.webp?v=1" alt="Insights modal with Claim Ledger, Scenario Compare, Trip Simulator, read-only share and evals">
+      <img src="docs/assets/screens/insights-v1.webp?v=2" alt="Insights modal with Claim Ledger, Scenario Compare, Trip Simulator, read-only share and evals">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/assets/screens/today-watch-v1.webp?v=1" alt="Today & Trip Watch modal with day timeline, now/next, remaining budget and simulated weather alert">
+      <img src="docs/assets/screens/today-watch-v1.webp?v=2" alt="Today & Trip Watch modal with day timeline, now/next, remaining budget and simulated weather alert">
     </td>
   </tr>
   <tr>
@@ -150,6 +153,11 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
     <td width="50%" align="center" valign="top"><sub><strong>Today &amp; Trip Watch</strong> — day-of view, disruption re-planning and clearly labeled simulated alerts with recovery options.</sub></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/assets/screens/manage-trip-v1.webp?v=2" alt="Manage trip tab with Change My Trip, Review Board, Plan Arena, Booking Inbox, Today and Offline tools" width="100%">
+</p>
+<p align="center"><sub><strong>Manage trip</strong> — every live operation lives on its own tab, while the Overview stays a clean trip screen.</sub></p>
 
 > These captures use the rich 5-day **Barcelona & Costa Brava** demo dataset (2 travelers, dates anchored to the next Saturday at least 5 days away).
 
@@ -160,7 +168,7 @@ On the Summary screen, a compact **Trip tools** strip keeps the map, budget and 
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/journey-mobile.svg">
-    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary" width="100%">
+    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Trip Overview" width="100%">
   </picture>
 </p>
 
@@ -175,7 +183,7 @@ TripWise is a ten-screen wizard. You answer three quick questions; the agent pla
 7. **Car Rental** — pickup, transmission and features; skippable.
 8. **Attractions** — pick what to include; skippable.
 9. **Itinerary** — a timed day-by-day plan.
-10. **Summary** — map, bookings, budget, packing and sharing tools.
+10. **Overview** — a clean view of map, itinerary, budget, bookings, packing and sharing, with a **Manage trip** tab for Re-plan, Review, Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
 Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
 
@@ -229,7 +237,7 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 ```
 
   `.env.example` ships with a placeholder `ANTHROPIC_API_KEY=sk-ant-your-key-here` — remove or replace it before using openJiuwen Native, which falls back to that variable. If you point `OPENJIUWEN_BASE_URL` at another provider, set `OPENJIUWEN_MODEL` to a model it serves.
-- **No API key or gateway?** In Settings choose **Sample Trip** (**Instant Preview**) — a pre-built Paris → Barcelona example loads instantly with no AI model. Your inputs are ignored; the trip summary's map, images, weather and rates still use the internet.
+- **No API key or gateway?** In Settings choose **Sample Trip** (**Instant Preview**) — a pre-built Paris → Barcelona example loads instantly with no AI model. Your inputs are ignored; the trip overview's map, images, weather and rates still use the internet.
 
 ---
 

@@ -1,6 +1,6 @@
 /* ── navigation ───────────────────────────────────────────────────── */
 function setPhase(p){
-  if(p===9) S.editingFromSummary=false;
+  if(p===9){ S.editingFromSummary=false; S._summaryView='overview'; S._summaryToolsOpen=false; }
   else if(S.phase===9 && S.itinerary) S.editingFromSummary=true;
   S.phase=p;
   S.maxPhase=Math.max(S.maxPhase||0,p);

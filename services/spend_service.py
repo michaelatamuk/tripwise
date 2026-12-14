@@ -132,8 +132,13 @@ def delete_expense(trip_id: str, expense_id: str) -> None:
             raise NotFoundError("Expense not found")
 
 
-def _saving_suggestion(state: dict[str, Any]) -> str | None:
-    """Destination-aware budget advice built from the trip's own paid stops."""
+def _saving_suggestion(state: dict[str, Any], trip_id: str) -> dict[str, Any]:
+    """Destination-aware budget advice built from the trip's own paid stops.
+
+    Returns a human suggestion plus a validated Patch Engine proposal that
+    replaces the first paid, unlocked stop with a free alternative and trims
+    the on-site budget by the same amount.
+    """
     for day in (state.get("itinerary") or {}).get("days") or []:
         for it in day.get("items") or []:
             cost = float(it.get("cost") or 0)
@@ -146,8 +151,36 @@ def _saving_suggestion(state: dict[str, Any]) -> str | None:
                 continue
             activity = it.get("activity") or "a paid stop"
             dest = state.get("destination") or "your destination"
-            return f"Swap {activity} (${cost:.0f}) for a free {dest} alternative to protect your budget"
-    return "Trim optional paid add-ons to protect your budget"
+            text = f"Swap {activity} (${cost:.0f}) for a free {dest} alternative to protect your budget"
+            onsite_old = float((state.get("budget") or {}).get("onsite") or 0)
+            patch = {
+                "id": "spend-save-" + str(it.get("id") or "item"),
+                "tripId": trip_id,
+                "label": "Free alternative to protect budget",
+                "source": "spend",
+                "summary": text,
+                "ops": [
+                    {"op": "update_item", "itemId": it.get("id"), "fields": {
+                        "activity": f"Free {dest} walk (replaces {activity})",
+                        "cost": 0,
+                        "tags": ["free", "walking"],
+                        "notes": "Free alternative suggested by Spend Tracker to protect your budget.",
+                    }},
+                    {"op": "update_budget", "fields": {"onsite": round(max(0.0, onsite_old - cost), 2)}},
+                ],
+                "changes": [{
+                    "before": f"{activity} (${cost:.0f})",
+                    "after": f"Free {dest} walk ($0)",
+                    "deltaMoney": -round(cost, 2),
+                }],
+            }
+            try:
+                from services import patch_engine
+                patch_engine.preview_patch(trip_id, patch)
+            except Exception:
+                patch = None
+            return {"text": text, "patch": patch, "delta": -round(cost, 2) if patch else None}
+    return {"text": "Trim optional paid add-ons to protect your budget", "patch": None, "delta": None}
 
 
 def budget_summary(trip_id: str) -> dict[str, Any]:
@@ -160,13 +193,21 @@ def budget_summary(trip_id: str) -> dict[str, Any]:
     by_cat: dict[str, float] = {}
     for e in expenses:
         by_cat[e["category"]] = round(by_cat.get(e["category"], 0) + e["amountBase"], 2)
+    suggestion = suggestion_patch = suggestion_delta = None
+    if actual > planned["allIn"] or actual > total:
+        sug = _saving_suggestion(state, trip_id)
+        suggestion = sug["text"]
+        suggestion_patch = sug["patch"]
+        suggestion_delta = sug["delta"]
     return {
         "plannedAllIn": planned["allIn"], "bookedPrepaid": planned["booked"],
         "actual": actual, "remaining": remaining, "budgetTotal": total,
         "forecast": round(max(planned["allIn"], actual), 2),
         "byCategory": by_cat,
         "note": "planned = selected + on-site + city tax; actual = logged expenses; remaining = budget - actual (prepaid is not subtracted twice).",
-        "suggestion": (_saving_suggestion(state) if actual > planned["allIn"] or actual > total else None),
+        "suggestion": suggestion,
+        "suggestionPatch": suggestion_patch,
+        "suggestionDelta": suggestion_delta,
     }
 
 

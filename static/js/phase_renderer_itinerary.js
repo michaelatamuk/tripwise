@@ -7,7 +7,7 @@ function _mapMarkerBadge(dayIdx, seq){
   return `<span class="map-badge" aria-hidden="true" title="Map marker Day ${dayIdx+1} #${seq}" style="background:${color}">${label}</span>`;
 }
 
-/* Shared day-by-day list used by the Itinerary step and the Summary workspace */
+/* Shared day-by-day list used by the Itinerary step and the Overview / Manage trip workspace */
 function renderItineraryDaysList({clickable=false}={}){
   return (S.itinerary?.days||[]).map((day,di)=>{
     let seq=0;
@@ -76,6 +76,6 @@ function renderItinerary(){
   </div>
   <div class="btn-row">
     <button type="button" class="btn" onclick="setPhase(7)">← Back</button>
-    <button type="button" class="btn primary" onclick="setPhase(9)">View Trip Summary & Map →</button>
+    <button type="button" class="btn primary" onclick="setPhase(9)">View Trip Overview & Map →</button>
   </div>
 </div>`;}

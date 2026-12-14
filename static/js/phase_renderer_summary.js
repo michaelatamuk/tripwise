@@ -1,4 +1,4 @@
-/* ── phase renderer summary — Trip Command Center ───────────────────── */
+/* ── phase renderer overview / manage trip — Trip Command Center ───────────────────── */
 function _expandCard(key,summaryHtml,detailHtml){
   const open=_expanded.has(key);
   return `${summaryHtml}
@@ -195,16 +195,12 @@ function renderSummary(){
       ${isTL?renderItineraryTimeline(true):renderItineraryDaysList({clickable:true})}
     </section>`;})():"";
 
-  return `<div class="summary-dash">
-  ${renderSummaryHero()}
-  <nav class="summary-nav" aria-label="Trip summary sections">
-    <a class="summary-nav-link" href="#sm-map">${icon("map")} Map</a>
-    <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} Itinerary</a>
-    <a class="summary-nav-link" href="#sm-budget">${icon("wallet")} Budget</a>
-    <a class="summary-nav-link" href="#sm-extras">${icon("info")} Good to know</a>
-    <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} Bookings</a>
-  </nav>
-  <div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
+  const view = S._summaryView === "manage" ? "manage" : "overview";
+  const viewTabs = `<div class="summary-view-tabs" role="tablist" aria-label="Trip views">
+    <button type="button" role="tab" id="summaryTabOverview" class="summary-view-tab${view === "overview" ? " active" : ""}" aria-selected="${view === "overview"}" aria-controls="summaryOverview" onclick="setSummaryView('overview')">${icon("map")} Overview</button>
+    <button type="button" role="tab" id="summaryTabManage" class="summary-view-tab${view === "manage" ? " active" : ""}" aria-selected="${view === "manage"}" aria-controls="summaryManage" onclick="setSummaryView('manage')">${icon("settings")} Manage trip</button>
+  </div>`;
+  const toolStrip = `<div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
     <span class="summary-tools-label">Trip tools</span>
     <div class="summary-tools-btns">
       <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">Change trip</button>
@@ -216,42 +212,64 @@ function renderSummary(){
       <button type="button" class="pill summary-tool-btn" onclick="openInsightsModal()">Insights</button>
       <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">Offline &amp; Spend</button>
     </div>
-  </div>
-  <div class="summary-tools-panel" id="summaryTools" ${S._summaryToolsOpen ? '' : 'hidden'}>
-    <div class="summary-tools-panel-head">
-      <span class="muted">Trip tools — change, review, compare, booking inbox, today &amp; offline</span>
-      <button type="button" class="btn small" id="summaryToolsClose" onclick="closeSummaryTools()">Hide trip tools</button>
+  </div>`;
+  const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="tabpanel" aria-labelledby="summaryTabOverview">
+    <nav class="summary-nav" aria-label="Trip overview sections">
+      <a class="summary-nav-link" href="#sm-map">${icon("map")} Map</a>
+      <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} Itinerary</a>
+      <a class="summary-nav-link" href="#sm-budget">${icon("wallet")} Budget</a>
+      <a class="summary-nav-link" href="#sm-extras">${icon("info")} Good to know</a>
+      <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} Bookings</a>
+    </nav>
+    <div class="summary-grid">
+      <div class="summary-main">
+        ${renderMapCard()}
+        ${itinSection}
+        <section class="summary-extras" id="sm-extras">
+          <h3 class="section-title">${icon("info")} Good to know</h3>
+          ${infoGrid}
+          ${renderLocalPhrasesCard()}
+          ${plannedCard}
+        </section>
+      </div>
+      <aside class="summary-rail" aria-label="Budget and bookings">
+        ${renderDonutChart()}
+        ${renderTripHealthScore()}
+        <section class="rail-bookings" id="sm-bookings" aria-label="Bookings">
+          <h3 class="section-title">${icon("book")} Your bookings</h3>
+          <div class="card booking-card">${flightCard}</div>
+          <div class="card booking-card">${hotelCard}</div>
+          <div class="card booking-card">${carCard}</div>
+          <div class="card booking-card">${actCard}</div>
+        </section>
+      </aside>
     </div>
-    ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
-    ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
-    ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
-    ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
-    ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
-    ${typeof renderTripToolsCard === "function" ? renderTripToolsCard() : ""}
-  </div>
-  <div class="summary-grid">
-    <div class="summary-main">
-      ${renderMapCard()}
-      ${itinSection}
-      <section class="summary-extras" id="sm-extras">
-        <h3 class="section-title">${icon("info")} Good to know</h3>
-        ${infoGrid}
-        ${renderLocalPhrasesCard()}
-        ${plannedCard}
-      </section>
+  </div>`;
+  const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" role="tabpanel" aria-labelledby="summaryTabManage">
+    <div class="summary-manage-head">
+      <div>
+        <div class="summary-manage-title">Manage your trip</div>
+        <div class="muted summary-manage-sub">Change plans, stress-test the itinerary, reconcile bookings and run the trip day to day. The Overview stays a clean view.</div>
+      </div>
+      <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} Back to overview</button>
     </div>
-    <aside class="summary-rail" aria-label="Budget and bookings">
-      ${renderDonutChart()}
-      ${renderTripHealthScore()}
-      <section class="rail-bookings" id="sm-bookings" aria-label="Bookings">
-        <h3 class="section-title">${icon("book")} Your bookings</h3>
-        <div class="card booking-card">${flightCard}</div>
-        <div class="card booking-card">${hotelCard}</div>
-        <div class="card booking-card">${carCard}</div>
-        <div class="card booking-card">${actCard}</div>
-      </section>
-    </aside>
-  </div>
+    ${toolStrip}
+    <div class="summary-tools-panel" id="summaryTools">
+      <div class="summary-tools-panel-head">
+        <span class="muted">Trip tools — change, review, compare, booking inbox, today &amp; offline</span>
+      </div>
+      ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
+      ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
+      ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
+      ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
+      ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
+      ${typeof renderTripToolsCard === "function" ? renderTripToolsCard() : ""}
+    </div>
+  </section>`;
+  return `<div class="summary-dash">
+  ${renderSummaryHero()}
+  ${viewTabs}
+  ${view === "manage" ? manageHtml : overviewHtml}
   ${renderSummaryFooter()}
 </div>`;
 }

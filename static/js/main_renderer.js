@@ -2,9 +2,9 @@
 function renderCurrent(){
   if(S.loading) return loader();
   switch(PHASES[S.phase].id){
-    case "profile":       return renderProfile();
-    case "budget":        return renderBudget();
-    case "preferences":   return renderPreferences();
+    case "profile":       return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("profile") : "") + renderProfile();
+    case "budget":        return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("budget") : "") + renderBudget();
+    case "preferences":   return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("preferences") : "") + renderPreferences();
     case "destinations":  return renderDestinations();
     case "flights":       return renderFlights();
     case "accommodation": return renderHotels();
@@ -46,4 +46,5 @@ function render(){
     }catch(_){}
   }
   render();
+  if(typeof loadMemoryDefaults==="function") loadMemoryDefaults(true);
 })();

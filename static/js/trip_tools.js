@@ -75,7 +75,7 @@
       <div class="arena-metric"><span>Actual logged</span><strong>$${s ? Number(s.actual).toFixed(2) : '0.00'}</strong></div>
       <div class="arena-metric"><span>Remaining</span><strong>$${s ? Number(s.remaining).toFixed(2) : '—'}</strong></div>
     </div>
-    ${s && s.suggestion ? `<div class="review-warning" data-testid="spend-suggestion">${_esc(s.suggestion)}</div>` : ''}
+    ${s && s.suggestion ? `<div class="review-warning spend-suggestion" data-testid="spend-suggestion"><span>${_esc(s.suggestion)}</span>${s.suggestionPatch ? `<button type="button" class="btn small primary" id="spendApplySuggestion" onclick="applySpendSuggestion()">Apply saving${s.suggestionDelta ? ` (−$${Math.abs(Number(s.suggestionDelta)).toFixed(0)})` : ''}</button>` : ''}</div>` : ''}
     <div class="spend-quick">
       <input id="spendQuickInput" type="text" placeholder="e.g. Dinner €48 for two, taxi €14" aria-label="Quick add expense">
       <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
@@ -130,6 +130,32 @@
     } catch (e) { showToast(e.message || 'Could not delete expense', 'error'); }
   }
 
+  async function applySpendSuggestion() {
+    const u = spendUI();
+    if (u.busy || !u.summary || !u.summary.suggestionPatch) return;
+    if (!S._serverTripId) { showToast('Save or open a trip first.', 'error'); return; }
+    u.busy = true;
+    try {
+      const patch = u.summary.suggestionPatch;
+      if (!S._richDemo && window._applyOpsToLegacy) window._applyOpsToLegacy(patch.ops || []);
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
+      const legacySnapshot = typeof _compactSnapshot === 'function' ? _compactSnapshot() : undefined;
+      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
+        method: 'POST',
+        body: JSON.stringify({ patch, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
+      showToast('Saving applied — plan updated');
+      render();
+      await loadSpendData();
+    } catch (e) {
+      showToast(e.message || 'Could not apply saving', 'error');
+    }
+    u.busy = false;
+  }
+
   async function downloadSpendCsv() {
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();
@@ -169,17 +195,57 @@
     if (el) el.innerHTML = _memHtml();
   }
 
+  async function loadMemoryDefaults(syncWizard = false) {
+    try {
+      const res = await window.TripLibrary.api('/memories/defaults');
+      const defaults = (res && res.defaults) || {};
+      const keys = (res && res.appliedKeys) || defaults.memoryKeysApplied || [];
+      S._memoryDefaults = defaults;
+      S._memoryAppliedKeys = keys;
+      if (S.serverMode !== 'sample') {
+        if (Array.isArray(defaults.dietary) && defaults.dietary.length) {
+          const cur = Array.isArray(S.prefs.dietary) ? S.prefs.dietary.slice() : [];
+          defaults.dietary.forEach(d => { if (!cur.includes(d)) cur.push(d); });
+          S.prefs.dietary = cur;
+        }
+        if (defaults.earliestActivityTime) S.prefs.earliestActivityTime = defaults.earliestActivityTime;
+        if (defaults.skipCarRental) S.profile.skipCarRental = true;
+        if (defaults.neighborhoodPreference) S.prefs.neighborhoodPreference = defaults.neighborhoodPreference;
+      }
+      if (syncWizard && S.phase <= 2 && !S.loading) {
+        try { render(); } catch (_) {}
+      }
+      return { defaults, keys };
+    } catch (_) { return null; }
+  }
+
+  function renderWizardMemoryHint(phaseId) {
+    if (S.serverMode === 'sample') return '';
+    if (!['profile', 'budget', 'preferences'].includes(phaseId)) return '';
+    const keys = (S._memoryAppliedKeys || []).filter(k => MEM_LABEL[k]);
+    if (!keys.length) return '';
+    return `<div class="memory-wizard-hint" data-testid="wizard-memory-hint">
+      <div class="memory-wizard-hint-head">${typeof icon === "function" ? icon("sparkles") : ""} <strong>Prefilled from Travel Memory</strong><span class="muted">New trips use these defaults — edit them in For You · Travel Memory.</span></div>
+      <div class="memory-wizard-hint-row">
+        <div class="memory-applied-chips">${keys.map(k => `<span class="chip">${_esc(MEM_LABEL[k])}</span>`).join('')}</div>
+        <button type="button" class="btn small memory-wizard-manage" onclick="openMemoryModal()">Manage memory</button>
+      </div>
+    </div>`;
+  }
+
+  window.loadMemoryDefaults = loadMemoryDefaults;
+  window.renderWizardMemoryHint = renderWizardMemoryHint;
+
   async function loadMemories() {
     const el = document.getElementById('memoryContent');
     if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading memories…</div>';
     try {
-      const [res, defs] = await Promise.all([
-        window.TripLibrary.api('/memories'),
-        window.TripLibrary.api('/memories/defaults').catch(() => null),
-      ]);
+      const res = await window.TripLibrary.api('/memories');
+      await loadMemoryDefaults(false);
       const u = memUI();
       u.list = res.memories || [];
-      u.appliedKeys = (defs && (defs.appliedKeys || (defs.defaults && defs.defaults.memoryKeysApplied))) || [];
+      u.appliedKeys = S._memoryAppliedKeys || [];
+      if (S.phase <= 2 && !S.loading) { try { render(); } catch (_) {} }
       _renderMemories();
     } catch (e) {
       if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(e.message || 'Could not load memories')}</div></div>`;
@@ -222,6 +288,7 @@
   window.quickAddSpend = quickAddSpend;
   window.deleteSpend = deleteSpend;
   window.downloadSpendCsv = downloadSpendCsv;
+  window.applySpendSuggestion = applySpendSuggestion;
   window.openMemoryModal = openMemoryModal;
   window.closeMemoryModal = closeMemoryModal;
   window.toggleMemory = toggleMemory;

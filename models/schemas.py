@@ -117,7 +117,7 @@ class Patch(TWModel):
     id: str = ""
     tripId: str = ""
     label: str = ""
-    source: Literal["sample", "ai", "review", "booking", "watch", "manual", "day-replan", "scenario", "simulator"] = "manual"
+    source: Literal["sample", "ai", "review", "booking", "watch", "manual", "day-replan", "scenario", "simulator", "spend"] = "manual"
     ops: list[PatchOp] = Field(min_length=1)
     changes: list[dict[str, Any]] = Field(default_factory=list)
     summary: str = ""
