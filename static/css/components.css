@@ -444,3 +444,8 @@
 
 /* -- Live forecast (Open-Meteo) in Trip Watch ----------------------- */
 .today-live-forecast{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+
+/* -- Settings Data & privacy controls ------------------------------- */
+.settings-data-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.settings-data-file{display:inline-flex;align-items:center;cursor:pointer}
+@media (max-width:520px){.settings-data-actions .btn{flex:1;justify-content:center}}

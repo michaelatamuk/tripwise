@@ -39,51 +39,88 @@
     const dateTo = (S.budget && S.budget.dateTo) || dateFrom;
     const adults = Math.max(1, _num(S.profile && S.profile.adults, 1) || 1);
     const children = Math.max(0, _num(S.profile && S.profile.children, 0) || 0);
+    const travelerCount = Math.max(1, adults + children);
     const total = Math.max(1, _num(S.budget && S.budget.total, 2000) || 2000);
+    const nights = Math.max(0, typeof tripNights === "function" ? tripNights(dateFrom, dateTo) : Math.round((Date.parse(dateTo) - Date.parse(dateFrom)) / 86400000) || 0);
+    const tripLen = Math.max(1, typeof tripDays === "function" ? tripDays(dateFrom, dateTo) : nights + 1);
+    let legacyBudget = null;
+    try { if (typeof computeBudget === "function") legacyBudget = computeBudget(); } catch (_) { legacyBudget = null; }
     const flight = S.selectedFlight != null && S.flights ? S.flights[S.selectedFlight] : null;
     const hotel = S.selectedHotel != null && S.hotels ? S.hotels[S.selectedHotel] : null;
     const car = S.selectedCar != null && S.carRentals ? S.carRentals[S.selectedCar] : null;
     const atts = Array.isArray(S.selectedAttractions)
       ? S.selectedAttractions.map(i => (S.attractions || [])[i]).filter(Boolean) : [];
-    const attSel = atts.map((a, i) => ({
-      id: "att-" + i, name: a.name || "Attraction", price: _priceOf(a) || _num(a.price, 0),
-      lat: a.lat, lng: a.lng, tags: a.type ? [String(a.type).toLowerCase()] : [],
-    }));
+    const attSel = atts.map((a, i) => {
+      const unit = _num(a.estimatedCost != null ? a.estimatedCost : a.price, 0);
+      return {
+        id: "att-" + i, name: a.name || "Attraction",
+        price: Math.round(unit * travelerCount * 100) / 100, unitPrice: unit, currency: "USD",
+        lat: a.lat, lng: a.lng, tags: a.type ? [String(a.type).toLowerCase()] : [],
+        date: dateFrom, time: "",
+      };
+    });
+    const hotelRate = hotel ? _num(hotel.pricePerNight || hotel.price, 0) : 0;
+    const carRate = car ? _num(car.pricePerDay || car.price, 0) : 0;
     const selections = {
       flight: flight ? {
         airline: flight.airline || flight.name || "Flight",
         flightNo: flight.flightNumber || flight.number || "",
-        price: _priceOf(flight), currency: "USD",
-        depart: flight.outboundDepart || flight.depart || "", arrive: flight.outboundArrive || flight.arrive || "",
-        returnDepart: flight.returnDepart || "", returnArrive: flight.returnArrive || "",
+        from: (S.profile && S.profile.origin) || "", to: dest ? (dest.name || "") : "",
+        date: flight.date || dateFrom,
+        depart: flight.outboundDepart || flight.depart || flight.departTime || "",
+        arrive: flight.outboundArrive || flight.arrive || flight.arriveTime || "",
+        returnFlightNo: flight.returnFlightNumber || flight.flightNumber || "",
+        returnDate: flight.returnDate || dateTo,
+        returnDepart: flight.returnDepart || flight.returnDepartTime || "",
+        returnArrive: flight.returnArrive || flight.returnArriveTime || "",
+        price: _priceOf(flight) || _num(flight.price, 0) * travelerCount, currency: "USD",
+        confirmation: flight.confirmedCode || flight.confirmation || "",
       } : {},
       hotel: hotel ? {
-        name: hotel.name || "Hotel", pricePerNight: _num(hotel.pricePerNight || hotel.price, 0),
-        nights: 1, total: _priceOf(hotel), currency: "USD",
+        name: hotel.name || "Hotel", pricePerNight: hotelRate,
+        nights, total: Math.round(hotelRate * nights * 100) / 100, currency: "USD",
         lat: hotel.lat, lng: hotel.lng, neighborhood: hotel.neighborhood || "",
+        roomType: hotel.type || hotel.roomType || "Room", rating: hotel.rating,
+        amenities: Array.isArray(hotel.amenities) ? hotel.amenities : [],
+        checkIn: dateFrom, checkOut: dateTo,
+        confirmation: hotel.confirmedCode || hotel.confirmation || "",
       } : {},
       car: car ? {
         company: car.company || car.provider || "Car rental", model: car.model || car.name || "",
-        pricePerDay: _num(car.pricePerDay || car.price, 0), days: 1, total: _priceOf(car), currency: "USD",
+        type: car.carType || car.type || "Compact", transmission: car.transmission || "Automatic",
+        pricePerDay: carRate, days: tripLen, total: Math.round(carRate * tripLen * 100) / 100, currency: "USD",
+        pickup: car.pickupLocation || car.pickup || "", pickupDate: dateFrom, returnDate: dateTo,
+        lat: car.lat, lng: car.lng,
+        confirmation: car.confirmedCode || car.confirmation || "",
       } : {},
       attractions: attSel,
     };
+    const _mins = (t) => { try { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; } catch (_) { return null; } };
     const days = [];
     if (S.itinerary && Array.isArray(S.itinerary.days)) {
       S.itinerary.days.forEach((d, di) => {
-        const items = (d.items || []).map((it, ii) => ({
-          id: it.id || `d${di + 1}-i${ii + 1}`,
-          time: it.time || "09:00",
-          endTime: it.endTime || null,
-          activity: it.activity || it.title || "Activity",
-          location: it.location || "",
-          lat: it.lat, lng: it.lng,
-          cost: _num(it.cost, 0),
-          kind: it.type === "food" ? "food" : (it.kind || "sight"),
-          tags: Array.isArray(it.tags) ? it.tags : [],
-          notes: it.notes || "",
-          locked: !!it.locked,
-        }));
+        const items = (d.items || []).map((it, ii) => {
+          const t = it.time || "09:00";
+          const e = it.endTime || null;
+          const m1 = _mins(t), m2 = e ? _mins(e) : null;
+          const durationMin = (m1 != null && m2 != null && m2 > m1) ? (m2 - m1) : 60;
+          return {
+            id: it.id || `d${di + 1}-i${ii + 1}`,
+            time: t, endTime: e, durationMin,
+            activity: it.activity || it.title || "Activity",
+            location: it.location || "",
+            lat: it.lat != null ? Number(it.lat) : null, lng: it.lng != null ? Number(it.lng) : null,
+            cost: _num(it.cost, 0),
+            kind: it.kind || (it.type === "food" ? "food" : (it.type === "transport" ? "transport" : (it.type === "stay" ? "stay" : (it.type === "activity" ? "activity" : "sight")))),
+            tags: Array.isArray(it.tags) ? it.tags : (it.type ? [String(it.type).toLowerCase()] : []),
+            notes: it.notes || "",
+            walkingKm: _num(it.walkingKm, 0),
+            locked: !!it.locked,
+            booked: !!it.booked,
+            doneAt: null,
+            source: "manual",
+          };
+        });
         days.push({ date: d.date || dateFrom, title: d.title || `Day ${di + 1}`, items });
       });
     }
@@ -99,7 +136,12 @@
       dateFrom, dateTo,
       travelers: { adults, children },
       currency: "USD",
-      budget: { total, currency: "USD", city_tax: 0, onsite: 0, notes: "" },
+      budget: {
+        total, currency: "USD",
+        city_tax: Math.max(0, _num(S.budget && S.budget.cityTax, 0)),
+        onsite: Math.max(0, legacyBudget ? _num(legacyBudget.onSite, 0) : 0),
+        notes: "",
+      },
       selections,
       itinerary: { days },
       locks: {

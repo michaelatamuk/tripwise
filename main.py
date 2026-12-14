@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 
@@ -34,12 +35,42 @@ app.include_router(travel_router)
 app.include_router(trips_router)
 
 
+_watch_poller_task = None
+
+
+async def _watch_poller_loop():
+    """Periodically check active Trip Watch trips with the live Open-Meteo adapter."""
+    await asyncio.sleep(float(os.environ.get("TRIPWISE_WATCH_POLL_INITIAL_DELAY", "90")))
+    while True:
+        try:
+            from services import watch_service
+            await asyncio.to_thread(watch_service.poll_active_watches)
+        except Exception:
+            pass
+        await asyncio.sleep(float(os.environ.get("TRIPWISE_WATCH_POLL_INTERVAL_SEC", "900")))
+
+
 @app.on_event("startup")
 async def _init_foundation_db():
+    global _watch_poller_task
     try:
         store.init_db()
     except Exception:
         pass
+    if os.environ.get("TRIPWISE_DISABLE_WATCH_POLLER", "").strip().lower() not in ("1", "true", "yes", "on"):
+        _watch_poller_task = asyncio.create_task(_watch_poller_loop())
+
+
+@app.on_event("shutdown")
+async def _stop_watch_poller():
+    global _watch_poller_task
+    if _watch_poller_task is not None:
+        _watch_poller_task.cancel()
+        try:
+            await _watch_poller_task
+        except BaseException:
+            pass
+        _watch_poller_task = None
 
 
 @app.exception_handler(TripWiseError)

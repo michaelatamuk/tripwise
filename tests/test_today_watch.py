@@ -205,6 +205,33 @@ def test_live_forecast_degrades_and_respects_window(env, sample_trip, monkeypatc
         assert client.get("/api/trips/t_live_dry/watch").json()["liveForecast"]["status"] == "ok"
 
 
+def test_watch_poller_checks_only_active_and_isolates_errors(env, sample_trip, monkeypatch):
+    watch_service._LIVE_FORECAST_CACHE.clear()
+
+    def fake_get(url, params, timeout=5.0):
+        return {"daily": {
+            "time": ["2027-06-12", "2027-06-13", "2027-06-14", "2027-06-15", "2027-06-16"],
+            "precipitation_probability_max": [10, 85, 10, 10, 10],
+            "temperature_2m_max": [25] * 5, "temperature_2m_min": [15] * 5, "weathercode": [0, 61, 0, 0, 0],
+        }}
+
+    monkeypatch.setattr(watch_service, "_http_get_json", fake_get)
+    watch_service.set_watch(sample_trip, True, {"precipThreshold": 0.6})
+    res = watch_service.poll_active_watches()
+    assert res["checked"] == 1 and res["results"][0]["checked"] is True
+    assert res["results"][0]["created"] is True and res["results"][0]["forecastStatus"] == "ok"
+    live_events = [e for e in watch_service.list_events(sample_trip, "open") if e["detail"].get("source") == "live_forecast"]
+    assert len(live_events) == 1
+    # inactive watches are skipped
+    watch_service.set_watch(sample_trip, False)
+    assert watch_service.poll_active_watches()["checked"] == 0
+    # one failing trip does not break polling for others
+    watch_service.set_watch(sample_trip, True)
+    monkeypatch.setattr(watch_service, "run_live_check", lambda tid: (_ for _ in ()).throw(RuntimeError("boom")))
+    res2 = watch_service.poll_active_watches()
+    assert res2["checked"] == 1 and res2["results"][0]["checked"] is False and "boom" in res2["results"][0]["error"]
+
+
 def test_today_watch_api(env, sample_trip):
     from main import app
     with TestClient(app) as client:

@@ -345,6 +345,36 @@ def simulate_alert(trip_id: str, day_index: int = 1, alert_type: str = "rain") -
     return ev
 
 
+def poll_active_watches(limit: int = 25) -> dict[str, Any]:
+    """Background poller entry point: check active watches inside the forecast window."""
+    store.init_db()
+    conn = store.connect()
+    try:
+        rows = conn.execute("SELECT trip_id FROM watches WHERE active=1 ORDER BY updated_at LIMIT ?", (int(limit),)).fetchall()
+    finally:
+        conn.close()
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        trip_id = row["trip_id"]
+        try:
+            state = store.get_trip_state(trip_id)
+            eligible, status = forecast_eligible(state)
+            if not eligible:
+                results.append({"tripId": trip_id, "checked": False, "reason": status})
+                continue
+            res = run_live_check(trip_id)
+            results.append({
+                "tripId": trip_id, "checked": True,
+                "forecastStatus": (res.get("forecast") or {}).get("status"),
+                "summary": (res.get("forecast") or {}).get("summary"),
+                "created": bool(res.get("created")),
+                "eventId": (res.get("event") or {}).get("id"),
+            })
+        except Exception as exc:
+            results.append({"tripId": trip_id, "checked": False, "error": str(exc)})
+    return {"checked": len(results), "results": results}
+
+
 def _get_event(trip_id: str, event_id: str) -> dict[str, Any]:
     conn = store.connect()
     try:

@@ -44,8 +44,9 @@
     } else if (u.running) {
       body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Preparing next tradeoff…</div></div>`;
     }
-    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> · ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong></div>`).join('');
-    const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">Tradeoff decisions recorded</div><div class="review-result-text">${u.history.length} decision(s) resolved. Max 2 gates per run.</div></div>` : '';
+    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> · ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">Applied · rev #${_esc(h.applied.revisionSeq)}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(not applied: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
+    const appliedCount = (u.history || []).filter(h => h.applied && h.applied.status === 'applied').length;
+    const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">Tradeoff decisions recorded</div><div class="review-result-text">${u.history.length} decision(s) resolved · ${appliedCount} plan change(s) applied via Patch Engine. Max 2 gates per run.</div></div>` : '';
     el.innerHTML = `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
   }
 
@@ -74,13 +75,20 @@
           } else if (evt.type === 'decision.resolved') {
             const reqLabel = (u._activeOptions || []).find(o => o.id === evt.choiceId);
             const prompt = u._activePrompt || '';
-            u.history.push({ prompt, choiceId: evt.choiceId, label: reqLabel ? reqLabel.label : evt.label, status: evt.status });
+            const appliedInfo = evt.applied || null;
+            u.history.push({ prompt, choiceId: evt.choiceId, label: reqLabel ? reqLabel.label : evt.label, status: evt.status, applied: appliedInfo });
+            if (appliedInfo && appliedInfo.status === 'applied' && appliedInfo.patch && !S._richDemo && window._applyOpsToLegacy) {
+              try { window._applyOpsToLegacy(appliedInfo.patch.ops || []); if (window._updateSavedSnapshot) window._updateSavedSnapshot(); } catch (_) {}
+            }
             u.request = null; u._activePrompt = ''; u._activeOptions = [];
             _renderDecision();
           } else if (evt.type === 'decisions') {
             u.decisions = evt.decisions || [];
           } else if (evt.type === 'done') {
             u.running = false; u.request = null; u.done = true;
+            if (S._richDemo && window._refreshRichLegacyView) { try { await window._refreshRichLegacyView(); } catch (_) {} }
+            if (window._updateSavedSnapshot) window._updateSavedSnapshot();
+            render();
             _renderDecision();
           } else if (evt.type === 'error') {
             u.error = evt.message || 'Decision error'; u.running = false; _renderDecision();

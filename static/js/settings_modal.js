@@ -161,7 +161,65 @@ function renderSettingsModal(){
       </div>
       <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}
       </div>
+    </div>
+
+    <div class="settings-group">
+      <h3 class="settings-group-title">Data &amp; privacy</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>All trips, revisions, documents and memories stay local on this machine (<code>data/tripwise.db</code>). Back up or restore everything below.</span>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsBackupBtn" onclick="downloadTripWiseBackup()">Download backup</button>
+        <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
+        <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
+      </div>
     </div>`;
+}
+
+function _downloadJsonFile(obj, filename){
+  try{
+    const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){ if(typeof showToast==='function') showToast(e.message||'Download failed','error'); }
+}
+
+async function downloadTripWiseBackup(){
+  try{
+    const data=await window.TripLibrary.api('/backup');
+    const stamp=new Date().toISOString().slice(0,10);
+    _downloadJsonFile(data, `tripwise-backup-${stamp}.json`);
+    showToast('Backup downloaded');
+  }catch(e){ showToast(e.message||'Could not download backup','error'); }
+}
+
+async function restoreTripWiseBackup(input){
+  const file=input && input.files && input.files[0];
+  if(!file) return;
+  try{
+    const text=await file.text();
+    const payload=JSON.parse(text);
+    const res=await window.TripLibrary.api('/restore',{method:'POST',body:JSON.stringify(payload)});
+    input.value='';
+    if(window.TripLibrary && window.TripLibrary.listServerTrips){
+      const list=await window.TripLibrary.listServerTrips();
+      if(list) S._serverTrips=list;
+    }
+    showToast(`Restored ${res.tripsRestored||0} trip(s) from backup`);
+    renderSettingsModal();
+  }catch(e){ showToast(e.message||'Invalid backup file','error'); }
+}
+
+async function exportCurrentTripJson(){
+  if(!S._serverTripId){ showToast('Save or open a trip first.','error'); return; }
+  try{
+    const data=await window.TripLibrary.api(`/trips/${S._serverTripId}/export`);
+    _downloadJsonFile(data, `tripwise-trip-${S._serverTripId}.json`);
+    showToast('Trip exported');
+  }catch(e){ showToast(e.message||'Could not export trip','error'); }
 }
 
 // Restore saved settings on page load

@@ -74,6 +74,53 @@ def test_concurrent_decisions_are_isolated_and_max_two_gates():
     assert budget.allow() and budget.allow() and not budget.allow()
 
 
+def test_tradeoff_choices_apply_validated_patches(env, sample_trip):
+    gates = decisions.scripted_gates(sample_trip)
+    state = store.get_trip_state(sample_trip)
+    p1 = decisions.build_gate_patches(state, sample_trip, "gate-flight-budget")
+    assert "nonstop-trim-hotel" in p1 and "raise-budget" in p1
+    assert "one-stop-keep-hotel" not in p1
+    assert all(p["source"] == "decision" and p["tripId"] == sample_trip for p in p1.values())
+    reg = decisions.DecisionRegistry()
+    req = reg.create(sample_trip, gates[0]["prompt"], gates[0]["options"], 10, "one-stop-keep-hotel", patches=p1)
+    assert "_patches" not in req
+    res = reg.resolve(req["id"], "nonstop-trim-hotel")
+    assert res["applied"]["status"] == "applied" and res["applied"]["revisionSeq"] == 2
+    assert res["applied"]["patch"]["source"] == "decision"
+    st = store.get_trip_state(sample_trip)
+    assert st["selections"]["hotel"]["name"] == "Casa Fuster Hotel"
+    assert "Casa Fuster" in res["applied"]["summary"]
+    # gate 2 is built from the fresh state and applies its own patched revision
+    gate2 = gates[1]
+    p2 = decisions.build_gate_patches(st, sample_trip, gate2["id"])
+    assert "free-park" in p2 and "ticket-sagrada" not in p2
+    req2 = reg.create(sample_trip, gate2["prompt"], gate2["options"], 10, gate2["defaultOptionId"], patches=p2)
+    res2 = reg.resolve(req2["id"], "free-park")
+    assert res2["applied"]["status"] == "applied" and res2["applied"]["revisionSeq"] == 3
+    st2 = store.get_trip_state(sample_trip)
+    park = next(i for d in st2["itinerary"]["days"] for i in d["items"] if i["id"] == "d2-park")
+    assert park["cost"] == 0 and park["activity"].startswith("Free park morning")
+    assert st2["budget"]["onsite"] == 660
+
+
+def test_tradeoff_keep_option_leaves_plan_unchanged_and_raise_budget(env):
+    store.create_trip(sample_v2.build_sample_state("t_trade_keep"))
+    gates = decisions.scripted_gates("t_trade_keep")
+    p1 = decisions.build_gate_patches(store.get_trip_state("t_trade_keep"), "t_trade_keep", "gate-flight-budget")
+    reg = decisions.DecisionRegistry()
+    req = reg.create("t_trade_keep", gates[0]["prompt"], gates[0]["options"], 5, "one-stop-keep-hotel", patches=p1)
+    res = reg.resolve(req["id"], "one-stop-keep-hotel")
+    assert "applied" not in res and store.get_trip_state("t_trade_keep")["selections"]["hotel"]["name"] == "Hotel Arts Barcelona"
+    req2 = reg.create("t_trade_keep", gates[0]["prompt"], gates[0]["options"], 5, "one-stop-keep-hotel", patches=p1)
+    res2 = reg.resolve(req2["id"], "raise-budget")
+    assert res2["applied"]["status"] == "applied" and res2["applied"]["revisionSeq"] == 2
+    assert store.get_trip_state("t_trade_keep")["budget"]["total"] == 3640
+    # timeout with a default that has no plan-change patch still resolves safely
+    req3 = reg.create("t_trade_keep", gates[0]["prompt"], gates[0]["options"], 0, "one-stop-keep-hotel", patches=p1)
+    res3 = asyncio.run(reg.wait(req3["id"]))
+    assert res3["status"] == "timed_out" and res3["choiceId"] == "one-stop-keep-hotel"
+
+
 def test_scripted_gates_and_api(env, sample_trip):
     gates = decisions.scripted_gates(sample_trip)
     assert len(gates) == 2
