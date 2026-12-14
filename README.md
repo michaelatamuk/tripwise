@@ -31,17 +31,17 @@
 ## A look inside
 
 <p align="center">
-  <img src="docs/assets/screens/summary-map.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
+  <img src="docs/assets/screens/summary-map-v2.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
 </p>
 <p align="center"><sub><strong>Trip summary</strong> — every activity pinned to the map by day, with your hotel and bookings below.</sub></p>
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/assets/screens/destinations.webp" alt="Scored destination cards with live agent activity">
+      <img src="docs/assets/screens/destinations-v2.webp" alt="Scored destination cards with live agent activity">
     </td>
     <td width="50%">
-      <img src="docs/assets/screens/itinerary.webp" alt="Day-by-day itinerary with timed activities and costs">
+      <img src="docs/assets/screens/itinerary-v2.webp" alt="Day-by-day itinerary with timed activities and costs">
     </td>
   </tr>
   <tr>
@@ -50,10 +50,10 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/assets/screens/summary-booking.webp" alt="Flight, accommodation and car rental cards">
+      <img src="docs/assets/screens/summary-booking-v2.webp" alt="Flight, accommodation and car rental cards">
     </td>
     <td width="50%">
-      <img src="docs/assets/screens/summary-cards.webp" alt="Live clocks, climate, exchange rate and local phrases">
+      <img src="docs/assets/screens/summary-cards-v2.webp" alt="Live clocks, climate, exchange rate and local phrases">
     </td>
   </tr>
   <tr>
@@ -148,12 +148,12 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 </details>
 
 <p align="center">
-  <img src="docs/assets/screens/settings.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
+  <img src="docs/assets/screens/settings-v2.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
 </p>
 <p align="center"><sub><strong>Settings</strong> — three planning modes (JiuwenSwarm, openJiuwen Native, Sample Trip) and options per step. Changes apply instantly.</sub></p>
 
 <p align="center">
-  <img src="docs/assets/screens/sample-preferences.webp" alt="TripWise Sample Trip mode — pre-built preview notice above Agent Activity" width="78%">
+  <img src="docs/assets/screens/sample-preferences-v2.webp" alt="TripWise Sample Trip mode — pre-built preview notice above Agent Activity" width="78%">
 </p>
 <p align="center"><sub><strong>Sample Trip mode</strong> — instant pre-built preview; your inputs aren't used. Switch back to an AI engine anytime.</sub></p>
 
@@ -162,7 +162,7 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 ## Under the hood
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three engines" width="100%">
+  <img src="docs/assets/architecture-v2.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three engines" width="100%">
 </p>
 
 **Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash). Live weather, exchange rates, geocoding and some images come from public internet services.
