@@ -14,7 +14,7 @@
       const dayIndex = Math.min(1, Math.max(0, ((S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1) - 1)));
       const [claims, scenarios, sim, evals] = await Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/claims`),
-        window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId }) }),
+        window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }) }),
         window.TripLibrary.api('/travel/simulate-day', { method: 'POST', body: JSON.stringify({ tripId, dayIndex }) }),
         window.TripLibrary.api('/evals?limit=10'),
       ]);
@@ -39,6 +39,7 @@
     const sc = u.scenarios || {};
     const variants = (sc.variants || []).map(v => `<div class="scenario-card" data-scenario-id="${_esc(v.variantId)}">
       <div class="scenario-head"><strong>${_esc(v.label)}</strong><span class="arena-badge">$${_esc(v.allInCost)}</span></div>
+      ${v.proposer === 'ai' || v.variantId === 'ai' ? '<div class="muted scenario-meta" data-testid="scenario-ai-badge">AI-proposed · validated by Patch Engine</div>' : ''}
       <div class="muted scenario-meta">${_esc(v.hotelClass)} · ${_esc(v.pace)} · health ${_esc(v.healthScore)}/100 · delta ${v.budgetDelta > 0 ? '+' : ''}$${_esc(v.budgetDelta)}</div>
       <div class="scenario-highlights">${(v.highlights || []).map(h => `<span class="chip">${_esc(h)}</span>`).join('')}</div>
       <button type="button" class="btn small scenario-choose" onclick="chooseScenario('${_esc(v.variantId)}')">Choose ${_esc(v.label)}</button>

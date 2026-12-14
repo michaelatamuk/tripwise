@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import checker, eval_service, evidence, sample_v2, scenario_service, share_service, simulator_service, store
+from services import checker, eval_service, evidence, llm_proposer, sample_v2, scenario_service, share_service, simulator_service, store
 from services.errors import TripWiseError
 from fastapi.testclient import TestClient
 
@@ -50,6 +50,28 @@ def test_scenarios_build_choose_and_optimizer(env, sample_trip):
     assert opt["fittingVariants"] and all(v["allInCost"] <= 3300 for v in opt["fittingVariants"])
     opt2 = scenario_service.optimize_budget(sample_trip, 500)
     assert opt2["fittingVariants"] == [] and "No variant" in opt2["suggestion"]
+
+
+def test_ai_scenario_is_validated_and_applicable(env, sample_trip, monkeypatch):
+    import asyncio
+    monkeypatch.setattr(llm_proposer, "available", lambda: True)
+    monkeypatch.setattr(llm_proposer, "model_name", lambda: "test-model")
+
+    async def fake(state, existing_labels=None, timeout_sec=20.0):
+        return {"id": "ai-scn", "tripId": state["id"], "label": "Slow mornings", "source": "ai",
+                "summary": "Trim on-site budget for a slower, cheaper pace", "changes": [],
+                "ops": [{"op": "update_budget", "fields": {"onsite": 600}}]}
+
+    monkeypatch.setattr(llm_proposer, "propose_scenario", fake)
+    data = asyncio.run(scenario_service.build_scenarios_with_ai(sample_trip))
+    ids = [v["variantId"] for v in data["variants"]]
+    assert ids == ["value", "balanced", "experience", "ai"]
+    ai = data["variants"][-1]
+    assert ai["label"] == "Slow mornings" and ai["proposer"] == "ai" and ai["model"] == "test-model"
+    assert ai["allInCost"] == 3480 and ai["patch"]["source"] == "ai"
+    res = scenario_service.choose_scenario(sample_trip, "ai", base_revision_seq=1)
+    assert res["status"] == "applied" and res["revisionSeq"] == 2
+    assert res["trip"]["budget"]["onsite"] == 600
 
 
 def test_claims_coverage_and_recheck(env, sample_trip):

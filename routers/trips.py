@@ -546,12 +546,15 @@ def resolve_decision(body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/scenarios")
-def get_scenarios(body: dict[str, Any] = Body(...)):
+async def get_scenarios(body: dict[str, Any] = Body(...)):
     from services import scenario_service
     store.init_db()
     trip_id = body.get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    mode = (body or {}).get("mode") or "sample"
+    if mode in ("ai", "auto"):
+        return await scenario_service.build_scenarios_with_ai(trip_id)
     return scenario_service.build_scenarios(trip_id)
 
 

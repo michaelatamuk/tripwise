@@ -110,8 +110,44 @@ def build_scenarios(trip_id: str) -> dict[str, Any]:
     return {"variants": variants, "baseAllIn": base_all_in, "budgetTotal": float((state.get("budget") or {}).get("total") or 0)}
 
 
+_AI_SCENARIO_CACHE: dict[str, dict[str, Any]] = {}
+
+
+async def build_scenarios_with_ai(trip_id: str) -> dict[str, Any]:
+    """Deterministic scenarios plus an optional AI-proposed one (validated by Patch Engine)."""
+    from services import llm_proposer
+    data = build_scenarios(trip_id)
+    data["aiAvailable"] = bool(llm_proposer.available())
+    if not data["aiAvailable"]:
+        return data
+    state = store.get_trip_state(trip_id)
+    cand = await llm_proposer.propose_scenario(state, [v["label"] for v in data["variants"]])
+    if cand:
+        try:
+            prev = patch_engine.preview_patch(trip_id, cand)
+            cost = checker.compute_budget_summary(prev["trip"])["allIn"]
+            health = checker.score_findings(checker.run_checks(prev["trip"]))
+            budget_total = float((state.get("budget") or {}).get("total") or 0)
+            data["variants"].append({
+                "variantId": "ai", "label": cand.get("label") or "AI idea", "allInCost": cost,
+                "budgetDelta": round(cost - budget_total, 2), "pace": "custom",
+                "hotelClass": "AI-proposed", "highlights": [cand.get("summary") or "AI scenario", "Validated by Patch Engine"],
+                "healthScore": health, "patch": cand, "proposer": "ai",
+                "model": llm_proposer.model_name(),
+            })
+            _AI_SCENARIO_CACHE[trip_id] = cand
+        except Exception:
+            pass
+    return data
+
+
 def choose_scenario(trip_id: str, variant_id: str, base_revision_seq: int | None = None,
                     legacy_snapshot: dict | None = None) -> dict[str, Any]:
+    if variant_id == "ai":
+        patch = _AI_SCENARIO_CACHE.get(trip_id)
+        if not patch:
+            raise TripWiseError("AI scenario is no longer available — regenerate scenarios first", code="not_found", status_code=404)
+        return patch_engine.apply_patch(trip_id, patch, base_revision_seq=base_revision_seq, legacy_snapshot=legacy_snapshot)
     data = build_scenarios(trip_id)
     variant = next((v for v in data["variants"] if v["variantId"] == variant_id), None)
     if not variant:

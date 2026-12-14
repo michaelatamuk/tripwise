@@ -102,6 +102,34 @@ async def _call_model(system_prompt: str, user_message: str) -> str:
     return await call_openjiuwen(system_prompt, user_message, "replan_proposer")
 
 
+async def propose_scenario(state: dict[str, Any], existing_labels: list[str] | None = None,
+                            timeout_sec: float = 20.0) -> dict[str, Any] | None:
+    """Optional AI alternative scenario for Scenario Compare (validated by Patch Engine)."""
+    system = (
+        "You are TripWise's Scenario proposer. Given a trip state and existing scenario names, propose ONE distinct "
+        "alternative scenario as strict JSON: {\"label\":\"...\",\"summary\":\"...\",\"ops\":[...],\"changes\":[...]}. "
+        "Use allowed plan ops (update_budget, update_item, swap_hotel, update_car, add_item, remove_item). Never touch "
+        "locked items/days or locked hotel/flight/car. Keep the trip's destination. Return JSON only."
+    )
+    user = "Existing scenarios: " + json.dumps(existing_labels or [], ensure_ascii=False) + "\n\nTrip state:\n" + json.dumps(_compact_state(state), ensure_ascii=False)
+    try:
+        text = await asyncio.wait_for(_call_model(system, user), timeout=timeout_sec)
+    except Exception:
+        return None
+    obj = _parse_json(text)
+    if not isinstance(obj, dict):
+        return None
+    ops = obj.get("ops")
+    if not isinstance(ops, list) or not ops or len(ops) > 20:
+        return None
+    label = str(obj.get("label") or "AI alternative")[:80]
+    return {
+        "id": uuid.uuid4().hex, "tripId": str(state.get("id") or ""), "label": label, "source": "ai",
+        "ops": ops, "changes": obj.get("changes") if isinstance(obj.get("changes"), list) else [],
+        "summary": str(obj.get("summary") or label)[:240],
+    }
+
+
 async def propose_review_fix(state: dict[str, Any], finding: dict[str, Any], timeout_sec: float = 20.0) -> dict[str, Any] | None:
     """Optional AI alternative fix for a Review Board finding (validated by Patch Engine)."""
     if not finding:
