@@ -124,6 +124,29 @@ def test_add_girona_day_conflict_when_flights_locked_and_ok_when_unlocked(env, s
     assert new_state["selections"]["car"]["days"] == 5
 
 
+def test_destination_aware_for_budapest_no_girona_or_barcelona_hotels(env):
+    st = sample_v2.build_sample_state("t_budapest")
+    st["destination"] = "Budapest"
+    st["title"] = "Budapest Trip"
+    st["selections"]["hotel"]["name"] = "Hotel Parlament"
+    st["selections"]["hotel"]["pricePerNight"] = 150
+    st["selections"]["hotel"]["total"] = 600
+    st["selections"]["hotel"]["nights"] = 4
+    store.create_trip(st)
+    patch, suggestions = replan_service.build_deterministic_patch(st, "teleport me to Mars")
+    assert patch is None
+    assert "Add one day in Budapest" in suggestions
+    assert not any("Girona" in s for s in suggestions)
+    assert not any("Barcelona" in s for s in suggestions)
+    hotel_patch, _ = replan_service.build_deterministic_patch(st, "swap hotel")
+    assert "Budapest" in hotel_patch["ops"][0]["fields"]["name"]
+    assert "Casa Fuster" not in str(hotel_patch)
+    add_patch, _ = replan_service.build_deterministic_patch(st, "add one day in Budapest")
+    assert add_patch["label"] == "Add one day in Budapest"
+    assert "Girona" not in str(add_patch)
+    assert "Extra day in Budapest" in str(add_patch)
+
+
 def test_unknown_instruction_returns_suggestions(env, sample_trip):
     events = _events(sample_trip, "teleport me to Mars")
     err = next(e for e in events if e["type"] == "error")

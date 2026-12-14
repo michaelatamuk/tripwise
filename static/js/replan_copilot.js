@@ -5,15 +5,27 @@
     return S._replanUI;
   }
 
-  const CHIPS = [
-    ["Cheaper", "Cut budget by 15%"],
-    ["Swap hotel", "Swap hotel to a boutique under $420/night"],
-    ["Kid-friendly Day 2", "Make Day 2 kid-friendly and less walking"],
-    ["Add Girona day", "Add one day in Girona"],
-  ];
+  function _destinationName() {
+    const dest = (typeof S !== "undefined" && S.destinations && S.selectedDest != null) ? S.destinations[S.selectedDest] : null;
+    if (dest && dest.name) return dest.name;
+    if (typeof S !== "undefined" && S.profile && S.profile.destination) return S.profile.destination;
+    return "your destination";
+  }
+
+  function _replanChips() {
+    const dest = _destinationName();
+    const isBarcelona = /barcelona|costa brava|girona/i.test(dest);
+    return [
+      ["Cheaper", "Cut budget by 15%"],
+      ["Swap hotel", `Swap hotel to a boutique in ${dest}`],
+      ["Kid-friendly Day 2", "Make Day 2 kid-friendly and less walking"],
+      isBarcelona ? ["Add Girona day", "Add one day in Girona"] : ["Add one day", `Add one day in ${dest}`],
+    ];
+  }
 
   function _replanBarHtml() {
     const u = ui();
+    const chips = _replanChips();
     return `<div class="card replan-bar" id="replanBar" data-testid="replan-bar">
       <div class="replan-head">
         <div class="replan-title">Change My Trip</div>
@@ -26,7 +38,7 @@
         <button type="button" class="btn primary" id="replanSend" onclick="runReplan()" ${u.running ? 'disabled' : ''}>Propose change</button>
       </div>
       <div class="replan-chips" role="group" aria-label="Suggested changes">
-        ${CHIPS.map(([label, text]) => `<button type="button" class="pill replan-chip" data-replan-chip="${esc(label)}" onclick="runReplan(${JSON.stringify(text).replace(/"/g, '&quot;')})" ${u.running ? 'disabled' : ''}>${esc(label)}</button>`).join('')}
+        ${chips.map(([label, text]) => `<button type="button" class="pill replan-chip" data-replan-chip="${esc(label)}" onclick="runReplan(${JSON.stringify(text).replace(/"/g, '&quot;')})" ${u.running ? 'disabled' : ''}>${esc(label)}</button>`).join('')}
       </div>
       <div id="replanStatus" aria-live="polite">${_replanStatusHtml()}</div>
     </div>`;
