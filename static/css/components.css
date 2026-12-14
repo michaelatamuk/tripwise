@@ -354,3 +354,15 @@
 .summary-tools-panel[hidden]{display:none!important}
 .summary-tools-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 2px}
 @media (max-width:640px){.summary-tools-strip{align-items:flex-start;flex-direction:column;gap:6px}.summary-tools-btns{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:3px;scrollbar-width:none}.summary-tools-btns::-webkit-scrollbar{display:none}.summary-tool-btn{flex:none}}
+
+/* -- S6 Tradeoff decisions modal ------------------------------------ */
+.decision-modal{display:flex;flex-direction:column;gap:10px}
+.decision-card{border:1px solid rgba(233,196,106,.4);border-radius:12px;padding:12px;background:rgba(233,196,106,.06);display:flex;flex-direction:column;gap:8px}
+.decision-prompt{font-size:14px;font-weight:700;line-height:1.45}
+.decision-options{display:flex;flex-direction:column;gap:8px}
+.decision-option{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);cursor:pointer}
+.decision-option:hover{border-color:var(--accent)}
+.decision-option-label{font-weight:700;font-size:13px}
+.decision-option-impact{font-size:12px}
+.decision-history{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.decision-history-item{border:1px solid var(--border);border-radius:9px;padding:7px 9px;background:rgba(255,255,255,.025);line-height:1.45}

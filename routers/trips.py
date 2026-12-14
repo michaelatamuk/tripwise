@@ -484,6 +484,29 @@ def remove_memory(memory_id: str):
     return None
 
 
+@router.post("/travel/decision-demo/stream")
+async def decision_demo_stream(body: dict[str, Any] = Body(default_factory=dict)):
+    from fastapi.responses import StreamingResponse
+    from services import decisions
+    store.init_db()
+    trip_id = (body or {}).get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    store.get_trip_state(trip_id)
+    return StreamingResponse(decisions.stream_decision_demo(trip_id, int((body or {}).get("gates") or 2)), media_type="text/event-stream")
+
+
+@router.post("/travel/decisions")
+def resolve_decision(body: dict[str, Any] = Body(...)):
+    from services import decisions
+    did = body.get("id")
+    choice = body.get("choiceId")
+    if not did or not choice:
+        raise TripWiseError("Body must include id and choiceId", code="invalid_schema", status_code=422)
+    res = decisions.registry.resolve(str(did), str(choice))
+    return {"ok": True, "decision": res}
+
+
 @router.get("/trips/{trip_id}/claims")
 def get_claims(trip_id: str):
     store.init_db()

@@ -1,0 +1,109 @@
+/* ── S6 Tradeoff Interrupts demo modal ────────────────────────────── */
+(function () {
+  function ui() {
+    if (!S._decisionUI) S._decisionUI = { running: false, request: null, history: [], done: false, error: null, decisions: [] };
+    return S._decisionUI;
+  }
+  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+
+  function openTradeoffDemo() {
+    S._decisionUI = { running: true, request: null, history: [], done: false, error: null, decisions: [] };
+    openModal('decisionModal');
+    _renderDecision();
+    _runDecisionDemo();
+  }
+  function closeDecisionModal() { closeModal('decisionModal'); }
+
+  function _renderDecision() {
+    const u = ui();
+    const el = document.getElementById('decisionContent');
+    if (!el) return;
+    if (u.error) {
+      el.innerHTML = `<div class="review-result conflict" role="alert"><div class="review-result-title">Tradeoff demo failed</div><div class="review-result-text">${_esc(u.error)}</div></div>`;
+      return;
+    }
+    const req = u.request;
+    let body = '';
+    if (req) {
+      const opts = (req.options || []).map(o => {
+        const imp = o.impacts || {};
+        const bits = [];
+        if (imp.money) bits.push(`${imp.money > 0 ? '+' : '−'}$${Math.abs(imp.money)}`);
+        if (imp.timeMin) bits.push(`${imp.timeMin > 0 ? '+' : '−'}${Math.abs(Math.round(imp.timeMin / 60 * 10) / 10)}h`);
+        if (imp.note) bits.push(imp.note);
+        return `<button type="button" class="decision-option" data-decision-option="${_esc(o.id)}" onclick="chooseTradeoff('${_esc(o.id)}')">
+          <span class="decision-option-label">${_esc(o.label)}</span>
+          <span class="muted decision-option-impact">${_esc(bits.join(' · '))}</span>
+        </button>`;
+      }).join('');
+      body = `<div class="decision-card" data-testid="decision-card">
+        <div class="today-demo-badge">Ask before committing</div>
+        <div class="decision-prompt">${_esc(req.prompt)}</div>
+        <div class="decision-options">${opts}</div>
+      </div>`;
+    } else if (u.running) {
+      body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Preparing next tradeoff…</div></div>`;
+    }
+    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> · ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong></div>`).join('');
+    const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">Tradeoff decisions recorded</div><div class="review-result-text">${u.history.length} decision(s) resolved. Max 2 gates per run.</div></div>` : '';
+    el.innerHTML = `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
+  }
+
+  async function _runDecisionDemo() {
+    const u = ui();
+    try {
+      const tripId = await window._tripEnsureBackend();
+      const res = await fetch('/api/travel/decision-demo/stream', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripId, gates: 2 }),
+      });
+      if (!res.ok) throw new Error('Decision stream failed (' + res.status + ')');
+      const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buffer += decoder.decode(value, { stream: true }); let idx;
+        while ((idx = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, idx).trim(); buffer = buffer.slice(idx + 1);
+          if (!line.startsWith('data: ')) continue;
+          let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
+          if (evt.type === 'decision.request') {
+            u.request = evt;
+            _renderDecision();
+          } else if (evt.type === 'decision.resolved') {
+            const reqLabel = u.request ? (u.request.options || []).find(o => o.id === evt.choiceId) : null;
+            const prompt = u.request ? u.request.prompt : '';
+            u.history.push({ prompt, choiceId: evt.choiceId, label: reqLabel ? reqLabel.label : evt.label, status: evt.status });
+            u.request = null;
+            _renderDecision();
+          } else if (evt.type === 'decisions') {
+            u.decisions = evt.decisions || [];
+          } else if (evt.type === 'done') {
+            u.running = false; u.request = null; u.done = true;
+            _renderDecision();
+          } else if (evt.type === 'error') {
+            u.error = evt.message || 'Decision error'; u.running = false; _renderDecision();
+          }
+        }
+      }
+    } catch (e) {
+      u.error = e.message || 'Decision demo failed'; u.running = false; _renderDecision();
+    }
+  }
+
+  async function chooseTradeoff(choiceId) {
+    const u = ui();
+    if (!u.request) return;
+    const id = u.request.id;
+    u.request = null;
+    _renderDecision();
+    try {
+      await window.TripLibrary.api('/travel/decisions', { method: 'POST', body: JSON.stringify({ id, choiceId }) });
+    } catch (e) {
+      u.error = e.message || 'Could not resolve decision'; _renderDecision();
+    }
+  }
+
+  window.openTradeoffDemo = openTradeoffDemo;
+  window.closeDecisionModal = closeDecisionModal;
+  window.chooseTradeoff = chooseTradeoff;
+})();
