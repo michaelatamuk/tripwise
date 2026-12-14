@@ -90,7 +90,15 @@ def build_claims(state: dict[str, Any]) -> list[dict[str, Any]]:
             "sourceType": "unknown", "sourceUrl": None, "checkedAt": None,
             "method": "no live booking provider",
         })
-    claim_atts = ([a for a in attractions if a.get("id") == "att-park"] or attractions[:1]) if sample else attractions[:4]
+    sample_v2 = str(state.get("id") or "") == "sample_bca_5d" or any(
+        item.get("source") == "sample_v2"
+        for day in (state.get("itinerary") or {}).get("days") or []
+        for item in day.get("items") or []
+    )
+    if sample and sample_v2:
+        claim_atts = [a for a in attractions if a.get("id") == "att-park"] or attractions[:1]
+    else:
+        claim_atts = attractions[:4]
     for idx, a in enumerate(claim_atts):
         aid = a.get("id") or f"a{idx + 1}"
         raw.append({

@@ -107,6 +107,8 @@ def run_desktop_flow(browser):
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
     check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
           "TripStore receives wizard Travelers input and mirrors legacy state", inp_check)
+    page.locator('[data-bind="profile.adults"]').blur()
+    page.wait_for_timeout(150)
     assert_no_overflow(page, "landing")
     shot(page, "desktop_01_landing")
 
