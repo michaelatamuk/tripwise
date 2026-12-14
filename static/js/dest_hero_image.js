@@ -1,6 +1,8 @@
 /* ── Summary hero banner (Wikipedia image + graceful gradient fallback) ── */
 async function fetchDestHeroImage(){
-  const dest=S.destinations[S.selectedDest]; if(!dest) return;
+  const hsel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const hres=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=hres.destinations[hsel.destination]; if(!dest) return;
   S.destHeroImage=null;
   const query=encodeURIComponent(dest.name);
   try{
@@ -16,10 +18,13 @@ async function fetchDestHeroImage(){
 }
 
 function renderSummaryHero(){
-  const dest=S.destinations[S.selectedDest];
+  const hsl=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const hrs=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const hin=window.TripStore?TripStore.getInput():{origin:S.profile.origin,budget:S.budget};
+  const dest=hrs.destinations[hsl.destination];
   const img=S.destHeroImage;
   const b=computeBudget();
-  const origin=S.profile.origin||"Home";
+  const origin=hin.origin||"Home";
   const nights=plural(Math.max(0,b.nights),"night");
   const tdays=plural(b.days,"day");
   const tv=plural(numTravelers(),"traveler");
@@ -35,7 +40,7 @@ function renderSummaryHero(){
       <h1 class="hero-title">${esc(dest?.name||"Your trip")}${dest?.country?` <span class="hero-country">${esc(dest.country)}</span>`:""}</h1>
       <div class="hero-chips">
         <span class="hero-chip">${icon("plane")} ${esc(origin)} → ${esc(dest?.name||"")}</span>
-        <span class="hero-chip">${icon("calendar")} ${esc(fmtDate(S.budget.dateFrom))} – ${esc(fmtDate(S.budget.dateTo))} <span class="hero-chip-dim">· ${nights} · ${tdays}</span></span>
+        <span class="hero-chip">${icon("calendar")} ${esc(fmtDate(hin.budget.dateFrom))} – ${esc(fmtDate(hin.budget.dateTo))} <span class="hero-chip-dim">· ${nights} · ${tdays}</span></span>
         <span class="hero-chip">${icon("users")} ${tv}</span>
         <span class="hero-chip">${icon("wallet")} ${fmtMoney(b.total)} <span class="hero-chip-dim">of ${fmtMoney(b.budget)}</span></span>
         ${countdown?`<span class="hero-chip hero-chip-countdown">${icon("clock")} <span id="departureCountdown" class="hero-countdown${countdown.urgent?" urgent":""}">${esc(countdown.text)}</span></span>`:""}

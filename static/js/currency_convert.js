@@ -12,14 +12,18 @@ const _CCYMAP={'France':'EUR','Germany':'EUR','Italy':'EUR','Spain':'EUR','Portu
   'Israel':'ILS','Switzerland':'CHF','Norway':'NOK','Sweden':'SEK',
   'Denmark':'DKK','Poland':'PLN','Czech Republic':'CZK','Hungary':'HUF',
   'United States':'USD','USA':'USD'};
-function _budgetCCY(){const m=String(S.budget.currency||"USD").match(/^([A-Z]{3})/);return m?m[1]:'USD';}
+function _budgetCCY(){const ccy=window.TripStore?TripStore.getInput().budget.currency:S.budget.currency;const m=String(ccy||"USD").match(/^([A-Z]{3})/);return m?m[1]:'USD';}
 function _destCurrency(){
-  const dest=S.destinations[S.selectedDest];
+  const cs=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const cr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=cr.destinations[cs.destination];
   if(!dest) return null;
   return _CCYMAP[dest.country]||_CCYMAP[dest.name]||null;
 }
 async function fetchCurrencyRate(){
-  const dest=S.destinations[S.selectedDest]; if(!dest) return;
+  const cs=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const cr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=cr.destinations[cs.destination]; if(!dest) return;
   const from=_budgetCCY();
   const to=_destCurrency();
   const isSummary=()=>PHASES[S.phase]?.id==="summary";
@@ -33,7 +37,8 @@ async function fetchCurrencyRate(){
     const data=await res.json();
     const rate=data[fromL]?.[toL];
     if(!rate) throw new Error("Rate not found");
-    S.currencyRate={from,to,rate,budget:Number(S.budget.total||0),asOf:new Date().toISOString()};
+    const totalBudget=Number((window.TripStore?TripStore.getInput().budget.total:S.budget.total)||0);
+    S.currencyRate={from,to,rate,budget:totalBudget,asOf:new Date().toISOString()};
     S.currencyStatus="ok";
     if(isSummary()) render();
   }catch(e){
@@ -43,7 +48,9 @@ async function fetchCurrencyRate(){
   }
 }
 function renderCurrencyCard(){
-  const dest=S.destinations[S.selectedDest]; if(!dest) return '';
+  const cs=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const cr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=cr.destinations[cs.destination]; if(!dest) return '';
   const from=_budgetCCY();
   const to=_destCurrency();
   if(!to||to===from) return ''; // budget already in local currency

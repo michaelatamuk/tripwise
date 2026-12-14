@@ -2,10 +2,11 @@
 let _ltInterval=null;
 let _originTzFetching=false;
 async function _ensureOriginTimezone(){
-  if(S.originTimezone||_originTzFetching||!S.profile.origin) return;
+  const origin=(window.TripStore?TripStore.getInput().origin:S.profile.origin)||"";
+  if(S.originTimezone||_originTzFetching||!origin) return;
   _originTzFetching=true;
   try{
-    const g=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(S.profile.origin)}`,{},8000);
+    const g=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(origin)}`,{},8000);
     const gd=await g.json();
     const hit=gd&&gd.results&&gd.results[0];
     if(hit){
@@ -43,8 +44,10 @@ function startLocalTime(){
 
 function renderDualClock(){
   if(!S.tripTimezone) return '';
-  const dest=S.destinations[S.selectedDest];
-  const homeCity=S.profile.origin||'Home';
+  const ds=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const dr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=dr.destinations[ds.destination];
+  const homeCity=(window.TripStore?TripStore.getInput().origin:S.profile.origin)||'Home';
   return `<div class="card info-card clock-card">
     <div class="info-card-head"><span class="info-card-title">${icon("clock")} Live clocks</span></div>
     <div class="dual-clock">

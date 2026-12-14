@@ -31,9 +31,11 @@ const _PHRASE_LANG={
 };
 function togglePhrases(){ S.phrasesOpen=!S.phrasesOpen; render(); }
 function renderLocalPhrasesCard(){
-  const dest=S.destinations[S.selectedDest]; if(!dest) return '';
+  const ps=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const pr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=pr.destinations[ps.destination]; if(!dest) return '';
   // Try exact country match, then partial
-  const matchedKey=Object.keys(_PHRASES).find(k=>S.destinations[S.selectedDest]&&(k===dest.country||k===dest.name))
+  const matchedKey=Object.keys(_PHRASES).find(k=>k===dest.country||k===dest.name)
     ||Object.keys(_PHRASES).find(k=>dest.country&&dest.country.includes(k));
   const phrases=matchedKey?_PHRASES[matchedKey]:null;
   if(!phrases) return '';

@@ -24,9 +24,13 @@ async function _fetchTimeout(url, opts={}, ms=9000){
 
 let _weatherToken=0;
 async function fetchDestWeather(){
-  const dest=S.destinations[S.selectedDest];
+  const wsel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const wres=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const win=window.TripStore?TripStore.getInput():{origin:S.profile.origin,budget:S.budget};
+  const dest=wres.destinations[wsel.destination];
+  const wDateFrom=win.budget.dateFrom, wDateTo=win.budget.dateTo, wOrigin=win.origin;
   const token=++_weatherToken;
-  if(!dest||!S.budget.dateFrom||!S.budget.dateTo){ S.weatherStatus="idle"; return; }
+  if(!dest||!wDateFrom||!wDateTo){ S.weatherStatus="idle"; return; }
   const isSummary=()=>PHASES[S.phase]?.id==="summary";
   S.weatherStatus="loading"; S.weatherError="";
   if(isSummary()) render();
@@ -41,17 +45,17 @@ async function fetchDestWeather(){
     S.destCoords={lat,lng};
 
     const today=new Date(); today.setHours(0,0,0,0);
-    const fromDate=new Date(S.budget.dateFrom+'T12:00:00');
+    const fromDate=new Date(wDateFrom+'T12:00:00');
     const daysUntil=Math.floor((fromDate-today)/86400000);
     const isForecast=daysUntil<=15;
 
     const _fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     let url; const isHistorical=!isForecast;
     if(isForecast){
-      url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&timezone=auto&start_date=${S.budget.dateFrom}&end_date=${S.budget.dateTo}`;
+      url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&timezone=auto&start_date=${wDateFrom}&end_date=${wDateTo}`;
     } else {
       const ly1=new Date(fromDate); ly1.setFullYear(ly1.getFullYear()-1);
-      const ly2=new Date(S.budget.dateTo+'T12:00:00'); ly2.setFullYear(ly2.getFullYear()-1);
+      const ly2=new Date(wDateTo+'T12:00:00'); ly2.setFullYear(ly2.getFullYear()-1);
       url=`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto&start_date=${_fmt(ly1)}&end_date=${_fmt(ly2)}`;
     }
     const res=await _fetchTimeout(url,{},10000);
@@ -61,9 +65,9 @@ async function fetchDestWeather(){
     if(token!==_weatherToken) return;
 
     // Origin city timezone so the home clock shows correct local time
-    if(S.profile.origin&&!S.originTimezone){
+    if(wOrigin&&!S.originTimezone){
       try{
-        const origGeo=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(S.profile.origin)}`,{},6000);
+        const origGeo=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(wOrigin)}`,{},6000);
         const origJson=await origGeo.json();
         const origHit=origJson&&origJson.results&&origJson.results[0];
         if(origHit){
@@ -100,7 +104,9 @@ async function fetchDestWeather(){
 }
 
 function renderWeatherCard(){
-  const dest=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
+  const ws=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+  const wr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+  const dest=ws.destination!=null?wr.destinations[ws.destination]:null;
   if(!dest) return '';
   const ltHtml=S.tripTimezone&&S.weather?`<span class="local-time-chip">${icon("globe")} ${esc(dest.name)}</span>`:"";
   const loading=S.weatherStatus==="loading"||(S.weatherStatus==="idle"&&!S.weather&&S.loading);
@@ -174,7 +180,7 @@ function renderWeatherCard(){
 }
 
 function renderTripActions(){
-  const hasIt=!!S.itinerary;
+  const hasIt=!!(window.TripStore?TripStore.getItinerary():S.itinerary);
   const voiceLabel=S.voicePlaying?'Stop':'Read Aloud';
   return `<div class="trip-actions" id="tripActions">
     <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} Save Trip</button>
