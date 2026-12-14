@@ -120,12 +120,12 @@ function renderSettingsModal(){
   }else if(mode==='openjiuwen'){
     contextHtml=`<div class="settings-subpanel context-panel">
         ${_ICON_INFO}
-        <span>Uses the model API key configured on your server — no gateway needed.</span>
+        <span><strong>Quick Planning</strong> — runs the openjiuwen SDK in-process with your model API key. Fast, no gateway needed.</span>
       </div>`;
   }else if(mode==='sample'){
     contextHtml=`<div class="settings-subpanel context-panel">
         ${_ICON_INFO}
-        <span><strong>Preview mode</strong> — loads a finished Paris → Barcelona plan and ignores your inputs. No AI model, API key or gateway.</span>
+        <span><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan and ignores your inputs. No AI model, API key or gateway.</span>
       </div>`;
   }
 
@@ -143,8 +143,8 @@ function renderSettingsModal(){
       <h3 class="settings-group-title">Planning mode</h3>
       <div class="engine-grid" role="radiogroup" aria-label="Planning mode">
         ${engineCard('jiuwenswarm','JiuwenSwarm','Deep Planning · thorough',_ICON_SWARM,'Connect to a local JiuwenSwarm gateway — Deep Planning: slower, more tokens, more thorough')}
-        ${engineCard('openjiuwen','openJiuwen Native','In-process · model key',_ICON_NATIVE,'Runs openJiuwen Native in-process with a model API key')}
-        ${engineCard('sample','Sample Trip','Pre-built · no AI model',_ICON_PLAY,'Load a pre-built example trip — no AI model, API key or gateway')}
+        ${engineCard('openjiuwen','openJiuwen Native','Quick Planning · API key',_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
+        ${engineCard('sample','Sample Trip','Instant Preview · no AI',_ICON_PLAY,'Instant Preview — load a pre-built example trip, no AI model, API key or gateway')}
       </div>
       ${contextHtml}
     </div>
