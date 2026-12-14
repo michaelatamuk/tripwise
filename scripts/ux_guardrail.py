@@ -630,6 +630,20 @@ def run_v2_tools_flow(browser):
     print("\n=== Trip tools / Spend / Memory / Tradeoffs / Insights / Offline (desktop) ===")
     ctx, page, errors, bad = new_page(browser)
     _fast_preview_to_summary(page)
+    store_check = page.evaluate("""() => {
+      if (typeof TripStore !== 'object') return {ok:false, why:'missing'};
+      const captured = TripStore.capture();
+      const valid = TripStore.validate(captured);
+      const bad = JSON.parse(JSON.stringify(captured));
+      bad.destination = 'Budapest'; bad.title = 'Budapest, Hungary';
+      bad.selections = bad.selections || {}; bad.selections.hotel = {name:'Casa Fuster Hotel', pricePerNight:100, nights:1, total:100};
+      const badCheck = TripStore.validate(bad);
+      let notified = 0; const unsub = TripStore.subscribe(() => { notified += 1; });
+      const setOk = (() => { try { TripStore.set(captured); return true; } catch (_) { return false; } })();
+      unsub();
+      return {ok: valid.ok === true && valid.errors.length === 0 && badCheck.ok === false && badCheck.errors.some(e => e.includes('Barcelona')) && setOk && notified === 1, valid, badCheck, setOk, notified};
+    }""")
+    check(store_check.get("ok") is True, "TripStore canonical API validates state and rejects cross-city hotel", store_check)
     check(page.locator("#summaryTabOverview").is_visible() and page.locator("#summaryTabManage").is_visible(), "Overview / Manage trip tabs visible on Summary")
     check(page.locator("#summaryTabOverview").get_attribute("aria-selected") == "true", "Overview tab is active by default")
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#replanBar").count() == 0, "Overview is clean: no management tools or panels")

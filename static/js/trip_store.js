@@ -3,6 +3,12 @@
    trips + revisions to the local SQLite Trip Library API when available. */
 (function () {
   const API = "/api";
+  let _canonicalCache = null;
+  const _canonicalSubs = new Set();
+  function _clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  function _emitCanonical(state) {
+    _canonicalSubs.forEach(fn => { try { fn(_clone(state)); } catch (_) {} });
+  }
 
   async function api(path, opts) {
     const res = await fetch(API + path, {
@@ -224,8 +230,132 @@
     S.packingChecked = S.packingChecked || {};
     S._serverTripId = trip.id;
     S._serverRevisionSeq = trip.revisionSeq || 1;
+    _canonicalCache = _clone(trip);
     return true;
   }
+
+  function validateCanonicalState(state) {
+    const errors = [];
+    const st = state || {};
+    if (!String(st.title || "").trim()) errors.push("Trip title is required");
+    if (!String(st.destination || "").trim()) errors.push("Destination is required");
+    if (!st.dateFrom || !st.dateTo) errors.push("Trip dates are required");
+    else if (String(st.dateTo) < String(st.dateFrom)) errors.push("Return date must be after the start date");
+    if (!(Number((st.budget || {}).total) > 0)) errors.push("Budget must be greater than zero");
+    const tr = st.travelers || {};
+    if (Number(tr.adults || 0) < 1) errors.push("At least one adult traveler is required");
+    const sel = st.selections || {};
+    const hotel = sel.hotel || {};
+    const destBlob = `${st.destination || ""} ${st.title || ""}`.toLowerCase();
+    const isBarcelona = destBlob.includes("barcelona") || destBlob.includes("costa brava");
+    const hotelName = String(hotel.name || "").toLowerCase();
+    if (!isBarcelona && (hotelName.includes("casa fuster") || hotelName.includes("hotel arts barcelona"))) {
+      errors.push("Hotel belongs to Barcelona, not this trip's destination");
+    }
+    if (!isBarcelona && hotel.lat != null && hotel.lng != null) {
+      const lat = Number(hotel.lat), lng = Number(hotel.lng);
+      if (lat >= 41.2 && lat <= 41.5 && lng >= 2.0 && lng <= 2.3) {
+        errors.push("Hotel location belongs to Barcelona, not this trip's destination");
+      }
+    }
+    for (const [key, val] of [["flight", sel.flight || {}], ["hotel", hotel], ["car", sel.car || {}]]) {
+      if (val && val.price != null && Number(val.price) < 0) errors.push(`${key} price cannot be negative`);
+      if (val && val.total != null && Number(val.total) < 0) errors.push(`${key} total cannot be negative`);
+    }
+    const seenItems = new Set();
+    ((st.itinerary || {}).days || []).forEach(day => {
+      (day.items || []).forEach(item => {
+        const id = item && item.id;
+        if (id && seenItems.has(id)) errors.push(`Duplicate itinerary item id: ${id}`);
+        if (id) seenItems.add(id);
+      });
+    });
+    return { ok: errors.length === 0, errors };
+  }
+
+  const TripStore = {
+    capture() {
+      return canonicalStateFromLegacy((typeof S !== "undefined" && S._serverTripId) || null);
+    },
+    get() {
+      if (_canonicalCache && typeof S !== "undefined" && S._serverTripId && _canonicalCache.id === S._serverTripId) {
+        return _clone(_canonicalCache);
+      }
+      return _clone(this.capture());
+    },
+    set(state) {
+      if (!state || typeof state !== "object") throw new Error("TripStore.set requires a canonical trip state");
+      const check = validateCanonicalState(state);
+      if (!check.ok) {
+        const err = new Error(check.errors.join("; "));
+        err.code = "invalid_state"; err.errors = check.errors;
+        throw err;
+      }
+      _canonicalCache = _clone(state);
+      _emitCanonical(_canonicalCache);
+      return _clone(_canonicalCache);
+    },
+    validate(state) {
+      return validateCanonicalState(state || this.get());
+    },
+    subscribe(fn) {
+      if (typeof fn !== "function") return () => {};
+      _canonicalSubs.add(fn);
+      return () => _canonicalSubs.delete(fn);
+    },
+    async ensureBackend() {
+      if (typeof S !== "undefined" && S._serverTripId) return S._serverTripId;
+      if (!window.TripLibrary) throw new Error("Trip Library API unavailable");
+      const state = this.capture();
+      const check = this.validate(state);
+      if (!check.ok) {
+        const err = new Error(check.errors.join("; "));
+        err.code = "invalid_state"; err.errors = check.errors; throw err;
+      }
+      const res = await api("/trips", { method: "POST", body: JSON.stringify({ state: { ...state, id: "" } }) });
+      S._serverTripId = res.trip.id;
+      S._serverRevisionSeq = res.revisionSeq || 1;
+      _canonicalCache = _clone(res.trip);
+      _emitCanonical(_canonicalCache);
+      return S._serverTripId;
+    },
+    async previewPatch(patch) {
+      const tripId = await this.ensureBackend();
+      const p = { ...(patch || {}), tripId };
+      return api(`/trips/${tripId}/patches/preview`, { method: "POST", body: JSON.stringify({ patch: p }) });
+    },
+    async applyPatch(patch, opts) {
+      const o = opts || {};
+      const tripId = await this.ensureBackend();
+      if (!patch || !Array.isArray(patch.ops) || !patch.ops.length) throw new Error("Patch requires ops");
+      const p = { ...patch, tripId };
+      const legacySnapshot = o.legacySnapshot || (typeof _compactSnapshot === "function" ? _compactSnapshot() : undefined);
+      const res = await api(`/trips/${tripId}/patches/apply`, {
+        method: "POST",
+        body: JSON.stringify({
+          patch: p,
+          baseRevisionSeq: o.baseRevisionSeq || S._serverRevisionSeq || undefined,
+          legacySnapshot,
+        }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (res && res.trip) {
+        _canonicalCache = _clone(res.trip);
+        _emitCanonical(_canonicalCache);
+      }
+      return res;
+    },
+    async undo() {
+      const tripId = await this.ensureBackend();
+      const res = await api(`/trips/${tripId}/undo`, { method: "POST", body: JSON.stringify({}) });
+      S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      if (res && res.trip) {
+        _canonicalCache = _clone(res.trip);
+        _emitCanonical(_canonicalCache);
+      }
+      return res;
+    },
+  };
 
   async function fetchRevisions(tripId) {
     const res = await api(`/trips/${tripId}/revisions`);
@@ -240,6 +370,7 @@
     return api(`/trips/${tripId}/restore/${revisionId}`, { method: "POST", body: JSON.stringify({}) });
   }
 
+  window.TripStore = TripStore;
   window.TripLibrary = {
     api,
     canonicalStateFromLegacy,
