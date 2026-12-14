@@ -155,11 +155,11 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
     except Exception:
         pass
     conf = ""
-    m = re.search(r"(?im)^\s*confirmation\s*:\s*([A-Z0-9\-]+)", t)
+    m = re.search(r"(?im)^\s*confirmation(?:\s*(?:number|no\.?|#|id))?\s*[:：]\s*([A-Z0-9\-]+)", t)
     if m:
         conf = m.group(1).strip()
     price = None
-    m = re.search(r"(?i)\btotal\s*:\s*\$?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", t)
+    m = re.search(r"(?i)\btotal\s*[:：]\s*(?:usd|eur|gbp|chf|\$|€|£)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", t)
     if m:
         price = float(m.group(1).replace(",", ""))
     if not conf or price is None:
@@ -168,13 +168,13 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
 
     currency = "USD" if ("usd" in low or "$" in t) else ("EUR" if "eur" in low else "USD")
     contacts = _extract_contacts(t)
-    if "hotel" in low and ("check-in" in low or "check in" in low):
+    if re.search(r"\bho\s*tel\b", low) and ("check-in" in low or "check in" in low):
         provider = lines[0] if lines else "Hotel"
         provider = re.split(r"[—\-–]", provider)[0].strip().title() or "Hotel"
         if "hotel arts" in low:
             provider = "Hotel Arts Barcelona"
         def _field(name: str) -> str:
-            mm = re.search(rf"(?im)^\s*{re.escape(name)}\s*:\s*(.+)$", t)
+            mm = re.search(rf"(?im)^\s*{re.escape(name)}\s*[:：]\s*(.+)$", t)
             return mm.group(1).strip() if mm else ""
         ci = _parse_date_text(_field("Check-in"), year)
         co = _parse_date_text(_field("Check-out"), year)
@@ -272,18 +272,112 @@ def _eml_text(content: bytes) -> str:
     return "\n".join(str(x) for x in parts if x and str(x).strip())
 
 
-def _ocr_image_text(content: bytes) -> str:
+_OCR_ENGINE = None
+_OCR_ENGINE_TRIED = False
+
+
+def _get_rapidocr():
+    """Lazy singleton for the bundled ONNX OCR engine (no external service needed)."""
+    global _OCR_ENGINE, _OCR_ENGINE_TRIED
+    if not _OCR_ENGINE_TRIED:
+        _OCR_ENGINE_TRIED = True
+        try:
+            from rapidocr_onnxruntime import RapidOCR
+            _OCR_ENGINE = RapidOCR()
+        except Exception:
+            _OCR_ENGINE = None
+    return _OCR_ENGINE
+
+
+def _ocr_unavailable() -> TripWiseError:
+    return TripWiseError(
+        "OCR engine is not installed on this machine. Install rapidocr-onnxruntime (or pytesseract + Tesseract OCR), "
+        "or upload a text-based PDF/email/paste the text.",
+        code="ocr_not_installed", status_code=415,
+    )
+
+
+def _normalize_ocr_text(text: str) -> str:
+    """Repair common OCR spacing issues so the deterministic parser can read fields."""
+    t = (text or "").replace("：", ":").replace("\r", "\n")
+    keywords = (
+        r"check[\s-]*in|check[\s-]*out|confirmation(?:\s*(?:number|no\.?|#|id))?|"
+        r"total|email|e-mail|phone|tel|mobile|address|website|url|nights|rate|hotel"
+    )
+    # Put known field labels on their own line when OCR merges them into one row.
+    t = re.sub(rf"(?i)[ \t]*(?=(?:{keywords})\s*:)", "\n", t)
+    # Missing space after a colon: "Total:USD 3580" -> "Total: USD 3580".
+    t = re.sub(r":(?=\S)", ": ", t)
+    # Split glued words before field labels: "05Check-out" -> "05 Check-out".
+    t = re.sub(rf"(?i)(?<=[a-z0-9])(?=(?:{keywords})\b)", " ", t)
+    t = re.sub(r"(?i)\bconfirmation\s*number\b", "Confirmation", t)
+    t = re.sub(r"(?i)\bconfirmation\s*no\.?\b", "Confirmation", t)
+    # OCR lookalikes / split words.
+    t = re.sub(r"(?i)\bcheck[\s\-]*[o0]ut\b", "Check-out", t)
+    t = re.sub(r"(?i)\bcheck[\s\-]*[i1]n\b", "Check-in", t)
+    t = re.sub(r"(?i)\bho\s+tel\b", "Hotel", t)
+    # OCR sometimes glues CamelCase words from a single text line.
+    t = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)
+    lines = [ln.strip() for ln in t.splitlines()]
+    return "\n".join(ln for ln in lines if ln)
+
+
+def _ocr_pil_image(img) -> str:
+    from PIL import ImageOps
+    try:
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except Exception:
+        img = img.convert("RGB") if hasattr(img, "convert") else img
+    engine = _get_rapidocr()
+    if engine is not None:
+        try:
+            import numpy as np
+            res, _ = engine(np.array(img))
+            lines = [str(item[1]).strip() for item in (res or []) if len(item) > 1 and str(item[1]).strip()]
+            return _normalize_ocr_text("\n".join(lines))
+        except Exception as exc:
+            raise TripWiseError("Could not read text from image", code="unrecognized_booking", status_code=422) from exc
     try:
         import pytesseract
-        from PIL import Image
-        return pytesseract.image_to_string(Image.open(io.BytesIO(content))) or ""
     except ImportError as exc:
-        raise TripWiseError(
-            "OCR engine is not installed on this machine. Install pytesseract + Tesseract OCR, or upload a text-based PDF/email/paste the text.",
-            code="ocr_not_installed", status_code=415,
-        ) from exc
+        raise _ocr_unavailable() from exc
+    try:
+        return _normalize_ocr_text(pytesseract.image_to_string(img) or "")
     except Exception as exc:
-        raise TripWiseError("Could not read text from image", code="unrecognized_booking", status_code=422) from exc
+        raise _ocr_unavailable() from exc
+
+
+def _ocr_image_text(content: bytes) -> str:
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(content))
+    except Exception as exc:
+        raise TripWiseError("Could not read image file", code="unsupported_type", status_code=415) from exc
+    return _ocr_pil_image(img)
+
+
+def _pdf_ocr_text(content: bytes, max_pages: int = 3) -> str:
+    """OCR the first pages of a scanned (text-layer-free) PDF via pypdfium2 rendering."""
+    try:
+        import pypdfium2 as pdfium
+    except ImportError as exc:
+        raise _ocr_unavailable() from exc
+    try:
+        pdf = pdfium.PdfDocument(content)
+    except Exception as exc:
+        raise TripWiseError("Could not read PDF confirmation text", code="unsupported_type", status_code=415) from exc
+    parts: list[str] = []
+    try:
+        for i in range(min(len(pdf), max_pages)):
+            page = pdf[i]
+            bitmap = page.render(scale=2.0)
+            img = bitmap.to_pil()
+            parts.append(_ocr_pil_image(img))
+    except TripWiseError:
+        raise
+    except Exception as exc:
+        raise TripWiseError("Could not read text from scanned PDF", code="unrecognized_booking", status_code=422) from exc
+    return "\n".join(p for p in parts if p and p.strip())
 
 
 def extract_document_text(filename: str, content: bytes) -> str:
@@ -292,8 +386,11 @@ def extract_document_text(filename: str, content: bytes) -> str:
         text = _pdf_text(content)
         if text.strip():
             return text
-        # scanned PDF without a text layer: try OCR on image uploads only
-        raise TripWiseError("PDF has no readable text layer (scanned image). Upload a photo/PNG/JPG with OCR installed, or paste the confirmation text.",
+        # Scanned PDF without a text layer: render pages and OCR them.
+        ocr_text = _pdf_ocr_text(content)
+        if ocr_text.strip():
+            return ocr_text
+        raise TripWiseError("Could not read any text in this scanned PDF. Upload a clearer photo/PNG/JPG or paste the confirmation text.",
                             code="unrecognized_booking", status_code=422)
     if name.endswith(".eml"):
         return _eml_text(content)

@@ -98,7 +98,14 @@
 
   function _bookingStatusHtml() {
     const u = ui();
-    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${_esc(u.busy === 'apply' ? 'Reconciling booking with the plan…' : 'Parsing confirmation and checking conflicts…')}</div></div>`;
+    if (u.busy) {
+      const busyText = u.busy === 'apply'
+        ? 'Reconciling booking with the plan…'
+        : (/\.(png|jpe?g|pdf)$/i.test(u.filename || '')
+          ? 'Reading text from scan/photo (OCR) and parsing confirmation…'
+          : 'Parsing confirmation and checking conflicts…');
+      return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${_esc(busyText)}</div></div>`;
+    }
     if (u.error) return `<div class="review-result conflict" role="alert" data-testid="booking-error">
       <div class="review-result-title">Could not parse this confirmation</div>
       <div class="review-result-text">${_esc(u.error.message || 'Try a hotel or flight confirmation with confirmation code, dates and total.')}</div>

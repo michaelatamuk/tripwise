@@ -332,12 +332,12 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
             "id": "f-evidence-estimates", "ruleId": "EVIDENCE", "lane": "evidence",
             "severity": "info",
             "title": f"{len(estimates)} material claims are estimates or unknown",
-            "detail": "Flight, hotel and attraction prices in Instant Preview are sample estimates, not live fares or availability.",
+            "detail": "Flight, hotel and attraction prices are sample estimates in Instant Preview — not live fares or availability.",
             "evidence": [{"label": c["field"], "value": c["value"], "source": "estimate"} for c in estimates[:4]],
             "affectedItemIds": [],
             "fixable": False,
             "fixPatch": None,
-            "disabledReason": "Live provider confirmation is not available in offline Preview",
+            "disabledReason": "Live provider confirmation is not available in Instant Preview (sample prices only — this is not an offline mode setting)",
         })
 
     return findings

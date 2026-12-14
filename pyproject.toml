@@ -17,6 +17,8 @@ dependencies = [
     "openjiuwen>=0.1.21,<0.2",
     "opentelemetry-exporter-otlp-proto-common>=1.46.1",
     "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "rapidocr-onnxruntime>=1.4.4",
+    "pypdfium2>=4.0.0",
 ]
 
 [project.optional-dependencies]

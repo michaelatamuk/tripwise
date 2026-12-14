@@ -87,7 +87,7 @@ def build_review(state: dict[str, Any]) -> dict[str, Any]:
         "narratives": {lane: narratives.get(lane, "") for lane in LANES},
         "scoreBefore": checker.score_findings(findings),
         "applyableCount": sum(1 for f in findings if f.get("fixable") and f.get("fixPatch")),
-        "source": "Local checks + cached review",
+        "source": "Local checks · sample review (no AI)",
     }
 
 

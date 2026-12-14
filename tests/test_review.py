@@ -42,7 +42,7 @@ def test_review_stream_has_lanes_workflow_and_narratives(env, sample_trip):
     assert {w["agentId"] for w in wf} >= {"orchestrator", "budget_reviewer", "logistics_reviewer", "weather_reviewer", "fit_reviewer", "evidence_reviewer", "review_judge"}
     findings_evt = next(e for e in events if e["type"] == "findings")
     assert set(findings_evt["lanes"].keys()) == {"budget", "logistics", "weather", "fit", "evidence"}
-    assert findings_evt["source"] == "Local checks + cached review"
+    assert findings_evt["source"] == "Local checks · sample review (no AI)"
     ids = {f["id"] for f in findings_evt["findings"]}
     assert {"f-budget", "f-weather-d2-d2-park", "f-evidence-estimates"} <= ids
     assert findings_evt["scoreBefore"] < 100

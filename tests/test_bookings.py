@@ -145,21 +145,94 @@ def test_eml_confirmation_upload_extracts_text_and_contacts(env, sample_trip):
         assert "4111" not in row["text_excerpt"]
 
 
-def test_image_upload_reports_ocr_unavailable_without_storing(env, sample_trip):
-    import base64
+def _make_scan(lines, fmt="PNG"):
+    """Render a realistic confirmation image (and image-only PDF) for OCR tests."""
     import io
-    from PIL import Image
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (1400, 40 + 58 * len(lines)), "white")
+    draw = ImageDraw.Draw(img)
+    font = None
+    for path in ("C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            font = ImageFont.truetype(path, 34)
+            break
+        except Exception:
+            continue
+    if font is None:
+        font = ImageFont.load_default(size=34)
+    for i, line in enumerate(lines):
+        draw.text((30, 25 + i * 58), line, fill="black", font=font)
     buf = io.BytesIO()
-    Image.new("RGB", (20, 20), "white").save(buf, format="PNG")
+    kwargs = {"resolution": 150.0} if fmt == "PDF" else {}
+    img.save(buf, format=fmt, **kwargs)
+    return buf.getvalue()
+
+
+OCR_CONFIRMATION = [
+    "Hotel Arts Barcelona - Booking Confirmation",
+    "Confirmation: OCR123456",
+    "Check-in: 2027-06-13",
+    "Check-out: 2027-06-16",
+    "Nights: 3",
+    "Rate: 495",
+    "Total: USD 1745",
+    "Email: guest@example.com",
+    "Phone: +34 555 123 456",
+]
+
+
+def test_image_upload_reports_ocr_unavailable_without_storing(env, sample_trip, monkeypatch):
+    import base64
+    from services.errors import TripWiseError
+
+    def unavailable(_img):
+        raise booking_service._ocr_unavailable()
+
+    monkeypatch.setattr(booking_service, "_ocr_pil_image", unavailable)
     from main import app
     with TestClient(app) as client:
         r = client.post(f"/api/trips/{sample_trip}/documents", json={
-            "contentBase64": base64.b64encode(buf.getvalue()).decode("ascii"), "filename": "scan.png",
+            "contentBase64": base64.b64encode(_make_scan(["Hotel Arts"])).decode("ascii"), "filename": "scan.png",
         })
         assert r.status_code == 415
         err = r.json()["error"]
         assert err["code"] == "ocr_not_installed" and "OCR" in err["message"]
         assert client.get(f"/api/trips/{sample_trip}/documents").json()["documents"] == []
+
+
+def test_image_ocr_upload_parses_booking_and_contacts(env, sample_trip):
+    import base64
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(_make_scan(OCR_CONFIRMATION, "PNG")).decode("ascii"),
+            "filename": "confirmation-photo.png",
+        })
+        assert r.status_code == 201, r.text
+        data = r.json()
+        b = data["booking"]
+        assert b["type"] == "hotel" and b["provider"] == "Hotel Arts Barcelona"
+        assert b["confirmation"] == "OCR123456"
+        assert b["checkIn"] == "2027-06-13" and b["checkOut"] == "2027-06-16"
+        assert b["price"] == 1745.0 and b["currency"] == "USD"
+        assert b["email"] == "guest@example.com"
+        assert data["document"]["mime"] == "image/png"
+
+
+def test_scanned_pdf_without_text_layer_is_ocred(env, sample_trip):
+    import base64
+    pdf = _make_scan(OCR_CONFIRMATION, "PDF")
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{sample_trip}/documents", json={
+            "contentBase64": base64.b64encode(pdf).decode("ascii"), "filename": "scanned-confirmation.pdf",
+        })
+        assert r.status_code == 201, r.text
+        data = r.json()
+        assert data["booking"]["type"] == "hotel"
+        assert data["booking"]["confirmation"] == "OCR123456"
+        assert data["booking"]["price"] == 1745.0
+        assert data["document"]["mime"] == "application/pdf"
 
 
 def test_malformed_document_rejected_without_storing(env, sample_trip):
