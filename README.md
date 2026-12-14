@@ -228,6 +228,13 @@ uv run main.py
 
 Open **http://localhost:3025**.
 
+**One-click start (local-first product)**
+- Windows: double-click **start.bat** (or run powershell -ExecutionPolicy Bypass -File .\start.ps1). It creates the local environment on first run and opens TripWise on http://localhost:3025.
+- Docker: docker build -t tripwise . then docker run -p 3025:3025 -v tripwise-data:/app/data tripwise (data stays in the local volume).
+- TripWise is intentionally **local-first single-user**: no accounts, cloud or subscription are required. A multi-user cloud service (login, sharing across people, billing) would be a separate product and is not enabled by default.
+- Scanned photo OCR needs the system Tesseract OCR engine plus pytesseract; without it Booking Inbox clearly reports OCR engine is not installed and keeps text/PDF/EML ingestion working.
+
+
 > **Before your first step:** TripWise starts in **JiuwenSwarm** mode. Open **Settings** and pick **Deep Planning** (**JiuwenSwarm**, needs a running gateway), **Quick Planning** (**openJiuwen Native**, model API key), or **Instant Preview** (**Sample Trip**, zero setup).
 
 - **Want Deep Planning?** JiuwenSwarm needs a running JiuwenSwarm gateway, which is not bundled in this repo. Keep `JIUWENSWARM_WS_URL=ws://localhost:19000/ws` or point it at your gateway.

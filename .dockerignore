@@ -1,0 +1,7 @@
+.venv
+data
+docs/PRODUCT-WOW-PLAN.md
+docs/PRODUCT-WOW-ENGINEERING-SPEC.md
+__pycache__
+*.pyc
+.env
