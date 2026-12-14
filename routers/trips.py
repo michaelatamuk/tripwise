@@ -173,8 +173,29 @@ def apply_patch(trip_id: str, body: dict[str, Any] = Body(...)):
     patch = body.get("patch")
     if not isinstance(patch, dict):
         raise TripWiseError("Body must include patch object", code="invalid_patch", status_code=422)
-    res = patch_engine.apply_patch(trip_id, patch, base_revision_seq=body.get("baseRevisionSeq"))
+    res = patch_engine.apply_patch(
+        trip_id, patch, base_revision_seq=body.get("baseRevisionSeq"),
+        legacy_snapshot=body.get("legacySnapshot"),
+    )
     return res
+
+
+@router.post("/travel/replan/stream")
+async def replan_stream(body: dict[str, Any] = Body(...)):
+    """Re-plan Copilot SSE: deterministic Sample intents (same Patch Engine contract)."""
+    from fastapi.responses import StreamingResponse
+    from services import replan_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    instruction = body.get("instruction") or ""
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    # ensures 404 for unknown trip before opening stream
+    store.get_trip_state(trip_id)
+    return StreamingResponse(
+        replan_service.stream_replan(trip_id, instruction, mode=body.get("mode") or "sample"),
+        media_type="text/event-stream",
+    )
 
 
 @router.post("/trips/{trip_id}/patches/preview")

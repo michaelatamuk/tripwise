@@ -154,3 +154,41 @@
 .edit-form input:focus,.edit-form textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(231,111,81,.2)}
 .edit-form-row{display:flex;gap:12px}
 @media (max-width:640px){.itin-actions .lock-btn{min-width:34px;min-height:34px}.edit-form-row{flex-direction:column}}
+
+/* -- S1 Re-plan Copilot --------------------------------------------- */
+.replan-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.replan-head{display:flex;flex-direction:column;gap:3px}
+.replan-title{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:20px;color:var(--fg)}
+.replan-sub{font-size:12.5px;line-height:1.45}
+.replan-input-row{display:flex;gap:8px;align-items:stretch}
+.replan-input-row input{flex:1;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 14px/1.4 'DM Sans','Segoe UI',system-ui,sans-serif;box-sizing:border-box}
+.replan-input-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(231,111,81,.2)}
+.replan-input-row .btn{flex:none;min-height:44px}
+.replan-chips{display:flex;gap:6px;flex-wrap:wrap}
+.replan-chip{font-size:12.5px;min-height:34px;padding:6px 11px;cursor:pointer}
+.replan-chip:disabled,.replan-input-row .btn:disabled{opacity:.55;cursor:default}
+.replan-progress{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.replan-step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg-dim)}
+.replan-step.done{color:var(--fg)}
+.replan-step-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.replan-step.done .replan-step-dot{background:#2A9D8F}
+.replan-result{padding:12px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:9px}
+.replan-result.proposal{border-color:rgba(231,111,81,.4)}
+.replan-result.conflict{border-color:rgba(233,196,106,.45);background:rgba(233,196,106,.06)}
+.replan-result.applied{border-color:rgba(42,157,143,.45);background:rgba(42,157,143,.07)}
+.replan-result-title{font-weight:700;font-size:14px;line-height:1.4}
+.replan-result-text{font-size:13px;line-height:1.5;color:var(--fg-dim)}
+.replan-change-list{display:flex;flex-direction:column;gap:6px}
+.replan-change-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;line-height:1.4}
+.replan-change-before{color:var(--fg-dim);text-decoration:line-through}
+.replan-change-after{color:var(--fg);font-weight:600}
+.replan-arrow{color:var(--accent-soft)}
+.replan-delta{font-weight:700;color:#E9C46A;margin-left:2px}
+.replan-budget-line{font-size:12.5px;color:var(--fg-dim)}
+.replan-warning{font-size:12px;color:#E9C46A;line-height:1.4}
+.replan-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){
+  .replan-input-row{flex-direction:column}
+  .replan-input-row .btn{width:100%}
+  .replan-bar{padding:14px}
+}

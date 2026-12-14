@@ -202,6 +202,7 @@ function renderSummary(){
     <a class="summary-nav-link" href="#sm-extras">${icon("info")} Good to know</a>
     <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} Bookings</a>
   </nav>
+  ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
   <div class="summary-grid">
     <div class="summary-main">
       ${renderMapCard()}

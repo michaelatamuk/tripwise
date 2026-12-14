@@ -323,7 +323,8 @@ def _summary_snapshot(state: dict[str, Any], summary: dict[str, Any]) -> dict[st
 
 
 def apply_patch(trip_id: str, patch: dict[str, Any] | Patch, *,
-                base_revision_seq: Optional[int] = None) -> dict[str, Any]:
+                base_revision_seq: Optional[int] = None,
+                legacy_snapshot: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     store.init_db()
     if isinstance(patch, Patch):
         patch_data = patch.model_dump(mode="json")
@@ -368,6 +369,8 @@ def apply_patch(trip_id: str, patch: dict[str, Any] | Patch, *,
     if (state.get("selections", {}).get("hotel") or {}).get("_warning"):
         warnings.append(state["selections"]["hotel"]["_warning"])
 
+    if isinstance(legacy_snapshot, dict) and legacy_snapshot:
+        state["legacySnapshot"] = legacy_snapshot
     label = patch_data.get("label") or "Plan updated"
     source = patch_data.get("source") or "manual"
     result = store.save_trip(
