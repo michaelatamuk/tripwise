@@ -115,7 +115,7 @@ function renderSettingsModal(){
             ${_CHAT_MODES.map(m=>`<button type="button" class="seg-btn${S.jiuwenswarm_mode===m.id?' is-active':''}" data-chat-mode="${m.id}" onclick="setJiuwenSwarmMode('${m.id}')" title="${m.title}" aria-pressed="${S.jiuwenswarm_mode===m.id}">${m.label}</button>`).join('')}
           </div>
         </div>
-        <div class="chat-hint">Pick how JiuwenSwarm runs each planning step. With web tools, a step can take a few minutes.</div>
+        <div class="chat-hint">Deep Planning explores longer and uses more tokens — a step can take a few minutes.</div>
       </div>`;
   }else if(mode==='openjiuwen'){
     contextHtml=`<div class="settings-subpanel context-panel">
@@ -142,7 +142,7 @@ function renderSettingsModal(){
     <div class="settings-group">
       <h3 class="settings-group-title">Planning mode</h3>
       <div class="engine-grid" role="radiogroup" aria-label="Planning mode">
-        ${engineCard('jiuwenswarm','JiuwenSwarm','Gateway · web research',_ICON_SWARM,'Connect to a local JiuwenSwarm gateway')}
+        ${engineCard('jiuwenswarm','JiuwenSwarm','Deep Planning · thorough',_ICON_SWARM,'Connect to a local JiuwenSwarm gateway — Deep Planning: slower, more tokens, more thorough')}
         ${engineCard('openjiuwen','openJiuwen Native','In-process · model key',_ICON_NATIVE,'Runs openJiuwen Native in-process with a model API key')}
         ${engineCard('sample','Sample Trip','Pre-built · no AI model',_ICON_PLAY,'Load a pre-built example trip — no AI model, API key or gateway')}
       </div>

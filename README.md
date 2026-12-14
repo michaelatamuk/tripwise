@@ -23,7 +23,7 @@
 
 - **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
 - **You can watch the agent work.** A live Agent Activity panel shows which engine is answering, the status and timing of each step, and the events that engine reports. Tool calls and reasoning stream in when you use JiuwenSwarm.
-- **Three ways to plan, one interface.** openJiuwen Native runs in-process with just a model API key. JiuwenSwarm connects to a local gateway for web research. Sample Trip loads a pre-built example with no setup, model or API key.
+- **Three ways to plan, one interface.** openJiuwen Native runs in-process with just a model API key. JiuwenSwarm connects to a local gateway for **Deep Planning** — slower, more thorough steps that spend more tokens. Sample Trip loads a pre-built example with no setup, model or API key.
 - **One page for the whole trip.** Map pins by day, home and destination clocks, weather and climate, currency conversion, local phrases with pronunciation, budget breakdown, packing list, sharing and print/PDF.
 
 ---
@@ -85,7 +85,7 @@ TripWise is a ten-screen wizard. You answer three quick questions; the agent pla
 9. **Itinerary** — a timed day-by-day plan.
 10. **Summary** — map, bookings, budget, packing and sharing tools.
 
-Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. Prices from **openJiuwen Native** are model estimates; **JiuwenSwarm** can use its gateway's web tools for current prices and weather.
+Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. Prices from **openJiuwen Native** are model estimates; **JiuwenSwarm** runs **Deep Planning** — slower, more thorough steps that use more tokens.
 
 ### Small details that matter
 
@@ -133,7 +133,7 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 | Option | What it does | Typical speed | You need |
 |---|---|---|---|
 | **openJiuwen Native** | Runs the `openjiuwen` SDK inside the TripWise server — one model turn per planning step. Prices and availability are model estimates, not live lookups. | Seconds per step | A model API key (DeepSeek by default) |
-| **JiuwenSwarm** | Connects to a local JiuwenSwarm gateway over WebSocket. With the gateway's web tools, the agent can research current prices, hours and weather. | Can take minutes per step | A running JiuwenSwarm gateway (not bundled) |
+| **JiuwenSwarm** | Connects to a local JiuwenSwarm gateway over WebSocket. **Deep Planning** thinks longer and uses more tokens to work each step through more thoroughly. | Minutes per step | A running JiuwenSwarm gateway (not bundled) |
 | **Sample Trip** | Loads a pre-built Paris → Barcelona example instantly, ignoring your inputs. No model, no key, no gateway — best for trying the UI. | Instant | Nothing |
 
 <details>
@@ -141,23 +141,23 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 
 - **Just want to see the app?** In Settings choose **Sample Trip** — no key, no model, no gateway. It loads a pre-built example; your inputs are ignored. The trip summary's map, images, weather and rates still fetch from the internet.
 - **Want real plans with the shortest setup?** Pick **openJiuwen Native** with a DeepSeek (or Anthropic-compatible) model key.
-- **Want live, researched prices and weather?** Pick **JiuwenSwarm** and allow a few minutes per step while the gateway's web tools research.
+- **Want the deepest plan and don't mind the wait?** Pick **JiuwenSwarm** — its **Deep Planning** mode spends more time and tokens thinking each step through.
 
 For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Performance**, **Cluster** (multi-agent team) or **Code**.
 
 </details>
 
 <p align="center">
-  <img src="docs/assets/screens/settings-v2.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
+  <img src="docs/assets/screens/settings-v3.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
 </p>
-<p align="center"><sub><strong>Settings</strong> — three planning modes (JiuwenSwarm, openJiuwen Native, Sample Trip) and options per step. Changes apply instantly.</sub></p>
+<p align="center"><sub><strong>Settings</strong> — JiuwenSwarm Deep Planning, openJiuwen Native or Sample Trip, plus options per step. Changes apply instantly.</sub></p>
 
 ---
 
 ## Under the hood
 
 <p align="center">
-  <img src="docs/assets/architecture-v2.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three engines" width="100%">
+  <img src="docs/assets/architecture-v3.svg" alt="TripWise architecture — browser SPA, FastAPI backend and three engines" width="100%">
 </p>
 
 **Stack:** FastAPI + server-sent events on `:3025`; a zero-build vanilla JS single-page app with Leaflet/OpenStreetMap; trip state lives in the browser (`localStorage` plus a shareable URL hash). Live weather, exchange rates, geocoding and some images come from public internet services.
