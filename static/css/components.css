@@ -242,3 +242,28 @@
 .saved-trips-count{font-size:12px;color:var(--fg-dim);white-space:nowrap}
 #savedTripsList{display:flex;flex-direction:column;gap:8px}
 @media (max-width:640px){.saved-trips-toolbar input{min-width:0;width:100%;flex:1 1 100%}.saved-trips-count{width:100%}}
+
+/* -- S2 Plan Arena / orchestration canvas --------------------------- */
+.arena-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.arena-result{display:flex;flex-direction:column;gap:10px}
+.arena-replay-badge{align-self:flex-start;font-size:12px;font-weight:700;color:#E9C46A;border:1px solid rgba(233,196,106,.4);background:rgba(233,196,106,.08);border-radius:999px;padding:3px 9px}
+.workflow-canvas{border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(255,255,255,.025)}
+.workflow-title{font-size:12px;font-weight:700;color:var(--fg-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.workflow-nodes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.workflow-node{flex:0 0 auto;max-width:190px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:4px}
+.workflow-node.status-rejected{border-color:rgba(231,111,81,.55);background:rgba(231,111,81,.07)}
+.workflow-node.status-approved{border-color:rgba(42,157,143,.55);background:rgba(42,157,143,.07)}
+.workflow-node-top{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
+.workflow-dot{width:7px;height:7px;border-radius:50%;background:#2A9D8F;flex:none}
+.workflow-node.status-rejected .workflow-dot{background:#E76F51}
+.workflow-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workflow-status{margin-left:auto;font-size:12px;font-weight:600;color:var(--fg-dim);text-transform:uppercase;letter-spacing:.03em}
+.workflow-summary{font-size:12px;line-height:1.4;color:var(--fg-dim)}
+.arena-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arena-card{border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px}
+.arena-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13.5px}
+.arena-badge{font-size:12px;color:var(--fg-dim);border:1px solid var(--border);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.arena-metric{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--fg-dim)}
+.arena-metric strong{color:var(--fg);font-weight:600;text-align:right}
+.arena-win{font-size:12.5px;line-height:1.5;color:var(--fg-dim)}
+@media (max-width:640px){.arena-bar{padding:14px}.arena-cards{grid-template-columns:1fr}.review-head .btn{width:100%}}

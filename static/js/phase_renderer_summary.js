@@ -204,6 +204,7 @@ function renderSummary(){
   </nav>
   ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
   ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
+  ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
   <div class="summary-grid">
     <div class="summary-main">
       ${renderMapCard()}

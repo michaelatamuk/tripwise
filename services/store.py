@@ -571,6 +571,32 @@ def delete_memory(memory_id_or_key: str) -> None:
             raise NotFoundError("Memory not found")
 
 
+def insert_run(run: dict[str, Any]) -> dict[str, Any]:
+    """Persist a RunMetrics row (tokens/cost stay null when not reported)."""
+    rid = run.get("id") or _uid()
+    created = run.get("createdAt") or clock.iso()
+    with tx() as conn:
+        conn.execute(
+            "INSERT INTO runs(id, trip_id, mode, source, metrics_json, created_at) VALUES(?,?,?,?,?,?)",
+            (rid, run.get("tripId"), run.get("mode", "sample"), run.get("source", "sample"),
+             json.dumps({**run, "id": rid, "createdAt": created}, ensure_ascii=False), created),
+        )
+    return {**run, "id": rid, "createdAt": created}
+
+
+def list_runs(trip_id: Optional[str] = None, limit: int = 50) -> list[dict[str, Any]]:
+    conn = connect()
+    try:
+        if trip_id:
+            rows = conn.execute("SELECT metrics_json FROM runs WHERE trip_id=? ORDER BY created_at DESC LIMIT ?",
+                                (trip_id, limit)).fetchall()
+        else:
+            rows = conn.execute("SELECT metrics_json FROM runs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+        return [json.loads(r["metrics_json"]) for r in rows]
+    finally:
+        conn.close()
+
+
 def row_count(table: str) -> int:
     allowed = {"trips", "trip_revisions", "trip_documents", "bookings", "watches",
                "trip_events", "expenses", "profile_memories", "claims", "runs", "shares"}
