@@ -24,18 +24,14 @@ function renderSummaryHero(){
   const tdays=plural(b.days,"day");
   const tv=plural(numTravelers(),"traveler");
   const initial=esc((dest?.name||"?").trim().slice(0,1).toUpperCase());
-  // Provenance lives in the side note / summary footer / Settings, not over the destination.
-  // AI modes keep a subtle planner badge; the sample preview hero stays clean and viewer-focused.
-  const eyebrow=S.serverMode==="sample"
-    ? ""
-    : `${icon("bot")} Planned with AI · ${esc(modeDisplay(S.serverMode))}`;
+  // Keep the destination hero clean and viewer-focused for every planning mode —
+  // engine/mode details live in Settings / Agent Activity, not over the trip cover.
   const countdown=_countdownText();
   return `<section class="summary-hero ${img?"":"summary-hero-fallback"}" id="sm-overview" aria-label="Trip overview">
     ${img?`<img src="${esc(img)}" class="summary-hero-img" alt="${esc(dest?.name||"")}" onerror="this.remove();this.parentElement.classList.add('summary-hero-fallback')">`:""}
     ${img?"":`<span class="hero-initial" aria-hidden="true">${initial}</span>`}
     <div class="summary-hero-shade"></div>
     <div class="summary-hero-content">
-      ${eyebrow?`<div class="hero-eyebrow">${eyebrow}</div>`:""}
       <h1 class="hero-title">${esc(dest?.name||"Your trip")}${dest?.country?` <span class="hero-country">${esc(dest.country)}</span>`:""}</h1>
       <div class="hero-chips">
         <span class="hero-chip">${icon("plane")} ${esc(origin)} → ${esc(dest?.name||"")}</span>
