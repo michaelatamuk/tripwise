@@ -42,6 +42,11 @@ function applyCanonicalSampleState({resetResults=false}={}){
   S.prefs={interests:["Culture","Food"], style:"Mid-range comfort", priority:"Best experience"};
   if(resetResults) resetTripResults();
 }
+async function previewFinishedTrip(){
+  // One visible demo for users: the rich 5-day Barcelona & Costa Brava trip.
+  if (typeof loadRichDemoTrip === "function") { await loadRichDemoTrip(); return; }
+  startInstantPreview();
+}
 function startInstantPreview(){
   S.serverMode="sample";
   if(typeof _saveSettings==="function") _saveSettings();

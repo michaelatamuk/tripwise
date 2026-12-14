@@ -18,7 +18,7 @@ function renderProfile(){
   <label class="label">Special Needs<input class="${cls}" data-bind="profile.specialNeeds" value="${esc(S.profile.specialNeeds)}" placeholder="e.g. wheelchair access, vegetarian" ${roAttrs}/></label>
   <div class="btn-row step-cta">
     <button type="button" id="profileContinueBtn" class="btn primary" onclick="setPhase(1)" ${!String(S.profile.origin||"").trim()?"disabled":""}>Continue →</button>
-    ${ro?"":`<button type="button" class="btn secondary" onclick="startInstantPreview()">${icon("sparkles")} Preview a finished trip</button>`}
+    ${ro?"":`<button type="button" class="btn secondary" onclick="previewFinishedTrip()">${icon("sparkles")} Preview a finished trip</button>`}
   </div>
-  ${ro?"":`<div class="step-hint">Just want to look around first? <strong>Preview a finished trip</strong> opens a complete sample trip in one click — no setup needed.</div>`}
+  ${ro?"":`<div class="step-hint">Just want to look around first? <strong>Preview a finished trip</strong> opens the complete 5-day Barcelona &amp; Costa Brava sample trip in one click - no setup needed.</div>`}
 </div>`;}

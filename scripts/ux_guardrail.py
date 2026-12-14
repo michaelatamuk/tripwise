@@ -115,8 +115,8 @@ def run_desktop_flow(browser):
     }""")
     check(contrast["ratio"] >= 4.5, f"primary button contrast >= 4.5 ({contrast['ratio']:.2f})", contrast)
 
-    # one-click Instant Preview
-    page.click("button:has-text('Preview a finished trip')")
+    # wizard sample steps (Instant Preview engine; welcome CTA now opens the 5-day demo)
+    page.evaluate("startInstantPreview()")
     page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
     page.wait_for_timeout(400)
     canon = page.evaluate("({mode:S.serverMode, adults:S.profile.adults, children:S.profile.children, nights:tripNights(S.budget.dateFrom,S.budget.dateTo), days:tripDays(S.budget.dateFrom,S.budget.dateTo)})")
@@ -359,7 +359,7 @@ def run_skip_flow(browser):
     ctx, page, errors, bad = new_page(browser)
     page.goto(BASE + "/?guard=skip", wait_until="domcontentloaded")
     page.wait_for_timeout(700)
-    page.click("button:has-text('Preview a finished trip')")
+    page.evaluate("startInstantPreview()")
     page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
     select_first_card(page)
     click_primary(page, "Find Flights")
@@ -469,7 +469,7 @@ def run_mobile_flow(browser):
     check(all(x["h"] >= 44 and x["left"] >= 0 and x["right"] <= 390 for x in hb), "mobile header buttons are >=44px and within viewport", hb)
     shot(page, "mobile_01_landing")
 
-    page.click("button:has-text('Preview a finished trip')")
+    page.evaluate("startInstantPreview()")
     page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
     page.wait_for_timeout(700)
     assert_no_overflow(page, "mobile destinations")
