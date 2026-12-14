@@ -255,8 +255,7 @@ function renderSummaryFooter(){
   return `<footer class="summary-footer">
     <div class="footer-credit">
       ${isSample
-        ? `<span>${icon("sparkles")} <strong>Instant Preview</strong> — this is a pre-built sample trip; no AI model was used.</span>
-           <button type="button" class="btn small primary" onclick="openSettingsForAI()">Plan a trip like this →</button>`
+        ? `<span>${icon("sparkles")} <strong>Instant Preview</strong> — this is a pre-built sample trip; no AI model was used.</span>`
         : `<span>${icon("bot")} Planned with AI agents — powered by <strong>openJiuwen</strong> · ${esc(modeDisplay(S.serverMode))}</span>`}
     </div>
   </footer>`;

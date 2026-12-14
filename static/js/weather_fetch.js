@@ -142,19 +142,15 @@ function renderWeatherCard(){
         <span class="info-card-title">${icon("sun")} Typical weather · ${esc(dest.name)}</span>
         ${ltHtml}
       </div>
-      <div class="weather-hist">
-        <div class="weather-hist-icon"><div class="weather-emoji">${wIcon}</div><div class="muted" style="font-size:12px">${wLabel}</div></div>
-        <div>
-          <div class="meta-label">Typical range for your dates</div>
+      <div class="weather-main">
+        <div class="weather-emoji" aria-hidden="true">${wIcon}</div>
+        <div style="min-width:0">
           <div class="weather-range">${avgMin}° – ${avgMax}°</div>
-          <div class="muted" style="font-size:12px">Last year's range: ${absMin}° to ${absMax}°</div>
-        </div>
-        <div>
-          <div class="meta-label">Avg. precipitation</div>
-          <div class="weather-precip">${icon("sun")} ${avgPrecip} mm/day</div>
+          <div class="muted" style="font-size:12px">${wLabel} · last year ${absMin}° to ${absMax}°</div>
         </div>
       </div>
-      <div class="weather-note">Your trip is more than 2 weeks out — showing last year's weather for the same dates. Day-by-day forecasts aren't reliable this far ahead.</div>
+      <div class="weather-facts">${icon("sun")} <span><strong>${avgPrecip} mm/day</strong> avg. precipitation</span></div>
+      <div class="weather-note">More than 2 weeks out — based on the same dates last year, not a day-by-day forecast.</div>
     </div>`;
   }
 

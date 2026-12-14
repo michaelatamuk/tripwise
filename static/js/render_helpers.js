@@ -121,13 +121,6 @@ function editingBanner(){
     <button type="button" class="btn small" onclick="setPhase(9)">← Back to Summary</button>
   </div>`;
 }
-function sampleInputBanner(){
-  if(S.serverMode!=="sample") return "";
-  return `<div class="notice-info">
-    <div class="notice-info-text">${icon("sparkles")}<span><strong>Instant Preview</strong> uses a fixed sample trip — these values aren't editable.</span></div>
-    <button type="button" class="btn small primary" onclick="exitInstantPreview()">Plan my own trip</button>
-  </div>`;
-}
 const LOADING_TITLES={
   destinations:"Finding your destinations…",
   flights:"Searching flight options…",

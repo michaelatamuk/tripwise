@@ -33,7 +33,7 @@ const S = {
   weather:null, weatherStatus:"idle", weatherError:"", destCoords:null, tripTimezone:null, originTimezone:null, _confettiFired:false,
   currencyRate:null, currencyStatus:"idle", currencyError:"",
   packingChecked:{}, packingTab:'list', itineraryView:'list', voicePlaying:false,
-  phrasesOpen:false, ctxOpen:false, mapDayFilter:'all',
+  phrasesOpen:true, ctxOpen:false, mapDayFilter:'all',
   attractionImages:{}, hotelImages:{}, carImages:{}, flightImages:{}, destImages:{}, destHeroImage:null,
   _confirmDeleteTrip:null,
   // user-configurable result counts (saved/loaded by settings_modal.js)

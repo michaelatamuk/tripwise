@@ -12,7 +12,6 @@ function renderBudget(){
     <h2 class="title">What's your budget?</h2>
     <p class="desc">We'll optimize the plan around your dates and cost range.</p>
   </div>
-  ${sampleInputBanner()}
   <div class="grid-2 budget-grid">
     <label class="label">Total Budget<input class="${cls}" type="number" data-bind="budget.total" value="${esc(S.budget.total)}" placeholder="5000" ${roAttrs}/></label>
     <label class="label">Currency<select class="${cls}" data-bind="budget.currency" ${ro?"disabled":""}>

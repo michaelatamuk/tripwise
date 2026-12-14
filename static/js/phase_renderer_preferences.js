@@ -9,7 +9,6 @@ function renderPreferences(){
     <h2 class="title">What excites you?</h2>
     <p class="desc">Choose your interests and travel style.</p>
   </div>
-  ${sampleInputBanner()}
   <div><div class="label" style="margin-bottom:8px">Interests (pick multiple)</div>
     <div class="pill-row">${INTERESTS.map(i=>`<button ${pillAttrs(`toggleInterest('${esc(i)}')`,S.prefs.interests.includes(i))}>${esc(i)}</button>`).join("")}</div>
   </div>

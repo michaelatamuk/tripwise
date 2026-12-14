@@ -33,7 +33,7 @@ function resetTripResults(){
   S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.destCoords=null;
   S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
   S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
-  S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=false;
+  S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=true;
 }
 function applyCanonicalSampleState({resetResults=false}={}){
   const d=_defaultTripDates(30,1); // 1 night · 2 days — matches the pre-built 2-day plan
@@ -55,9 +55,6 @@ function exitInstantPreview(){
   if(typeof _saveSettings==="function") _saveSettings();
   if(typeof updateModeBadge==="function") updateModeBadge();
   render();
-}
-function openSettingsForAI(){
-  showSettingsModal();
 }
 function selectDestination(i){
   if(S.selectedDest!==i){

@@ -20,9 +20,9 @@
 ## Watch the tour
 
 <p align="center">
-  <img src="docs/assets/tripwise-tour.webp?v=3" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
+  <img src="docs/assets/tripwise-tour.webp?v=4" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
 </p>
-<p align="center"><sub>64-second product tour · <a href="docs/assets/tripwise-tour.mp4?v=3">Download MP4</a></sub></p>
+<p align="center"><sub>64-second product tour · <a href="docs/assets/tripwise-tour.mp4?v=4">Download MP4</a></sub></p>
 
 ---
 
@@ -60,7 +60,7 @@
       <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
     </td>
     <td width="50%">
-      <img src="docs/assets/screens/summary-cards-v4.webp" alt="Live clocks, climate, exchange rate and local phrases">
+      <img src="docs/assets/screens/summary-cards-v5.webp" alt="Live clocks, climate, exchange rate and local phrases">
     </td>
   </tr>
   <tr>

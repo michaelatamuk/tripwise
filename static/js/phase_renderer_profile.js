@@ -9,7 +9,6 @@ function renderProfile(){
     <h2 class="title">Who's traveling?</h2>
     <p class="desc">Tell us about your travel group so we can tailor the trip.</p>
   </div>
-  ${sampleInputBanner()}
   <div class="grid-2">
     <label class="label">Number of Adults<input class="${cls}" type="number" min="1" data-bind="profile.adults" value="${esc(S.profile.adults)}" ${roAttrs}/></label>
     <label class="label">Number of Children<input class="${cls}" type="number" min="0" data-bind="profile.children" value="${esc(S.profile.children)}" ${roAttrs}/></label>
