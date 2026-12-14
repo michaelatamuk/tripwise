@@ -113,14 +113,6 @@ The final **Your Trip** screen has two tabs: **Overview** (clean trip view) and 
 
 ## Trip tools in action
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/rich-summary-mobile-v2.webp?v=3">
-    <img src="docs/assets/screens/rich-summary-v2.webp?v=3" alt="TripWise Overview of the 5-day Barcelona & Costa Brava demo trip with Overview and Manage trip tabs, map, budget and itinerary" width="100%">
-  </picture>
-</p>
-<p align="center"><sub><strong>5-day demo trip · Overview</strong> — load it from <strong>My Trips → Load 5-day demo</strong>: a clean view-only trip with <strong>Overview / Manage trip</strong> tabs, $3,580 all-in vs $3,400 budget (incl. city tax) and the full daily itinerary.</sub></p>
-
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
