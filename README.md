@@ -20,7 +20,7 @@
 ## Watch the tour
 
 <p align="center">
-  <img src="docs/assets/tripwise-tour.webp?v=3" alt="TripWise tour — one-click Instant Preview through destinations, flights, hotels, car rental, attractions, itinerary and the trip dashboard" width="100%">
+  <img src="docs/assets/tripwise-tour.webp?v=3" alt="TripWise tour — from brief to destinations, flights, hotels, itinerary and trip summary" width="100%">
 </p>
 <p align="center"><sub>64-second product tour · <a href="docs/assets/tripwise-tour.mp4?v=3">Download MP4</a></sub></p>
 
@@ -28,50 +28,46 @@
 
 ## Why TripWise
 
-- **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Each step owns its skip action — skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
-- **You can watch the agent work.** A calm status chip expands into a live Agent Activity panel while planning, showing which engine is answering and what each step is doing. Expand any event — or hit **Expand all** — to inspect the full tool arguments, results and model answer, and a "How this trip was planned" drawer keeps the story on the summary.
-- **Three ways to plan, one interface.** JiuwenSwarm for **Deep Planning** — slower, more thorough steps that spend more tokens. openJiuwen Native for **Quick Planning** — in-process with just a model API key. Sample Trip for **Instant Preview** — a pre-built example with fixed sample values and no setup, model or key. Or open it in one click with **Preview a finished trip** on the first screen.
-- **A trip dashboard, not a dump.** An action-first summary puts dates, travelers, budget and Save/Share in the hero, links the map with your day-by-day itinerary in both directions, shows an all-in budget estimate with a trip health score, and keeps bookings and local phrases a tap away.
-- **Works on your phone too.** Every screen is responsive down to 390px: no horizontal scrolling, auto-centering step nav, a sticky Save/Share bar, wrapped Settings counts and the Agent Activity panel as a bottom sheet.
+- **From brief to itinerary.** Travelers, dates, budget and interests become scored destinations, flight and stay options, attractions and a timed day-by-day plan. Skip flights, hotels, car rental or attractions if you'd rather arrange those yourself.
+- **You can watch the agent work.** A live Agent Activity panel shows which engine is answering, the status and timing of each step, and the events that engine reports. Tool calls and reasoning stream in when you use JiuwenSwarm.
+- **Three ways to plan, one interface.** JiuwenSwarm for **Deep Planning** — slower, more thorough steps that spend more tokens. openJiuwen Native for **Quick Planning** — in-process with just a model API key. Sample Trip for an **Instant Preview** — a pre-built example with no setup, model or key.
+- **One page for the whole trip.** Map pins by day, home and destination clocks, weather and climate, currency conversion, local phrases with pronunciation, budget breakdown, packing list, sharing and print/PDF.
 
 ---
 
 ## A look inside
 
 <p align="center">
-  <img src="docs/assets/screens/summary-map-v3.webp" alt="TripWise trip summary: hero with dates and actions, trip map with numbered day pins, and budget breakdown" width="100%">
+  <img src="docs/assets/screens/summary-map-v4.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
 </p>
-<p align="center"><sub><strong>The trip dashboard</strong> — a cinematic hero with Save/Share and trip facts, a day-filtered OpenStreetMap linked to the itinerary, and budget health at a glance.</sub></p>
+<p align="center"><sub><strong>Trip summary</strong> — every activity pinned to the map by day, with your hotel and bookings below.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/screens/destinations-v3.webp" alt="Scored destination cards with photos and the Instant Preview notice" width="100%">
-</p>
-<p align="center"><sub><strong>Pick a destination</strong> — photo, scores, highlights and price estimates, with a clear selected state.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screens/itinerary-v3.webp" alt="Day-by-day itinerary with timed activities and costs" width="100%">
-</p>
-<p align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins, with list and timeline views.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screens/summary-budget-v3.webp" alt="Trip map beside budget breakdown, trip health score and bookings" width="100%">
-</p>
-<p align="center"><sub><strong>Budget &amp; trip health</strong> — booked costs plus an on-site estimate, with a health score that uses the same numbers.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screens/summary-cards-v3.webp" alt="Live clocks, typical weather, exchange rate and Spanish phrases" width="100%">
-</p>
-<p align="center"><sub><strong>Useful on the ground</strong> — clocks, typical weather, live exchange rates and Spanish phrases with pronunciation.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screens/settings-v6.webp" alt="TripWise settings — Deep Planning, Quick Planning and Instant Preview cards" width="62%">
-</p>
-<p align="center"><sub><strong>Three planning modes</strong> — Deep Planning, Quick Planning or Instant Preview, applied instantly.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screens/mobile-summary-v3.webp" alt="TripWise summary on a 390px phone screen with a sticky Save/Share bar" width="240">
-</p>
-<p align="center"><sub><strong>On your phone</strong> — sticky Save/Share bar, jump nav and no horizontal scrolling.</sub></p>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/screens/destinations-v4.webp" alt="Scored destination cards with live agent activity">
+    </td>
+    <td width="50%">
+      <img src="docs/assets/screens/itinerary-v4.webp" alt="Day-by-day itinerary with timed activities and costs">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Pick a destination</strong> — photo, scores, highlights and estimates.</sub></td>
+    <td align="center"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
+    </td>
+    <td width="50%">
+      <img src="docs/assets/screens/summary-cards-v4.webp" alt="Live clocks, climate, exchange rate and local phrases">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><strong>Everything you booked</strong> — flight, stay, car and attractions in one place.</sub></td>
+    <td align="center"><sub><strong>Useful on the ground</strong> — clocks, climate, live rates and phrases.</sub></td>
+  </tr>
+</table>
 
 > Screenshots are real captures from **Instant Preview (Sample Trip)**: Paris → Barcelona, 2 travelers, 1 night · 2 days, $2,000 budget. Photos, weather, exchange rates and map tiles still come from public internet services.
 
@@ -83,29 +79,29 @@
   <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then your Summary" width="100%">
 </p>
 
-TripWise is a ten-screen wizard. You answer three quick questions; the agent plans up to six steps from that brief; the last screen brings everything together. In a hurry? **Preview a finished trip** on the first screen opens a complete Instant Preview in one click — no setup needed.
+TripWise is a ten-screen wizard. You answer three quick questions; the agent plans up to six steps from that brief; the last screen brings everything together.
 
 1. **Travelers** — who's going and where from.
 2. **Budget** — dates, currency and total budget.
 3. **Preferences** — interests, travel style and top priority.
 4. **Destinations** — scored matches with highlights and price estimates.
-5. **Flights** — round-trip options; skip flights on this step if you'd rather book your own.
-6. **Hotels** — stays with ratings, amenities and neighbourhoods; skip hotels on this step.
-7. **Car Rental** — pickup, transmission and features; skip car rental on this step.
-8. **Attractions** — pick what to include; skip attractions on this step.
+5. **Flights** — round-trip options; skippable.
+6. **Hotels** — stays with ratings, amenities and neighbourhoods; skippable.
+7. **Car Rental** — pickup, transmission and features; skippable.
+8. **Attractions** — pick what to include; skippable.
 9. **Itinerary** — a timed day-by-day plan.
-10. **Summary** — action-first dashboard with map, itinerary, budget, bookings, packing and sharing tools.
+10. **Summary** — map, bookings, budget, packing and sharing tools.
 
-Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip a category on its own step, or click any completed step in the top bar to edit — a banner keeps **Back to Summary** one click away. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
+Later steps remember earlier choices because every step receives your trip context. Results appear as selectable cards: pick an option, regenerate a step, skip flights/hotels/car/attractions, or go back and change your mind. **Quick Planning** answers with model estimates; **Deep Planning** takes longer and uses more tokens for a more thorough pass.
 
 ### Small details that matter
 
 | Plan | Explore | Take it with you |
 |---|---|---|
-| Photos, ratings, prices and tips on every option | Map with day-filter chips, numbered pins and hotel marker linked to itinerary rows | Saved trips in your browser |
-| Outbound and return flight details with pros and cons | Home and destination clocks, typical weather and exchange rate | Compact shareable link that restores the trip |
-| Skip flights, hotels, car rental or attractions on their own step | All-in budget (booked + on-site estimate), donut chart and trip health score | Copy, WhatsApp, email and print/PDF |
-| Timeline view for the day-by-day plan | Language-aware phrases, collapsible bookings and "How this trip was planned" | Packing list with check-offs and read-aloud |
+| Photos, ratings, prices and tips on every option | Interactive map with numbered day pins and a hotel pin | Saved trips in your browser |
+| Outbound and return flight details with pros and cons | Home and destination clocks, weather and climate | Shareable link that restores the trip |
+| Skip flights, hotels, car rental or attractions | Live exchange rate and local budget conversion | Copy, WhatsApp, email and print/PDF |
+| Timeline view for the day-by-day plan | Budget bar, donut chart, trip health score and useful phrases | Packing list with check-offs and read-aloud |
 
 ---
 
@@ -123,7 +119,7 @@ uv run main.py
 
 Open **http://localhost:3025**.
 
-> **Just want to look around?** Click **Preview a finished trip** on the first screen — it loads a complete **Instant Preview** (Sample Trip) in one click with no key, model or gateway. You can also open **Settings** and pick **Deep Planning** (**JiuwenSwarm**, needs a running gateway), **Quick Planning** (**openJiuwen Native**, model API key), or **Instant Preview** (**Sample Trip**, fixed sample values, zero setup).
+> **Before your first step:** TripWise starts in **JiuwenSwarm** mode. Open **Settings** and pick **Deep Planning** (**JiuwenSwarm**, needs a running gateway), **Quick Planning** (**openJiuwen Native**, model API key), or **Instant Preview** (**Sample Trip**, zero setup).
 
 - **Want Deep Planning?** JiuwenSwarm needs a running JiuwenSwarm gateway, which is not bundled in this repo. Keep `JIUWENSWARM_WS_URL=ws://localhost:19000/ws` or point it at your gateway.
 - **Want Quick Planning?** Pick **openJiuwen Native** and put a key in `.env` (or export it):
@@ -135,7 +131,7 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 ```
 
   `.env.example` ships with a placeholder `ANTHROPIC_API_KEY=sk-ant-your-key-here` — remove or replace it before using openJiuwen Native, which falls back to that variable. If you point `OPENJIUWEN_BASE_URL` at another provider, set `OPENJIUWEN_MODEL` to a model it serves.
-- **No API key or gateway?** Use **Instant Preview** (**Sample Trip**) — either click **Preview a finished trip** on the first screen or choose it in Settings. A pre-built Paris → Barcelona example (2 travelers, 1 night · 2 days) loads instantly with fixed sample values and no AI model. The trip summary's map, images, weather and rates still use the internet.
+- **No API key or gateway?** In Settings choose **Sample Trip** (**Instant Preview**) — a pre-built Paris → Barcelona example loads instantly with no AI model. Your inputs are ignored; the trip summary's map, images, weather and rates still use the internet.
 
 ---
 
@@ -145,22 +141,25 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 |---|---|---|---|
 | **JiuwenSwarm** | **Deep Planning** - connects to a local JiuwenSwarm gateway over WebSocket. Thinks longer, uses more tokens, slower but more thorough. | Minutes per step | A running JiuwenSwarm gateway (not bundled) |
 | **openJiuwen Native** | **Quick Planning** — runs the `openjiuwen` SDK inside the TripWise server, one model turn per planning step. Fast; prices and availability are model estimates. | Seconds per step | A model API key (DeepSeek by default) |
-| **Sample Trip** | **Instant Preview** - loads a pre-built Paris → Barcelona example instantly with fixed sample values. One click from the welcome screen. No model, no key, no gateway. | Instant | Nothing |
+| **Sample Trip** | **Instant Preview** - loads a pre-built Paris → Barcelona example instantly, ignoring your inputs. No model, no key, no gateway. | Instant | Nothing |
 
 <details>
 <summary><strong>Which should I choose?</strong></summary>
 
 - **Want the deepest plan and don't mind the wait?** Pick **JiuwenSwarm** — **Deep Planning** spends more time and tokens thinking each step through.
 - **Want real plans fast?** Pick **openJiuwen Native** — **Quick Planning** runs in-process with a DeepSeek (or Anthropic-compatible) model key.
-- **Just want to see the app?** Click **Preview a finished trip** on the welcome screen (or pick **Instant Preview** in Settings) — no key, no model, no gateway. It loads a pre-built example with fixed sample values. The trip summary's map, images, weather and rates still fetch from the internet.
+- **Just want to see the app?** In Settings choose **Sample Trip** — **Instant Preview**, no key, no model, no gateway. It loads a pre-built example; your inputs are ignored. The trip summary's map, images, weather and rates still fetch from the internet.
 
 For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Performance**, **Cluster** (multi-agent team) or **Code**.
 
 </details>
 
+<p align="center">
+  <img src="docs/assets/screens/settings-v7.webp" alt="TripWise settings — three planning modes and result counts" width="62%">
+</p>
+<p align="center"><sub><strong>Settings</strong> — Deep Planning (JiuwenSwarm), Quick Planning (openJiuwen Native) or Instant Preview (Sample Trip), plus options per step.</sub></p>
+
 ---
-
-
 
 ## Under the hood
 
@@ -180,8 +179,7 @@ services/    openjiuwen_service.py           openJiuwen Native (in-process SDK)
              sample_service.py               pre-built sample trip (no model)
 utils/       prompts.py · json_parser.py · context_builder.py
 static/      index.html · css/ · js/ · pics/
-tests/       pytest suite (modes, routing, JSON parsing, sample data)
-scripts/     ux_guardrail.py — Playwright desktop + mobile UX checks
+tests/       pytest suite (modes, routing, JSON parsing)
 docs/assets/ README visuals and screenshots
 ```
 
@@ -192,7 +190,6 @@ docs/assets/ README visuals and screenshots
 | `POST /api/travel/stream` | Run one planning step; streams SSE events and a final JSON result |
 | `POST /api/travel` | Same, non-streaming fallback |
 | `GET /health` · `GET /api/config` | Health and UI defaults |
-| `GET /api/geocode?q=` | Same-origin geocoding proxy (Open-Meteo) for weather, clocks and the hotel pin |
 
 | Environment variable | Default | Purpose |
 |---|---|---|
@@ -205,7 +202,7 @@ docs/assets/ README visuals and screenshots
 | `WS_TIMEOUT` | `1800` | Max seconds per agent step |
 | `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
 
-Run the unit tests with `uv run pytest`. With the app running on `:3025`, `python scripts/ux_guardrail.py` (requires Playwright + Chromium) checks the desktop and 390px mobile flows, skip flow, edit navigation, modals/accessibility, share-link size and layout overflow end to end.
+Run the tests with `uv run pytest`.
 
 ---
 
