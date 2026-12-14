@@ -68,8 +68,8 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v5.webp">
-    <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip overview with a map of numbered day markers" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v5.webp?v=6">
+    <img src="docs/assets/screens/summary-map-v5.webp?v=6" alt="TripWise trip overview with a map of numbered day markers" width="100%">
   </picture>
 </p>
 <p align="center"><sub><strong>Trip overview</strong> — every stop pinned to the map by day, with your budget, a trip score and the day-by-day plan alongside.</sub></p>
@@ -96,14 +96,14 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
   <tr>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v2.webp">
-        <img src="docs/assets/screens/summary-booking-v4.webp" alt="Flight, accommodation and car rental cards">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v2.webp?v=6">
+        <img src="docs/assets/screens/summary-booking-v4.webp?v=6" alt="Flight, accommodation and car rental cards">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v2.webp">
-        <img src="docs/assets/screens/summary-cards-v5.webp" alt="Local time, weather, exchange rate and useful phrases">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v2.webp?v=6">
+        <img src="docs/assets/screens/summary-cards-v5.webp?v=6" alt="Local time, weather, exchange rate and useful phrases">
       </picture>
     </td>
   </tr>
