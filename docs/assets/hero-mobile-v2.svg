@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 540" width="390" height="540" role="img" aria-label="TripWise — AI trip planner. A trip travels down from a dotted flight arc into a winding road with a car, then becomes a walking path between town landmarks, ending at a hotel on day three.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 486" width="390" height="486" role="img" aria-label="TripWise - AI trip planner. A trip travels down from a dotted flight arc into a winding road with a car, then becomes a walking path between town landmarks, ending at a hotel on day three.">
   <title>TripWise — The Long Way There (mobile)</title>
   <desc>Portrait hero: TripWise wordmark, tagline and a multi-modal trip illustration with flight arc, car road, town landmarks, walking trail and day pins 1, 2 and 3.</desc>
   <defs>
-    <clipPath id="a_card"><rect width="390" height="540" rx="26"/></clipPath>
+    <clipPath id="a_card"><rect width="390" height="486" rx="26"/></clipPath>
 
     <linearGradient id="a_bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#070A11"/>
@@ -88,17 +88,17 @@
 
   <g clip-path="url(#a_card)">
     <!-- night canvas -->
-    <rect width="390" height="540" fill="url(#a_bg)"/>
-    <ellipse cx="322" cy="430" rx="250" ry="210" fill="url(#a_haze)"/>
-    <ellipse cx="112" cy="330" rx="215" ry="175" fill="url(#a_hazeTeal)"/>
+    <rect width="390" height="486" fill="url(#a_bg)"/>
+    <ellipse cx="322" cy="408" rx="250" ry="190" fill="url(#a_haze)"/>
+    <ellipse cx="112" cy="318" rx="215" ry="165" fill="url(#a_hazeTeal)"/>
 
     <!-- foreground terrain bands -->
-    <path d="M 0 462 C 78 444 156 468 238 454 C 300 444 346 448 390 438 L 390 540 L 0 540 Z" fill="#101C2A"/>
-    <path d="M 0 502 C 104 486 222 498 390 474 L 390 540 L 0 540 Z" fill="#0A111B"/>
-    <path d="M 0 462 C 78 444 156 468 238 454 C 300 444 346 448 390 438" fill="none" stroke="#68C7BB" stroke-opacity="0.18" stroke-width="1.4"/>
+    <path d="M 0 408 C 74 392 152 414 234 400 C 298 389 344 394 390 384 L 390 486 L 0 486 Z" fill="#101C2A"/>
+    <path d="M 0 442 C 102 428 222 438 390 418 L 390 486 L 0 486 Z" fill="#0A111B"/>
+    <path d="M 0 408 C 74 392 152 414 234 400 C 298 389 344 394 390 384" fill="none" stroke="#68C7BB" stroke-opacity="0.18" stroke-width="1.4"/>
 
     <!-- scaled journey illustration -->
-    <g transform="translate(-189 329) scale(0.44)">
+    <g transform="translate(-258 234) scale(0.52)">
 <!-- ============ 1. FLIGHT ============ -->
     <g id="a-flight">
       <!-- soft glow following the arc -->
@@ -241,35 +241,35 @@
     <!-- ============ DAY PINS ============ -->
     <g id="a-pins" font-family="'DM Sans','Segoe UI',system-ui,sans-serif" font-weight="700" text-anchor="middle" filter="url(#a_pinShadow)">
       <!-- day 1: landing -->
-      <circle cx="1152" cy="212" r="29" fill="none" stroke="#E76F51" stroke-opacity="0.38" stroke-width="1.6"/>
-      <circle cx="1152" cy="212" r="20" fill="#E76F51" stroke="#070A11" stroke-width="4"/>
-      <text x="1152" y="218.7" font-size="19.5" fill="#FFFFFF">1</text>
+      <circle cx="1152" cy="212" r="34" fill="none" stroke="#E76F51" stroke-opacity="0.38" stroke-width="1.8"/>
+      <circle cx="1152" cy="212" r="24" fill="#E76F51" stroke="#070A11" stroke-width="4.5"/>
+      <text x="1152" y="220.2" font-size="23" fill="#FFFFFF">1</text>
 
       <!-- day 2: parked, heading out on foot -->
-      <circle cx="768" cy="396" r="29" fill="none" stroke="#E9C46A" stroke-opacity="0.38" stroke-width="1.6"/>
-      <circle cx="768" cy="396" r="20" fill="#E9C46A" stroke="#070A11" stroke-width="4"/>
-      <text x="768" y="402.7" font-size="19.5" fill="#1D1507">2</text>
+      <circle cx="768" cy="396" r="34" fill="none" stroke="#E9C46A" stroke-opacity="0.38" stroke-width="1.8"/>
+      <circle cx="768" cy="396" r="24" fill="#E9C46A" stroke="#070A11" stroke-width="4.5"/>
+      <text x="768" y="404.2" font-size="23" fill="#1D1507">2</text>
 
       <!-- day 3: hotel -->
-      <circle cx="1014" cy="355" r="29" fill="none" stroke="#2A9D8F" stroke-opacity="0.45" stroke-width="1.6"/>
-      <circle cx="1014" cy="355" r="20" fill="#2A9D8F" stroke="#070A11" stroke-width="4"/>
-      <text x="1014" y="361.7" font-size="19.5" fill="#FFFFFF">3</text>
+      <circle cx="1014" cy="355" r="34" fill="none" stroke="#2A9D8F" stroke-opacity="0.45" stroke-width="1.8"/>
+      <circle cx="1014" cy="355" r="24" fill="#2A9D8F" stroke="#070A11" stroke-width="4.5"/>
+      <text x="1014" y="363.2" font-size="23" fill="#FFFFFF">3</text>
     </g>
     </g>
 
     <!-- mobile copy -->
     <g font-family="'DM Sans','Segoe UI',system-ui,sans-serif">
-      <circle cx="30" cy="47" r="3.8" fill="#E76F51"/>
-      <text x="42" y="52" font-size="13.5" font-weight="700" letter-spacing="2.2" fill="#E8B58C">AI TRIP PLANNER</text>
-      <text x="26" y="140" font-family="'Playfair Display',Georgia,'Times New Roman',serif" font-size="70" font-weight="700" letter-spacing="-1" fill="#F6F2EA">Trip<tspan fill="url(#a_accent)">Wise</tspan></text>
+      <circle cx="30" cy="38" r="3.8" fill="#E76F51"/>
+      <text x="42" y="43" font-size="13.5" font-weight="700" letter-spacing="2.2" fill="#E8B58C">AI TRIP PLANNER</text>
+      <text x="26" y="123" font-family="'Playfair Display',Georgia,'Times New Roman',serif" font-size="70" font-weight="700" letter-spacing="-1" fill="#F6F2EA">Trip<tspan fill="url(#a_accent)">Wise</tspan></text>
       <g font-size="20" font-weight="600" fill="#EEE7DC">
-        <text x="28" y="198">Tell it where you dream of going.</text>
-        <text x="28" y="226">Get a trip you'll actually take.</text>
+        <text x="28" y="175">Tell it where you dream of going.</text>
+        <text x="28" y="201">Get a trip you'll actually take.</text>
       </g>
-      <text x="28" y="268" font-size="14.5" font-weight="400" fill="#A9A39B">Flights · Stays · Car · Days — all in one place.</text>
+      <text x="28" y="234" font-size="14.5" font-weight="400" fill="#A9A39B">Flights · Stays · Car · Days — all in one place.</text>
     </g>
 
     <!-- fine card edge -->
-    <rect x="1" y="1" width="388" height="538" rx="25" fill="none" stroke="#F6F2EA" stroke-opacity="0.09" stroke-width="2"/>
+    <rect x="1" y="1" width="388" height="484" rx="25" fill="none" stroke="#F6F2EA" stroke-opacity="0.09" stroke-width="2"/>
   </g>
 </svg>
