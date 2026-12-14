@@ -16,8 +16,22 @@ function selectServer(mode){
   if(el) el.textContent=SERVER_LABELS[mode]||mode;
 }
 function toggleInterest(i){
-  const l=S.prefs.interests;
-  S.prefs.interests=l.includes(i)?l.filter(x=>x!==i):[...l,i];
+  const cur=(window.TripStore?TripStore.getInput().preferences.interests:S.prefs.interests)||[];
+  const l=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i];
+  if(window.TripStore) TripStore.updateInput('preferences.interests', l);
+  else S.prefs.interests=l;
+  render();
+}
+function setBudgetFlexibility(f){
+  if(window.TripStore) TripStore.updateInput('budget.flexibility', f); else S.budget.flexibility=f;
+  render();
+}
+function setPrefStyle(s){
+  if(window.TripStore) TripStore.updateInput('preferences.style', s); else S.prefs.style=s;
+  render();
+}
+function setPrefPriority(p){
+  if(window.TripStore) TripStore.updateInput('preferences.priority', p); else S.prefs.priority=p;
   render();
 }
 
@@ -40,6 +54,7 @@ function applyCanonicalSampleState({resetResults=false}={}){
   S.profile={adults:"2", children:"0", childAges:"", specialNeeds:"", origin:"Paris"};
   S.budget={total:"2000", currency:"USD ($)", dateFrom:d.dateFrom, dateTo:d.dateTo, flexibility:"±1 week"};
   S.prefs={interests:["Culture","Food"], style:"Mid-range comfort", priority:"Best experience"};
+  if(window.TripStore && typeof TripStore.syncInputFromLegacy==="function") TripStore.syncInputFromLegacy();
   if(resetResults) resetTripResults();
 }
 async function previewFinishedTrip(){

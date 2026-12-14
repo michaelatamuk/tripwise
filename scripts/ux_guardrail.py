@@ -103,6 +103,10 @@ def run_desktop_flow(browser):
 
     check("Who's traveling?" in page.locator(".title").inner_text(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").is_visible(), "landing shows one-click Preview CTA")
+    page.locator('[data-bind="profile.adults"]').fill("3")
+    inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
+    check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
+          "TripStore receives wizard Travelers input and mirrors legacy state", inp_check)
     assert_no_overflow(page, "landing")
     shot(page, "desktop_01_landing")
 

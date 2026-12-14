@@ -231,6 +231,7 @@
     S._serverTripId = trip.id;
     S._serverRevisionSeq = trip.revisionSeq || 1;
     _canonicalCache = _clone(trip);
+    _syncInputFromLegacy();
     return true;
   }
 
@@ -273,7 +274,78 @@
     return { ok: errors.length === 0, errors };
   }
 
+  let _inputState = null;
+  function _readLegacyInput() {
+    const p = (typeof S !== "undefined" && S.profile) || {};
+    const b = (typeof S !== "undefined" && S.budget) || {};
+    const pr = (typeof S !== "undefined" && S.prefs) || {};
+    return {
+      travelers: { adults: p.adults == null ? "1" : p.adults, children: p.children == null ? "0" : p.children },
+      origin: p.origin || "",
+      childAges: p.childAges || "",
+      specialNeeds: p.specialNeeds || "",
+      budget: {
+        total: b.total == null ? "" : b.total,
+        currency: b.currency || "USD ($)",
+        dateFrom: b.dateFrom || "",
+        dateTo: b.dateTo || "",
+        flexibility: b.flexibility || "exact",
+      },
+      preferences: {
+        interests: Array.isArray(pr.interests) ? pr.interests.slice() : [],
+        style: pr.style || "",
+        priority: pr.priority || "",
+      },
+    };
+  }
+  function _syncInputFromLegacy() { _inputState = _readLegacyInput(); return _clone(_inputState); }
+
   const TripStore = {
+    getInput() {
+      if (!_inputState) _inputState = _readLegacyInput();
+      return _clone(_inputState);
+    },
+    syncInputFromLegacy() {
+      return _syncInputFromLegacy();
+    },
+    updateInput(path, value) {
+      if (!_inputState) _inputState = _readLegacyInput();
+      const parts = String(path || "").split(".");
+      const sec = parts[0];
+      const key = parts.slice(1).join(".");
+      if (!key) {
+        if (sec === "origin" || sec === "childAges" || sec === "specialNeeds") {
+          _inputState[sec] = value;
+          if (typeof S !== "undefined" && S.profile) S.profile[sec] = value;
+          _emitCanonical(_canonicalCache || _inputState);
+          return true;
+        }
+        return false;
+      }
+      if (sec === "travelers") {
+        _inputState.travelers[key] = value;
+        if (typeof S !== "undefined" && S.profile) S.profile[key] = value;
+      } else if (sec === "budget") {
+        _inputState.budget[key] = value;
+        if (typeof S !== "undefined" && S.budget) S.budget[key] = value;
+      } else if (sec === "preferences" || sec === "prefs") {
+        _inputState.preferences[key] = Array.isArray(value) ? value.slice() : value;
+        if (typeof S !== "undefined" && S.prefs) S.prefs[key] = Array.isArray(value) ? value.slice() : value;
+      } else {
+        return false;
+      }
+      _emitCanonical(_canonicalCache || _inputState);
+      return true;
+    },
+    updateFromBind(sec, key, value) {
+      if (sec === "profile") {
+        const path = (key === "adults" || key === "children") ? `travelers.${key}` : key;
+        return this.updateInput(path, value);
+      }
+      if (sec === "budget") return this.updateInput(`budget.${key}`, value);
+      if (sec === "prefs") return this.updateInput(`preferences.${key}`, value);
+      return false;
+    },
     capture() {
       return canonicalStateFromLegacy((typeof S !== "undefined" && S._serverTripId) || null);
     },

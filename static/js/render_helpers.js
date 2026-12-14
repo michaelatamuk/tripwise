@@ -93,7 +93,11 @@ function bindInputs(){
       const [sec,key]=t.dataset.bind.split(".");
       let v=t.value;
       if(t.type==="number") v=v===""?"":Number(v);
-      S[sec][key]=v;
+      let routed=false;
+      if(window.TripStore && typeof window.TripStore.updateFromBind==="function"){
+        routed=TripStore.updateFromBind(sec,key,v);
+      }
+      if(!routed) S[sec][key]=v;
       if(e.type==="change"){ render(); return; }
       _syncLiveInputs();
     };
