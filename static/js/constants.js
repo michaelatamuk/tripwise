@@ -8,7 +8,7 @@ const PHASES = [
   { id:"carrental",     label:"Car Rental",   icon:"car" },
   { id:"attractions",   label:"Attractions",  icon:"ticket" },
   { id:"itinerary",     label:"Itinerary",    icon:"calendar" },
-  { id:"summary",       label:"Trip Hub",     icon:"map" },
+  { id:"summary",       label:"Your Trip",     icon:"map" },
 ];
 
 const INTERESTS  = ["Beach","Culture","Adventure","Food","Nature","Nightlife","History","Shopping","Wellness","Family Fun","Photography","Architecture"];
