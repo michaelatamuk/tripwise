@@ -46,14 +46,14 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
 
-| Plan and change | During the trip | Your data |
+| Plan and change | Trip tools | Your data |
 |---|---|---|
-| **Change My Trip** — ask for changes in plain words, see a preview, apply or undo | **Booking Inbox** — paste or upload a confirmation (text, PDF, photo); reads scans, hides card numbers, Undo | **Local library** — change history, undo, export/import, backup |
-| **Trip check** — checks budget, timing, weather, walking and prices; one-click safe fixes | **Today & Watch** — today's plan, quick re-plans, live weather, alerts | **Settings** — AI key, email/phone alerts, backup, export trip |
-| **Plan Arena** — Quick vs Deep side by side | **Offline & Spend** — offline pack, calendar file, install as an app, spending, memories | **Optional AI suggestions** — checked before applying, plus one extra scenario |
-| **Tradeoffs** — asks you before big changes | **Insights** — price sources, what-if scenarios, day simulator, share links | **5-day demo** — `My Trips → Load 5-day demo` |
+| **Change My Trip** — say what you want different in your own words; preview the change before applying, undo anytime | **Booking Inbox** — paste or upload a booking confirmation (text, PDF or photo); reads scans, hides card numbers, compares it with your plan | **Local library** — saves trips on your computer with change history, undo, export/import and backup |
+| **Trip check** — checks the plan for problems (over budget, tight timing, bad weather, too much walking, unconfirmed prices); offers one-click safe fixes | **Today & Watch** — shows today's plan, re-plans the day if something changes, and sends weather alerts | **Settings** — choose how to plan, add an AI model key, set email/phone alerts, backup or export your trip |
+| **Plan Arena** — compares the fast plan and the slower, more detailed plan side by side | **Offline & Spend** — keeps an offline copy of the trip and a calendar file, installs as an app, tracks spending and remembers your travel preferences | **Optional AI suggestions** — the AI can suggest fixes and one extra plan idea; each suggestion is checked before it can be applied |
+| **Tradeoffs** — asks you to choose before a change that costs more or takes longer | **Insights** — shows where prices came from, compares alternative plans, tests changes to one day, shares a read-only link | **5-day demo** — a ready-made example trip to try all the tools: `My Trips → Load 5-day demo` |
 
-- **Three ways to plan:** Deep (JiuwenSwarm), Quick (openJiuwen Native), Instant Preview (a ready-made example, no key).
+- **Three ways to plan:** Deep — slower and more detailed; Quick — fast with an AI key; Instant Preview — a ready-made example with no key.
 - **Watch the plan being made:** each step shows its progress and timing.
 - **One page for the trip:** map, local time, weather, exchange rates, phrases, budget, packing list, sharing and print/PDF.
 - Prices in Quick and Deep are **estimates from the planner**, not live booking quotes.
@@ -72,7 +72,7 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
     <img src="docs/assets/screens/summary-map-v5.webp" alt="TripWise trip summary with a map of numbered day markers" width="100%">
   </picture>
 </p>
-<p align="center"><sub><strong>Trip summary</strong> — every stop pinned to the map by day, with your budget, trip health and day-by-day itinerary alongside.</sub></p>
+<p align="center"><sub><strong>Trip summary</strong> — every stop pinned to the map by day, with your budget, a trip score and the day-by-day plan alongside.</sub></p>
 
 <table>
   <tr>
@@ -90,7 +90,7 @@ Open **Overview** to look at your trip, and **Manage trip** when you want to cha
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Pick a destination</strong> — photo, scores, highlights and estimates.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Pick a destination</strong> — photo, match score, highlights and estimated prices.</sub></td>
     <td width="50%" align="center" valign="top"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
   </tr>
   <tr>
@@ -131,7 +131,7 @@ TripWise walks you through 10 steps. You answer three quick questions; the AI pl
 1. **Travelers** — who's going and where from.
 2. **Budget** — dates, currency and total budget.
 3. **Preferences** — interests, travel style and main priority.
-4. **Destinations** — suggested places with match scores, highlights and price estimates.
+4. **Destinations** — suggested places with a match score, highlights and estimated prices.
 5. **Flights** — round-trip options; you can skip this step.
 6. **Hotels** — stays with ratings, amenities and neighbourhoods; you can skip this step.
 7. **Car Rental** — pickup details and car features; you can skip this step.
@@ -145,7 +145,7 @@ Each step remembers your earlier answers. Results appear as cards: pick one, gen
 
 - **Plan:** photos, ratings, prices, pros and cons, skip steps, timeline view.
 - **Explore:** map pins by day, local time, weather, exchange rates, budget charts, phrases.
-- **Take it with you:** saved trips, share links, offline pack, calendar file, install as an app, spending tracker, packing list, print/PDF.
+- **Take it with you:** saved trips, share links, an offline copy of the trip, calendar file, install as an app, spending tracker, packing list, print/PDF.
 
 ---
 
@@ -189,7 +189,7 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 ## Pick how to plan
 
 - **JiuwenSwarm — Deep Planning.** Uses a separate JiuwenSwarm server. Takes longer and gives a more detailed plan. **Typical speed:** minutes per step. **You need:** a running JiuwenSwarm server (not included).
-- **openJiuwen Native — Quick Planning.** Runs inside TripWise with a model key. Fast; prices and availability are estimates from the AI model. **Typical speed:** seconds per step. **You need:** a model API key (DeepSeek by default).
+- **openJiuwen Native — Quick Planning.** Runs inside TripWise with an AI model key. Fast; prices and availability are estimates from the AI model. **Typical speed:** seconds per step. **You need:** an AI model key (DeepSeek by default).
 - **Sample Trip — Instant Preview.** Loads a ready-made Paris → Barcelona example instantly with fixed sample values. One click from the welcome screen. **Typical speed:** instant. **You need:** nothing.
 
 <details>
@@ -209,7 +209,7 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
     <img src="docs/assets/screens/settings-v8.webp" alt="TripWise settings — three planning modes and result counts" width="100%">
   </picture>
 </p>
-<p align="center"><sub><strong>Settings</strong> — Deep Planning (JiuwenSwarm), Quick Planning (openJiuwen Native) or Instant Preview (Sample Trip), plus options per step.</sub></p>
+<p align="center"><sub><strong>Settings</strong> — pick how the plan is made: Deep Planning, Quick Planning or Instant Preview, plus options for each step.</sub></p>
 
 ---
 
