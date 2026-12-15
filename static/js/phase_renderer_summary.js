@@ -315,7 +315,7 @@ function renderSummary(){
           <div class="edit-tool-group-title">${esc(t("work.groupPlan","Change the plan"))}</div>
           <div class="edit-tool-group-btns">
             ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),_eu("Change plans, hotel or flight with a preview before anything is applied."))}
-            ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),t("arena.cardDesc","See a recorded Quick vs Deep benchmark."))}
+            ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),t("arena.cardDesc","Compare Quick and Deep live on this trip."))}
             ${editToolBtn("tradeoffs","exchange",t("summary.tradeoffs","Tradeoffs"),_eu("Compare tradeoffs before choosing."))}
           </div>
         </div>

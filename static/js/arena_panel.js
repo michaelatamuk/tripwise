@@ -1,7 +1,7 @@
-/* ── S2 Plan Arena + workflow/critic metrics panel ────────────────── */
+/* ── S2 Plan Arena — live Quick vs Deep comparison for the current trip ── */
 (function () {
   function ui() {
-    if (!S._arenaUI) S._arenaUI = { running: false, workflow: [], arena: null, error: null, busy: false };
+    if (!S._arenaUI) S._arenaUI = { running: false, workflow: [], arena: null, error: null, busy: false, steps: [] };
     return S._arenaUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
@@ -14,9 +14,9 @@
       <div class="review-head">
         <div class="review-head-text">
           <div class="review-title">Plan Arena</div>
-          <div class="muted review-sub">${esc(_t("arena.sub", "A recorded example of Quick Planning vs Deep Planning on a sample trip. It replays saved benchmark results — it does not run live Deep agents."))}</div>
+          <div class="muted review-sub">${esc(_t("arena.sub", "Runs Quick Planning and Deep Planning live on this trip — real time, token usage and results. Your trip is not changed."))}</div>
         </div>
-        <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>${esc(_t("arena.showReplay", "Show replayed comparison"))}</button>
+        <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>${esc(_t("arena.showReplay", "Run live comparison"))}</button>
       </div>
       <div id="arenaStatus" aria-live="polite">${_arenaStatusHtml()}</div>
     </div>`;
@@ -30,7 +30,7 @@
   function _wfHtml(events) {
     if (!events || !events.length) return '';
     return `<div class="workflow-canvas" data-testid="workflow-canvas">
-      <div class="workflow-title">${esc(_u("Orchestration · Critic loop"))}</div>
+      <div class="workflow-title">${esc(_t("arena.liveWorkflowTitle", "Live engine runs"))}</div>
       <div class="workflow-nodes">
         ${events.map(w => `<div class="workflow-node status-${_esc(w.status)}" data-agent-id="${_esc(w.agentId)}">
           <div class="workflow-node-top"><span class="workflow-dot"></span><span class="workflow-name">${esc(_u(w.agentName || w.agentId))}</span><span class="workflow-status">${esc(_u(w.status))}</span></div>
@@ -40,46 +40,170 @@
     </div>`;
   }
 
-  function _metricsCard(title, data, badge) {
-    const tokens = data.tokensReported && data.tokens != null ? `${data.tokens.toLocaleString()} ${_u("tokens")}` : `— ${_u("tokens")}`;
+  function _engineError(kind, err) {
+    const code = err && err.code;
+    if (kind === 'quick' && code === 'missing_key') {
+      return _t("arena.quickMissingKey", "Quick Planning is unavailable: no model API key. Add one in Settings → Quick Planning.");
+    }
+    if (kind === 'deep' && code === 'gateway_unavailable') {
+      return _t("arena.deepUnavailable", "Deep Planning is unavailable: the local JiuwenSwarm gateway is not reachable. Start it and try again.");
+    }
+    if (kind === 'deep' && code === 'gateway_busy') {
+      return _t("arena.deepBusy", "Deep Planning is busy: the local JiuwenSwarm gateway queue is full. Wait a moment and try again.");
+    }
+    const prefix = kind === 'quick'
+      ? _t("arena.quickFailed", "Quick Planning failed")
+      : _t("arena.deepFailed", "Deep Planning failed");
+    const detail = (err && (err.message || '')) || '';
+    return detail ? `${prefix}: ${_u(detail)}` : prefix;
+  }
+
+  function _checkLabel(c) {
+    switch (c && c.key) {
+      case 'validJson': return _t("arena.check.validJson", "Valid JSON plan");
+      case 'coversDays': return _t("arena.check.coversDays", "All trip days covered");
+      case 'withinBudget': return _t("arena.check.withinBudget", "Within budget");
+      default: return c && c.key ? String(c.key) : '';
+    }
+  }
+
+  function _checkDetail(c) {
+    if (!c) return '';
+    if (c.key === 'coversDays') return `${c.actual ?? 0}/${c.expected ?? 0}`;
+    if (c.key === 'withinBudget') {
+      const cost = c.cost != null ? `$${Number(c.cost).toLocaleString()}` : '—';
+      const budget = c.budget != null ? ` / $${Number(c.budget).toLocaleString()}` : '';
+      return cost + budget;
+    }
+    return c.passed ? _t("arena.pass", "Passed") : _t("arena.fail", "Not met");
+  }
+
+  function _metricsCard(title, data, kind) {
+    const ok = data && data.status === 'ok';
+    if (!ok) {
+      const badge = (data && data.status === 'unavailable')
+        ? _t("arena.unavailable", "Unavailable")
+        : _t("arena.failed", "Failed");
+      return `<div class="arena-card arena-card-offline" data-testid="arena-card-${kind}">
+        <div class="arena-card-head"><strong>${esc(_t(title === 'Quick Planning' ? "arena.quick" : "arena.deep", title))}</strong><span class="arena-badge arena-badge-warn">${esc(badge)}</span></div>
+        <div class="arena-card-error">${esc(_engineError(kind, { code: data && data.code, message: data && data.error }))}</div>
+      </div>`;
+    }
+    const tokens = data.tokensReported && data.tokens != null ? `${Number(data.tokens).toLocaleString()} ${_u("tokens")}` : `— ${_u("tokens")}`;
     const cost = data.costReported && data.costUsd != null ? `$${data.costUsd}` : `— ${_u("cost")}`;
-    const constraints = data.constraintsMet || {};
-    const okCount = Object.values(constraints).filter(Boolean).length;
-    return `<div class="arena-card">
-      <div class="arena-card-head"><strong>${esc(_u(title))}</strong>${badge ? `<span class="arena-badge">${esc(_u(badge))}</span>` : ''}</div>
+    const checks = data.checks || [];
+    const met = checks.filter(c => c.passed).length;
+    const badge = [data.engine ? _u(data.engine) : '', data.model || ''].filter(Boolean).join(' · ');
+    return `<div class="arena-card" data-testid="arena-card-${kind}">
+      <div class="arena-card-head"><strong>${esc(_t(title === 'Quick Planning' ? "arena.quick" : "arena.deep", title))}</strong>${badge ? `<span class="arena-badge">${esc(badge)}</span>` : ''}</div>
       <div class="arena-metric"><span>${esc(_u("Elapsed"))}</span><strong>${_fmtMs(data.elapsedMs)}</strong></div>
       <div class="arena-metric"><span>${esc(_u("Usage"))}</span><strong>${esc(tokens)} · ${esc(cost)}</strong></div>
-      <div class="arena-metric"><span>${esc(_u("Critic revisions"))}</span><strong>${esc(data.criticRevisions ?? 0)}</strong></div>
-      <div class="arena-metric"><span>${esc(_u("Constraints met"))}</span><strong>${okCount}/${Object.keys(constraints).length || 0}</strong></div>
+      <div class="arena-metric"><span>${esc(_u("Tool calls"))}</span><strong>${esc(data.toolCalls ?? 0)}</strong></div>
+      <div class="arena-metric"><span>${esc(_u("Checks passed"))}</span><strong>${met}/${checks.length}</strong></div>
+      ${checks.length ? `<div class="arena-checks">${checks.map(c => `<div class="arena-check-row ${c.passed ? 'is-pass' : 'is-fail'}">
+        <span class="arena-check-icon" aria-hidden="true">${c.passed ? '✓' : '✕'}</span>
+        <span class="arena-check-label">${esc(_checkLabel(c))}</span>
+        <span class="arena-check-detail">${esc(_checkDetail(c))}</span>
+      </div>`).join('')}</div>` : ''}
     </div>`;
+  }
+
+  function _resultCard(title, kind, res, score, err) {
+    const label = _t(title === 'Quick Planning' ? "arena.quick" : "arena.deep", title);
+    if (!score || score.status !== 'ok') {
+      return `<div class="arena-result-card arena-result-card-offline" data-testid="arena-result-${kind}">
+        <div class="arena-result-card-head"><strong>${esc(label)}</strong><span class="arena-badge arena-badge-warn">${esc(_t("arena.noResultShort", "No result"))}</span></div>
+        <div class="arena-result-error">${esc(_engineError(kind, err || { code: score && score.code, message: score && score.error }))}</div>
+      </div>`;
+    }
+    if (!res) {
+      return `<div class="arena-result-card" data-testid="arena-result-${kind}">
+        <div class="arena-result-card-head"><strong>${esc(label)}</strong><span class="arena-badge">${esc(_t("arena.noResultShort", "No result"))}</span></div>
+        <div class="arena-result-error">${esc(_t("arena.noResult", "No usable plan returned"))}</div>
+      </div>`;
+    }
+    if (!res.parsed) {
+      return `<div class="arena-result-card" data-testid="arena-result-${kind}">
+        <div class="arena-result-card-head"><strong>${esc(label)}</strong><span class="arena-badge arena-badge-warn">${esc(_t("arena.invalidOutput", "Invalid JSON"))}</span></div>
+        <div class="arena-result-error">${esc(_t("arena.parseError", "The engine answered, but not with a usable itinerary JSON."))}</div>
+        ${res.snippet ? `<pre class="arena-result-snippet">${esc(res.snippet)}</pre>` : ''}
+      </div>`;
+    }
+    const costLine = res.totalEstimatedCost != null
+      ? `<div class="arena-result-cost"><span>${esc(_u("Estimated total"))}</span><strong>${typeof fmtMoney === 'function' ? fmtMoney(res.totalEstimatedCost) : '$' + Number(res.totalEstimatedCost).toLocaleString()}</strong></div>`
+      : '';
+    const days = (res.days || []).map(d => `<div class="arena-result-day">
+      <div class="arena-result-day-head"><span class="arena-day-num">${esc(_t("arena.day", "Day"))} ${esc(d.day)}</span><strong>${esc(d.title || '')}</strong><span class="muted">${esc((d.itemCount || (d.items || []).length))} ${_esc((d.itemCount || (d.items || []).length) === 1 ? _u("stop") : _u("stops"))}</span></div>
+      <div class="arena-result-day-items">${(d.items || []).map(x => `<span class="arena-result-item">${esc(x)}</span>`).join('')}</div>
+    </div>`).join('');
+    return `<div class="arena-result-card" data-testid="arena-result-${kind}">
+      <div class="arena-result-card-head"><strong>${esc(label)}</strong><span class="arena-badge">${esc(_t("arena.actualResult", "Actual result"))}</span></div>
+      ${res.title ? `<div class="arena-result-title">${esc(res.title)}</div>` : ''}
+      ${res.summary ? `<div class="arena-result-summary">${esc(res.summary)}</div>` : ''}
+      ${costLine}
+      ${days ? `<div class="arena-result-days">${days}</div>` : ''}
+    </div>`;
+  }
+
+  function _verdictText(a) {
+    const v = a.verdict || {};
+    const total = v.total || 0;
+    switch (v.kind) {
+      case 'deep_more':
+        return `${_t("arena.verdict.deepMore", "Deep Planning passed more checks on this trip")} (${v.deepMet}/${total} vs ${v.quickMet}/${total}).`;
+      case 'quick_more':
+        return `${_t("arena.verdict.quickMore", "Quick Planning passed more checks on this trip")} (${v.quickMet}/${total} vs ${v.deepMet}/${total}).`;
+      case 'tie':
+        return `${_t("arena.verdict.tie", "Both engines passed the same number of checks on this trip")} (${v.quickMet}/${total} vs ${v.deepMet}/${total}).`;
+      case 'only_quick':
+        return _t("arena.verdict.onlyQuick", "Deep Planning could not run, so only Quick Planning's real result is shown.");
+      case 'only_deep':
+        return _t("arena.verdict.onlyDeep", "Quick Planning could not run, so only Deep Planning's real result is shown.");
+      case 'none':
+        return _t("arena.verdict.none", "Neither engine could complete this run. See the messages above.");
+      default:
+        return _u(a.deepWin || '');
+    }
   }
 
   function _arenaStatusHtml() {
     const u = ui();
-    if (u.running) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_u("Running Quick and Deep benchmark…"))}</div></div>`;
-    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_u("Merging chosen day…"))}</div></div>`;
-    if (u.error) return `<div class="review-result conflict" role="alert" data-testid="arena-error"><div class="review-result-title">${esc(_u("Could not complete comparison"))}</div><div class="review-result-text">${esc(u.error.message || _u("Try again."))}</div></div>`;
+    if (u.running) {
+      const steps = (u.steps && u.steps.length) ? u.steps : [{ name: _t("arena.runningLive", "Running live comparison…"), status: "running" }];
+      return `<div class="review-progress" data-testid="arena-progress">
+        ${steps.map(s => `<div class="replan-step ${esc(s.status || '')}"><span class="replan-step-dot"></span><span>${esc(s.name || '')}</span></div>`).join('')}
+      </div>`;
+    }
+    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_t("arena.working", "Working…"))}</div></div>`;
+    if (u.error) return `<div class="review-result conflict" role="alert" data-testid="arena-error"><div class="review-result-title">${esc(_t("arena.errorTitle", "Could not complete comparison"))}</div><div class="review-result-text">${esc(u.error.message || _t("arena.errorRetry", "Try again."))}</div></div>`;
     const a = u.arena;
     if (!a) return '';
     const sc = a.scorecard || {};
-    return `<div class="arena-result" data-testid="arena-result">
-      <div class="arena-replay-badge">${esc(_u(a.label || 'Replayed benchmark'))}</div>
-      <div class="arena-replay-note" data-testid="arena-replay-note">${esc(_t("arena.replayNote", "Saved benchmark results from a fixed sample trip — this is a replay, not a new Deep Planning run."))}</div>
-      ${_wfHtml(u.workflow)}
-      <div class="arena-cards">
-        ${_metricsCard('Quick Planning', sc.quick || {}, 'fast')}
-        ${_metricsCard('Deep Planning', sc.deep || {}, 'critic revision')}
+    return `<div class="arena-result" data-testid="arena-result" data-source="${esc(a.source || 'live')}">
+      <div class="arena-live-head">
+        <span class="arena-replay-badge">${esc(_t("arena.liveBadge", "Live run on this trip"))}${a.tripTitle ? ` · ${esc(a.tripTitle)}` : ''}</span>
+        <span class="arena-replay-note" data-testid="arena-live-note">${esc(_t("arena.liveNote", "Actual results from the configured engines. Your trip stays unchanged."))}</span>
       </div>
-      <div class="arena-win">${esc(_u(a.deepWin || ''))}</div>
-      <div class="replan-actions">
-        <button type="button" class="btn small" id="arenaMergeBtn" onclick="mergeArenaDay()">${esc(_u("Merge Deep Day 2"))}</button>
+      ${_wfHtml(a.workflow || u.workflow)}
+      <div class="arena-cards">
+        ${_metricsCard('Quick Planning', sc.quick || {}, 'quick')}
+        ${_metricsCard('Deep Planning', sc.deep || {}, 'deep')}
+      </div>
+      <div class="arena-win">${esc(_verdictText(a))}</div>
+      <div class="arena-results-title">${esc(_t("arena.resultsTitle", "What each engine produced"))}</div>
+      <div class="arena-results-grid">
+        ${_resultCard('Quick Planning', 'quick', a.results && a.results.quick, sc.quick, a.errors && a.errors.quick)}
+        ${_resultCard('Deep Planning', 'deep', a.results && a.results.deep, sc.deep, a.errors && a.errors.deep)}
       </div>
     </div>`;
   }
 
   function _refreshArena() {
     const el = document.getElementById('arenaStatus');
-    if (el) el.innerHTML = _arenaStatusHtml();
+    if (el) {
+      el.innerHTML = _arenaStatusHtml();
+      if (typeof translateDom === 'function') translateDom(el);
+    }
     const btn = document.getElementById('arenaRunBtn');
     const u = ui();
     if (btn) btn.disabled = !!(u.running || u.busy);
@@ -88,7 +212,7 @@
   async function runPlanArena() {
     const u = ui();
     if (u.running || u.busy) return;
-    u.running = true; u.workflow = []; u.arena = null; u.error = null;
+    u.running = true; u.workflow = []; u.steps = []; u.arena = null; u.error = null;
     _refreshArena();
     let tripId;
     try { tripId = await window._tripEnsureBackend(); }
@@ -96,7 +220,7 @@
     try {
       const res = await fetch('/api/travel/arena/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId }),
+        body: JSON.stringify({ tripId, language: (typeof getLocale === 'function' ? getLocale() : (S.locale || 'en')) }),
       });
       if (!res.ok) {
         let data = null; try { data = await res.json(); } catch (_) {}
@@ -115,51 +239,30 @@
           const line = buffer.slice(0, idx).trim(); buffer = buffer.slice(idx + 1);
           if (!line.startsWith('data: ')) continue;
           let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
-          if (evt.type === 'workflow') { u.workflow.push(evt); _refreshArena(); }
-          else if (evt.type === 'arena') { u.arena = evt; u.running = false; gotArena = true; _refreshArena(); }
-          else if (evt.type === 'error') { u.error = { message: evt.message || 'Arena failed' }; u.running = false; _refreshArena(); }
-          else if (evt.type === 'done') { u.running = false; _refreshArena(); }
+          if (evt.type === 'step') {
+            const key = evt.key || evt.name;
+            const existing = u.steps.find(s => (s.key || s.name) === key);
+            if (existing) existing.status = evt.status || 'done';
+            else u.steps.push({ key, name: evt.name || 'Running…', status: evt.status || 'running' });
+            _refreshArena();
+          } else if (evt.type === 'workflow') {
+            u.workflow.push(evt); _refreshArena();
+          } else if (evt.type === 'arena') {
+            u.arena = evt; u.workflow = evt.workflow || u.workflow; u.running = false; gotArena = true; _refreshArena();
+          } else if (evt.type === 'error') {
+            u.error = { message: evt.message || 'Arena failed' }; u.running = false; _refreshArena();
+          } else if (evt.type === 'done') {
+            u.running = false; _refreshArena();
+          }
         }
       }
-      if (!gotArena && u.running) { u.running = false; u.error = { message: 'Benchmark stream ended early.' }; _refreshArena(); }
+      if (!gotArena && u.running) { u.running = false; u.error = { message: 'Comparison stream ended early.' }; _refreshArena(); }
     } catch (e) {
       u.running = false; u.error = { message: e.message || 'Arena request failed' }; _refreshArena();
     }
   }
 
-  async function mergeArenaDay() {
-    const u = ui();
-    if (u.busy || !u.arena || !S._serverTripId) return;
-    u.busy = true; u.error = null; _refreshArena();
-    const backupS = JSON.parse(JSON.stringify(S));
-    try {
-      // Local mirror for the canonical sample v2 IDs is a no-op on legacy samples;
-      // the backend validates and applies the merge patch to the canonical trip.
-      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/arena/merge`, {
-        method: 'POST',
-        body: JSON.stringify({
-          baseRunId: (u.arena.runs && u.arena.runs[0] && u.arena.runs[0].id) || 'arena-deep-fixture',
-          pickByDay: { "1": { source: "deep" } },
-          baseRevisionSeq: S._serverRevisionSeq,
-          legacySnapshot: _compactSnapshot(),
-        }),
-      });
-      S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
-      if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
-      window._updateSavedSnapshot();
-      u.busy = false;
-      showToast('Merged Deep Planning fix for Day 2');
-      render();
-    } catch (e) {
-      Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
-      Object.assign(S, backupS);
-      u.busy = false;
-      u.error = { message: (e && e.message) || 'No mergeable difference for this sample trip.' };
-      _refreshArena();
-    }
-  }
-
   window.renderArenaPanel = renderArenaPanel;
   window.runPlanArena = runPlanArena;
-  window.mergeArenaDay = mergeArenaDay;
+  window.mergeArenaDay = function () {};
 })();

@@ -249,19 +249,20 @@ async def arena_stream(body: dict[str, Any] = Body(default_factory=dict)):
     from services import arena_service
     store.init_db()
     trip_id = (body or {}).get("tripId")
-    if trip_id:
-        store.get_trip_state(trip_id)
-    return StreamingResponse(arena_service.stream_arena(trip_id), media_type="text/event-stream")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    store.get_trip_state(trip_id)
+    return StreamingResponse(
+        arena_service.stream_arena(trip_id, language=str((body or {}).get("language") or "en")),
+        media_type="text/event-stream",
+    )
 
 
 @router.get("/trips/{trip_id}/arena")
 def arena_get(trip_id: str):
-    from services import arena_service
     store.init_db()
     store.get_trip_state(trip_id)
-    runs = store.list_runs(trip_id)
-    base = arena_service.load_arena_runs(trip_id)
-    return {**base, "storedRuns": runs}
+    return {"source": "live", "storedRuns": store.list_runs(trip_id)}
 
 
 @router.post("/trips/{trip_id}/arena/merge")

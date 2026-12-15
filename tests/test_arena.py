@@ -27,12 +27,27 @@ def sample_trip(env):
     return "t_arena"
 
 
-async def _collect(trip_id=None):
-    return [json.loads(raw[6:].strip()) async for raw in arena_service.stream_arena(trip_id) if raw.startswith("data: ")]
+async def _collect(trip_id=None, language="en"):
+    return [json.loads(raw[6:].strip()) async for raw in arena_service.stream_arena(trip_id, language=language) if raw.startswith("data: ")]
 
 
 def _events(trip_id=None):
     return asyncio.run(_collect(trip_id))
+
+
+def _plan(title, total_cost, days=5):
+    return json.dumps({
+        "title": title,
+        "summary": f"Summary for {title}",
+        "totalEstimatedCost": total_cost,
+        "days": [
+            {"day": i + 1, "title": f"Day {i + 1} in Barcelona", "items": [
+                {"time": "09:00", "activity": f"Morning walk {i + 1}", "location": "Barcelona", "cost": 10},
+                {"time": "12:00", "activity": f"Lunch {i + 1}", "location": "Barcelona", "cost": 20},
+            ]}
+            for i in range(days)
+        ],
+    })
 
 
 def test_sample_workflow_has_critic_reject_revise_approve(env):
@@ -46,19 +61,69 @@ def test_sample_workflow_has_critic_reject_revise_approve(env):
     assert all(w.get("stepId") and w.get("status") for w in wf)
 
 
-def test_arena_stream_replay_scorecard_and_missing_metrics(env, sample_trip):
+def test_arena_live_stream_real_results_checks_and_runs(env, sample_trip, monkeypatch):
+    async def fake_quick(system_prompt, user_message):
+        assert "Barcelona" in user_message and "2027" in user_message or "dates" in user_message
+        return {"text": _plan("Quick live plan", 3200), "tokensIn": None, "tokensOut": None,
+                "totalTokens": None, "costUsd": None, "toolCalls": 0,
+                "model": "fake-quick-model", "engine": "openJiuwen Native"}
+
+    async def fake_deep(system_prompt, user_message):
+        return {"text": _plan("Deep live plan", 3600), "tokensIn": 1000, "tokensOut": 500,
+                "totalTokens": 1500, "costUsd": 0.12, "toolCalls": 3,
+                "model": "agent", "engine": "JiuwenSwarm"}
+
+    monkeypatch.setattr(arena_service, "_quick_completion", fake_quick)
+    monkeypatch.setattr(arena_service, "_deep_completion", fake_deep)
+
     events = _events(sample_trip)
-    wf = [e for e in events if e["type"] == "workflow"]
-    assert len(wf) == 9
+    assert any(e["type"] == "step" and e["status"] == "running" for e in events)
     arena = next(e for e in events if e["type"] == "arena")
-    assert arena["source"] == "replayed" and arena["label"] == "Replayed benchmark"
-    deep = arena["scorecard"]["deep"]
-    quick = arena["scorecard"]["quick"]
-    assert deep["tokens"] == 18400 and deep["criticRevisions"] == 1
-    assert quick["tokens"] is None  # never invented when not reported
-    assert quick["tokensReported"] is False
-    assert "Deep" in arena["deepWin"]
+    assert arena["source"] == "live" and arena["live"] is True and arena["label"] == "Live run on this trip"
+    q = arena["scorecard"]["quick"]
+    d = arena["scorecard"]["deep"]
+    assert q["status"] == "ok" and d["status"] == "ok"
+    assert q["tokens"] is None and q["tokensReported"] is False  # never invented
+    assert d["tokens"] == 1500 and d["tokensReported"] is True and d["costUsd"] == 0.12
+    assert d["toolCalls"] == 3
+    assert q["constraintsMet"] == {"validJson": True, "coversDays": True, "withinBudget": True}
+    assert d["constraintsMet"] == {"validJson": True, "coversDays": True, "withinBudget": False}
+    assert arena["results"]["quick"]["parsed"] is True
+    assert arena["results"]["quick"]["title"] == "Quick live plan"
+    assert len(arena["results"]["quick"]["days"]) == 5
+    assert "Morning walk 1" in arena["results"]["quick"]["days"][0]["items"]
+    assert arena["results"]["deep"]["totalEstimatedCost"] == 3600
+    assert arena["verdict"]["kind"] == "quick_more"
+    assert "Quick Planning passed more checks" in arena["deepWin"]
     assert events[-1]["type"] == "done"
+    runs = store.list_runs(sample_trip)
+    assert {r["mode"] for r in runs} == {"quick", "deep"}
+    assert all(r["source"] == "live" for r in runs)
+
+
+def test_arena_live_reports_unavailable_engines_without_fake_data(env, sample_trip, monkeypatch):
+    async def no_quick(system_prompt, user_message):
+        raise arena_service.ArenaEngineError("missing_key", "Quick Planning has no model API key.", unavailable=True)
+
+    async def no_deep(system_prompt, user_message):
+        raise arena_service.ArenaEngineError("gateway_unavailable", "Deep Planning needs a local JiuwenSwarm gateway.", unavailable=True)
+
+    monkeypatch.setattr(arena_service, "_quick_completion", no_quick)
+    monkeypatch.setattr(arena_service, "_deep_completion", no_deep)
+
+    events = _events(sample_trip)
+    arena = next(e for e in events if e["type"] == "arena")
+    q = arena["scorecard"]["quick"]
+    d = arena["scorecard"]["deep"]
+    assert q["status"] == "unavailable" and q["code"] == "missing_key"
+    assert d["status"] == "unavailable" and d["code"] == "gateway_unavailable"
+    assert q["tokens"] is None and d["tokens"] is None
+    assert q["elapsedMs"] is not None and d["elapsedMs"] is not None
+    assert arena["results"] == {"quick": None, "deep": None}
+    assert arena["verdict"]["kind"] == "none"
+    assert "18400" not in json.dumps(arena)
+    assert "Replayed benchmark" not in json.dumps(arena)
+    assert store.list_runs(sample_trip) == []
 
 
 def test_record_and_list_runs_metrics(env, sample_trip):
@@ -90,15 +155,31 @@ def test_arena_merge_applies_deep_day2_fix_and_rejects_noop(env, sample_trip):
     assert ei.value.code == "noop"
 
 
-def test_arena_api(env, sample_trip):
+def test_arena_api(env, sample_trip, monkeypatch):
     from main import app
+
+    async def fake_quick(system_prompt, user_message):
+        return {"text": _plan("Quick API plan", 3200), "tokensIn": None, "tokensOut": None,
+                "totalTokens": None, "costUsd": None, "toolCalls": 0,
+                "model": "fake-quick", "engine": "openJiuwen Native"}
+
+    async def fake_deep(system_prompt, user_message):
+        return {"text": _plan("Deep API plan", 3300), "tokensIn": 200, "tokensOut": 100,
+                "totalTokens": 300, "costUsd": 0.03, "toolCalls": 2,
+                "model": "agent", "engine": "JiuwenSwarm"}
+
+    monkeypatch.setattr(arena_service, "_quick_completion", fake_quick)
+    monkeypatch.setattr(arena_service, "_deep_completion", fake_deep)
     with TestClient(app) as client:
-        r = client.post("/api/travel/arena/stream", json={"tripId": sample_trip})
+        r = client.post("/api/travel/arena/stream", json={"tripId": sample_trip, "language": "en"})
         assert r.status_code == 200 and "text/event-stream" in r.headers.get("content-type", "")
         events = [json.loads(l[6:].strip()) for l in r.text.splitlines() if l.startswith("data: ")]
-        assert any(e["type"] == "arena" for e in events)
+        arena = next(e for e in events if e["type"] == "arena")
+        assert arena["source"] == "live" and arena["live"] is True
+        assert arena["results"]["deep"]["title"] == "Deep API plan"
         g = client.get(f"/api/trips/{sample_trip}/arena")
-        assert g.status_code == 200 and g.json()["source"] == "replayed"
+        assert g.status_code == 200 and g.json()["source"] == "live"
+        assert len(g.json()["storedRuns"]) == 2
         r = client.post(f"/api/trips/{sample_trip}/arena/merge", json={
             "baseRunId": "arena-deep-fixture",
             "pickByDay": {"1": {"source": "deep"}},
