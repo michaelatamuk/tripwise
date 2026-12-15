@@ -110,6 +110,26 @@ def test_settings_modal_visible_strings_and_dom_localizer():
     assert "_st('Checking connection…')" in sm and "_st('Checking exchange rate feed…')" in sm
 
 
+def test_main_ui_chrome_uses_ui_text_and_dom_localizer():
+    toasts = _read("static/js/i18n_toasts.js")
+    assert "window.uiText = uiText" in toasts
+    for key in ("Save Trip", "Share Link", "Daily itinerary", "Exchange rate",
+                "Prefilled from Travel Memory", "No activity yet",
+                "Prices are estimates · Photos via Wikimedia · Map © OpenStreetMap",
+                "More than 2 weeks out — based on the same dates last year, not a day-by-day forecast."):
+        assert key in toasts, f"chrome dictionary missing {key}"
+    assert "localizeStaticChrome" in _read("static/js/main_renderer.js")
+    assert "translateDom(modal)" in _read("static/js/ui.js")
+    wf = _read("static/js/weather_fetch.js")
+    assert "renderTripActions" in wf and "_wu(\"Save Trip\")" in wf and "_wu(\"Typical weather\")" in wf
+    assert "uiText" in _read("static/js/currency_convert.js")
+    tm = _read("static/js/trip_map.js")
+    assert "_mapCaption" in tm and "mapped stops" in tm
+    assert "_u(\"Daily itinerary\")" in _read("static/js/phase_renderer_summary.js")
+    tools = _read("static/js/trip_tools.js")
+    assert "Prefilled from Travel Memory" in tools and "uiText" in tools
+
+
 def test_summary_sections_and_before_you_go_translated():
     js = _read("static/js/i18n.js")
     for key in ("summary.map", "summary.itinerary", "summary.budget", "summary.goodToKnow", "summary.bookings",

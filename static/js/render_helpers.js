@@ -3,8 +3,9 @@ function updateModeBadge(){
   const txt=document.getElementById("modeBadgeText");
   if(txt){
     // Toolbar shows engine context only — the planning mode is already in the chip subtitle
+    const _u=s=>typeof uiText==="function"?uiText(s):s;
     txt.textContent=S.serverMode==="sample"
-      ? "pre-built example · no model"
+      ? _u("pre-built example · no model")
       : (SERVER_ENGINES[S.serverMode]||S.serverMode);
   }
   const backend=document.getElementById("eventsBackend");
@@ -29,10 +30,11 @@ function applyEventsOpenState(){
   const chip=document.getElementById("eventsLiveChip");
   const count=S.agentEventLog.length;
   if(chip){
+    const _u=s=>typeof uiText==="function"?uiText(s):s;
     const last=(S.agentStatus&&S.agentStatus.text)?S.agentStatus.text:"";
-    if(S.loading) chip.textContent=last||"Working…";
-    else if(count) chip.textContent=S.error?`Stopped with an issue · ${plural(count,"update")}`:`Completed · ${plural(count,"update")}`;
-    else chip.textContent="No activity yet";
+    if(S.loading) chip.textContent=last||_u("Working…");
+    else if(count) chip.textContent=S.error?`${_u("Stopped with an issue")} · ${count}`:`${_u("Completed")} · ${count}`;
+    else chip.textContent=_u("No activity yet");
     chip.classList.toggle("running",!!S.loading);
   }
   const dot=document.getElementById("statusIndicator");
@@ -121,9 +123,10 @@ function msgs(){
 }
 function editingBanner(){
   if(!S.editingFromSummary || !S.itinerary) return "";
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
   return `<div class="edit-banner" role="status">
-    <span class="edit-banner-text">${icon("info")} Editing your trip - changes update the overview.</span>
-    <button type="button" class="btn small" onclick="setPhase(9)">← Back to overview</button>
+    <span class="edit-banner-text">${icon("info")} ${esc(_u("Editing your trip - changes update the overview."))}</span>
+    <button type="button" class="btn small" onclick="setPhase(9)">${esc(_u("← Back to overview"))}</button>
   </div>`;
 }
 const LOADING_TITLES={
@@ -137,15 +140,16 @@ const LOADING_TITLES={
 function loader(){
   const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const phaseId=PHASES[S.phase]?.id||"";
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
   const title=S.serverMode==="sample"
     ? _t("sample.loadingTitle","Preparing your sample trip…")
-    : (LOADING_TITLES[phaseId]||"Planning your trip…");
+    : (LOADING_TITLES[phaseId]||_u("Planning your trip…"));
   const sub=S.serverMode==="sample"
     ? esc(_t("sample.loadingSub","Instant Preview · pre-built example, no AI model"))
     : `${esc(SERVER_LABELS[S.serverMode]||S.serverMode)} · ${esc(SERVER_ENGINES[S.serverMode]||"")}`;
   const hint=S.serverMode==="sample"
     ? _t("sample.loadingHint","Loading a finished example trip — no AI model needed.")
-    : "Watch planning progress — milestones appear as the agent works.";
+    : _u("Watch planning progress — milestones appear as the agent works.");
   return `<div class="loader" role="status" aria-live="polite">
     <div class="loader-top">
       <div class="spinner" aria-hidden="true"></div>

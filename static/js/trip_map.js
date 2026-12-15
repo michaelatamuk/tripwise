@@ -126,33 +126,41 @@ function _collectMapPoints(){
   return points;
 }
 
+function _mapUi(s){return typeof uiText==="function"?uiText(s):s;}
+function _mapCaption(filter,count){
+  const u=_mapUi;
+  if(filter==='all'){
+    return `${u("Showing all days")} — ${count} ${u(count===1?"mapped stop":"mapped stops")}`;
+  }
+  return `${u("Showing")} ${u("Day")} ${filter}`;
+}
 function renderMapCard(){
   const pts=_collectMapPoints();
   const mapItinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
   if(!mapItinerary||!pts.length){
     return `<section class="card map-card" id="sm-map" aria-labelledby="mapTitle">
       <div class="card-head"><h3 class="section-title" id="mapTitle">${icon("map")} ${esc(t("summary.tripMap","Trip map"))}</h3></div>
-      <div class="map-empty">${icon("map")} Map preview isn't available for this itinerary — your day-by-day plan is below.</div>
+      <div class="map-empty">${icon("map")} ${esc(_mapUi("Map preview isn't available for this itinerary — your day-by-day plan is below."))}</div>
     </section>`;
   }
   const days=[...new Set(pts.map(p=>p.day))];
   const filter=String(S.mapDayFilter||'all');
-  const chip=(d,label,dot)=>`<button type="button" class="map-day-chip${filter===String(d)?' active':''}" data-day="${d}" aria-pressed="${filter===String(d)?"true":"false"}" onclick="setMapDayFilter('${d}')">${dot?`<span class="map-chip-dot" style="background:${dot}"></span>`:""}${label}</button>`;
+  const chip=(d,label,dot)=>`<button type="button" class="map-day-chip${filter===String(d)?' active':''}" data-day="${d}" aria-pressed="${filter===String(d)?"true":"false"}" onclick="setMapDayFilter('${d}')">${dot?`<span class="map-chip-dot" style="background:${dot}"></span>`:""}${esc(label)}</button>`;
   const chips=days.length>1
-    ? chip('all','All')+days.map(d=>chip(d,`Day ${d}`,_DAY_COLORS[(d-1)%_DAY_COLORS.length])).join("")
+    ? chip('all',_mapUi('All'))+days.map(d=>chip(d,`${_mapUi('Day')} ${d}`,_DAY_COLORS[(d-1)%_DAY_COLORS.length])).join("")
     : "";
   return `<section class="card map-card" id="sm-map" aria-labelledby="mapTitle">
     <div class="card-head map-head">
       <h3 class="section-title" id="mapTitle">${icon("map")} ${esc(t("summary.tripMap","Trip map"))}</h3>
-      ${chips?`<div class="map-chips" role="group" aria-label="Filter map by day">${chips}</div>`:""}
+      ${chips?`<div class="map-chips" role="group" aria-label="${esc(_mapUi("Filter map by day"))}">${chips}</div>`:""}
     </div>
     <div class="map-wrap">
       <div id="tripMap"></div>
-      <div id="mapTileMsg" class="map-tile-msg" role="status" hidden>${icon("warning")} Map tiles couldn't load — check your connection. Your itinerary is still available below.</div>
+      <div id="mapTileMsg" class="map-tile-msg" role="status" hidden>${icon("warning")} ${esc(_mapUi("Map tiles couldn't load — check your connection. Your itinerary is still available below."))}</div>
     </div>
     <div class="map-foot">
-      <span id="mapCaption" class="muted">${filter==='all'?`Showing all days — ${plural(pts.length,"mapped stop")}`:`Showing Day ${filter} stops`}</span>
-      <span class="map-hint">Tap a row to fly to its pin · tap a pin to jump to the row</span>
+      <span id="mapCaption" class="muted">${esc(_mapCaption(filter,pts.length))}</span>
+      <span class="map-hint">${esc(_mapUi("Tap a row to fly to its pin · tap a pin to jump to the row"))}</span>
     </div>
   </section>`;
 }
@@ -265,7 +273,7 @@ function applyMapDayFilter(){
     c.setAttribute('aria-pressed',on?'true':'false');
   });
   const cap=document.getElementById('mapCaption');
-  if(cap) cap.textContent=filter==='all'?`Showing all days — ${plural(visible.length,"mapped stop")}`:`Showing Day ${filter} stops`;
+  if(cap) cap.textContent=_mapCaption(filter,visible.length);
   if(!visible.length) return;
   if(visible.length===1){
     _mapInstance.setView([visible[0].lat,visible[0].lng],14);

@@ -28,11 +28,12 @@ const SERVER_ENGINES = {
 };
 function modeDisplay(mode,{withEngine=true}={}){
   const name=SERVER_LABELS[mode]||mode;
-  const engine=SERVER_ENGINES[mode]||mode;
+  let engine=SERVER_ENGINES[mode]||mode;
+  if(mode==="sample"&&typeof uiText==="function") engine=uiText(engine);
   return withEngine?`${name} · ${engine}`:name;
 }
 function modeBadgeText(mode){
-  if(mode==="sample") return "Instant Preview · Sample Trip (no model)";
+  if(mode==="sample") return typeof uiText==="function"?uiText("Instant Preview · Sample Trip (no model)"):"Instant Preview · Sample Trip (no model)";
   if(mode==="openjiuwen") return "Quick Planning · openJiuwen Native";
   if(mode==="jiuwenswarm") return "Deep Planning · JiuwenSwarm";
   return modeDisplay(mode);

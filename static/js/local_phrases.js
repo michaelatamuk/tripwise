@@ -43,7 +43,7 @@ function renderLocalPhrasesCard(){
   const open=!!S.phrasesOpen;
   return `<section class="card phrases-card" aria-labelledby="phrasesTitle">
     <button type="button" class="accordion-head" aria-expanded="${open?"true":"false"}" aria-controls="phrasesBody" onclick="togglePhrases()">
-      <span class="section-title" id="phrasesTitle">${icon("chat")} Useful phrases in ${esc(lang)}</span>
+      <span class="section-title" id="phrasesTitle">${icon("chat")} ${esc(typeof uiText==="function"?uiText("Useful phrases in"):"Useful phrases in")} ${esc(typeof uiText==="function"?uiText(lang):lang)}</span>
       <span class="accordion-meta">${plural(phrases.length,"phrase")} ${icon("chevron",open?"chev-open":"")}</span>
     </button>
     <div class="accordion-body" id="phrasesBody" ${open?"":"hidden"}>

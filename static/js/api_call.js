@@ -64,7 +64,7 @@ async function callBackend(task){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   const selAttr=S.selectedAttractions.map(i=>S.attractions[i]).filter(Boolean);
   S.agentEventLog=[];
-  S.agentStatus={icon:"link",text:"Connecting..."};
+  S.agentStatus={icon:"link",text:(typeof uiText==="function"?uiText("Connecting..."):"Connecting...")};
   render();
 
   let res;

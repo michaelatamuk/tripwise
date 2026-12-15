@@ -47,17 +47,18 @@ function renderDualClock(){
   const ds=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const dr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
   const dest=dr.destinations[ds.destination];
-  const homeCity=(window.TripStore?TripStore.getInput().origin:S.profile.origin)||'Home';
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
+  const homeCity=(window.TripStore?TripStore.getInput().origin:S.profile.origin)||_u('Home');
   return `<div class="card info-card clock-card">
-    <div class="info-card-head"><span class="info-card-title">${icon("clock")} Live clocks</span></div>
+    <div class="info-card-head"><span class="info-card-title">${icon("clock")} ${esc(_u("Live clocks"))}</span></div>
     <div class="dual-clock">
       <div class="clock-box">
-        <div class="clock-label">${icon("home")} Home</div>
+        <div class="clock-label">${icon("home")} ${esc(_u("Home"))}</div>
         <div class="clock-time" id="homeTimeClock">--:--:--</div>
         <div class="clock-city">${esc(homeCity)}</div>
       </div>
       <div class="clock-box">
-        <div class="clock-label">${icon("globe")} Destination</div>
+        <div class="clock-label">${icon("globe")} ${esc(_u("Destination"))}</div>
         <div class="clock-time" id="localTimeClock">--:--:--</div>
         <div class="clock-city">${esc(dest?.name||S.tripTimezone)}</div>
       </div>

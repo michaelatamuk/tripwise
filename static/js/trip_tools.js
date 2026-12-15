@@ -567,11 +567,12 @@
     if (!['profile', 'budget', 'preferences'].includes(phaseId)) return '';
     const keys = (S._memoryAppliedKeys || []).filter(k => MEM_LABEL[k]);
     if (!keys.length) return '';
+    const _u=s=>typeof uiText==="function"?uiText(s):s;
     return `<div class="memory-wizard-hint" data-testid="wizard-memory-hint">
-      <div class="memory-wizard-hint-head">${typeof icon === "function" ? icon("sparkles") : ""} <strong>Prefilled from Travel Memory</strong><span class="muted">New trips use these defaults — edit them in For You · Travel Memory.</span></div>
+      <div class="memory-wizard-hint-head">${typeof icon === "function" ? icon("sparkles") : ""} <strong>${_esc(_u("Prefilled from Travel Memory"))}</strong><span class="muted">${_esc(_u("New trips use these defaults — edit them in For You · Travel Memory."))}</span></div>
       <div class="memory-wizard-hint-row">
-        <div class="memory-applied-chips">${keys.map(k => `<span class="chip">${_esc(MEM_LABEL[k])}</span>`).join('')}</div>
-        <button type="button" class="btn small memory-wizard-manage" onclick="openMemoryModal()">Manage memory</button>
+        <div class="memory-applied-chips">${keys.map(k => `<span class="chip">${_esc(_u(MEM_LABEL[k]))}</span>`).join('')}</div>
+        <button type="button" class="btn small memory-wizard-manage" onclick="openMemoryModal()">${_esc(_u("Manage memory"))}</button>
       </div>
     </div>`;
   }

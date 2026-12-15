@@ -15,6 +15,11 @@ function renderCurrent(){
     default: return "<div>Unknown phase</div>";
   }
 }
+function localizeStaticChrome(){
+  if(typeof translateDom!=="function") return;
+  ["eventsPane","sampleNote"].forEach(id=>{const el=document.getElementById(id); if(el) translateDom(el);});
+  [".app-header","header",".app-footer"].forEach(sel=>{const el=document.querySelector(sel); if(el) translateDom(el);});
+}
 function render(){
   S.maxPhase=Math.max(S.maxPhase||0,S.phase);
   renderStepper();
@@ -35,6 +40,8 @@ function render(){
   if(contentEl) contentEl.classList.toggle("summary-mode",onSummary);
   applyEventsOpenState();
   if(!onSummary) renderEvents();
+  if(typeof translateDom==="function") translateDom(app);
+  localizeStaticChrome();
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
 }
 (async()=>{

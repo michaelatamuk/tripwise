@@ -17,6 +17,7 @@ function openModal(id){
   // Move focus inside the dialog after content renders
   requestAnimationFrame(()=>{
     if(_activeModal!==modal) return;
+    if(typeof translateDom==='function') translateDom(modal);
     const target=modal.querySelector('[data-autofocus]') || _modalFocusables(modal)[0] || modal;
     if(target && typeof target.focus==='function'){
       if(target===modal && !modal.hasAttribute('tabindex')) modal.setAttribute('tabindex','-1');

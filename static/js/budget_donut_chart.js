@@ -67,6 +67,6 @@ function renderDonutChart(){
       <div class="budget-row"><span>Your budget</span><span>${fmtMoney(bgt)}</span></div>
       <div class="budget-remaining" style="color:${clr}">${ok?`${icon("check")} ${fmtMoney(bgt-gt)} remaining`:`${icon("warning")} ${fmtMoney(gt-bgt)} over budget`}</div>
     </div>
-    <div class="card-note">The all-in estimate combines your selected bookings with on-site costs (meals, local transport and extra activities) estimated from your itinerary.</div>
+    <div class="card-note">${esc(typeof uiText==="function"?uiText("The all-in estimate combines your selected bookings with on-site costs (meals, local transport and extra activities) estimated from your itinerary."):"The all-in estimate combines your selected bookings with on-site costs (meals, local transport and extra activities) estimated from your itinerary.")}</div>
   </section>`;
 }

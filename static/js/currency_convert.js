@@ -47,6 +47,7 @@ async function fetchCurrencyRate(){
     if(isSummary()) render();
   }
 }
+function _ccyUi(s){return typeof uiText==="function"?uiText(s):s;}
 function renderCurrencyCard(){
   const cs=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const cr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
@@ -56,26 +57,27 @@ function renderCurrencyCard(){
   if(!to||to===from) return ''; // budget already in local currency
   if((S.currencyStatus==="loading"||S.currencyStatus==="idle")&&!S.currencyRate){
     return `<div class="card info-card ccy-card">
-      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
-      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> Loading rate…</div>
+      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} ${esc(_ccyUi("Exchange rate"))}</span></div>
+      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> ${esc(_ccyUi("Loading rate…"))}</div>
     </div>`;
   }
   if(S.currencyStatus==="error"||!S.currencyRate){
+    const errMsg=_ccyUi(S.currencyError||"Exchange rate unavailable");
     return `<div class="card info-card ccy-card">
-      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
-      <div class="info-error">${icon("warning")} ${esc(S.currencyError||"Exchange rate unavailable")}.</div>
-      <button type="button" class="btn small" onclick="S.currencyStatus='loading';render();fetchCurrencyRate()">${icon("refresh")} Retry rate</button>
+      <div class="info-card-head"><span class="info-card-title">${icon("exchange")} ${esc(_ccyUi("Exchange rate"))}</span></div>
+      <div class="info-error">${icon("warning")} ${esc(errMsg)}.</div>
+      <button type="button" class="btn small" onclick="S.currencyStatus='loading';render();fetchCurrencyRate()">${icon("refresh")} ${esc(_ccyUi("Retry rate"))}</button>
     </div>`;
   }
   const {rate,budget,asOf}=S.currencyRate;
   const local=fmtMoney(Math.round(budget*rate),{code:to});
   const rd=rate>=1?rate.toFixed(2):rate.toFixed(4);
   return `<div class="card info-card ccy-card">
-    <div class="info-card-head"><span class="info-card-title">${icon("exchange")} Exchange rate</span></div>
+    <div class="info-card-head"><span class="info-card-title">${icon("exchange")} ${esc(_ccyUi("Exchange rate"))}</span></div>
     <div class="ccy-rate">1 ${esc(from)} = <span style="color:var(--gold)">${rd} ${esc(to)}</span></div>
-    <div class="meta-label" style="margin-top:12px">Your budget locally</div>
+    <div class="meta-label" style="margin-top:12px">${esc(_ccyUi("Your budget locally"))}</div>
     <div class="ccy-local">${local}</div>
     <div class="muted" style="font-size:12px">${fmtMoney(budget,{code:from})}</div>
-    <div class="card-foot-note">via currency-api · updated ${esc(fmtDate(asOf))}</div>
+    <div class="card-foot-note">${esc(_ccyUi("via currency-api · updated"))} ${esc(fmtDate(asOf))}</div>
   </div>`;
 }

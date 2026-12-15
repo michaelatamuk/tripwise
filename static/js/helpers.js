@@ -40,7 +40,12 @@ function fmtDate(iso, opts={}){
   if(!d) return "—";
   const o={day:"numeric", month:opts.month||"short"};
   if(opts.year!==false) o.year="numeric";
-  return d.toLocaleDateString("en-GB",o);
+  let loc="en-GB";
+  try{
+    const l=typeof getLocale==="function"?getLocale():"";
+    if(l&&typeof I18N_LOCALES!=="undefined"&&I18N_LOCALES[l]) loc=I18N_LOCALES[l].intl;
+  }catch(_){}
+  try{ return d.toLocaleDateString(loc,o); }catch(_){ return d.toLocaleDateString("en-GB",o); }
 }
 function plural(n, singular, pluralWord){
   const num=Number(n||0);
@@ -103,7 +108,8 @@ function applyFxSnapshot(snap){
   return true;
 }
 function fxSnapshotLabel(){
-  return `${FX_SNAPSHOT.source} · ${FX_SNAPSHOT.asOf} · ${FX_SNAPSHOT.live?'live':'not live'}`;
+  const raw=`${FX_SNAPSHOT.source} · ${FX_SNAPSHOT.asOf} · ${FX_SNAPSHOT.live?'live':'not live'}`;
+  return typeof uiText==="function"?uiText(raw):raw;
 }
 function computeBudget(){
   const input=window.TripStore?TripStore.getInput():{budget:{dateFrom:S.budget.dateFrom,dateTo:S.budget.dateTo,total:S.budget.total}};

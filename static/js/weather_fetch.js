@@ -9,7 +9,8 @@ const WMO={
   85:{i:"🌨",l:"Snow showers"},86:{i:"🌨",l:"Snow showers"},
   95:{i:"⛈",l:"Thunderstorm"},96:{i:"⛈",l:"Thunderstorm"},99:{i:"⛈",l:"Thunderstorm"},
 };
-const _wmo=code=>(WMO[code]||WMO[0]);
+const _wmo=code=>{const w=WMO[code]||WMO[0];return {i:w.i,l:(typeof uiText==="function"?uiText(w.l):w.l)};};
+function _wu(s){return typeof uiText==="function"?uiText(s):s;}
 
 /* Shared fetch helper with timeout (used by weather + FX) */
 async function _fetchTimeout(url, opts={}, ms=9000){
@@ -113,15 +114,15 @@ function renderWeatherCard(){
 
   if(loading){
     return `<div class="card info-card weather-card">
-      <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
-      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> Loading weather…</div>
+      <div class="info-card-head"><span class="info-card-title">${icon("sun")} ${esc(_wu("Weather"))}</span>${ltHtml}</div>
+      <div class="info-loading"><span class="spinner small" aria-hidden="true"></span> ${esc(_wu("Loading weather…"))}</div>
     </div>`;
   }
   if(S.weatherStatus==="error"||!S.weather){
     return `<div class="card info-card weather-card">
-      <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
-      <div class="info-error">${icon("warning")} ${esc(S.weatherError||"Weather isn't loaded yet")} for ${esc(dest.name)}.</div>
-      <button type="button" class="btn small" onclick="S.weatherStatus='loading';render();fetchDestWeather()">${icon("refresh")} Retry weather</button>
+      <div class="info-card-head"><span class="info-card-title">${icon("sun")} ${esc(_wu("Weather"))}</span>${ltHtml}</div>
+      <div class="info-error">${icon("warning")} ${esc(S.weatherError||_wu("Weather isn't loaded yet"))} · ${esc(dest.name)}</div>
+      <button type="button" class="btn small" onclick="S.weatherStatus='loading';render();fetchDestWeather()">${icon("refresh")} ${esc(_wu("Retry weather"))}</button>
     </div>`;
   }
 
@@ -129,8 +130,8 @@ function renderWeatherCard(){
     const wdays=S.weather.days;
     if(!wdays||wdays.length===0){
       return `<div class="card info-card weather-card">
-        <div class="info-card-head"><span class="info-card-title">${icon("sun")} Weather</span>${ltHtml}</div>
-        <div class="info-error">${icon("warning")} No weather data for these dates.</div>
+        <div class="info-card-head"><span class="info-card-title">${icon("sun")} ${esc(_wu("Weather"))}</span>${ltHtml}</div>
+        <div class="info-error">${icon("warning")} ${esc(_wu("No weather data for these dates."))}</div>
       </div>`;
     }
     const absMin=Math.min(...wdays.map(d=>d.minTemp));
@@ -145,24 +146,26 @@ function renderWeatherCard(){
     const wLabel=_wmo(dominantCode).l;
     return `<div class="card info-card weather-card">
       <div class="info-card-head">
-        <span class="info-card-title">${icon("sun")} Typical weather · ${esc(dest.name)}</span>
+        <span class="info-card-title">${icon("sun")} ${esc(_wu("Typical weather"))} · ${esc(dest.name)}</span>
         ${ltHtml}
       </div>
       <div class="weather-main">
         <div class="weather-emoji" aria-hidden="true">${wIcon}</div>
         <div style="min-width:0">
           <div class="weather-range">${avgMin}° – ${avgMax}°</div>
-          <div class="muted" style="font-size:12px">${wLabel} · last year ${absMin}° to ${absMax}°</div>
+          <div class="muted" style="font-size:12px">${esc(wLabel)} · ${esc(_wu("last year"))} ${absMin}°–${absMax}°</div>
         </div>
       </div>
-      <div class="weather-facts">${icon("sun")} <span><strong>${avgPrecip} mm/day</strong> avg. precipitation</span></div>
-      <div class="weather-note">More than 2 weeks out — based on the same dates last year, not a day-by-day forecast.</div>
+      <div class="weather-facts">${icon("sun")} <span><strong>${avgPrecip} mm/day</strong> ${esc(_wu("avg. precipitation"))}</span></div>
+      <div class="weather-note">${esc(_wu("More than 2 weeks out — based on the same dates last year, not a day-by-day forecast."))}</div>
     </div>`;
   }
 
+  const _loc=(typeof getLocale==='function'?getLocale():'en')||'en';
+  const _intl=(typeof I18N_LOCALES!=='undefined'&&I18N_LOCALES[_loc]&&I18N_LOCALES[_loc].intl)||'en-US';
   const daysHtml=S.weather.days.map(d=>{
     const dt=new Date(d.date+'T12:00:00');
-    const lbl=dt.toLocaleDateString('en',{weekday:'short',month:'numeric',day:'numeric'});
+    const lbl=dt.toLocaleDateString(_intl,{weekday:'short',month:'numeric',day:'numeric'});
     return `<div class="weather-day">
       <div class="w-icon">${_wmo(d.code).i}</div>
       <div class="w-date">${lbl}</div>
@@ -172,27 +175,27 @@ function renderWeatherCard(){
   }).join('');
   return `<div class="card info-card weather-card">
     <div class="info-card-head">
-      <span class="info-card-title">${icon("sun")} Forecast · ${esc(dest.name)}</span>
+      <span class="info-card-title">${icon("sun")} ${esc(_wu("Forecast"))} · ${esc(dest.name)}</span>
       ${ltHtml}
     </div>
-    <div class="weather-widget">${daysHtml||'<span class="muted" style="font-size:13px">No data available.</span>'}</div>
+    <div class="weather-widget">${daysHtml||`<span class="muted" style="font-size:13px">${esc(_wu("No data available."))}</span>`}</div>
   </div>`;
 }
 
 function renderTripActions(){
   const hasIt=!!(window.TripStore?TripStore.getItinerary():S.itinerary);
-  const voiceLabel=S.voicePlaying?'Stop':'Read Aloud';
+  const voiceLabel=_wu(S.voicePlaying?'Stop':'Read Aloud');
   return `<div class="trip-actions" id="tripActions">
-    <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} Save Trip</button>
-    <button type="button" id="shareTripBtn" class="trip-btn primary-action" onclick="shareTrip()">${icon("share")} Share Link</button>
+    <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} ${esc(_wu("Save Trip"))}</button>
+    <button type="button" id="shareTripBtn" class="trip-btn primary-action" onclick="shareTrip()">${icon("share")} ${esc(_wu("Share Link"))}</button>
     <button type="button" class="trip-btn action-extra" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
-    <button type="button" class="trip-btn action-extra" onclick="shareEmail()">${icon("mail")} Email</button>
-    <button type="button" id="copyItinBtn" class="trip-btn action-extra" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} Copy</button>
-    <button type="button" class="trip-btn action-extra" onclick="showPackingModal()">${icon("luggage")} Packing List</button>
-    <button type="button" id="voiceBtn" class="trip-btn action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${voiceLabel}</button>
-    <button type="button" class="trip-btn action-extra" onclick="window.print()">${icon("printer")} Print / PDF</button>
-    <button type="button" class="trip-btn action-extra" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} History</button>
-    <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripActions" onclick="toggleMoreActions(this)">${icon("more")} More</button>
+    <button type="button" class="trip-btn action-extra" onclick="shareEmail()">${icon("mail")} ${esc(_wu("Email"))}</button>
+    <button type="button" id="copyItinBtn" class="trip-btn action-extra" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(_wu("Copy"))}</button>
+    <button type="button" class="trip-btn action-extra" onclick="showPackingModal()">${icon("luggage")} ${esc(_wu("Packing List"))}</button>
+    <button type="button" id="voiceBtn" class="trip-btn action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${esc(voiceLabel)}</button>
+    <button type="button" class="trip-btn action-extra" onclick="window.print()">${icon("printer")} ${esc(_wu("Print / PDF"))}</button>
+    <button type="button" class="trip-btn action-extra" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
+    <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripActions" onclick="toggleMoreActions(this)">${icon("more")} ${esc(_wu("More"))}</button>
   </div>`;
 }
 function toggleMoreActions(btn){

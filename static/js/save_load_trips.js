@@ -32,9 +32,10 @@ function saveTrip() {
     localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
     const btn = document.getElementById('saveTripBtn');
     if (btn) {
-      btn.innerHTML = `${icon("check")} Saved!`;
+      const _u=s=>typeof uiText==="function"?uiText(s):s;
+      btn.innerHTML = `${icon("check")} ${_u("Saved!")}`;
       btn.classList.add('success');
-      setTimeout(() => { btn.innerHTML = `${icon("save")} Save Trip`; btn.classList.remove('success'); }, 2200);
+      setTimeout(() => { btn.innerHTML = `${icon("save")} ${_u("Save Trip")}`; btn.classList.remove('success'); }, 2200);
     }
     showToast('Trip saved to My Trips');
     // Mirror to the local SQLite Trip Library in the background (fallback stays local).
@@ -225,8 +226,8 @@ function renderSavedTripsList() {
   if (!all.length) {
     el.innerHTML = `<div class="empty-state" style="padding:32px 16px">
       <div class="empty-icon">${icon("folder")}</div>
-      <div class="empty-title">No saved trips yet</div>
-      <div class="muted" style="font-size:13px">Finish planning a trip and choose <strong>Save Trip</strong> on the summary to keep it here.</div>
+      <div class="empty-title">${esc(typeof uiText==="function"?uiText("No saved trips yet"):"No saved trips yet")}</div>
+      <div class="muted" style="font-size:13px">${esc(typeof uiText==="function"?uiText("Finish planning a trip and choose Save Trip on the summary to keep it here."):"Finish planning a trip and choose Save Trip on the summary to keep it here.")}</div>
     </div>`;
     return;
   }

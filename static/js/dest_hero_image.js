@@ -24,7 +24,8 @@ function renderSummaryHero(){
   const dest=hrs.destinations[hsl.destination];
   const img=S.destHeroImage;
   const b=computeBudget();
-  const origin=hin.origin||"Home";
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
+  const origin=hin.origin||_u("Home");
   const nights=plural(Math.max(0,b.nights),"night");
   const tdays=plural(b.days,"day");
   const tv=plural(numTravelers(),"traveler");
@@ -42,7 +43,7 @@ function renderSummaryHero(){
         <span class="hero-chip">${icon("plane")} ${esc(origin)} → ${esc(dest?.name||"")}</span>
         <span class="hero-chip">${icon("calendar")} ${esc(fmtDate(hin.budget.dateFrom))} – ${esc(fmtDate(hin.budget.dateTo))} <span class="hero-chip-dim">· ${nights} · ${tdays}</span></span>
         <span class="hero-chip">${icon("users")} ${tv}</span>
-        <span class="hero-chip">${icon("wallet")} ${fmtMoney(b.total)} <span class="hero-chip-dim">of ${fmtMoney(b.budget)}</span></span>
+        <span class="hero-chip">${icon("wallet")} ${fmtMoney(b.total)} <span class="hero-chip-dim">${esc(_u("of"))} ${fmtMoney(b.budget)}</span></span>
         ${countdown?`<span class="hero-chip hero-chip-countdown">${icon("clock")} <span id="departureCountdown" class="hero-countdown${countdown.urgent?" urgent":""}">${esc(countdown.text)}</span></span>`:""}
       </div>
       ${renderTripActions()}
