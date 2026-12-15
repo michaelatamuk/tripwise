@@ -299,7 +299,7 @@ docs/assets/ README visuals and screenshots
 
 </details>
 
-Run the tests with `uv run pytest` (169 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts, deployment guards and supporting features).
+Run the tests with `uv run pytest` (171 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts, deployment guards and supporting features).
 
 Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
 
