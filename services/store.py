@@ -186,6 +186,12 @@ CREATE TABLE IF NOT EXISTS notification_outbox (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_outbox_due ON notification_outbox(status, next_attempt_at);
+CREATE TABLE IF NOT EXISTS worker_locks (
+  name TEXT PRIMARY KEY,
+  owner TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   id TEXT PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
@@ -385,6 +391,8 @@ def init_db() -> None:
 
         _ensure_col("expenses", "paid_by", "TEXT NOT NULL DEFAULT ''")
         _ensure_col("expenses", "split_with_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_col("notification_outbox", "claimed_by", "TEXT NOT NULL DEFAULT ''")
+        _ensure_col("notification_outbox", "claimed_until", "TEXT NOT NULL DEFAULT ''")
         try:
             _repair_stored_trips(conn)
         except Exception:

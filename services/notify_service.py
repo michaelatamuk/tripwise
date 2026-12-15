@@ -107,6 +107,44 @@ def _deliver_webhook(subject: str, body: str, meta: dict[str, Any] | None = None
 
 _BACKOFF_SECONDS = [60, 300, 1800, 7200]
 _MAX_ATTEMPTS = 4
+WORKER_LOCK_NAME = "notification_outbox_worker"
+CLAIM_LEASE_SECONDS = 120
+
+
+def acquire_worker_lock(name: str = WORKER_LOCK_NAME, owner: str | None = None,
+                        ttl_seconds: int = 60) -> str | None:
+    """Atomic DB lease lock so only one outbox leader processes deliveries at a time."""
+    store.init_db()
+    owner = owner or secrets.token_hex(12)
+    now_dt = clock.now()
+    now = clock.iso(now_dt)
+    expires = clock.iso(now_dt + timedelta(seconds=max(5, int(ttl_seconds))))
+    with store.tx() as conn:
+        cur = conn.execute(
+            "INSERT INTO worker_locks(name, owner, expires_at, updated_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET owner=excluded.owner, expires_at=excluded.expires_at, updated_at=excluded.updated_at "
+            "WHERE worker_locks.expires_at = '' OR worker_locks.expires_at <= ? OR worker_locks.owner = ''",
+            (name, owner, expires, now, now),
+        )
+        acquired = cur.rowcount > 0
+    return owner if acquired else None
+
+
+def release_worker_lock(owner: str, name: str = WORKER_LOCK_NAME) -> bool:
+    store.init_db()
+    with store.tx() as conn:
+        cur = conn.execute("DELETE FROM worker_locks WHERE name=? AND owner=?", (name, owner))
+        return cur.rowcount > 0
+
+
+def get_worker_lock(name: str = WORKER_LOCK_NAME) -> dict[str, Any] | None:
+    store.init_db()
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT * FROM worker_locks WHERE name=?", (name,)).fetchone()
+        return {"name": row["name"], "owner": row["owner"], "expiresAt": row["expires_at"], "updatedAt": row["updated_at"]} if row else None
+    finally:
+        conn.close()
 
 
 def _enqueue_outbox(trip_id: str, event_id: str | None, channel: str, dedupe_key: str,
@@ -156,31 +194,61 @@ def _attempt_outbox(row) -> dict[str, Any] | None:
         new_status, next_at = "pending", clock.iso(now_dt + timedelta(seconds=delay))
     with store.tx() as conn:
         conn.execute(
-            "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, last_error=?, updated_at=? WHERE id=?",
+            "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, last_error=?, updated_at=?, "
+            "claimed_by='', claimed_until='' WHERE id=?",
             (new_status, attempts, next_at, "" if ok else str(detail)[:200], clock.iso(now_dt), row["id"]),
         )
     return store.add_notification(row["trip_id"], channel, "sent" if ok else "failed",
                                   row["subject"], row["body"], row["event_id"], detail)
 
 
-def process_outbox(limit: int = 100) -> list[dict[str, Any]]:
-    """Retry due outbound email/webhook deliveries with exponential backoff; in_app is always immediate."""
+def _claim_outbox_row(oid: str, owner: str, now_dt) -> bool:
+    now = clock.iso(now_dt)
+    until = clock.iso(now_dt + timedelta(seconds=CLAIM_LEASE_SECONDS))
+    with store.tx() as conn:
+        cur = conn.execute(
+            "UPDATE notification_outbox SET claimed_by=?, claimed_until=?, updated_at=? "
+            "WHERE id=? AND status='pending' AND (claimed_until='' OR claimed_until<=?)",
+            (owner, until, now, oid, now),
+        )
+        return cur.rowcount == 1
+
+
+def process_outbox(limit: int = 100, worker_id: str | None = None) -> list[dict[str, Any]]:
+    """Retry due outbound deliveries with backoff under a single-leader DB lock + per-row claims."""
     store.init_db()
-    now_iso = clock.iso()
-    conn = store.connect()
+    owner = acquire_worker_lock(owner=worker_id)
+    if not owner:
+        return []
     try:
-        rows = conn.execute(
-            "SELECT * FROM notification_outbox WHERE status='pending' AND next_attempt_at<=? "
-            "ORDER BY next_attempt_at ASC LIMIT ?", (now_iso, int(limit)),
-        ).fetchall()
+        now_dt = clock.now()
+        now_iso = clock.iso(now_dt)
+        conn = store.connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM notification_outbox WHERE status='pending' AND next_attempt_at<=? "
+                "AND (claimed_until='' OR claimed_until<=?) ORDER BY next_attempt_at ASC LIMIT ?",
+                (now_iso, now_iso, int(limit)),
+            ).fetchall()
+        finally:
+            conn.close()
+        made: list[dict[str, Any]] = []
+        for row in rows:
+            if not _claim_outbox_row(row["id"], owner, now_dt):
+                continue  # another worker claimed it first
+            try:
+                created = _attempt_outbox(row)
+            except Exception as exc:
+                # Unexpected worker error: release the claim and leave the row for a later retry.
+                with store.tx() as conn:
+                    conn.execute("UPDATE notification_outbox SET claimed_by='', claimed_until='', last_error=?, updated_at=? WHERE id=?",
+                                 (f"worker error: {exc}"[:200], clock.iso(), row["id"]))
+                continue
+            if created:
+                made.append(created)
+        return made
     finally:
-        conn.close()
-    made: list[dict[str, Any]] = []
-    for row in rows:
-        created = _attempt_outbox(row)
-        if created:
-            made.append(created)
-    return made
+        release_worker_lock(owner=owner)
 
 
 def list_outbox(trip_id: str | None = None) -> list[dict[str, Any]]:
