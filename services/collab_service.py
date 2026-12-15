@@ -168,6 +168,19 @@ def _member_role(conn, trip_id: str, user_id: str) -> str:
     return row["role"]
 
 
+def _member_or_bootstrap(conn, trip_id: str, user_id: str) -> str:
+    """Local-first: if a trip has no members yet, the first signed-in participant becomes owner."""
+    any_member = conn.execute("SELECT 1 FROM trip_members WHERE trip_id=? LIMIT 1", (trip_id,)).fetchone()
+    if not any_member:
+        conn.execute(
+            "INSERT INTO trip_members(trip_id, user_id, role, added_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(trip_id, user_id) DO UPDATE SET role='owner'",
+            (trip_id, user_id, "owner", clock.iso()),
+        )
+        return "owner"
+    return _member_role(conn, trip_id, user_id)
+
+
 def list_comments(trip_id: str, user: dict[str, Any]) -> list[dict[str, Any]]:
     store.init_db()
     store.get_trip_state(trip_id)
@@ -195,7 +208,7 @@ def add_comment(trip_id: str, user: dict[str, Any], body: str) -> dict[str, Any]
     now = clock.iso()
     cid = secrets.token_hex(16)
     with store.tx() as conn:
-        _member_role(conn, trip_id, user["id"])
+        _member_or_bootstrap(conn, trip_id, user["id"])
         conn.execute("INSERT INTO trip_comments(id, trip_id, user_id, body, created_at) VALUES(?,?,?,?,?)",
                      (cid, trip_id, user["id"], text, now))
     return {"id": cid, "userId": user["id"], "email": user.get("email"), "body": text, "createdAt": now, "mine": True}
@@ -260,7 +273,7 @@ def cast_vote(trip_id: str, user: dict[str, Any], option_ref: str, choice: str) 
         raise TripWiseError("Vote choice is required (max 120 chars)", code="invalid_schema", status_code=422)
     now = clock.iso()
     with store.tx() as conn:
-        _member_role(conn, trip_id, user["id"])
+        _member_or_bootstrap(conn, trip_id, user["id"])
         conn.execute(
             "INSERT INTO trip_votes(trip_id, user_id, option_ref, choice, created_at) VALUES(?,?,?,?,?) "
             "ON CONFLICT(trip_id, user_id, option_ref) DO UPDATE SET choice=excluded.choice, created_at=excluded.created_at",

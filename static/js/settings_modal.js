@@ -129,6 +129,26 @@ async function settingsDeleteComment(id){
     await loadTripGroupState(); renderSettingsModal();
   }catch(e){ g.message = e.message || 'Could not delete comment'; renderSettingsModal(); }
 }
+async function settingsApplyVoteWinner(topicRef, choice){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  const key = String(choice || '').trim().toLowerCase();
+  const variantId = (key === 'value' || key === 'balanced' || key === 'experience') ? key : '';
+  if(!tripId || !variantId){ g.message = 'Only plan choices Value / Balanced / Experience can be applied automatically.'; renderSettingsModal(); return; }
+  try{
+    const res = await window.TripLibrary.api(`/trips/${tripId}/scenarios/choose`, {
+      method:'POST', body: JSON.stringify({ variantId, baseRevisionSeq: S._serverRevisionSeq }),
+    });
+    S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+    if(window.TripStore && res && res.trip){ try{ TripStore.set(res.trip); }catch(_){} }
+    if(window._refreshRichLegacyView) await window._refreshRichLegacyView();
+    if(window.TripLibrary && res && res.trip && S._richDemo === false){ try{ await window.TripLibrary.restoreLegacyFromServer(res.trip); }catch(_){} }
+    g.message = `Applied winning plan choice: ${variantId}.`;
+    await loadTripGroupState(); renderSettingsModal();
+    if(typeof render === 'function') render();
+    showToast(`Plan updated: ${variantId}`);
+  }catch(e){ g.message = e.message || 'Could not apply plan choice'; renderSettingsModal(); }
+}
 async function settingsCastVote(){
   const g = _groupState();
   const tripId = S._serverTripId || '';
@@ -380,11 +400,15 @@ function renderSettingsModal(){
       <div class="settings-group-sub" id="settingsGroupVotes" style="margin-top:10px">
         <div class="label" style="margin-bottom:4px"><strong>Group vote</strong></div>
         <div id="settingsVoteList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
-          ${(grp.voteTopics||[]).length ? grp.voteTopics.map(t=>`<div class="muted" style="font-size:12.5px" data-vote-topic="${esc(t.optionRef)}"><strong>${esc(t.optionRef)}</strong>: ${(t.counts||[]).map(c=>esc(c.choice)+' ('+c.count+')').join(', ')}${t.tie?' — tie':(t.winner?' — leading: '+esc(t.winner):'')}</div>`).join('') : '<span class="muted" style="font-size:12.5px">No votes yet.</span>'}
+          ${(grp.voteTopics||[]).length ? grp.voteTopics.map(t=>{
+            const isPlanTopic = ['plan','scenario','scenario compare','which plan'].includes(String(t.optionRef||'').trim().toLowerCase());
+            const canApply = isPlanTopic && !t.tie && t.winner && myMember && (myMember.role === 'owner' || myMember.role === 'editor') && ['value','balanced','experience'].includes(String(t.winner||'').trim().toLowerCase());
+            return `<div class="muted" style="font-size:12.5px" data-vote-topic="${esc(t.optionRef)}"><strong>${esc(t.optionRef)}</strong>: ${(t.counts||[]).map(c=>esc(c.choice)+' ('+c.count+')').join(', ')}${t.tie?' — tie':(t.winner?' — leading: '+esc(t.winner):'')}${canApply?` <button type="button" class="btn small" id="settingsApplyVoteBtn" onclick="settingsApplyVoteWinner('${esc(t.optionRef)}','${esc(t.winner)}')">Apply winning plan: ${esc(t.winner)}</button>`:''}</div>`;
+          }).join('') : '<span class="muted" style="font-size:12.5px">No votes yet.</span>'}
         </div>
         <div class="settings-form-grid">
-          <label>Vote topic<input id="settingsVoteTopic" type="text" placeholder="e.g. hotel or day 2 morning"></label>
-          <label>Your choice<input id="settingsVoteChoice" type="text" placeholder="e.g. Hotel Arts"></label>
+          <label>Vote topic<input id="settingsVoteTopic" type="text" placeholder="e.g. hotel or plan"></label>
+          <label>Your choice<input id="settingsVoteChoice" type="text" placeholder="e.g. Hotel Arts or Balanced"></label>
         </div>
         <div class="settings-data-actions"><button type="button" class="btn small" id="settingsVoteBtn" onclick="settingsCastVote()">Save vote</button></div>
       </div>`;
