@@ -709,6 +709,7 @@ def put_settings(body: dict[str, Any] = Body(default_factory=dict)):
         "show_agent_timer", "openjiuwen_api_key", "anthropic_api_key",
         "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from", "smtp_starttls",
         "notify_email_to", "notify_webhook_url", "notify_webhook_token",
+        "affiliate_hotel_tag", "affiliate_flight_tag", "affiliate_car_tag",
     }
     for k, v in data.items():
         if k in allowed and v is not None:
@@ -1159,3 +1160,27 @@ def put_today_note(trip_id: str, body: dict[str, Any] = Body(default_factory=dic
     from services import today_service
     body = body or {}
     return today_service.set_transit_note(trip_id, body.get("dayIndex", 0), str(body.get("note") or ""))
+
+
+@router.get("/trips/{trip_id}/booking-links")
+def get_booking_links(trip_id: str):
+    from services import handoff_service
+    return handoff_service.build_links(trip_id)
+
+
+@router.get("/trips/{trip_id}/booking-links/audit")
+def get_booking_links_audit(trip_id: str):
+    from services import handoff_service
+    return {"handoffs": handoff_service.list_audit(trip_id)}
+
+
+@router.get("/trips/{trip_id}/booking-links/{kind}/go")
+def go_booking_link(trip_id: str, kind: str):
+    from fastapi.responses import RedirectResponse
+    from services import handoff_service
+    res = handoff_service.go(trip_id, kind)
+    return RedirectResponse(url=res["url"], status_code=302, headers={
+        "X-TripWise-Handoff-Id": res["handoffId"],
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer-when-downgrade",
+    })

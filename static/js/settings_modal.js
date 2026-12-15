@@ -612,6 +612,23 @@ function renderSettingsModal(){
       </div>
     </div>
 
+    <div class="settings-group" id="settingsAffiliate">
+      <h3 class="settings-group-title">Booking partner tags</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Optional partner/affiliate tags added to "Book with provider" links. Leave blank for plain provider links with no partner tracking tag. Provider links never collect card details inside TripWise.</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>Hotel partner tag<input id="setAffiliateHotel" type="text" value="${esc(saved.affiliate_hotel_tag || '')}" placeholder="e.g. 1234567" autocomplete="off"></label>
+        <label>Flight partner tag<input id="setAffiliateFlight" type="text" value="${esc(saved.affiliate_flight_tag || '')}" placeholder="optional campaign tag" autocomplete="off"></label>
+        <label>Car partner tag<input id="setAffiliateCar" type="text" value="${esc(saved.affiliate_car_tag || '')}" placeholder="e.g. 1234567" autocomplete="off"></label>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSaveAffiliateBtn" onclick="saveAffiliateTags()">Save partner tags</button>
+      </div>
+      <div id="settingsAffiliateResult" class="muted settings-test-result" data-testid="settings-affiliate-result"></div>
+    </div>
+
     <div class="settings-group">
       <h3 class="settings-group-title">Data &amp; privacy</h3>
       <div class="settings-subpanel context-panel">
@@ -683,6 +700,29 @@ function _collectConnectionSettings(){
   const hookTok=val('setWebhookToken'); if(hookTok) out.notify_webhook_token=hookTok;
   if(document.getElementById('setSmtpHost') && !out.smtp_starttls) out.smtp_starttls='true';
   return out;
+}
+
+async function saveAffiliateTags(){
+  const el = document.getElementById('settingsAffiliateResult');
+  if(el) el.textContent = 'Saving partner tags…';
+  try{
+    const payload = {
+      affiliate_hotel_tag: String((document.getElementById('setAffiliateHotel') || {}).value || '').trim(),
+      affiliate_flight_tag: String((document.getElementById('setAffiliateFlight') || {}).value || '').trim(),
+      affiliate_car_tag: String((document.getElementById('setAffiliateCar') || {}).value || '').trim(),
+    };
+    const res = await window.TripLibrary.api('/settings', { method:'PUT', body: JSON.stringify({ settings: payload }) });
+    S._remoteSettings = (res && res.settings) || {};
+    showToast('Partner tags saved');
+    renderSettingsModal();
+    const msg = document.getElementById('settingsAffiliateResult');
+    if(msg) msg.textContent = payload.affiliate_hotel_tag || payload.affiliate_flight_tag || payload.affiliate_car_tag
+      ? 'Partner tags saved — new "Book with provider" links will include them.'
+      : 'Partner tags cleared — provider links have no partner tracking tag.';
+  }catch(e){
+    if(el) el.textContent = 'Could not save partner tags: ' + (e.message || 'unknown error');
+    showToast(e.message || 'Could not save partner tags', 'error');
+  }
 }
 
 async function saveConnectionSettings(){
