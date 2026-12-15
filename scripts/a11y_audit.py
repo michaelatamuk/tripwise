@@ -85,7 +85,7 @@ def main(argv=None):
         audit("plan-destinations")
         pg.evaluate("setPhase(9)")
         pg.wait_for_timeout(500)
-        pg.locator("#stepManage").click()
+        pg.locator("#tripModeWork").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
         # Today & Watch tab panel then Today modal

@@ -430,8 +430,29 @@
 .edit-title-icon svg{width:16px;height:16px}
 .edit-context{font-size:12.5px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 @media (max-width:640px){.edit-header{padding:9px 12px}.edit-title{font-size:17px !important}.edit-context{width:100%;font-size:12px}}
+.trip-masthead{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.025)}
+.trip-masthead-id{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.trip-masthead-thumb{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);color:var(--gold);font-family:var(--heading);font-size:18px;font-weight:700;overflow:hidden}
+.trip-masthead-text{min-width:0}
+.trip-masthead-title{font-family:var(--heading);font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-masthead-sub{font-size:12px;line-height:1.35;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-mode-switch{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:999px;background:rgba(0,0,0,.16);flex:none}
+.trip-mode-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:5px 11px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--fg-dim);font:600 12.5px/1.2 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.trip-mode-btn svg{width:14px;height:14px}
+.trip-mode-btn:hover{color:var(--fg)}
+.trip-mode-btn.active{background:rgba(231,111,81,.13);border-color:rgba(231,111,81,.5);color:var(--fg)}
+.trip-mode-btn.active svg{color:var(--accent)}
+.trip-mode-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.work-head{display:flex;flex-direction:column;gap:3px}
+.work-sub{font-size:13px;line-height:1.45;margin:0;max-width:720px}
+body.work-mode .stepper-bar,body.work-mode .context-bar{display:none !important}
+[dir="rtl"] .trip-masthead-id{text-align:right}
+@media (max-width:640px){.trip-masthead{padding:8px 10px;gap:8px}.trip-masthead-id{flex:1 1 100%}.trip-mode-switch{width:100%}.trip-mode-btn{flex:1;min-height:44px}}
+.edit-tool-group{display:flex;flex-direction:column;gap:4px}
+.edit-tool-group-title{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-faint);padding:2px 2px 1px}
+.edit-tool-group-btns{display:flex;flex-direction:column;gap:5px}
 .edit-workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
-.edit-tool-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.edit-tool-list{display:flex;flex-direction:column;gap:10px;min-width:0}
 .summary-tool-btn.edit-tool-btn{display:flex;align-items:flex-start;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.025);color:var(--fg);cursor:pointer;min-height:44px;font:inherit;transition:border-color .15s ease,background .15s ease}
 .edit-tool-btn:hover{border-color:var(--border-strong);background:rgba(255,255,255,.055)}
 .edit-tool-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -448,8 +469,8 @@
 .edit-panel[hidden]{display:none}
 .edit-panel .card{margin:0}
 [dir="rtl"] .edit-tool-btn{text-align:right}
-@media (max-width:860px){.edit-workspace{grid-template-columns:1fr}.edit-tool-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}.edit-tool-desc{display:none}.edit-tool-btn{padding:9px 10px}.edit-tool-icon{width:28px;height:28px}}
-@media (max-width:520px){.edit-tool-list{grid-template-columns:1fr}.edit-tool-desc{display:block}}
+@media (max-width:860px){.edit-workspace{grid-template-columns:1fr}.edit-tool-list{display:flex;flex-direction:column;gap:10px}.edit-tool-group-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.edit-tool-desc{display:none}.edit-tool-btn{padding:9px 10px;align-items:center}.edit-tool-icon{width:28px;height:28px}}
+@media (max-width:520px){.edit-tool-group-btns{grid-template-columns:1fr}.edit-tool-desc{display:block}}
 /* Stepper visual groups: your inputs | AI picks | finished trip | optional extra card */
 .step.step-user .step-icon{color:var(--accent2)}
 .step.step-user:not(.active):not(.done){background:rgba(87,199,184,.07);border-color:rgba(87,199,184,.2)}
@@ -460,15 +481,13 @@
 .step.step-final.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .step.step-final.done:hover,.step.step-final:not(.active):not(.done):hover{border-color:var(--accent);background:rgba(231,111,81,.16)}
 .stepper-sep{flex:none;width:1px;align-self:stretch;margin:5px 2px;background:linear-gradient(to bottom,transparent,var(--border-strong),transparent);border-radius:1px}
-/* 11th extra card in stepper — deliberately distinct from regular numbered steps */
-.step.step-extra{margin-inline-start:6px;border:1px dashed rgba(233,196,106,.55);border-radius:14px;background:linear-gradient(135deg,rgba(233,196,106,.12),rgba(87,199,184,.08));color:var(--fg);cursor:pointer}
-.step.step-extra:hover{border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.18),rgba(87,199,184,.12));transform:translateY(-1px)}
+/* Utility action on the right of top bar (only when a trip exists) */
+.step.step-extra{margin-inline-start:auto;flex:none;align-self:center;min-height:34px;padding:4px 12px;font-size:12.5px;border-radius:999px;border:1px solid var(--border-strong);background:rgba(255,255,255,.03);color:var(--fg);gap:6px;cursor:pointer}
+.step.step-extra:hover{border-color:var(--gold);background:rgba(255,255,255,.06);transform:none}
 .step.step-extra:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.step.step-user.active .step-icon,.step.step-agent.active .step-icon,.step.step-final.active .step-icon{color:var(--accent-ink)}
 .step.step-extra .step-icon{color:var(--gold)}
-.step.step-extra.active{border-style:solid;border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.28),rgba(87,199,184,.16));color:var(--fg);box-shadow:0 8px 20px -14px rgba(233,196,106,.75)}
-.step.step-extra.disabled{opacity:.82;cursor:default}
-.step-extra-mark{color:var(--gold);font-size:11px;line-height:1}
+.step.step-extra.active{border-color:rgba(233,196,106,.65);background:rgba(233,196,106,.1);color:var(--fg);box-shadow:none}
+.step.step-extra.active .step-icon{color:var(--gold)}
 /* 3-stage top navigation: compact numbered breadcrumb steps aligned to content width */
 .stepper-bar{border-bottom:1px solid var(--border);background:rgba(11,12,16,.45)}
 .stepper{align-items:center;padding:8px 0;border-bottom:0;background:transparent;max-width:1320px;margin:0;width:100%;box-sizing:border-box;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
@@ -488,9 +507,7 @@
 .stage-text{display:flex;flex-direction:column;gap:1px;min-width:0}
 .stage-title{font-weight:700;font-size:12.5px;line-height:1.25;white-space:nowrap}
 .stage-done-note{font-size:11px;font-weight:700;color:var(--accent2);margin-inline-start:2px;white-space:nowrap}
-.stepper .step-extra{flex:none;align-self:center;min-height:34px;padding:4px 10px;font-size:12px;border-radius:12px}
 .container.wizard-full{max-width:1320px}
-.stepper .step-extra{flex:none;align-self:center;min-height:42px}
 .stepper .step-check{margin-inline-start:2px}
 /* Brief sub-step progress + Plan section subtabs */
 .brief-progress{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin-bottom:12px}
@@ -535,8 +552,8 @@
   .stepper .stage-num{width:18px;height:18px;font-size:10px}
   .stepper .stage-num svg{width:11px;height:11px}
   .stepper .step-stage .stage-done-note{display:none}
-  .stepper .step-extra{padding:4px 7px;font-size:11.5px;min-height:40px;gap:4px;flex:0 0 auto}
-  .stepper .step-extra .step-extra-mark{display:none}
+  .stepper .step-extra{padding:4px 8px;font-size:11px;min-height:40px;gap:4px;flex:0 0 auto;margin-inline-start:auto}
+  .stepper .step-extra .step-label{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .stepper .stepper-sep{margin:4px 1px}
   .stepper .stepper-sep{margin:4px 0}
   .plan-subtab{min-height:44px}

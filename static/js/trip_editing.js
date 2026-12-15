@@ -138,7 +138,7 @@ function setSummaryView(view) {
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => {
-    const target = document.getElementById(next === 'manage' ? 'summaryManageTitle' : 'stepManage');
+    const target = document.getElementById(next === 'manage' ? 'summaryManageTitle' : 'tripModeView');
     if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
   }, 60);
 }

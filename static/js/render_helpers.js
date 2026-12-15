@@ -73,12 +73,7 @@ function renderStepper(){
     const item=`<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-num" aria-hidden="true">${num}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
     return item+(idx<stageDefs.length-1?sep:"");
   }).join("");
-  const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
-  const editLabel=esc(t("summary.edit","Edit"));
-  const manageTag=canManage
-    ? sep+`<button type="button" id="stepManage" class="step step-extra${onManage?" active":""}" ${onManage?'aria-current="step"':""} aria-label="${fullEditLabel}" title="${fullEditLabel}" onclick="openManageTrip()"><span class="step-icon">${icon("edit")}</span><span class="step-label">${editLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span></button>`
-    : "";
-  document.getElementById("stepper").innerHTML=stages+manageTag;
+  document.getElementById("stepper").innerHTML=stages;
 }
 function renderBriefSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;

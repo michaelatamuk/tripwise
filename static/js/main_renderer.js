@@ -29,6 +29,8 @@ function render(){
   const app=document.getElementById("app");
   const inBrief=S.phase<=2;
   const inPlan=S.phase>=3&&S.phase<=8;
+  const onManage=!!(S.phase===9&&S._summaryView==="manage");
+  document.body.classList.toggle("work-mode", onManage);
   app.classList.toggle("brief-stage", inBrief);
   app.classList.toggle("wizard-stage", S.phase<=8);
   app.classList.toggle("plan-stage", inPlan);

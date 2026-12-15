@@ -9,7 +9,7 @@ ready example first? Open **My Trips → Load 5-day demo** (Barcelona & Costa Br
 
 ## 2. Open Today while traveling
 
-**Extra card «Edit» → Open Today** shows the current day with Now / Next stops, flight
+**Work on trip → Today & Watch → Open Today** shows the current day with Now / Next stops, flight
 status, a transit note and travel legs labelled **Estimate** or **Live**. Use
 Rain, Flight delay, Skip walking or Cut cost to preview a change; **Apply day
 change** updates the plan and **Undo** reverts it.

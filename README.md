@@ -45,7 +45,7 @@ TripWise plans a trip with you, in plain words.
 - **You can change and check the plan** — ask for changes in plain words, check the trip for problems, and keep bookings and spending in one place.
 - **It stays on your computer** — no account or cloud needed.
 
-**Your Trip** is a clean view of your trip. When you want to change or check it, press **Edit** — the 11th extra-card button at the end of the steps bar after Your Trip (with a pencil icon, styled as an optional extra card rather than a regular step). You do not need to learn any tools before you start.
+**Your Trip** is a clean view of your trip. Once a trip exists, a compact trip bar appears above it with a **View trip / Work on trip** switch. **View trip** is the clean reading screen; **Work on trip** opens the separate working screen with all change/check/booking/day tools grouped by what you want to do. You do not need to learn any tools before you start.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
@@ -130,14 +130,14 @@ TripWise plans a trip with you, in plain words.
   </picture>
 </p>
 
-TripWise walks you through **three stages**, plus a separate **Edit** extra card. Short sub-steps inside each stage keep every screen compact on phones and desktops.
+TripWise walks you through **three stages**. Once a trip exists, the trip bar switches between **View trip** and **Work on trip**. Short sub-steps inside each stage keep every screen compact on phones and desktops.
 
 1. **Trip details** — three quick sub-steps with progress dots:
    - **Who & from where** — travelers, departure city, special needs.
    - **Dates & budget** — when first (dates, flexibility), then how much (total and currency).
    - **Preferences** — interests, travel style and main priority.
 2. **Choose options** — six compact section tabs with only the active section shown: **Destinations**, **Flights**, **Hotels**, **Car Rental**, **Attractions** and **Itinerary**. Pick an option, skip a section or go back; completed tabs get a check mark.
-3. **Your Trip** — a clean viewing screen (map, plan, budget, bookings, packing and sharing). A separate optional **Edit** extra card after it opens Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend in one focused workspace.
+3. **Your Trip** — a clean viewing screen (map, plan, budget, bookings, packing and sharing). The trip bar above it switches to **Work on trip**, a separate working screen with four groups (Change the plan; Check & book; On the day; Understand your trip) covering Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
 Each step remembers your earlier answers. Results appear as cards: pick one, generate again, skip a section or go back and change your mind. **Quick Planning** gives fast estimates from the AI model; **Deep Planning** takes longer and gives a more detailed plan.
 
