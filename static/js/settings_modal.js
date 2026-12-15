@@ -81,7 +81,7 @@ function _accountState(){
   return S._account;
 }
 function _groupState(){
-  if(!S._groupUI) S._groupUI = { members: [], pending: [], comments: [], voteTopics: [], loadedFor: '', message: '', error: '', busy: false };
+  if(!S._groupUI) S._groupUI = { members: [], pending: [], comments: [], voteTopics: [], inboundToken: '', inboundPath: '', inboundMessage: '', loadedFor: '', message: '', error: '', busy: false };
   return S._groupUI;
 }
 async function loadTripGroupState(){
@@ -89,11 +89,14 @@ async function loadTripGroupState(){
   const a = _accountState();
   const tripId = S._serverTripId || '';
   g.message = g.message || '';
-  if(!a.user || !tripId){ g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.loadedFor = ''; return; }
+  if(!a.user || !tripId){ g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.inboundToken = ''; g.inboundPath = ''; g.loadedFor = ''; return; }
   try{
     const res = await window.TripLibrary.api(`/trips/${tripId}/members`);
     g.members = (res && res.members) || [];
     g.pending = (res && res.pendingInvites) || [];
+    const inboundRes = await window.TripLibrary.api(`/trips/${tripId}/inbound-token`).catch(() => null);
+    g.inboundToken = (inboundRes && inboundRes.token) || '';
+    g.inboundPath = (inboundRes && inboundRes.path) || '';
     const isMember = g.members.some(m => m.userId === a.user.id || (m.email || '').toLowerCase() === (a.user.email || '').toLowerCase());
     if(isMember){
       const [commentsRes, votesRes] = await Promise.all([
@@ -107,8 +110,33 @@ async function loadTripGroupState(){
     }
     g.loadedFor = tripId; g.error = '';
   }catch(e){
-    g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.loadedFor = tripId; g.error = e.message || '';
+    g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.inboundToken = ''; g.inboundPath = ''; g.loadedFor = tripId; g.error = e.message || '';
   }
+}
+async function settingsRotateInbound(){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  try{
+    const res = await window.TripLibrary.api(`/trips/${tripId}/inbound-token/rotate`, { method:'POST', body: JSON.stringify({}) });
+    g.inboundToken = res.token; g.inboundPath = res.path;
+    g.inboundMessage = 'New forwarding code created — the old one no longer works.';
+    renderSettingsModal();
+  }catch(e){ g.inboundMessage = e.message || 'Could not create a new forwarding code'; renderSettingsModal(); }
+}
+async function settingsImportForwardedEmail(){
+  const g = _groupState();
+  const el = document.getElementById('settingsInboundText');
+  const text = el ? String(el.value || '').trim() : '';
+  if(!text){ g.inboundMessage = 'Paste the confirmation email text first.'; renderSettingsModal(); return; }
+  if(!g.inboundToken){ g.inboundMessage = 'Forwarding code is not ready yet.'; renderSettingsModal(); return; }
+  g.inboundMessage = 'Reading forwarded email…'; renderSettingsModal();
+  try{
+    const res = await window.TripLibrary.api(`/inbound/email/${g.inboundToken}`, { method:'POST', body: JSON.stringify({ text }) });
+    const b = (res && res.bookings && res.bookings[0]) || {};
+    g.inboundMessage = `Parsed ${b.type || 'booking'} confirmation: ${b.provider || 'provider'} ${b.confirmation || ''} · total ${b.currency || 'USD'} ${b.price || 0}. It is saved in Booking Inbox documents; open Booking Inbox to review and apply it.`;
+    renderSettingsModal();
+    if(typeof showToast === 'function') showToast('Forwarded email parsed');
+  }catch(e){ g.inboundMessage = e.message || 'Could not read a booking confirmation in this email'; renderSettingsModal(); }
 }
 async function settingsAddComment(){
   const g = _groupState();
@@ -446,6 +474,14 @@ function renderSettingsModal(){
           <label>Your choice<input id="settingsVoteChoice" type="text" placeholder="e.g. Hotel Arts or Balanced"></label>
         </div>
         <div class="settings-data-actions"><button type="button" class="btn small" id="settingsVoteBtn" onclick="settingsCastVote()">Save vote</button></div>
+      </div>
+      <div class="settings-group-sub" id="settingsInbound" style="margin-top:10px">
+        <div class="label" style="margin-bottom:4px"><strong>Forward booking confirmations</strong></div>
+        <div class="muted" style="font-size:12.5px">Your email service can POST forwarded confirmation emails to this trip's private address. Locally, paste the confirmation email text here and press Import.</div>
+        ${grp.inboundPath ? `<div class="muted" style="font-size:12px;margin:4px 0;word-break:break-all"><code>${esc(window.location.origin + grp.inboundPath)}</code></div><div class="settings-data-actions"><button type="button" class="btn small" id="settingsRotateInboundBtn" onclick="settingsRotateInbound()">New forwarding code</button></div>` : '<div class="muted" style="font-size:12.5px">Forwarding code is not ready.</div>'}
+        <textarea id="settingsInboundText" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Paste confirmation email text (confirmation code, dates, total)"></textarea>
+        <div class="settings-data-actions"><button type="button" class="btn small" id="settingsInboundImportBtn" onclick="settingsImportForwardedEmail()">Import forwarded email</button></div>
+        <div id="settingsInboundResult" class="muted settings-test-result" data-testid="settings-inbound-result">${esc(grp.inboundMessage || '')}</div>
       </div>`;
   }
   const syncUI=_syncState();

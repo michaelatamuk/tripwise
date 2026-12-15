@@ -1021,3 +1021,25 @@ def put_flight_status(trip_id: str, body: dict[str, Any] = Body(default_factory=
         trip_id, str(body.get("status") or ""), body.get("delayMin") or 0,
         str(body.get("gate") or ""), str(body.get("terminal") or ""), str(body.get("note") or ""),
     )
+
+
+@router.get("/trips/{trip_id}/inbound-token")
+def get_inbound_token(trip_id: str, request: Request):
+    from services import inbound_service
+    _require_auth_user(request)
+    token = inbound_service.ensure_token(trip_id)
+    return {"token": token, "path": f"/api/inbound/email/{token}"}
+
+
+@router.post("/trips/{trip_id}/inbound-token/rotate")
+def rotate_inbound_token(trip_id: str, request: Request):
+    from services import inbound_service
+    _require_auth_user(request)
+    token = inbound_service.rotate_token(trip_id)
+    return {"token": token, "path": f"/api/inbound/email/{token}"}
+
+
+@router.post("/inbound/email/{token}")
+def receive_inbound_email(token: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import inbound_service
+    return inbound_service.handle_inbound(token, body or {})
