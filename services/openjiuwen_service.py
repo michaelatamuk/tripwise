@@ -27,16 +27,37 @@ def _native_model_kind(base_url: str) -> tuple[str, str]:
     return "OpenAI", "chat_completions"
 
 
+def _saved_setting(key: str) -> str:
+    """Read a non-empty string saved from the Settings UI (app_settings table)."""
+    try:
+        from services import store
+        val = store.get_settings().get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    except Exception:
+        pass
+    return ""
+
+
 def _resolve_api_key() -> str:
-    """Resolve the model API key for the native agent."""
+    """Resolve the model API key (Settings UI saved key first, then env/.env)."""
     return (
-        settings.openjiuwen_api_key
+        _saved_setting("openjiuwen_api_key")
+        or settings.openjiuwen_api_key
         or os.environ.get("OPENJIUWEN_API_KEY", "")
         or os.environ.get("ANTHROPIC_API_KEY", "")
         or os.environ.get("DEEPSEEK_API_KEY", "")
+        or _saved_setting("anthropic_api_key")
         or settings.anthropic_api_key
         or ""
     ).strip()
+
+
+def _resolve_model_config() -> tuple[str, str]:
+    """Resolve (model, base_url), allowing values saved in Settings to override defaults."""
+    model = _saved_setting("openjiuwen_model") or settings.openjiuwen_model
+    base_url = _saved_setting("openjiuwen_base_url") or settings.openjiuwen_base_url
+    return model, base_url
 
 
 def _final_text(result: Any) -> str:
@@ -84,8 +105,7 @@ async def _run_native_turn(system_prompt: str, user_message: str, task: str) -> 
             "(or ANTHROPIC_API_KEY / DEEPSEEK_API_KEY) in .env."
         )
 
-    model = settings.openjiuwen_model
-    base_url = settings.openjiuwen_base_url
+    model, base_url = _resolve_model_config()
     client_provider, api_mode = _native_model_kind(base_url)
 
     workdir = tempfile.mkdtemp(prefix="tripwise_native_")

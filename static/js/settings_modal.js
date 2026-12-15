@@ -828,7 +828,8 @@ async function testConnectionStatus(){
   try{
     const mode=S.serverMode==='openjiuwen'?'quick':(S.serverMode==='jiuwenswarm'?'deep':'sample');
     const res=await window.TripLibrary.api('/settings/test-connection',{method:'POST',body:JSON.stringify({mode,..._collectConnectionSettings()})});
-    if(el) el.textContent=(res.ok?'✓ ':'✗ ')+(res.message||'')+(res.latencyMs?` (${res.latencyMs} ms)`:'');
+    const saveHint=(res.ok && mode!=='sample')?' — click Save connections so planning uses it.':'';
+    if(el) el.textContent=(res.ok?'✓ ':'✗ ')+(res.message||'')+(res.latencyMs?` (${res.latencyMs} ms)`:'')+saveHint;
     showToast(res.ok?'Connection OK':'Connection check failed');
   }catch(e){ if(el) el.textContent='✗ '+(e.message||'Connection check failed'); }
 }
