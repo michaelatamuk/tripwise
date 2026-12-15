@@ -24,12 +24,12 @@ function renderItineraryDaysList({clickable=false}={}){
         if(hasCoords) seq++;
         const mySeq=hasCoords?seq:null;
         const canLink=clickable&&hasCoords;
-        const attrs=canLink?`role="button" tabindex="0" onclick="focusMapStop(${di+1},${mySeq})" onkeydown="cardKey(event)" title="Show on map"`:"";
+        const attrs=canLink?`onclick="focusMapStop(${di+1},${mySeq})" title="Show on map"`:"";
         return `<div class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
           <div class="itin-time">${esc(item.time)}</div>
           <div class="itin-main">
             <div class="itin-head">
-              ${hasCoords?_mapMarkerBadge(di,seq):`<span class="itin-bullet" style="background:${color}66"></span>`}
+              ${hasCoords?(canLink?`<button type="button" class="map-badge-btn" aria-label="Show ${esc(item.activity)} on map" title="Show on map" onclick="event.stopPropagation();focusMapStop(${di+1},${mySeq})">${_mapMarkerBadge(di,seq)}</button>`:_mapMarkerBadge(di,seq)):`<span class="itin-bullet" style="background:${color}66"></span>`}
               <span class="itin-activity">${esc(item.activity)}</span>
               ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:""}
               <span class="itin-actions">

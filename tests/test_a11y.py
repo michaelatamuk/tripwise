@@ -37,3 +37,16 @@ def test_form_and_image_accessible_names():
     i18n = _read("static/js/i18n.js")
     for phrase in ("Перейти к основному содержимому", "דלג לתוכן הראשי", "跳到主要内容"):
         assert phrase in i18n
+
+
+def test_axe_audit_script_vendored_and_serious_fixes_present():
+    assert (ROOT / "scripts" / "a11y_audit.py").exists()
+    axe = ROOT / "scripts" / "vendor" / "axe.min.js"
+    assert axe.exists() and axe.stat().st_size > 100_000
+    ctx = _read("static/js/context_bar.js")
+    assert 'role="progressbar" aria-label=' in ctx and "aria-valuetext" in ctx
+    itin = _read("static/js/phase_renderer_itinerary.js")
+    # outer row is no longer a nested interactive role=button; map badge is a real button
+    assert 'class="map-badge-btn"' in itin and 'aria-label="Show ${esc(item.activity)} on map"' in itin
+    assert 'class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>' in itin
+    assert 'role="button" tabindex="0" onclick="focusMapStop' not in itin.split("const attrs=canLink?")[1].split(";", 1)[0]

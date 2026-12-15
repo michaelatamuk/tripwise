@@ -1,0 +1,169 @@
+"""TripWise accessibility audit with axe-core (WCAG 2.1 A/AA).
+
+Usage:
+    python scripts/a11y_audit.py [--url http://localhost:3025] [--json report.json]
+Requires a running TripWise server and Playwright + Chromium. axe-core is vendored
+under scripts/vendor/axe.min.js so the audit works offline.
+Exit code 0 when no critical/serious violations are found, 1 otherwise.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+AXE = ROOT / "scripts" / "vendor" / "axe.min.js"
+
+
+def _server_trip_ids(base: str):
+    try:
+        with urllib.request.urlopen(base + "/api/trips", timeout=3) as r:
+            return {t["id"] for t in json.loads(r.read().decode("utf-8")).get("trips", [])}
+    except Exception:
+        return set()
+
+
+def _run_axe(pg):
+    pg.add_script_tag(path=str(AXE))
+    return pg.evaluate("""async () => {
+      if (!window.axe) return {error: 'axe not loaded', violations: []};
+      const res = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa'] } });
+      return {
+        violations: res.violations.map(v => ({
+          id: v.id, impact: v.impact, help: v.help,
+          nodes: v.nodes.slice(0, 8).map(n => ({ target: n.target, summary: (n.failureSummary || '').slice(0, 220) }))
+        }))
+      };
+    }""")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default=os.environ.get("TRIPWISE_URL", "http://localhost:3025"))
+    ap.add_argument("--json", dest="json_out", default="")
+    ap.add_argument("--max-impact", default="serious", choices=["critical", "serious", "moderate", "minor"],
+                    help="lowest impact level that fails the audit (default serious)")
+    args = ap.parse_args(argv)
+    base = args.url.rstrip("/")
+    if not AXE.exists():
+        print(f"axe-core not found at {AXE}", file=sys.stderr)
+        return 2
+    before_ids = _server_trip_ids(base)
+    screens = []
+    page_errors = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: page_errors.append(str(e)))
+        pg.goto(base + "/?a11y_audit=1", wait_until="domcontentloaded")
+        pg.wait_for_timeout(900)
+
+        def audit(name):
+            res = _run_axe(pg)
+            if res.get("error"):
+                page_errors.append(f"{name}: {res['error']}")
+            screens.append({"screen": name, "violations": res.get("violations", [])})
+
+        audit("welcome")
+        # Open the rich demo (single visible demo).
+        pg.locator("button:has-text('Preview a finished trip')").click()
+        pg.wait_for_function("S._richDemo === true && S.phase === 9", timeout=20000)
+        pg.wait_for_timeout(900)
+        audit("demo-overview")
+        pg.locator("#summaryTabManage").click()
+        pg.wait_for_timeout(700)
+        audit("demo-manage")
+        # Today modal
+        pg.locator("#todayOpenBtn").click()
+        pg.wait_for_selector("[data-testid=today-legs]", timeout=10000)
+        pg.wait_for_timeout(300)
+        audit("today-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Calendar sync modal
+        pg.locator("#calendarSyncBtn").click()
+        pg.wait_for_selector("#calPaste", timeout=8000)
+        pg.wait_for_timeout(300)
+        audit("calendar-sync-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Feedback modal
+        pg.locator("#feedbackOpenBtn").click()
+        pg.wait_for_selector("#feedbackMessage", timeout=6000)
+        pg.wait_for_timeout(250)
+        audit("feedback-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Optimizer modal
+        pg.locator("#optimizerOpenBtn").click()
+        pg.wait_for_selector("#optimizerDaySelect", timeout=6000)
+        pg.wait_for_timeout(250)
+        audit("optimizer-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Multi-city modal
+        pg.locator("#multicityOpenBtn").click()
+        pg.wait_for_selector("#mcCheckBtn", timeout=6000)
+        pg.wait_for_timeout(250)
+        audit("multicity-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Settings modal
+        pg.locator("button.header-btn", has_text="Settings").click()
+        pg.wait_for_selector("#settingsLanguageSelect", timeout=6000)
+        pg.wait_for_timeout(300)
+        audit("settings-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Help center modal
+        pg.locator("#helpOpenBtn").click()
+        pg.wait_for_selector("[data-testid=help-sections]", timeout=6000)
+        pg.wait_for_timeout(250)
+        audit("help-modal")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(250)
+        # Mobile 390 manage screen
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(500)
+        audit("mobile-390-manage")
+        browser.close()
+    # Cleanup any server trips created by the audit itself.
+    after = _server_trip_ids(base)
+    for tid in sorted(after - before_ids):
+        try:
+            req = urllib.request.Request(base + "/api/trips/" + tid, method="DELETE")
+            urllib.request.urlopen(req, timeout=5).read()
+        except Exception:
+            pass
+    rank = {"minor": 1, "moderate": 2, "serious": 3, "critical": 4}
+    threshold = rank[args.max_impact]
+    failing = []
+    total = 0
+    for s in screens:
+        for v in s["violations"]:
+            total += 1
+            if rank.get(v.get("impact") or "minor", 1) >= threshold:
+                failing.append((s["screen"], v))
+    report = {"url": base, "screens": screens, "pageErrors": page_errors,
+              "failingCount": len(failing), "totalViolationTypes": total, "maxImpact": args.max_impact}
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"TripWise accessibility audit: {len(screens)} screens, {len(failing)} failing violation type(s) at {args.max_impact}+")
+    for screen, v in failing:
+        print(f"  [{v.get('impact')}] {screen}: {v.get('id')} — {v.get('help')}")
+        for n in v.get("nodes", [])[:4]:
+            print(f"      {' '.join(map(str, n.get('target', [])))[:100]}")
+    if page_errors:
+        print("Page errors:", page_errors[:5])
+    return 0 if not failing and not page_errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

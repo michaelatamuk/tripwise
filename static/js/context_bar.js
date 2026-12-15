@@ -30,7 +30,7 @@ function renderContextBar(){
   const b=computeBudget();
   const budgetBar=b.total>0&&b.budget>0?`<div class="ctx-budget-row">
     <span class="ctx-budget-label">${icon("wallet")} ${fmtMoney(b.total)} of ${fmtMoney(b.budget)}</span>
-    <div class="ctx-budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.round(b.total/b.budget*100))}"><div class="ctx-budget-fill" style="width:${Math.min(100,Math.round(b.total/b.budget*100))}%;background:${b.total>b.budget?"var(--danger)":b.total/b.budget>0.85?"var(--gold)":"var(--accent2)"}"></div></div>
+    <div class="ctx-budget-track" role="progressbar" aria-label="${typeof i18nT==='function'?i18nT('a11y.budgetUsed','Trip budget used'):'Trip budget used'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.round(b.total/b.budget*100))}" aria-valuetext="${Math.min(100,Math.round(b.total/b.budget*100))}%"><div class="ctx-budget-fill" style="width:${Math.min(100,Math.round(b.total/b.budget*100))}%;background:${b.total>b.budget?"var(--danger)":b.total/b.budget>0.85?"var(--gold)":"var(--accent2)"}"></div></div>
     <span class="ctx-budget-label">${b.total>b.budget?`${icon("warning")} ${fmtMoney(b.total-b.budget)} over`:`${fmtMoney(b.remaining)} left`}</span>
   </div>`:"";
 
