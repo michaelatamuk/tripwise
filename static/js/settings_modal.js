@@ -81,7 +81,7 @@ function _accountState(){
   return S._account;
 }
 function _groupState(){
-  if(!S._groupUI) S._groupUI = { members: [], pending: [], loadedFor: '', message: '', error: '', busy: false };
+  if(!S._groupUI) S._groupUI = { members: [], pending: [], comments: [], voteTopics: [], loadedFor: '', message: '', error: '', busy: false };
   return S._groupUI;
 }
 async function loadTripGroupState(){
@@ -89,15 +89,58 @@ async function loadTripGroupState(){
   const a = _accountState();
   const tripId = S._serverTripId || '';
   g.message = g.message || '';
-  if(!a.user || !tripId){ g.members = []; g.pending = []; g.loadedFor = ''; return; }
+  if(!a.user || !tripId){ g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.loadedFor = ''; return; }
   try{
     const res = await window.TripLibrary.api(`/trips/${tripId}/members`);
     g.members = (res && res.members) || [];
     g.pending = (res && res.pendingInvites) || [];
+    const isMember = g.members.some(m => m.userId === a.user.id || (m.email || '').toLowerCase() === (a.user.email || '').toLowerCase());
+    if(isMember){
+      const [commentsRes, votesRes] = await Promise.all([
+        window.TripLibrary.api(`/trips/${tripId}/comments`).catch(() => ({ comments: [] })),
+        window.TripLibrary.api(`/trips/${tripId}/votes`).catch(() => ({ topics: [] })),
+      ]);
+      g.comments = (commentsRes && commentsRes.comments) || [];
+      g.voteTopics = (votesRes && votesRes.topics) || [];
+    } else {
+      g.comments = []; g.voteTopics = [];
+    }
     g.loadedFor = tripId; g.error = '';
   }catch(e){
-    g.members = []; g.pending = []; g.loadedFor = tripId; g.error = e.message || '';
+    g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.loadedFor = tripId; g.error = e.message || '';
   }
+}
+async function settingsAddComment(){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  const el = document.getElementById('settingsCommentInput');
+  const body = el ? String(el.value || '').trim() : '';
+  if(!body){ g.message = 'Write a comment first.'; renderSettingsModal(); return; }
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/comments`, { method:'POST', body: JSON.stringify({ body }) });
+    g.message = 'Comment posted.'; await loadTripGroupState(); renderSettingsModal();
+  }catch(e){ g.message = e.message || 'Could not post comment'; renderSettingsModal(); }
+}
+async function settingsDeleteComment(id){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/comments/${id}`, { method:'DELETE' });
+    await loadTripGroupState(); renderSettingsModal();
+  }catch(e){ g.message = e.message || 'Could not delete comment'; renderSettingsModal(); }
+}
+async function settingsCastVote(){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  const topicEl = document.getElementById('settingsVoteTopic');
+  const choiceEl = document.getElementById('settingsVoteChoice');
+  const optionRef = topicEl ? String(topicEl.value || '').trim() : '';
+  const choice = choiceEl ? String(choiceEl.value || '').trim() : '';
+  if(!optionRef || !choice){ g.message = 'Enter a vote topic and your choice.'; renderSettingsModal(); return; }
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/votes`, { method:'POST', body: JSON.stringify({ optionRef, choice }) });
+    g.message = 'Vote saved.'; await loadTripGroupState(); renderSettingsModal();
+  }catch(e){ g.message = e.message || 'Could not save vote'; renderSettingsModal(); }
 }
 async function loadAccountState(){
   const a = _accountState();
@@ -323,7 +366,28 @@ function renderSettingsModal(){
       <div class="settings-form-grid">
         <label>Invite code<input id="settingsInviteCode" type="text" placeholder="Paste invite code from email"></label>
       </div>
-      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()" ${grp.busy?'disabled':''}>Accept invite</button></div>`;
+      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()" ${grp.busy?'disabled':''}>Accept invite</button></div>
+      <div class="settings-group-sub" id="settingsGroupComments" style="margin-top:10px">
+        <div class="label" style="margin-bottom:4px"><strong>Comments</strong></div>
+        <div id="settingsCommentList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
+          ${(grp.comments||[]).length ? grp.comments.map(c=>`<div class="spend-row" data-comment-id="${esc(c.id)}"><span><strong>${esc(c.email)}</strong>: ${esc(c.body)}</span>${c.mine||isOwner?`<button type="button" class="btn small" onclick="settingsDeleteComment('${esc(c.id)}')">Delete</button>`:''}</div>`).join('') : '<span class="muted" style="font-size:12.5px">No comments yet.</span>'}
+        </div>
+        <div class="spend-quick">
+          <input id="settingsCommentInput" type="text" placeholder="Write a comment for the group" aria-label="Group comment">
+          <button type="button" class="btn small" id="settingsCommentPostBtn" onclick="settingsAddComment()">Post comment</button>
+        </div>
+      </div>
+      <div class="settings-group-sub" id="settingsGroupVotes" style="margin-top:10px">
+        <div class="label" style="margin-bottom:4px"><strong>Group vote</strong></div>
+        <div id="settingsVoteList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
+          ${(grp.voteTopics||[]).length ? grp.voteTopics.map(t=>`<div class="muted" style="font-size:12.5px" data-vote-topic="${esc(t.optionRef)}"><strong>${esc(t.optionRef)}</strong>: ${(t.counts||[]).map(c=>esc(c.choice)+' ('+c.count+')').join(', ')}${t.tie?' — tie':(t.winner?' — leading: '+esc(t.winner):'')}</div>`).join('') : '<span class="muted" style="font-size:12.5px">No votes yet.</span>'}
+        </div>
+        <div class="settings-form-grid">
+          <label>Vote topic<input id="settingsVoteTopic" type="text" placeholder="e.g. hotel or day 2 morning"></label>
+          <label>Your choice<input id="settingsVoteChoice" type="text" placeholder="e.g. Hotel Arts"></label>
+        </div>
+        <div class="settings-data-actions"><button type="button" class="btn small" id="settingsVoteBtn" onclick="settingsCastVote()">Save vote</button></div>
+      </div>`;
   }
   const accountHtml = acct.user ? `
       <div class="settings-subpanel context-panel">

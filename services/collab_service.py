@@ -159,3 +159,117 @@ def remove_member(trip_id: str, actor: dict[str, Any], target_user_id: str) -> N
         if row["role"] == "owner":
             raise TripWiseError("Cannot remove the trip owner", code="invalid_schema", status_code=422)
         conn.execute("DELETE FROM trip_members WHERE trip_id=? AND user_id=?", (trip_id, target_user_id))
+
+
+def _member_role(conn, trip_id: str, user_id: str) -> str:
+    row = conn.execute("SELECT role FROM trip_members WHERE trip_id=? AND user_id=?", (trip_id, user_id)).fetchone()
+    if not row:
+        raise TripWiseError("Only people in this trip group can do that", code="forbidden", status_code=403)
+    return row["role"]
+
+
+def list_comments(trip_id: str, user: dict[str, Any]) -> list[dict[str, Any]]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    conn = store.connect()
+    try:
+        _member_role(conn, trip_id, user["id"])
+        rows = conn.execute(
+            "SELECT c.id, c.user_id, u.email, c.body, c.created_at FROM trip_comments c JOIN users u ON u.id=c.user_id "
+            "WHERE c.trip_id=? ORDER BY c.created_at DESC LIMIT 100", (trip_id,),
+        ).fetchall()
+        return [{"id": r["id"], "userId": r["user_id"], "email": r["email"], "body": r["body"],
+                 "createdAt": r["created_at"], "mine": r["user_id"] == user["id"]} for r in rows]
+    finally:
+        conn.close()
+
+
+def add_comment(trip_id: str, user: dict[str, Any], body: str) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    text = str(body or "").strip()
+    if not text:
+        raise TripWiseError("Comment cannot be empty", code="invalid_schema", status_code=422)
+    if len(text) > 1000:
+        raise TripWiseError("Comment is too long (max 1000 characters)", code="invalid_schema", status_code=422)
+    now = clock.iso()
+    cid = secrets.token_hex(16)
+    with store.tx() as conn:
+        _member_role(conn, trip_id, user["id"])
+        conn.execute("INSERT INTO trip_comments(id, trip_id, user_id, body, created_at) VALUES(?,?,?,?,?)",
+                     (cid, trip_id, user["id"], text, now))
+    return {"id": cid, "userId": user["id"], "email": user.get("email"), "body": text, "createdAt": now, "mine": True}
+
+
+def delete_comment(trip_id: str, user: dict[str, Any], comment_id: str) -> None:
+    store.init_db()
+    with store.tx() as conn:
+        role = _member_role(conn, trip_id, user["id"])
+        row = conn.execute("SELECT user_id FROM trip_comments WHERE id=? AND trip_id=?", (comment_id, trip_id)).fetchone()
+        if not row:
+            raise TripWiseError("Comment not found", code="not_found", status_code=404)
+        if row["user_id"] != user["id"] and role != "owner":
+            raise TripWiseError("You can only delete your own comment", code="forbidden", status_code=403)
+        conn.execute("DELETE FROM trip_comments WHERE id=?", (comment_id,))
+
+
+def _vote_summary(rows) -> list[dict[str, Any]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        grouped.setdefault(r["option_ref"], []).append(
+            {"userId": r["user_id"], "email": r["email"], "choice": r["choice"], "updatedAt": r["created_at"]}
+        )
+    result = []
+    for ref, votes in grouped.items():
+        counts: dict[str, int] = {}
+        for v in votes:
+            counts[v["choice"]] = counts.get(v["choice"], 0) + 1
+        ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        top = ordered[0][1]
+        leaders = [name for name, cnt in ordered if cnt == top]
+        result.append({
+            "optionRef": ref, "votes": votes, "counts": [{"choice": name, "count": cnt} for name, cnt in ordered],
+            "winner": leaders[0] if len(leaders) == 1 else None, "tie": len(leaders) > 1, "totalVotes": len(votes),
+        })
+    return sorted(result, key=lambda x: x["optionRef"])
+
+
+def list_votes(trip_id: str, user: dict[str, Any]) -> list[dict[str, Any]]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    conn = store.connect()
+    try:
+        _member_role(conn, trip_id, user["id"])
+        rows = conn.execute(
+            "SELECT v.option_ref, v.choice, v.user_id, v.created_at, u.email FROM trip_votes v JOIN users u ON u.id=v.user_id "
+            "WHERE v.trip_id=? ORDER BY v.option_ref, u.email", (trip_id,),
+        ).fetchall()
+        return _vote_summary(rows)
+    finally:
+        conn.close()
+
+
+def cast_vote(trip_id: str, user: dict[str, Any], option_ref: str, choice: str) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    ref = str(option_ref or "").strip()
+    val = str(choice or "").strip()
+    if not ref or len(ref) > 120:
+        raise TripWiseError("Vote topic is required (max 120 chars)", code="invalid_schema", status_code=422)
+    if not val or len(val) > 120:
+        raise TripWiseError("Vote choice is required (max 120 chars)", code="invalid_schema", status_code=422)
+    now = clock.iso()
+    with store.tx() as conn:
+        _member_role(conn, trip_id, user["id"])
+        conn.execute(
+            "INSERT INTO trip_votes(trip_id, user_id, option_ref, choice, created_at) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(trip_id, user_id, option_ref) DO UPDATE SET choice=excluded.choice, created_at=excluded.created_at",
+            (trip_id, user["id"], ref, val, now),
+        )
+        rows = conn.execute(
+            "SELECT v.option_ref, v.choice, v.user_id, v.created_at, u.email FROM trip_votes v JOIN users u ON u.id=v.user_id "
+            "WHERE v.trip_id=? ORDER BY v.option_ref, u.email", (trip_id,),
+        ).fetchall()
+    summary = _vote_summary(rows)
+    mine = next((x for x in summary if x["optionRef"] == ref), None)
+    return {"ok": True, "topic": mine}

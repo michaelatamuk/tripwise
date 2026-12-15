@@ -226,6 +226,22 @@ CREATE TABLE IF NOT EXISTS trip_invites (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_invites_trip ON trip_invites(trip_id);
+CREATE TABLE IF NOT EXISTS trip_comments (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comments_trip ON trip_comments(trip_id, created_at);
+CREATE TABLE IF NOT EXISTS trip_votes (
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  option_ref TEXT NOT NULL,
+  choice TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (trip_id, user_id, option_ref)
+);
 """
 
 

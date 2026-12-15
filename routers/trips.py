@@ -905,3 +905,40 @@ def remove_trip_member(trip_id: str, user_id: str, request: Request):
     user = _require_auth_user(request)
     collab_service.remove_member(trip_id, user, user_id)
     return {"ok": True}
+
+
+@router.get("/trips/{trip_id}/comments")
+def get_trip_comments(trip_id: str, request: Request):
+    from services import collab_service
+    user = _require_auth_user(request)
+    return {"comments": collab_service.list_comments(trip_id, user)}
+
+
+@router.post("/trips/{trip_id}/comments", status_code=201)
+def create_trip_comment(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import collab_service
+    user = _require_auth_user(request)
+    return {"comment": collab_service.add_comment(trip_id, user, str((body or {}).get("body") or ""))}
+
+
+@router.delete("/trips/{trip_id}/comments/{comment_id}", status_code=204)
+def remove_trip_comment(trip_id: str, comment_id: str, request: Request):
+    from services import collab_service
+    user = _require_auth_user(request)
+    collab_service.delete_comment(trip_id, user, comment_id)
+    return None
+
+
+@router.get("/trips/{trip_id}/votes")
+def get_trip_votes(trip_id: str, request: Request):
+    from services import collab_service
+    user = _require_auth_user(request)
+    return {"topics": collab_service.list_votes(trip_id, user)}
+
+
+@router.post("/trips/{trip_id}/votes")
+def post_trip_vote(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import collab_service
+    user = _require_auth_user(request)
+    body = body or {}
+    return collab_service.cast_vote(trip_id, user, str(body.get("optionRef") or ""), str(body.get("choice") or ""))
