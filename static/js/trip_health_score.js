@@ -76,7 +76,7 @@ function renderTripHealthScore(){
     </div>`;
   };
   return `<section class="card health-card" aria-labelledby="healthTitle">
-    <h3 class="section-title" id="healthTitle">${icon("heart")} Trip health</h3>
+    <h3 class="section-title" id="healthTitle">${icon("heart")} ${esc(t("summary.tripHealth","Trip health"))}</h3>
     <div class="health-top">
       <div class="health-ring" style="background:conic-gradient(${color} ${total*3.6}deg,var(--border) 0deg)">
         <div class="health-ring-inner"><span class="health-num" style="color:${color}">${total}</span><span class="health-outof">/100</span></div>

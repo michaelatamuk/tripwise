@@ -54,7 +54,7 @@ function renderDonutChart(){
   const onSiteNote=(b.onSite>0&&!S._richBudget)?`<div class="budget-sub">On-site: meals ${fmtMoney(b.onSiteFood)} · local transport ${fmtMoney(b.onSiteTransport)} · extra activities ${fmtMoney(b.onSiteActivities)}</div>`:"";
   return `<section class="card budget-card" id="sm-budget" aria-labelledby="budgetTitle">
     <div class="card-head">
-      <h3 class="section-title" id="budgetTitle">${icon("wallet")} Budget breakdown</h3>
+      <h3 class="section-title" id="budgetTitle">${icon("wallet")} ${esc(t("summary.budgetBreakdown","Budget breakdown"))}</h3>
       ${bgt>0?`<span class="pill-soft" style="color:${clr}">${pct}% of budget</span>`:""}
     </div>
     ${donutHtml}

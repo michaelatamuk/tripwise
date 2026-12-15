@@ -131,7 +131,7 @@ function renderMapCard(){
   const mapItinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
   if(!mapItinerary||!pts.length){
     return `<section class="card map-card" id="sm-map" aria-labelledby="mapTitle">
-      <div class="card-head"><h3 class="section-title" id="mapTitle">${icon("map")} Trip map</h3></div>
+      <div class="card-head"><h3 class="section-title" id="mapTitle">${icon("map")} ${esc(t("summary.tripMap","Trip map"))}</h3></div>
       <div class="map-empty">${icon("map")} Map preview isn't available for this itinerary — your day-by-day plan is below.</div>
     </section>`;
   }
@@ -143,7 +143,7 @@ function renderMapCard(){
     : "";
   return `<section class="card map-card" id="sm-map" aria-labelledby="mapTitle">
     <div class="card-head map-head">
-      <h3 class="section-title" id="mapTitle">${icon("map")} Trip map</h3>
+      <h3 class="section-title" id="mapTitle">${icon("map")} ${esc(t("summary.tripMap","Trip map"))}</h3>
       ${chips?`<div class="map-chips" role="group" aria-label="Filter map by day">${chips}</div>`:""}
     </div>
     <div class="map-wrap">

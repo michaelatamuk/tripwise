@@ -74,3 +74,24 @@ def test_wizard_budget_preferences_translated_and_ai_language_supported():
     assert "Russian" in ru and "Hebrew" in he and "Simplified Chinese" in zh
     assert "Write all user-facing text" not in en
     assert "Keep JSON keys" in ru
+
+
+def test_summary_sections_and_before_you_go_translated():
+    js = _read("static/js/i18n.js")
+    for key in ("summary.map", "summary.itinerary", "summary.budget", "summary.goodToKnow", "summary.bookings",
+                "summary.tripMap", "summary.budgetBreakdown", "summary.tripHealth", "summary.tools",
+                "summary.changeTrip", "summary.checkTrip", "summary.yourBookings"):
+        assert js.count(f'"{key}"') >= 3, f"summary key missing translations: {key}"
+    summary = _read("static/js/phase_renderer_summary.js")
+    assert 't("summary.changeTrip"' in summary and 't("summary.goodToKnow"' in summary and 't("summary.bookings"' in summary
+    assert 't("summary.yourBookings"' in summary and 't("summary.offlineSpend"' in summary
+    assert 't("summary.tripMap"' in _read("static/js/trip_map.js")
+    assert 't("summary.budgetBreakdown"' in _read("static/js/budget_donut_chart.js")
+    assert 't("summary.tripHealth"' in _read("static/js/trip_health_score.js")
+    byg = _read("static/js/before_you_go.js")
+    assert "const TXT = {" in byg
+    for code in ("en: {", "ru: {", "he: {", "zh: {"):
+        assert code in byg, f"missing before-you-go locale block {code}"
+    for key in ("title:", "intro:", "passportTxt:", "advisoryTxt:", "healthTxt:", "insuranceTxt:", "sourcesFor:", "offline:"):
+        assert byg.count(key) >= 4, f"before-you-go key missing translations: {key}"
+    assert "emergency112" in byg and "sourcesFor" in byg

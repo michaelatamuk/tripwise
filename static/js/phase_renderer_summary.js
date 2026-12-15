@@ -101,7 +101,7 @@ function renderSummary(){
         <div>${(ht.amenities||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>
       </div>
       <div class="muted detail-stay">${icon("calendar")} ${esc(fmtDate(inputBudget.dateFrom))} → ${esc(fmtDate(inputBudget.dateTo))} · ${plural(nn,"night")}</div>
-      <button type="button" class="btn small booking-edit" onclick="setPhase(5)">${icon("refresh")} Change hotel</button>`:"<span class='muted'>No hotel selected</span>"
+      <button type="button" class="btn small booking-edit" onclick="setPhase(5)">${icon("refresh")} ${esc(t("summary.changeHotel","Change hotel"))}</button>`:"<span class='muted'>${esc(t('summary.noHotel','No hotel selected'))}</span>"
     );
 
   /* ── Car rental card ── */
@@ -206,32 +206,32 @@ function renderSummary(){
     <button type="button" role="tab" id="summaryTabManage" class="summary-view-tab${view === "manage" ? " active" : ""}" aria-selected="${view === "manage"}" aria-controls="summaryManage" onclick="setSummaryView('manage')">${icon("settings")} ${esc(typeof i18nT==="function"?i18nT("summary.manage","Manage trip"):"Manage trip")}</button>
   </div>`;
   const toolStrip = `<div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
-    <span class="summary-tools-label">Trip tools</span>
+    <span class="summary-tools-label">${esc(t("summary.tools","Trip tools"))}</span>
     <div class="summary-tools-btns">
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">Change trip</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">Check trip</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('arena')">Plan Arena</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">Booking Inbox</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">Today &amp; Watch</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openTradeoffDemo()">Tradeoffs</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openInsightsModal()">Insights</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">Offline &amp; Spend</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">${esc(t("summary.changeTrip","Change trip"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">${esc(t("summary.checkTrip","Check trip"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('arena')">${esc(t("summary.planArena","Plan Arena"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">${esc(t("summary.bookingInbox","Booking Inbox"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">${esc(t("summary.todayWatch","Today & Watch"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openTradeoffDemo()">${esc(t("summary.tradeoffs","Tradeoffs"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openInsightsModal()">${esc(t("summary.insights","Insights"))}</button>
+      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">${esc(t("summary.offlineSpend","Offline & Spend"))}</button>
     </div>
   </div>`;
   const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="tabpanel" aria-labelledby="summaryTabOverview">
     <nav class="summary-nav" aria-label="Trip overview sections">
-      <a class="summary-nav-link" href="#sm-map">${icon("map")} Map</a>
-      <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} Itinerary</a>
-      <a class="summary-nav-link" href="#sm-budget">${icon("wallet")} Budget</a>
-      <a class="summary-nav-link" href="#sm-extras">${icon("info")} Good to know</a>
-      <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} Bookings</a>
+      <a class="summary-nav-link" href="#sm-map">${icon("map")} ${esc(t("summary.map","Map"))}</a>
+      <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} ${esc(t("summary.itinerary","Itinerary"))}</a>
+      <a class="summary-nav-link" href="#sm-budget">${icon("wallet")} ${esc(t("summary.budget","Budget"))}</a>
+      <a class="summary-nav-link" href="#sm-extras">${icon("info")} ${esc(t("summary.goodToKnow","Good to know"))}</a>
+      <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} ${esc(t("summary.bookings","Bookings"))}</a>
     </nav>
     <div class="summary-grid">
       <div class="summary-main">
         ${renderMapCard()}
         ${itinSection}
         <section class="summary-extras" id="sm-extras">
-          <h3 class="section-title">${icon("info")} Good to know</h3>
+          <h3 class="section-title">${icon("info")} ${esc(t("summary.goodToKnow","Good to know"))}</h3>
           ${infoGrid}
           ${renderLocalPhrasesCard()}
           ${plannedCard}
@@ -241,7 +241,7 @@ function renderSummary(){
         ${renderDonutChart()}
         ${renderTripHealthScore()}
         <section class="rail-bookings" id="sm-bookings" aria-label="Bookings">
-          <h3 class="section-title">${icon("book")} Your bookings</h3>
+          <h3 class="section-title">${icon("book")} ${esc(t("summary.yourBookings","Your bookings"))}</h3>
           <div class="card booking-card">${flightCard}</div>
           <div class="card booking-card">${hotelCard}</div>
           <div class="card booking-card">${carCard}</div>
