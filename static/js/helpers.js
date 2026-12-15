@@ -69,6 +69,24 @@ function numTravelers(){
 }
 
 /* ── single source of truth for trip costs ───────────────────────── */
+/* P5-5 offline FX snapshot (matches services/currency_service.py; not live rates) */
+const FX_SNAPSHOT = {
+  base: "USD", asOf: "2026-12-01", source: "Offline reference snapshot (not live FX rates)", live: false,
+  rates: { USD: 1.0, EUR: 1.08, GBP: 1.27, ILS: 0.27, JPY: 0.0067, CNY: 0.14, INR: 0.012, KRW: 0.00074, SGD: 0.74, AED: 0.272 }
+};
+function _normalizeCcy(value, fallback = "USD") {
+  const m = String(value == null ? "" : value).trim().toUpperCase().match(/^([A-Z]{3})/);
+  const code = m ? m[1] : "";
+  if (FX_SNAPSHOT.rates[code] != null) return code;
+  return FX_SNAPSHOT.rates[fallback] != null ? fallback : "USD";
+}
+function _convertCcy(amount, from, to) {
+  const n = Number(amount || 0);
+  if (!Number.isFinite(n)) return 0;
+  const f = _normalizeCcy(from), t = _normalizeCcy(to);
+  if (f === t) return n;
+  return Math.round(n * FX_SNAPSHOT.rates[f] / FX_SNAPSHOT.rates[t] * 100) / 100;
+}
 function computeBudget(){
   const input=window.TripStore?TripStore.getInput():{budget:{dateFrom:S.budget.dateFrom,dateTo:S.budget.dateTo,total:S.budget.total}};
   const sel=window.TripStore?TripStore.getSelections():{flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
@@ -76,23 +94,27 @@ function computeBudget(){
   const nights=tripNights(input.budget.dateFrom,input.budget.dateTo);
   const tripLen=tripDays(input.budget.dateFrom,input.budget.dateTo);
   const travelers=numTravelers();
+  const _tripCcy=_ccyCode();
   if(S._richBudget&&typeof S._richBudget==="object"){
     const rb=S._richBudget;
-    const budget=Number(rb.budget!=null?rb.budget:(input.budget.total||0));
-    const flights=Number(rb.flights||0), hotels=Number(rb.hotels||0), car=Number(rb.car||0), attractions=Number(rb.attractions||0);
-    const booked=Number(rb.booked!=null?rb.booked:(flights+hotels+car+attractions));
-    const onSite=Number(rb.onSite||0), cityTax=Number(rb.cityTax||0);
-    const total=Number(rb.total!=null?rb.total:(booked+onSite+cityTax));
+    const _rbCcy=_normalizeCcy(rb.currency||"USD");
+    const _cv=(v)=>_convertCcy(v,_rbCcy,_tripCcy);
+    const budget=Number(rb.budget!=null?_cv(rb.budget):(input.budget.total||0));
+    const flights=_cv(Number(rb.flights||0)), hotels=_cv(Number(rb.hotels||0)), car=_cv(Number(rb.car||0)), attractions=_cv(Number(rb.attractions||0));
+    const booked=_cv(Number(rb.booked!=null?rb.booked:(Number(rb.flights||0)+Number(rb.hotels||0)+Number(rb.car||0)+Number(rb.attractions||0))));
+    const onSite=_cv(Number(rb.onSite||0)), cityTax=_cv(Number(rb.cityTax||0));
+    const total=_cv(Number(rb.total!=null?rb.total:(Number(rb.flights||0)+Number(rb.hotels||0)+Number(rb.car||0)+Number(rb.attractions||0)+Number(rb.onSite||0)+Number(rb.cityTax||0))));
     return {nights, days:tripLen, travelers, flights, hotels, car, attractions, booked, onSite, cityTax,
       onSiteFood:0, onSiteTransport:0, onSiteActivities:0, total, budget, remaining:budget-total};
   }
   const fl=sel.flight!=null?res.flights[sel.flight]:null;
   const ht=sel.hotel!=null?res.hotels[sel.hotel]:null;
   const cr=(sel.car!=null&&sel.car>=0)?res.carRentals[sel.car]:null;
-  const flights=fl?Number(fl.price||0)*travelers:0;
-  const hotels=ht?Number(ht.pricePerNight||0)*nights:0;
-  const car=cr?Number(cr.pricePerDay||0)*tripLen:0;
-  const attractions=sel.attractions.reduce((s,i)=>s+Number(res.attractions[i]?.estimatedCost||0),0)*travelers;
+  const _convToTrip=(v,item)=>_convertCcy(v, _normalizeCcy((item&&(item.currency||item.currencyCode))||_tripCcy), _tripCcy);
+  const flights=fl?Math.round(_convToTrip(Number(fl.price||0)*travelers, fl)*100)/100:0;
+  const hotels=ht?Math.round(_convToTrip(Number(ht.pricePerNight||0)*nights, ht)*100)/100:0;
+  const car=cr?Math.round(_convToTrip(Number(cr.pricePerDay||0)*tripLen, cr)*100)/100:0;
+  const attractions=Math.round(sel.attractions.reduce((s,i)=>s+_convToTrip(Number(res.attractions[i]?.estimatedCost||0)*travelers, res.attractions[i]),0)*100)/100;
 
   // On-site costs from itinerary line items (meals, local transport, extra activities).
   // Items already covered by selected attraction tickets are not counted twice.
@@ -105,7 +127,7 @@ function computeBudget(){
   let onSiteFood=0, onSiteTransport=0, onSiteActivities=0;
   (res.itinerary?.days||[]).forEach(day=>{
     (day.items||[]).forEach(it=>{
-      const cost=Number(it.cost||0);
+      const cost=_convToTrip(Number(it.cost||0), it);
       if(!(cost>0)) return;
       const text=((it.activity||"")+" "+(it.location||"")).toLowerCase();
       if(selTokens.some(tok=>text.includes(tok))) return; // already in Attractions estimate

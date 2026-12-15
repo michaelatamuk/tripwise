@@ -121,3 +121,11 @@ def test_units_setting_persists_and_ui_hooks_present(env):
     assert "currency-fx-note" in budget and "offline reference snapshot" in budget
     optimizer = (root / "static/js/optimizer.js").read_text(encoding="utf-8")
     assert "formatDistanceKm" in optimizer
+    # P5-5 client-side normalization mirrors the offline snapshot and canonical mapping no longer hardcodes USD
+    assert "const FX_SNAPSHOT" in h and "function _convertCcy" in h and "function _normalizeCcy" in h
+    assert '"offline reference snapshot (not live fx rates)"' in h.lower()
+    for code in ("USD", "EUR", "GBP", "ILS", "JPY", "CNY", "INR", "KRW", "SGD", "AED"):
+        assert code + ":" in h.split("const FX_SNAPSHOT", 1)[1].split("};", 1)[0]
+    assert "_convToTrip" in h and "_richBudget" in h
+    ts = (root / "static/js/trip_store.js").read_text(encoding="utf-8")
+    assert "const tripCcy =" in ts and ts.count("currency: tripCcy") >= 6 and 'currency: "USD"' not in ts

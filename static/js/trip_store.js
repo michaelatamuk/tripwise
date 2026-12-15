@@ -44,6 +44,7 @@
     const res = _resultsState || null;
     const profileSrc = inp ? { adults: inp.travelers.adults, children: inp.travelers.children, childAges: inp.childAges, origin: inp.origin, specialNeeds: inp.specialNeeds } : (S.profile || {});
     const budgetSrc = inp ? Object.assign({}, S.budget || {}, inp.budget) : (S.budget || {});
+    const tripCcy = (String((budgetSrc && budgetSrc.currency) || "USD").match(/^([A-Z]{3})/) || [null, "USD"])[1];
     const prefsSrc = inp ? Object.assign({}, S.prefs || {}, inp.preferences) : (S.prefs || {});
     const selecSrc = sels ? { selectedDest: sels.destination, selectedFlight: sels.flight, selectedHotel: sels.hotel, selectedCar: sels.car, selectedAttractions: sels.attractions } : S;
     const resultsSrc = res ? { destinations: res.destinations, flights: res.flights, hotels: res.hotels, carRentals: res.carRentals, attractions: res.attractions, itinerary: res.itinerary } : S;
@@ -68,7 +69,7 @@
       const unit = _num(a.estimatedCost != null ? a.estimatedCost : a.price, 0);
       return {
         id: "att-" + i, name: a.name || "Attraction",
-        price: Math.round(unit * travelerCount * 100) / 100, unitPrice: unit, currency: "USD",
+        price: Math.round(unit * travelerCount * 100) / 100, unitPrice: unit, currency: tripCcy,
         lat: a.lat, lng: a.lng, tags: a.type ? [String(a.type).toLowerCase()] : [],
         date: dateFrom, time: "",
       };
@@ -87,12 +88,12 @@
         returnDate: flight.returnDate || dateTo,
         returnDepart: flight.returnDepart || flight.returnDepartTime || "",
         returnArrive: flight.returnArrive || flight.returnArriveTime || "",
-        price: _priceOf(flight) || _num(flight.price, 0) * travelerCount, currency: "USD",
+        price: _priceOf(flight) || _num(flight.price, 0) * travelerCount, currency: tripCcy,
         confirmation: flight.confirmedCode || flight.confirmation || "",
       } : {},
       hotel: hotel ? {
         name: hotel.name || "Hotel", pricePerNight: hotelRate,
-        nights, total: Math.round(hotelRate * nights * 100) / 100, currency: "USD",
+        nights, total: Math.round(hotelRate * nights * 100) / 100, currency: tripCcy,
         lat: hotel.lat, lng: hotel.lng, neighborhood: hotel.neighborhood || "",
         roomType: hotel.type || hotel.roomType || "Room", rating: hotel.rating,
         amenities: Array.isArray(hotel.amenities) ? hotel.amenities : [],
@@ -102,7 +103,7 @@
       car: car ? {
         company: car.company || car.provider || "Car rental", model: car.model || car.name || "",
         type: car.carType || car.type || "Compact", transmission: car.transmission || "Automatic",
-        pricePerDay: carRate, days: tripLen, total: Math.round(carRate * tripLen * 100) / 100, currency: "USD",
+        pricePerDay: carRate, days: tripLen, total: Math.round(carRate * tripLen * 100) / 100, currency: tripCcy,
         pickup: car.pickupLocation || car.pickup || "", pickupDate: dateFrom, returnDate: dateTo,
         lat: car.lat, lng: car.lng,
         confirmation: car.confirmedCode || car.confirmation || "",
@@ -149,9 +150,9 @@
       destination: dest ? (dest.name || "") : "",
       dateFrom, dateTo,
       travelers: { adults, children },
-      currency: "USD",
+      currency: tripCcy,
       budget: {
-        total, currency: "USD",
+        total, currency: tripCcy,
         city_tax: Math.max(0, _num(budgetSrc.cityTax, 0)),
         onsite: Math.max(0, legacyBudget ? _num(legacyBudget.onSite, 0) : 0),
         notes: "",
