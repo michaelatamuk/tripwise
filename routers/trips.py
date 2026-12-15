@@ -724,15 +724,15 @@ def _probe_quick_connection(base_url: str, api_key: str, model: str) -> tuple[bo
     """One tiny real request to check model connectivity (mocked in tests)."""
     import time as _time
     import httpx
+    from services.openjiuwen_service import _model_endpoint_and_headers
     started = _time.time()
-    base = (base_url or "https://api.deepseek.com/anthropic").rstrip("/")
-    headers = {"x-api-key": api_key, "authorization": f"Bearer {api_key}", "content-type": "application/json"}
+    kind, url, headers = _model_endpoint_and_headers(base_url, api_key)
     try:
-        if "anthropic" in base:
-            r = httpx.post(base + "/v1/messages", headers={**headers, "anthropic-version": "2023-06-01"},
+        if kind == "anthropic":
+            r = httpx.post(url, headers=headers,
                            json={"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}, timeout=8.0)
         else:
-            r = httpx.post(base + "/v1/chat/completions", headers=headers,
+            r = httpx.post(url, headers=headers,
                            json={"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}, timeout=8.0)
         ms = int((_time.time() - started) * 1000)
         if r.status_code == 200:

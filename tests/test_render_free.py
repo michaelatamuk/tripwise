@@ -14,6 +14,7 @@ def test_free_render_config_has_no_disk_and_free_plan():
     assert "healthCheckPath: /health" in free and "dockerfilePath: ./Dockerfile" in free
     assert "TRIPWISE_ACCESS_PASSWORD" in free and "sync: false" in free
     assert "TRIPWISE_DISABLE_WATCH_POLLER" in free
+    assert "TRIPWISE_QUICK_LITE" in free
     # paid persistent blueprint remains separate and untouched
     paid = _read("render.yaml")
     assert "sizeGB: 1" in paid and "tripwise-data" in paid

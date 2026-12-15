@@ -32,7 +32,11 @@ a 1 GB disk and a paid instance, which is why Render asks for payment.
    - `TRIPWISE_ACCESS_USER=tripwise`
    - `TRIPWISE_DISABLE_WATCH_POLLER=true`
    - `TRIPWISE_ACCESS_PASSWORD` — optional demo login password (set as Secret if you want visitors to log in)
+   - `TRIPWISE_QUICK_LITE=true` — lightweight Quick Planning direct model call
+     (auto-enabled on Render; keeps memory low for the 512 MB free instance)
    - `OPENJIUWEN_API_KEY` — optional, only for real AI planning
+   - `OPENJIUWEN_MODEL=deepseek-chat`
+   - `OPENJIUWEN_BASE_URL=https://api.deepseek.com/anthropic`
 5. Click **Create Web Service** / **Deploy**. Wait until the status is **Live**
    and the health check `/health` is green.
 6. Open the `https://tripwise-free-xxxx.onrender.com` address. When the page
@@ -72,12 +76,16 @@ What to do:
 2. Check `https://<your-service>.onrender.com/health` — it should return
    `{"status":"ok"}`.
 3. On the free demo prefer **Settings → Instant Preview** (or **Preview a
-   finished trip**): it needs no AI model and uses far less memory.
-4. Real AI planning (Quick Planning) imports the full openJiuwen SDK and needs
-   an `OPENJIUWEN_API_KEY` set in Render **Environment**. On the 512 MB free
-   instance it can still run out of memory, and every new push restarts the
-   service (interrupting an in-flight plan). For reliable AI planning run
-   TripWise locally, or use a larger instance.
+   finished trip**): it needs no AI model and uses no extra memory.
+4. Real AI planning (**Settings → Quick Planning**) works on the free instance
+   in lightweight mode: TripWise automatically enables `TRIPWISE_QUICK_LITE`
+   on Render (also set explicitly in `render-free.yaml`) and calls the model
+   API directly via streaming HTTP, without loading the heavy openJiuwen SDK
+   (which alone needs ~290 MB before any answer). Set `OPENJIUWEN_API_KEY` in
+   Render **Environment** — the key is still required. Every new push restarts
+   the service and interrupts an in-flight plan; wait for **Live** and retry.
+   To force the full SDK on a larger host set `TRIPWISE_QUICK_LITE=0`;
+   locally TripWise keeps using the full openJiuwen Native SDK by default.
 
 ## After deploy
 

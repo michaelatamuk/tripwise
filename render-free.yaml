@@ -29,3 +29,8 @@ services:
         value: https://api.deepseek.com/anthropic
       - key: TRIPWISE_DISABLE_WATCH_POLLER
         value: "true"
+      # Lightweight Quick Planning (direct model API call, no heavy SDK) to stay
+      # inside the free 512 MB instance. Auto-enabled on Render; set "0" to force
+      # the full in-process openJiuwen Native SDK instead.
+      - key: TRIPWISE_QUICK_LITE
+        value: "true"

@@ -45,11 +45,18 @@ function _streamErrorText(e){
   if(code==="planning_timeout"||/timeout after/i.test(msg)){
     return _errText("err.timeout","Planning took too long and was stopped. Please try again; if it repeats on the free demo, use Instant Preview.");
   }
-  if(/invalid api key|incorrect api key|authentication_error|unauthorized|status code 401|\b401\b/i.test(msg)){
+  if(code==="bad_key"||/invalid api key|incorrect api key|authentication_error|unauthorized|status code 401|\b401\b|\b403\b/i.test(msg)){
     return _errText("err.badKey","The model rejected the API key. Check the key in Settings → Quick Planning and click Save connections.");
   }
-  if(/rate limit|too many requests|\b429\b/i.test(msg)){
+  if(code==="rate_limited"||/rate limit|too many requests|\b429\b/i.test(msg)){
     return _errText("err.tooMany","Too many requests right now. Please wait a minute and try again.");
+  }
+  if(code==="network_error"){
+    return _errText("err.providerNetwork","Could not reach the model provider. Check your internet connection and try again.");
+  }
+  if(code==="provider_error"){
+    console.warn("TripWise model provider error:",msg);
+    return _errText("err.provider","The model provider returned an error. Check the model name, base URL and API key in Settings → Quick Planning.");
   }
   return msg||_errText("err.stream","The planning service returned an error. Please try again or use Instant Preview.");
 }
