@@ -942,3 +942,66 @@ def post_trip_vote(trip_id: str, request: Request, body: dict[str, Any] = Body(d
     user = _require_auth_user(request)
     body = body or {}
     return collab_service.cast_vote(trip_id, user, str(body.get("optionRef") or ""), str(body.get("choice") or ""))
+
+
+def _sync_actor_role(trip_id: str, user: dict[str, Any]) -> str:
+    from services import collab_service
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT role FROM trip_members WHERE trip_id=? AND user_id=?", (trip_id, user["id"])).fetchone()
+        any_member = conn.execute("SELECT 1 FROM trip_members WHERE trip_id=? LIMIT 1", (trip_id,)).fetchone()
+        if not row and any_member:
+            raise TripWiseError("You do not have permission to sync this trip", code="forbidden", status_code=403)
+        if not row and not any_member:
+            with store.tx() as wc:
+                wc.execute(
+                    "INSERT INTO trip_members(trip_id, user_id, role, added_at) VALUES(?,?,?,?) "
+                    "ON CONFLICT(trip_id, user_id) DO UPDATE SET role='owner'",
+                    (trip_id, user["id"], "owner", clock.iso()),
+                )
+            return "owner"
+        return row["role"]
+    finally:
+        conn.close()
+
+
+@router.get("/trips/{trip_id}/sync")
+def get_trip_sync(trip_id: str, request: Request, sinceSeq: int = 0):
+    user = _require_auth_user(request)
+    store.init_db()
+    trip = store.get_trip_state(trip_id)
+    role = _sync_actor_role(trip_id, user)
+    revisions = [r for r in store.list_revisions(trip_id) if int(r.get("seq") or 0) > int(sinceSeq or 0)]
+    return {
+        "tripId": trip_id, "revisionSeq": trip.get("revisionSeq", 1), "role": role,
+        "changes": [{"seq": r["seq"], "label": r["label"], "source": r["source"], "createdAt": r.get("createdAt"), "diff": r.get("diff") or {}} for r in revisions],
+    }
+
+
+@router.post("/trips/{trip_id}/sync")
+def post_trip_sync(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services.errors import StaleRevisionError
+    user = _require_auth_user(request)
+    store.init_db()
+    current = store.get_trip_state(trip_id)
+    role = _sync_actor_role(trip_id, user)
+    if role not in ("owner", "editor"):
+        raise TripWiseError("Viewers cannot sync changes to this trip", code="forbidden", status_code=403)
+    body = body or {}
+    state = body.get("state")
+    if not isinstance(state, dict):
+        raise TripWiseError("Sync requires a trip state object", code="invalid_schema", status_code=422)
+    base_seq = body.get("baseRevisionSeq")
+    try:
+        res = store.save_trip(trip_id, state, label=str(body.get("label") or "Synced from device"),
+                              source="manual", base_revision_seq=int(base_seq) if base_seq is not None else None,
+                              diff=body.get("diff") if isinstance(body.get("diff"), dict) else None)
+    except StaleRevisionError as exc:
+        raise TripWiseError(
+            "Another device changed this trip first. Review the latest version and try again.",
+            code="sync_conflict", status_code=409,
+            details={"serverRevisionSeq": current.get("revisionSeq", 1), "serverState": current},
+        ) from exc
+    trip = res["trip"]
+    seq = (res.get("revision") or {}).get("seq") or res.get("revisionSeq")
+    return {"status": "synced", "revisionSeq": seq, "trip": trip}
