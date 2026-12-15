@@ -676,6 +676,8 @@ def run_v2_tools_flow(browser):
     page.wait_for_timeout(300)
     check(page.locator("#summaryManage").is_visible() and page.locator("#replanBar").is_visible(), "Manage trip view shows management tools")
     check(page.locator("#summaryTools").is_visible(), "Trip tools panel visible in Manage trip")
+    check(page.locator("#contextBar").is_visible() and page.locator(".stepper-bar").is_visible() and "Barcelona" in page.locator("#contextBar").inner_text(), "Work on trip keeps shared request bar, stepper and trip context bar")
+    check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
     required_tools = ["Change trip", "Check trip", "Plan Arena", "Booking Inbox", "Today & Watch", "Tradeoffs", "Insights", "Offline & Spend"]
     check(all(any(label in b for b in btns) for label in required_tools), "all edit tool buttons present", btns)
@@ -732,6 +734,7 @@ def run_v2_tools_flow(browser):
     # Tradeoffs
     page.locator(".summary-tool-btn", has_text="Tradeoffs").click()
     page.wait_for_selector("[data-testid=decision-card]", timeout=8000)
+    check(not page.locator("#decisionModal").is_visible() and page.locator("[data-edit-panel=tradeoffs]").is_visible(), "Tradeoffs opens inline in the work panel, not a popup")
     first_prompt = page.locator(".decision-prompt").inner_text()
     check(len(first_prompt) > 10 and "Barcelona" in first_prompt, "Tradeoff prompt is destination-aware", first_prompt)
     page.locator(".decision-option").first.click()
@@ -746,7 +749,8 @@ def run_v2_tools_flow(browser):
     # Insights
     page.locator(".summary-tool-btn", has_text="Insights").click()
     page.wait_for_function("!!document.querySelector('[data-testid=claim-ledger]')", timeout=15000)
-    check(page.locator(".insight-section").count() == 5, "Insights modal has 5 sections")
+    check(not page.locator("#insightsModal").is_visible() and page.locator("[data-edit-panel=insights]").is_visible(), "Insights opens inline in the work panel, not a popup")
+    check(page.locator(".insight-section").count() == 5, "Insights panel has 5 sections")
     check(page.locator(".claim-row").count() >= 5, "Claim Ledger lists claims")
     check(page.locator(".scenario-card").count() == 3, "Scenario Compare shows 3 variants")
     page.locator("#shareCreateBtn").click()

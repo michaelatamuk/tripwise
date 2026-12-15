@@ -1,26 +1,18 @@
-/* ── S6 Tradeoff Interrupts demo modal ────────────────────────────── */
+/* ── S6 Tradeoff Interrupts demo ───────────────────────────────────────────── */
 (function () {
   function ui() {
     if (!S._decisionUI) S._decisionUI = { running: false, request: null, history: [], done: false, error: null, decisions: [] };
     return S._decisionUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
-
-  function openTradeoffDemo() {
-    S._decisionUI = { running: true, request: null, history: [], done: false, error: null, decisions: [] };
-    openModal('decisionModal');
-    _renderDecision();
-    _runDecisionDemo();
+  function _host() {
+    return document.getElementById('tradeoffInlineContent') || document.getElementById('decisionContent');
   }
-  function closeDecisionModal() { closeModal('decisionModal'); }
 
-  function _renderDecision() {
+  function _bodyHtml() {
     const u = ui();
-    const el = document.getElementById('decisionContent');
-    if (!el) return;
     if (u.error) {
-      el.innerHTML = `<div class="review-result conflict" role="alert"><div class="review-result-title">Tradeoff demo failed</div><div class="review-result-text">${_esc(u.error)}</div></div>`;
-      return;
+      return `<div class="review-result conflict" role="alert"><div class="review-result-title">Tradeoff demo failed</div><div class="review-result-text">${_esc(u.error)}</div></div>`;
     }
     const req = u.request;
     let body = '';
@@ -28,8 +20,8 @@
       const opts = (req.options || []).map(o => {
         const imp = o.impacts || {};
         const bits = [];
-        if (imp.money) bits.push(`${imp.money > 0 ? '+' : '−'}$${Math.abs(imp.money)}`);
-        if (imp.timeMin) bits.push(`${imp.timeMin > 0 ? '+' : '−'}${Math.abs(Math.round(imp.timeMin / 60 * 10) / 10)}h`);
+        if (imp.money) bits.push(`${imp.money > 0 ? '+' : '-'}$${Math.abs(imp.money)}`);
+        if (imp.timeMin) bits.push(`${imp.timeMin > 0 ? '+' : '-'}${Math.abs(Math.round(imp.timeMin / 60 * 10) / 10)}h`);
         if (imp.note) bits.push(imp.note);
         return `<button type="button" class="decision-option" data-decision-option="${_esc(o.id)}" onclick="chooseTradeoff('${_esc(o.id)}')">
           <span class="decision-option-label">${_esc(o.label)}</span>
@@ -42,12 +34,38 @@
         <div class="decision-options">${opts}</div>
       </div>`;
     } else if (u.running) {
-      body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Preparing next tradeoff…</div></div>`;
+      body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Preparing next tradeoff.</div></div>`;
     }
-    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> · ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">Applied · rev #${_esc(h.applied.revisionSeq)}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(not applied: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
+    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> — ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">Applied · rev #${_esc(h.applied.revisionSeq)}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(not applied: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
     const appliedCount = (u.history || []).filter(h => h.applied && h.applied.status === 'applied').length;
     const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">Tradeoff decisions recorded</div><div class="review-result-text">${u.history.length} decision(s) resolved · ${appliedCount} plan change(s) applied via Patch Engine. Max 2 gates per run.</div></div>` : '';
-    el.innerHTML = `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
+    return `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
+  }
+
+  function _renderDecision() {
+    const el = _host();
+    if (!el) return;
+    el.innerHTML = _bodyHtml();
+    if (typeof translateDom === 'function') translateDom(el);
+  }
+
+  function _reset() {
+    S._decisionUI = { running: true, request: null, history: [], done: false, error: null, decisions: [] };
+  }
+
+  function openTradeoffDemo() {
+    _reset();
+    openModal('decisionModal');
+    _renderDecision();
+    _runDecisionDemo();
+  }
+
+  function startTradeoffInline() {
+    const u = S._decisionUI;
+    if (u && u.running) return;
+    _reset();
+    _renderDecision();
+    _runDecisionDemo();
   }
 
   async function _runDecisionDemo() {
@@ -114,6 +132,8 @@
   }
 
   window.openTradeoffDemo = openTradeoffDemo;
-  window.closeDecisionModal = closeDecisionModal;
+  window.startTradeoffInline = startTradeoffInline;
+  window.renderTradeoffInlineBody = _bodyHtml;
+  window.closeDecisionModal = function () { closeModal('decisionModal'); };
   window.chooseTradeoff = chooseTradeoff;
 })();

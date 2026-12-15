@@ -5,6 +5,7 @@
     return S._arenaUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
 
   function renderArenaPanel() {
     const u = ui();
@@ -12,9 +13,9 @@
       <div class="review-head">
         <div class="review-head-text">
           <div class="review-title">Plan Arena</div>
-          <div class="muted review-sub">Compare Quick Planning vs Deep Planning (replayed benchmark) and see why the critic revision matters.</div>
+          <div class="muted review-sub">${esc(_t("arena.sub", "A recorded example of Quick Planning vs Deep Planning on a sample trip. It replays saved benchmark results — it does not run live Deep agents."))}</div>
         </div>
-        <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>Compare Quick vs Deep</button>
+        <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>${esc(_t("arena.showReplay", "Show replayed comparison"))}</button>
       </div>
       <div id="arenaStatus" aria-live="polite">${_arenaStatusHtml()}</div>
     </div>`;
@@ -62,6 +63,7 @@
     const sc = a.scorecard || {};
     return `<div class="arena-result" data-testid="arena-result">
       <div class="arena-replay-badge">${_esc(a.label || 'Replayed benchmark')}</div>
+      <div class="arena-replay-note" data-testid="arena-replay-note">${esc(_t("arena.replayNote", "Saved benchmark results from a fixed sample trip — this is a replay, not a new Deep Planning run."))}</div>
       ${_wfHtml(u.workflow)}
       <div class="arena-cards">
         ${_metricsCard('Quick Planning', sc.quick || {}, 'fast')}

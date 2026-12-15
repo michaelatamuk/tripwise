@@ -5,6 +5,8 @@
     return S._replanUI;
   }
 
+  function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
+
   function _destinationName() {
     const dest = (typeof S !== "undefined" && S.destinations && S.selectedDest != null) ? S.destinations[S.selectedDest] : null;
     if (dest && dest.name) return dest.name;
@@ -26,15 +28,22 @@
   function _replanBarHtml() {
     const u = ui();
     const chips = _replanChips();
+    const sample = S.serverMode === 'sample';
+    const sub = sample
+      ? _t("replan.subSample", "This preview has no AI model connected. Pick a suggestion below or type a preset phrase (cheaper, swap hotel, kid-friendly, add a day). Free-form requests need an AI key.")
+      : _t("replan.askSub", "Ask TripWise to change this trip — you will see a preview before anything is applied.");
+    const placeholder = sample
+      ? _t("replan.placeholderSample", "Type a preset phrase (e.g. cheaper, swap hotel)…")
+      : _t("replan.placeholder", "Ask TripWise to change this trip.");
     return `<div class="card replan-bar" id="replanBar" data-testid="replan-bar">
       <div class="replan-head">
-        <div class="replan-title">Change My Trip</div>
-        <div class="muted replan-sub">Ask TripWise to change this trip — you will see a preview before anything is applied.</div>
+        <div class="replan-title">${esc(_t("replan.title", "Change My Trip"))}</div>
+        <div class="muted replan-sub">${esc(sub)}</div>
       </div>
       <div class="replan-input-row">
         <input id="replanInput" type="text" maxlength="240" autocomplete="off"
-          placeholder="Ask TripWise to change this trip…" value="${esc(u.instruction || '')}"
-          aria-label="Ask TripWise to change this trip" onkeydown="if(event.key==='Enter'){event.preventDefault();runReplan();}">
+          placeholder="${esc(placeholder)}" value="${esc(u.instruction || '')}"
+          aria-label="${esc(placeholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();runReplan();}">
         <button type="button" class="btn primary" id="replanSend" onclick="runReplan()" ${u.running ? 'disabled' : ''}>Propose change</button>
       </div>
       <div class="replan-chips" role="group" aria-label="Suggested changes">
@@ -68,9 +77,16 @@
       }
       if (err.code === "unsupported_instruction") {
         const sug = (err.details && err.details.suggestions) || [];
+        const sample = S.serverMode === 'sample';
+        const title = sample
+          ? _t("replan.sampleErrTitle", "Not available in this preview")
+          : _t("replan.errorTitle", "I could not map that request");
+        const text = sample
+          ? _t("replan.sampleErrText", "This preview only applies the safe preset changes below. For custom requests, connect an AI model key — or change flights, hotels and dates directly in Choose options.")
+          : (err.message || _t("replan.errorText", "Try one of these changes:"));
         return `<div class="replan-result conflict" data-testid="replan-error" role="alert">
-          <div class="replan-result-title">I could not map that request</div>
-          <div class="replan-result-text">${esc(err.message || 'Try one of these changes:')}</div>
+          <div class="replan-result-title">${esc(title)}</div>
+          <div class="replan-result-text">${esc(text)}</div>
           <div class="replan-chips">${sug.map(s => `<button type="button" class="pill replan-chip" onclick="runReplan(${JSON.stringify(s).replace(/"/g, '&quot;')})">${esc(s)}</button>`).join('')}</div>
         </div>`;
       }

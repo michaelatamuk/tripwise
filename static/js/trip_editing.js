@@ -96,7 +96,7 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
-const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'offline'];
+const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'tradeoffs', 'insights', 'offline'];
 const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', offline: 'offlinePackBtn' };
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
@@ -115,7 +115,10 @@ function setEditTool(tool, opts) {
     const host = document.getElementById('editPanelHost');
     if (host && typeof window.renderEditPanelHtml === 'function') {
       host.innerHTML = `<section class="edit-panel active" data-edit-panel="${next}">${window.renderEditPanelHtml(next)}</section>`;
+      if (typeof translateDom === 'function') translateDom(host);
     }
+    if (next === 'tradeoffs' && typeof window.startTradeoffInline === 'function') window.startTradeoffInline();
+    if (next === 'insights' && typeof window.loadInsightsInline === 'function') window.loadInsightsInline();
   }
   const o = opts || {};
   if (o.focus) {
@@ -127,6 +130,14 @@ function setEditTool(tool, opts) {
         if (el && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
       }
       if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+      const panelHost = document.getElementById('editPanelHost');
+      if (panelHost && typeof panelHost.scrollIntoView === 'function') {
+        const r = panelHost.getBoundingClientRect();
+        const topLimit = window.matchMedia('(max-width:640px)').matches ? 8 : 76;
+        if (r.top < topLimit || r.top > window.innerHeight * 0.6) {
+          panelHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     }, 70);
   }
 }

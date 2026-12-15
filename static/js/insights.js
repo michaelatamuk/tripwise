@@ -2,37 +2,17 @@
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function ui() { if (!S._insightsUI) S._insightsUI = { loading: false, claims: null, scenarios: null, sim: null, evals: null, share: null, error: null, busy: false }; return S._insightsUI; }
-
-  async function openInsightsModal() {
-    openModal('insightsModal');
-    const u = ui();
-    u.loading = true; u.error = null;
-    const el = document.getElementById('insightsContent');
-    if (el) el.innerHTML = '<div class="muted" style="padding:18px 4px">Loading claims, scenarios, simulator, share & evals…</div>';
-    try {
-      const tripId = await window._tripEnsureBackend();
-      const dayIndex = Math.min(1, Math.max(0, ((S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1) - 1)));
-      const [claims, scenarios, sim, evals] = await Promise.all([
-        window.TripLibrary.api(`/trips/${tripId}/claims`),
-        window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }) }),
-        window.TripLibrary.api('/travel/simulate-day', { method: 'POST', body: JSON.stringify({ tripId, dayIndex }) }),
-        window.TripLibrary.api('/evals?limit=10'),
-      ]);
-      u.claims = claims; u.scenarios = scenarios; u.sim = sim; u.evals = evals;
-      u.loading = false;
-      _render();
-    } catch (e) {
-      u.loading = false; u.error = e.message || 'Could not load insights';
-      if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(u.error)}</div></div>`;
-    }
+  function _host() {
+    return document.getElementById('insightsInlineContent') || document.getElementById('insightsContent');
   }
+  const LOADING_HTML = '<div class="muted" style="padding:14px 2px">Loading claims, scenarios, simulator, share &amp; evals…</div>';
 
-  function closeInsightsModal() { closeModal('insightsModal'); }
-
-  function _render() {
+  function _bodyHtml() {
     const u = ui();
-    const el = document.getElementById('insightsContent');
-    if (!el) return;
+    if (u.error) {
+      return `<div class="review-result conflict"><div class="review-result-text">${_esc(u.error)}</div></div>`;
+    }
+    if (u.loading || !u.claims) return LOADING_HTML;
     const claims = u.claims || {};
     const cov = claims.coverage || {};
     const claimRows = (claims.claims || []).map(c => `<div class="claim-row" data-claim-field="${_esc(c.field)}"><span class="claim-field">${_esc(c.field)}</span><span>${_esc(c.value)}</span><span class="claim-source src-${_esc(c.sourceType)}">${_esc(c.sourceType)}</span></div>`).join('');
@@ -48,7 +28,7 @@
     const conf = (sim.conflicts || []).map(f => `<div class="sim-conflict"><span class="review-sev">${_esc(f.severity)}</span> <strong>${_esc(f.ruleId)}</strong> — ${_esc(f.title)}</div>`).join('');
     const ev = u.evals || {};
     const runs = (ev.runs || []).map(r => `<div class="eval-row"><span>${_esc(r.mode)} · ${_esc(r.source)}</span><strong>${r.elapsedMs != null ? (r.elapsedMs / 1000).toFixed(1) + 's' : '—'}</strong><span>${r.tokensReported ? ((r.tokensIn || 0) + (r.tokensOut || 0)) + ' tok' : '— tok'}</span><span>critic ${_esc(r.criticRevisions ?? 0)}</span></div>`).join('') || '<div class="muted" style="font-size:12.5px">No runs recorded yet — run Plan Arena or a plan step.</div>';
-    el.innerHTML = `
+    return `
       <section class="insight-section" data-testid="claim-ledger">
         <div class="insight-head"><strong>Ground Truth Claim Ledger</strong><span class="arena-badge">Verified ${_esc(cov.verified ?? 0)}/${_esc(cov.total ?? 0)} · ${_esc(cov.percent ?? 0)}%</span></div>
         <div class="muted insight-sub">Live/official claims require a source URL + checkedAt; everything else is labeled estimate/unknown.</div>
@@ -75,6 +55,57 @@
       </section>`;
   }
 
+  function _render() {
+    const el = _host();
+    if (!el) return;
+    el.innerHTML = _bodyHtml();
+    if (typeof translateDom === 'function') translateDom(el);
+  }
+
+  async function _load(el) {
+    const u = ui();
+    u.loading = true; u.error = null;
+    if (el) { el.innerHTML = LOADING_HTML; if (typeof translateDom === 'function') translateDom(el); }
+    try {
+      const tripId = await window._tripEnsureBackend();
+      const dayIndex = Math.min(1, Math.max(0, ((S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1) - 1)));
+      const [claims, scenarios, sim, evals] = await Promise.all([
+        window.TripLibrary.api(`/trips/${tripId}/claims`),
+        window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }) }),
+        window.TripLibrary.api('/travel/simulate-day', { method: 'POST', body: JSON.stringify({ tripId, dayIndex }) }),
+        window.TripLibrary.api('/evals?limit=10'),
+      ]);
+      u.claims = claims; u.scenarios = scenarios; u.sim = sim; u.evals = evals;
+      u.loading = false;
+      _render();
+    } catch (e) {
+      u.loading = false; u.error = e.message || 'Could not load insights';
+      _render();
+    }
+  }
+
+  async function openInsightsModal() {
+    openModal('insightsModal');
+    await _load(document.getElementById('insightsContent'));
+  }
+  async function loadInsightsInline() {
+    const el = document.getElementById('insightsInlineContent');
+    if (!el) return;
+    await _load(el);
+  }
+
+  function closeInsightsModal() { closeModal('insightsModal'); }
+
+  async function _refreshAfterChange() {
+    if (S._summaryView === 'manage' && S._editTool === 'insights') {
+      render();
+      await loadInsightsInline();
+    } else {
+      closeInsightsModal();
+      render();
+    }
+  }
+
   async function chooseScenario(variantId) {
     const u = ui(); if (u.busy || !S._serverTripId) return;
     u.busy = true;
@@ -87,8 +118,7 @@
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast(`Scenario chosen: ${variantId}`);
-      closeInsightsModal();
-      render();
+      await _refreshAfterChange();
     } catch (e) { showToast(e.message || 'Could not choose scenario', 'error'); }
     u.busy = false;
   }
@@ -104,8 +134,7 @@
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast('Day fixed');
-      closeInsightsModal();
-      render();
+      await _refreshAfterChange();
     } catch (e) { showToast(e.message || 'No automatic fix for this day', 'error'); }
     u.busy = false;
   }
@@ -129,6 +158,8 @@
   }
 
   window.openInsightsModal = openInsightsModal;
+  window.loadInsightsInline = loadInsightsInline;
+  window.renderInsightsInlineBody = _bodyHtml;
   window.closeInsightsModal = closeInsightsModal;
   window.chooseScenario = chooseScenario;
   window.fixSimulatedDay = fixSimulatedDay;

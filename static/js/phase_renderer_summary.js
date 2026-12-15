@@ -15,6 +15,32 @@ function _skipCard(ico,label,msg,step,cta){
   </div>`;
 }
 
+function renderTradeoffPanelHtml(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
+  return `<div class="card edit-inline-card" id="tradeoffPanel" data-testid="tradeoff-panel">
+    <div class="review-head">
+      <div class="review-head-text">
+        <div class="review-title">${icon("exchange")} ${esc(_u(t("summary.tradeoffs","Tradeoffs")))}</div>
+        <div class="muted review-sub">${esc(_u("Compare tradeoffs before choosing."))}</div>
+      </div>
+    </div>
+    <div id="tradeoffInlineContent" class="decision-inline decision-modal" data-testid="decision-inline">${typeof window.renderTradeoffInlineBody==="function"?window.renderTradeoffInlineBody():""}</div>
+  </div>`;
+}
+function renderInsightsPanelHtml(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
+  return `<div class="card edit-inline-card" id="insightsPanel" data-testid="insights-panel">
+    <div class="review-head">
+      <div class="review-head-text">
+        <div class="review-title">${icon("compass")} ${esc(_u(t("summary.insights","Insights")))}</div>
+        <div class="muted review-sub">${esc(_u("Claims, alternative scenarios and the trip simulator."))}</div>
+      </div>
+    </div>
+    <div id="insightsInlineContent" class="insights-inline insights-modal" data-testid="insights-inline">${typeof window.renderInsightsInlineBody==="function"?window.renderInsightsInlineBody():""}</div>
+  </div>`;
+}
 function renderEditPanelHtml(tool){
   switch(tool){
     case "change": return typeof renderReplanBar === "function" ? renderReplanBar() : "";
@@ -27,6 +53,8 @@ function renderEditPanelHtml(tool){
         typeof renderBookingHandoffsPanel === "function" ? renderBookingHandoffsPanel() : ""
       ].filter(Boolean).join("");
     case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
+    case "tradeoffs": return renderTradeoffPanelHtml();
+    case "insights": return renderInsightsPanelHtml();
     case "offline": return typeof renderTripToolsCard === "function" ? renderTripToolsCard() : "";
     default: return "";
   }
@@ -220,7 +248,7 @@ function renderSummary(){
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
   const _eu=s=>typeof uiText==="function"?uiText(s):s;
-  const editToolIds=["change","check","arena","bookings","today","offline"];
+  const editToolIds=["change","check","arena","bookings","today","tradeoffs","insights","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const editToolBtn=(id,ico,label,desc)=>{
     const on=editTool===id;
@@ -229,10 +257,6 @@ function renderSummary(){
       <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
     </button>`;
   };
-  const editModalBtn=(ico,label,desc,onclick)=>`<button type="button" class="summary-tool-btn edit-tool-btn edit-tool-modal" onclick="${onclick}">
-      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
-      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
-    </button>`;
   const editPanel=(id,html)=>`<section class="edit-panel" data-edit-panel="${id}" ${editTool===id?"":"hidden"}>${html}</section>`;
   const editTripLabel=dest?`${dest.name}${dest.country?`, ${dest.country}`:""}`:t("summary.editTrip","Edit trip");
   const editDates=(inputBudget.dateFrom&&inputBudget.dateTo)?`${fmtDate(inputBudget.dateFrom)} – ${fmtDate(inputBudget.dateTo)}`:"";
@@ -284,18 +308,15 @@ function renderSummary(){
     </div>
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
-    <div class="work-head">
-      <h1 class="summary-manage-title edit-title" id="summaryManageTitle" tabindex="-1"><span class="edit-title-icon" aria-hidden="true">${icon("settings")}</span><span>${esc(t("trip.workTitle","Work on your trip"))}</span></h1>
-      <p class="muted work-sub">${esc(t("trip.workSub","Change plans, check details, handle bookings and the day itself."))}</p>
-    </div>
+    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
     <div class="edit-workspace" id="summaryTools" data-testid="edit-workspace">
       <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
         <div class="edit-tool-group">
           <div class="edit-tool-group-title">${esc(t("work.groupPlan","Change the plan"))}</div>
           <div class="edit-tool-group-btns">
             ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),_eu("Change plans, hotel or flight with a preview before anything is applied."))}
-            ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),_eu("Compare Quick Planning and Deep Planning."))}
-            ${editModalBtn("exchange",t("summary.tradeoffs","Tradeoffs"),_eu("Compare tradeoffs before choosing."),"openTradeoffDemo()")}
+            ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),t("arena.cardDesc","See a recorded Quick vs Deep benchmark."))}
+            ${editToolBtn("tradeoffs","exchange",t("summary.tradeoffs","Tradeoffs"),_eu("Compare tradeoffs before choosing."))}
           </div>
         </div>
         <div class="edit-tool-group">
@@ -315,7 +336,7 @@ function renderSummary(){
         <div class="edit-tool-group">
           <div class="edit-tool-group-title">${esc(t("work.groupUnderstand","Understand your trip"))}</div>
           <div class="edit-tool-group-btns">
-            ${editModalBtn("compass",t("summary.insights","Insights"),_eu("Claims, alternative scenarios and the trip simulator."),"openInsightsModal()")}
+            ${editToolBtn("insights","compass",t("summary.insights","Insights"),_eu("Claims, alternative scenarios and the trip simulator."))}
           </div>
         </div>
       </div>

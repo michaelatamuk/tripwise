@@ -69,7 +69,7 @@ function renderStepper(){
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
     const doneNote=done?`<span class="stage-done-note">${esc(t("stage.done","Done"))}</span>`:"";
-    const num=done?icon("check"):(idx+1);
+    const num=idx+1;
     const item=`<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-num" aria-hidden="true">${num}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
     return item+(idx<stageDefs.length-1?sep:"");
   }).join("");
