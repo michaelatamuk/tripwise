@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import eval_service, feedback_service, sample_v2, store
+from services import benchmark_service as eval_service, feedback_service, sample_v2, store
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -1,6 +1,6 @@
 # Offline evaluation benchmark and release gate
 
-TripWise ships a small deterministic benchmark that runs with no network and no
+TripWise ships a small deterministic benchmark (`services/benchmark_service.py`) that runs with no network and no
 database writes. It protects core planning behavior from regressions.
 
 Run it:
