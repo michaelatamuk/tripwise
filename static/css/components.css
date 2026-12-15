@@ -527,3 +527,22 @@ html[dir="rtl"] .brand-text { text-align: right; }
 .today-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
 .today-leg-route { font-weight: 600; }
 @media (max-width: 520px) { .today-leg { align-items: flex-start; } }
+
+/* Multi-city planner modal */
+.mc-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.mc-top label, .mc-seg-row label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.mc-top input, .mc-top select, .mc-seg-row input { width: 100%; box-sizing: border-box; }
+.mc-segs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.mc-seg-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 6px; align-items: end; padding: 6px; border: 1px solid var(--border); border-radius: 10px; }
+.mc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.mc-result { margin-top: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.mc-legs { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.mc-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.mc-estimates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.mc-est-card { border: 1px solid var(--border); border-radius: 10px; padding: 8px; font-size: 12.5px; line-height: 1.45; }
+.mc-note { font-size: 11.5px; margin-top: 4px; }
+@media (max-width: 640px) {
+  .mc-top, .mc-estimates { grid-template-columns: 1fr; }
+  .mc-seg-row { grid-template-columns: 1fr 1fr; }
+  .mc-seg-row label:first-child { grid-column: 1 / -1; }
+}

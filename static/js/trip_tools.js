@@ -27,6 +27,7 @@
         <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">Save a memory</button>
         <button type="button" class="btn small" id="feedbackOpenBtn" onclick="openFeedbackModal()">${_esc(typeof i18nT==='function'?i18nT('feedback.button','Send feedback'):'Send feedback')}</button>
         <button type="button" class="btn small" id="optimizerOpenBtn" onclick="openOptimizerModal()">Optimize plan</button>
+        <button type="button" class="btn small" id="multicityOpenBtn" onclick="openMulticityModal()">Multi-city plan</button>
       </div>
     </div>`;
   }

@@ -1,0 +1,212 @@
+/* P6-6 Multi-city / open-jaw / one-way planner with labelled seasonality, crowds and carbon estimates. */
+(function () {
+  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _ui() {
+    if (!S._mcUI) S._mcUI = null;
+    return S._mcUI;
+  }
+  function _isoAddDays(iso, days) {
+    const d = new Date(String(iso || new Date().toISOString().slice(0, 10)) + "T12:00:00");
+    if (isNaN(d)) return iso;
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+  function _defaultState() {
+    const inp = (window.TripStore ? TripStore.getInput() : null) || {};
+    const budget = inp.budget || S.budget || {};
+    const origin = (inp.origin || (S.profile && S.profile.origin) || "Paris").trim() || "Paris";
+    const from = budget.dateFrom || new Date().toISOString().slice(0, 10);
+    let to = budget.dateTo || _isoAddDays(from, 4);
+    if (String(to) <= String(from)) to = _isoAddDays(from, 4);
+    const dayMs = 86400000;
+    const nights = Math.max(2, Math.round((new Date(to + "T12:00:00") - new Date(from + "T12:00:00")) / dayMs) || 4);
+    const mid = _isoAddDays(from, Math.max(1, Math.floor(nights / 2)));
+    const sel = window.TripStore ? TripStore.getSelections() : { destination: S.selectedDest };
+    const res = window.TripStore ? TripStore.getResults() : { destinations: S.destinations };
+    const dest = res.destinations && sel.destination != null ? res.destinations[sel.destination] : null;
+    const city = (dest && dest.name) || "Barcelona";
+    const second = city.toLowerCase().includes("barcelona") ? "Girona" : "";
+    return {
+      origin, tripType: "round_trip", returnCity: origin,
+      segments: [
+        { city, dateFrom: from, dateTo: mid },
+        { city: second, dateFrom: mid, dateTo: to },
+      ],
+      plan: null, issues: [], error: "", result: "", busy: false, loading: false,
+    };
+  }
+  function _collect() {
+    const u = _ui(); if (!u) return;
+    const origin = document.getElementById("mcOrigin");
+    const tt = document.getElementById("mcTripType");
+    const rc = document.getElementById("mcReturnCity");
+    if (origin) u.origin = origin.value;
+    if (tt) u.tripType = tt.value;
+    if (rc) u.returnCity = rc.value;
+    const rows = document.querySelectorAll("[data-mc-seg]");
+    if (rows.length) {
+      u.segments = Array.from(rows).map(row => ({
+        city: (row.querySelector("[data-mc-city]") || {}).value || "",
+        dateFrom: (row.querySelector("[data-mc-from]") || {}).value || "",
+        dateTo: (row.querySelector("[data-mc-to]") || {}).value || "",
+      }));
+    }
+  }
+  function _payload() {
+    const u = _ui();
+    const inp = (window.TripStore ? TripStore.getInput() : null) || {};
+    const tr = inp.travelers || {};
+    return {
+      origin: u.origin, tripType: u.tripType, returnCity: u.returnCity,
+      travelers: { adults: Number(tr.adults || (S.profile && S.profile.adults) || 1), children: Number(tr.children || 0) },
+      segments: u.segments,
+    };
+  }
+  function _render() {
+    const el = document.getElementById("multicityContent");
+    if (!el) return;
+    const u = _ui(); if (!u) return;
+    const segRows = (u.segments || []).map((s, i) => `<div class="mc-seg-row" data-mc-seg="${i}">
+      <label>City<input data-mc-city type="text" value="${_esc(s.city || "")}" placeholder="e.g. Barcelona"></label>
+      <label>From<input data-mc-from type="date" value="${_esc(s.dateFrom || "")}"></label>
+      <label>To<input data-mc-to type="date" value="${_esc(s.dateTo || "")}"></label>
+      ${(u.segments.length > 2) ? `<button type="button" class="btn small" onclick="mcRemoveSegment(${i})" aria-label="Remove stay ${i + 1}">Remove</button>` : ""}
+    </div>`).join("");
+    let resultHtml = "";
+    const p = u.plan;
+    if (u.issues && u.issues.length) {
+      resultHtml = `<div class="review-warning" data-testid="mc-issues"><strong>Not feasible yet:</strong><ul style="margin:4px 0 0 16px;padding:0">${u.issues.map(x => `<li>${_esc(x.message || x.code)}</li>`).join("")}</ul></div>`;
+    }
+    if (p) {
+      const legs = (p.transportLegs || []).map(l => `<div class="mc-leg" data-testid="mc-leg">
+        <span class="mc-leg-route"><strong>${_esc(l.from)} → ${_esc(l.to)}</strong></span>
+        <span class="muted">${_esc(l.mode)}${l.distanceKm != null ? ` · ${_esc(typeof formatDistanceKm === "function" ? formatDistanceKm(l.distanceKm) : (l.distanceKm + " km"))}` : ""}${l.minutes != null ? ` · ~${_esc(l.minutes)} min` : ""}${l.co2Kg != null ? ` · ~${_esc(l.co2Kg)} kg CO₂` : ""}</span>
+        <span class="today-alert-badge">${_esc(l.label || "Estimate")}</span>
+      </div>`).join("");
+      const e = p.estimates || {};
+      const sea = e.seasonality || {}, cr = e.crowds || {}, car = e.carbon || {};
+      resultHtml += `<div class="mc-result" data-testid="mc-result">
+        <div class="mc-head"><strong>${_esc(p.summary || "")}</strong> <span class="chip">${_esc(p.tripTypeLabel || p.tripType)}</span> <span class="chip">${p.feasible ? "Feasible plan" : "Not feasible"}</span></div>
+        <div class="muted" style="font-size:12px;margin:4px 0">Cities: ${_esc((p.cities || []).join(" → "))} · ${_esc(p.totalNights)} night(s) · ${_esc(p.totalDays)} day(s) · ${_esc(p.travelers && p.travelers.total)} traveler(s)</div>
+        ${legs ? `<div class="mc-legs" data-testid="mc-legs">${legs}</div>` : ""}
+        <div class="mc-estimates" data-testid="mc-estimates">
+          <div class="mc-est-card" data-testid="mc-est-season"><div><strong>Seasonality</strong> <span class="today-alert-badge">${_esc(sea.label || "Estimate")}</span></div><div>${_esc(sea.level || "")} (${_esc(sea.monthName || "")})</div><div class="muted mc-note">${_esc(sea.note || "")}</div></div>
+          <div class="mc-est-card" data-testid="mc-est-crowds"><div><strong>Crowds</strong> <span class="today-alert-badge">${_esc(cr.label || "Estimate")}</span></div><div>${_esc(cr.level || "")}</div><div class="muted mc-note">${_esc(cr.note || "")}</div></div>
+          <div class="mc-est-card" data-testid="mc-est-carbon"><div><strong>Carbon footprint</strong> <span class="today-alert-badge">${_esc(car.label || "Estimate")}</span></div><div>≈ ${_esc(car.totalKg || 0)} kg CO₂ total · ${_esc(car.perTravelerKg || 0)} kg per traveler</div><div class="muted mc-note">${_esc(car.note || "")}</div></div>
+        </div>
+        <div class="settings-data-actions" style="margin-top:8px">
+          <button type="button" class="btn small primary" id="mcSaveBtn" data-testid="mc-save" onclick="mcSavePlan()" ${u.busy || !p.feasible ? "disabled" : ""}>Save plan to trip</button>
+        </div>
+      </div>`;
+    }
+    el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Sketch a multi-city, open-jaw or one-way route. TripWise checks dates and city order, then shows transport legs and rough seasonality, crowds and carbon estimates. All estimates are clearly labelled — check official sources and timetables before booking.</p>
+      <div class="mc-top">
+        <label>Starting city<input id="mcOrigin" type="text" value="${_esc(u.origin || "")}" placeholder="e.g. Paris"></label>
+        <label>Trip type<select id="mcTripType" onchange="mcTypeChanged(this.value)">
+          <option value="round_trip" ${u.tripType === "round_trip" ? "selected" : ""}>Round trip</option>
+          <option value="open_jaw" ${u.tripType === "open_jaw" ? "selected" : ""}>Open-jaw (different return city)</option>
+          <option value="one_way" ${u.tripType === "one_way" ? "selected" : ""}>One-way</option>
+        </select></label>
+        <label>Return city<input id="mcReturnCity" type="text" value="${_esc(u.returnCity || "")}" placeholder="e.g. Rome" ${u.tripType === "one_way" ? "disabled" : ""}></label>
+      </div>
+      <div class="mc-segs">${segRows}</div>
+      <div class="settings-data-actions" style="margin-top:6px">
+        <button type="button" class="btn small" id="mcAddSegBtn" onclick="mcAddSegment()" ${(u.segments || []).length >= 8 ? "disabled" : ""}>Add city stay</button>
+        <button type="button" class="btn small primary" id="mcCheckBtn" data-testid="mc-check" onclick="mcCheckPlan()" ${u.busy ? "disabled" : ""}>Check plan</button>
+      </div>
+      ${u.error ? `<div class="review-warning" data-testid="mc-error">${_esc(u.error)}</div>` : ""}
+      ${u.result ? `<div class="muted settings-test-result" data-testid="mc-saved">${_esc(u.result)}</div>` : ""}
+      ${resultHtml}
+      <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:8px">Seasonality, crowds and CO₂ are rough estimates from month and straight-line distance with average emission factors — not live prices, official visitor forecasts or a booked itinerary.</div>`;
+    const rc = document.getElementById("mcReturnCity");
+    if (rc) {
+      const ro = u.tripType === "one_way";
+      rc.disabled = ro;
+      if (u.tripType === "open_jaw" && (!rc.value || rc.value === u.origin)) rc.value = "";
+    }
+  }
+  async function _loadSaved() {
+    const u = _ui(); if (!u) return;
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/multicity`);
+      if (res && res.plan) {
+        const p = res.plan;
+        u.origin = p.origin || u.origin; u.tripType = p.tripType || u.tripType; u.returnCity = p.returnCity || u.returnCity;
+        u.segments = (p.segments || []).map(s => ({ city: s.city, dateFrom: s.dateFrom, dateTo: s.dateTo }));
+        u.plan = p; u.issues = []; u.result = "Loaded the saved multi-city plan for this trip.";
+        _render();
+      }
+    } catch (_) {}
+  }
+  function openMulticityModal() {
+    S._mcUI = _defaultState();
+    openModal("multicityModal");
+    _render();
+    _loadSaved();
+  }
+  function closeMulticityModal() { closeModal("multicityModal"); }
+  function mcTypeChanged(v) {
+    const u = _ui(); if (!u) return;
+    _collect(); u.tripType = v;
+    if (v === "round_trip") u.returnCity = u.origin;
+    u.plan = null; u.issues = []; u.error = ""; u.result = "";
+    _render();
+  }
+  function mcAddSegment() {
+    const u = _ui(); if (!u) return;
+    _collect();
+    if ((u.segments || []).length >= 8) return;
+    const last = u.segments[u.segments.length - 1] || { dateTo: _isoAddDays(new Date().toISOString().slice(0, 10), 4) };
+    u.segments.push({ city: "", dateFrom: last.dateTo, dateTo: _isoAddDays(last.dateTo, 2) });
+    u.plan = null; u.issues = []; u.result = ""; u.error = "";
+    _render();
+  }
+  function mcRemoveSegment(i) {
+    const u = _ui(); if (!u) return;
+    _collect();
+    if (u.segments.length <= 2) return;
+    u.segments.splice(i, 1);
+    u.plan = null; u.issues = []; u.result = ""; u.error = "";
+    _render();
+  }
+  async function mcCheckPlan() {
+    const u = _ui(); if (!u || u.busy) return;
+    _collect();
+    u.busy = true; u.error = ""; u.issues = []; u.result = ""; u.plan = null;
+    _render();
+    try {
+      const res = await window.TripLibrary.api("/multicity/plan", { method: "POST", body: JSON.stringify(_payload()) });
+      u.busy = false; u.plan = res; u.issues = res.issues || [];
+      if (!res.feasible) u.error = "Fix the issues below and check again.";
+      _render();
+    } catch (e) {
+      u.busy = false; u.error = (e && e.message) || "Could not check this multi-city plan";
+      _render();
+    }
+  }
+  async function mcSavePlan() {
+    const u = _ui(); if (!u || u.busy || !u.plan || !u.plan.feasible) return;
+    _collect();
+    u.busy = true; u.error = ""; u.result = "";
+    _render();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/multicity`, { method: "POST", body: JSON.stringify(_payload()) });
+      u.busy = false; u.plan = res.plan || u.plan;
+      u.result = "Saved to this trip.";
+      if (typeof showToast === "function") showToast("Multi-city plan saved");
+      _render();
+    } catch (e) {
+      u.busy = false; u.error = (e && e.message) || "Could not save this multi-city plan";
+      _render();
+    }
+  }
+  window.openMulticityModal = openMulticityModal;
+  window.closeMulticityModal = closeMulticityModal;
+  window.mcTypeChanged = mcTypeChanged;
+  window.mcAddSegment = mcAddSegment;
+  window.mcRemoveSegment = mcRemoveSegment;
+  window.mcCheckPlan = mcCheckPlan;
+  window.mcSavePlan = mcSavePlan;
+})();

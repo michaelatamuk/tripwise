@@ -1243,3 +1243,27 @@ def get_routing_status():
 def get_currency_snapshot():
     from services import currency_service
     return currency_service.snapshot()
+
+
+@router.post("/multicity/plan")
+def post_multicity_plan(body: dict[str, Any] = Body(default_factory=dict)):
+    from services import multicity_service
+    return multicity_service.plan_multicity(body or {})
+
+
+@router.get("/trips/{trip_id}/multicity")
+def get_multicity_plan(trip_id: str):
+    from services import multicity_service
+    return {"plan": multicity_service.get_plan(trip_id)}
+
+
+@router.post("/trips/{trip_id}/multicity")
+def post_multicity_save(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import multicity_service
+    return multicity_service.save_plan(trip_id, body or {})
+
+
+@router.delete("/trips/{trip_id}/multicity")
+def delete_multicity_plan(trip_id: str):
+    from services import multicity_service
+    return multicity_service.delete_plan(trip_id)
