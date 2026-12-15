@@ -333,7 +333,7 @@
     const sp = u.split || null;
     const spMembers = (sp && sp.members) || [];
     const splitHtml = `<div class="spend-shared" data-testid="spend-split">
-      <div class="spend-shared-head"><strong>Shared expenses — who owes whom</strong><span class="muted"> in ${_esc(sp && sp.currency ? sp.currency : (typeof _ccyCode==='function'?_ccyCode():'USD'))}</span></div>
+      <div class="spend-shared-head"><strong>${_esc(typeof uiText==='function'?uiText('Shared expenses — who owes whom'):'Shared expenses — who owes whom')}</strong><span class="muted"> ${_esc(typeof uiText==='function'?uiText('in'):'in')} ${_esc(sp && sp.currency ? sp.currency : (typeof _ccyCode==='function'?_ccyCode():'USD'))}</span></div>
       ${spMembers.length ? `
       <div class="spend-quick">
         <input id="spendSharedAmount" type="number" min="0" step="0.01" placeholder="Amount (${_esc(typeof _ccyCode==='function'?_ccyCode():'USD')})" aria-label="Shared expense amount">

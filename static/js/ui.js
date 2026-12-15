@@ -2,6 +2,7 @@
 const _FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 let _activeModal=null;
 let _modalTrigger=null;
+let _modalObserver=null;
 
 function _modalFocusables(modal){
   return [...modal.querySelectorAll(_FOCUSABLE)].filter(el=>el.offsetParent!==null||el===document.activeElement);
@@ -9,6 +10,7 @@ function _modalFocusables(modal){
 function openModal(id){
   const modal=document.getElementById(id);
   if(!modal) return;
+  if(_modalObserver){ _modalObserver.disconnect(); _modalObserver=null; }
   if(!_activeModal) _modalTrigger=document.activeElement;
   _activeModal=modal;
   modal.style.display='flex';
@@ -24,12 +26,27 @@ function openModal(id){
       target.focus({preventScroll:true});
     }
   });
+  // Modals render async content (Today, Spend, Saved trips, ...) after opening:
+  // re-localize whenever their DOM changes while the modal stays open.
+  if(typeof MutationObserver!=='undefined' && typeof translateDom==='function'){
+    let pending=false;
+    _modalObserver=new MutationObserver(()=>{
+      if(pending) return;
+      pending=true;
+      requestAnimationFrame(()=>{
+        pending=false;
+        if(_activeModal===modal) translateDom(modal);
+      });
+    });
+    _modalObserver.observe(modal,{childList:true,subtree:true,characterData:true});
+  }
 }
 function closeModal(id){
   const modal=document.getElementById(id);
   if(!modal) return;
   modal.style.display='none';
   if(_activeModal===modal){
+    if(_modalObserver){ _modalObserver.disconnect(); _modalObserver=null; }
     _activeModal=null;
     const trigger=_modalTrigger;
     _modalTrigger=null;

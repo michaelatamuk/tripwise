@@ -6,6 +6,7 @@
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
+  function _u(s){ return typeof uiText === "function" ? uiText(s) : s; }
 
   function renderLiveTripCard() {
     return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
@@ -67,7 +68,7 @@
   }
 
   function _statusChip(s) {
-    const labels = { done: "Done", now: "Now", upcoming: "Upcoming" };
+    const labels = { done: _u("Done"), now: _u("Now"), upcoming: _u("Upcoming") };
     return `<span class="today-status status-${_esc(s)}">${_esc(labels[s] || s)}</span>`;
   }
 
@@ -76,12 +77,12 @@
     const t = u.today;
     if (!t) return '';
     const dayCount = Math.max(1, (S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1));
-    const dayChips = Array.from({ length: dayCount }, (_, i) => `<button type="button" class="pill today-day-chip${u.day === i ? ' selected' : ''}" onclick="todaySetDay(${i})">Day ${i + 1}</button>`).join('');
+    const dayChips = Array.from({ length: dayCount }, (_, i) => `<button type="button" class="pill today-day-chip${u.day === i ? ' selected' : ''}" onclick="todaySetDay(${i})">${_esc(_u("Day"))} ${i + 1}</button>`).join('');
     const next = t.next;
     const items = (t.items || []).map(it => `<div class="today-item status-${_esc(it.status)}" data-today-item="${_esc(it.id)}">
       <div class="today-time">${_esc(it.time)}</div>
       <div class="today-main">
-        <div class="today-activity">${_esc(it.activity)}${it.locked ? ' <span class="today-lock" title="Protected from automatic changes because it is booked or locked">Protected (booked)</span>' : ''}</div>
+        <div class="today-activity">${_esc(it.activity)}${it.locked ? ` <span class="today-lock" title="${_esc(_u("Protected (booked)"))}">${_esc(_u("Protected (booked)"))}</span>` : ''}</div>
         <div class="muted today-meta">${_esc(it.location || '')}${it.cost > 0 ? ` · $${_esc(it.cost)}` : ''}</div>
       </div>
       ${_statusChip(it.status)}
@@ -89,25 +90,25 @@
     const reviews = (t.bookingCodes || []).map(b => `<div class="today-code"><span>${_esc(b.type)}</span><strong>${_esc(b.confirmation)}</strong></div>`).join('');
     return `<div class="today-head">
         <div>
-          <div class="today-title">Day ${t.dayNumber}: ${_esc(t.dayTitle)}</div>
+          <div class="today-title">${_esc(_u("Day"))} ${t.dayNumber}: ${_esc(t.dayTitle)}</div>
           <div class="muted today-sub">${_esc(t.dateLocal || '')} · ${_esc(t.nowLocal)} local · ${_esc(t.destination || '')}</div>
         </div>
         <div class="today-clock-controls">
-          ${t.demoClock ? '<span class="today-demo-badge" title="Simulated time for previewing this trip day — not the real clock">Preview time (not real)</span>' : ''}
-          <label class="today-time-label">Time <input type="time" value="${_esc(u.time)}" onchange="todaySetTime(this.value)"></label>
+          ${t.demoClock ? `<span class="today-demo-badge" title="${_esc(_u("Preview time (not real)"))}">${_esc(_u("Preview time (not real)"))}</span>` : ''}
+          <label class="today-time-label">${_esc(_u("Time"))} <input type="time" value="${_esc(u.time)}" onchange="todaySetTime(this.value)"></label>
         </div>
       </div>
       <div class="today-day-chips">${dayChips}</div>
       <div class="today-now-next">
         <div class="today-next-card" data-testid="today-next">
-          <div class="muted today-next-label">${next ? (next.status === 'now' ? 'Now' : 'Next') : 'Next'}</div>
-          <div class="today-next-title">${_esc(next ? next.activity : 'No more activities today')}</div>
+          <div class="muted today-next-label">${next ? (next.status === 'now' ? _esc(_u("Now")) : _esc(_u("Next"))) : _esc(_u("Next"))}</div>
+          <div class="today-next-title">${_esc(next ? next.activity : _u("No more activities today"))}</div>
           <div class="muted today-meta">${next ? `${_esc(next.time)}${next.location ? ' · ' + _esc(next.location) : ''}` : ''}</div>
         </div>
         <div class="today-budget">
-          <div class="muted today-next-label">Remaining budget</div>
+          <div class="muted today-next-label">${_esc(_u("Remaining budget"))}</div>
           <div class="today-budget-value">$${_esc(t.remainingBudget)}</div>
-          <div class="muted today-meta">All-in $${_esc(t.allIn)} of $${_esc(t.budgetTotal)}</div>
+          <div class="muted today-meta">${_esc(_u("All-in"))} $${_esc(t.allIn)} ${_esc(_u("of"))} $${_esc(t.budgetTotal)}</div>
         </div>
       </div>
       ${reviews ? `<div class="today-codes">${reviews}</div>` : ''}
@@ -120,34 +121,34 @@
     const legs = lp.legs || [];
     if (!legs.length) return '';
     const rows = legs.map(l => `<div class="today-leg" data-testid="today-leg">
-      <span class="today-leg-route">${_esc(l.fromName || 'Stop')} → ${_esc(l.toName || 'Next stop')}</span>
-      <span class="muted today-meta">${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(l.distanceKm) : ((l.distanceKm || 0) + ' km'))} · ~${Math.round(Number(l.minutes) || 0)} min · ${_esc(l.mode || '')}</span>
+      <span class="today-leg-route">${_esc(l.fromName || _u('Stop'))} → ${_esc(l.toName || _u('Next stop'))}</span>
+      <span class="muted today-meta">${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(l.distanceKm) : ((l.distanceKm || 0) + ' km'))} · ~${Math.round(Number(l.minutes) || 0)} ${_esc(_u("min"))} · ${_esc(_u(l.mode || ''))}</span>
       <span class="today-alert-badge" title="${_esc(l.sourceLabel || '')}">${l.sourceType === 'live' ? _esc(_t("today.live","Live")) : _esc(_t("today.estimate","Estimate"))}</span>
     </div>`).join('');
     const summary = lp.liveCount
-      ? `${lp.liveCount} live · ${lp.estimateCount} estimate`
+      ? `${lp.liveCount} ${_t("today.live","Live").toLowerCase()} · ${lp.estimateCount} ${_t("today.estimate","Estimate").toLowerCase()}`
       : _esc(_t("today.estimatesOnly","Estimates only — not live traffic or schedules"));
     return `<div class="today-legs" data-testid="today-legs" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>${_esc(_t("today.gettingAround","Getting around today"))}</strong><div class="muted today-meta">${_esc(summary)}${lp.mode ? ` · Mode: ${_esc(lp.mode)}` : ''}</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.gettingAround","Getting around today"))}</strong><div class="muted today-meta">${_esc(summary)}${lp.mode ? ` · ${_esc(_u("Mode"))}: ${_esc(_u(lp.mode))}` : ''}</div></div></div>
       <div class="today-leg-list">${rows}</div>
-      <div class="muted today-meta">Total ~${_esc(Math.round(Number(lp.totalMinutes) || 0))} min · ${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(lp.totalKm || 0) : ((lp.totalKm || 0) + ' km'))}</div>
+      <div class="muted today-meta">${_esc(_u("Total"))} ~${_esc(Math.round(Number(lp.totalMinutes) || 0))} ${_esc(_u("min"))} · ${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(lp.totalKm || 0) : ((lp.totalKm || 0) + ' km'))}</div>
     </div>`;
   }
 
   function _flightStatusHtml() {
     const u = ui();
     const fs = u.flightStatus || {};
-    const labels = { unknown: 'Not set', on_time: 'On time', delayed: 'Delayed', cancelled: 'Cancelled', gate_changed: 'Gate changed' };
+    const labels = { unknown: _u('Not set'), on_time: _u('On time'), delayed: _u('Delayed'), cancelled: _u('Cancelled'), gate_changed: _u('Gate changed') };
     const st = fs.status || 'unknown';
-    const flightLabel = (fs.airline ? fs.airline + ' ' : '') + (fs.flightNo || '') || 'Your flight';
-    const cur = fs.set ? `<div class="muted today-meta" data-testid="flight-status-current">Current status: <strong>${_esc(labels[st] || st)}</strong>${fs.delayMin ? ` · ${_esc(fs.delayMin)} min` : ''}${fs.gate ? ` · Gate ${_esc(fs.gate)}` : ''}${fs.terminal ? ` · Terminal ${_esc(fs.terminal)}` : ''} · entered by you · updated ${_esc(String(fs.updatedAt || '').replace('T', ' ').replace('Z', ''))}</div>` : '<div class="muted today-meta" data-testid="flight-status-current">No flight status entered yet.</div>';
+    const flightLabel = (fs.airline ? fs.airline + ' ' : '') + (fs.flightNo || '') || _u('Your flight');
+    const cur = fs.set ? `<div class="muted today-meta" data-testid="flight-status-current">${_esc(_u("Current status"))}: <strong>${_esc(labels[st] || st)}</strong>${fs.delayMin ? ` · ${_esc(fs.delayMin)} ${_esc(_u("min"))}` : ''}${fs.gate ? ` · ${_esc(_u("Gate"))} ${_esc(fs.gate)}` : ''}${fs.terminal ? ` · ${_esc(_u("Terminal"))} ${_esc(fs.terminal)}` : ''} · ${_esc(_u("entered by you"))} · ${_esc(_u("updated"))} ${_esc(String(fs.updatedAt || '').replace('T', ' ').replace('Z', ''))}</div>` : `<div class="muted today-meta" data-testid="flight-status-current">${_esc(_u("No flight status entered yet."))}</div>`;
     const delayBanner = st === 'delayed'
-      ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight delayed by <strong>${_esc(fs.delayMin || 30)} min</strong>. Shift today's plans by this delay with extra buffer? <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
+      ? `<div class="today-delay-banner" data-testid="flight-delay-banner">${_esc(_u("Flight delayed by"))} <strong>${_esc(fs.delayMin || 30)} ${_esc(_u("min"))}</strong>. ${_esc(_u("Shift today's plans by this delay with extra buffer?"))} <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
       : (st === 'cancelled'
-        ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight marked <strong>cancelled</strong>. Check the airline, then re-plan the day or pick a recovery option below. <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
+        ? `<div class="today-delay-banner" data-testid="flight-delay-banner">${_esc(_u("Flight marked"))} <strong>${_esc(_u("cancelled"))}</strong>. ${_esc(_u("Check the airline, then re-plan the day or pick a recovery option below."))} <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
         : '');
     return `<div class="today-flight-status" data-testid="flight-status-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>${_esc(_t("today.flightStatusTitle","Flight status"))} — ${_esc(flightLabel)}</strong><div class="muted today-meta">Enter the status shown by the airline; this is saved as your own note, not a live airline feed.</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.flightStatusTitle","Flight status"))} — ${_esc(flightLabel)}</strong><div class="muted today-meta">${_esc(_u("Enter the status shown by the airline; this is saved as your own note, not a live airline feed."))}</div></div></div>
       ${cur}
       ${delayBanner}
       <div class="spend-quick" style="margin-top:6px">
@@ -166,7 +167,7 @@
     const u = ui();
     const note = (u.today && u.today.transitNote) || '';
     return `<div class="today-transit-note" data-testid="transit-note-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>${_esc(_t("today.transitNoteTitle","Transit note for this day"))}</strong><div class="muted today-meta">Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only.</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.transitNoteTitle","Transit note for this day"))}</strong><div class="muted today-meta">${_esc(_u("Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only."))}</div></div></div>
       <textarea id="todayTransitNote" aria-label="Transit note for this day" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
       <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">${_esc(_t("today.saveNote","Save transit note"))}</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
     </div>`;
@@ -249,15 +250,15 @@
       const d = ev.detail || {};
       const opts = (d.options || []).map(o => `<button type="button" class="btn small today-watch-option" data-watch-option="${_esc(o.id)}" onclick="applyWatchOption('${_esc(ev.id)}','${_esc(o.id)}')">${_esc(o.label)}</button>`).join('');
       return `<div class="today-alert" data-testid="watch-alert-card" data-event-id="${_esc(ev.id)}">
-        <div class="today-alert-head"><strong>${_esc(ev.title)}</strong><span class="today-alert-badge">${_esc(d.label || (d.source === 'simulated' ? 'Simulated alert (demo)' : 'Alert'))}</span></div>
+        <div class="today-alert-head"><strong>${_esc(ev.title)}</strong><span class="today-alert-badge">${_esc(d.label || (d.source === 'simulated' ? _u('Simulated alert (demo)') : _u('Alert')))}</span></div>
         <div class="muted today-alert-meta">${_esc(d.window || '')}${d.probability != null ? ` · ${Math.round(d.probability * 100)}% precipitation` : ''}</div>
         <div class="today-alert-actions">${opts}<button type="button" class="btn small" onclick="dismissWatchEvent('${_esc(ev.id)}')">Dismiss</button></div>
       </div>`;
     }).join('');
     return `<div class="today-watch" data-testid="watch-section">
       <div class="today-watch-head">
-        <div><strong>Trip Watch</strong><div class="muted today-meta">${w.forecastEligible ? 'Within 15-day forecast window' : 'Outside 15-day forecast window — live alerts disabled'}</div></div>
-        <button type="button" class="btn small${watchOn ? ' primary' : ''}" id="watchToggleBtn" onclick="toggleWatch()">${watchOn ? 'Watch on' : 'Watch this trip'}</button>
+        <div><strong>Trip Watch</strong><div class="muted today-meta">${w.forecastEligible ? _esc(_u('Within 15-day forecast window')) : _esc(_u('Outside 15-day forecast window — live alerts disabled'))}</div></div>
+        <button type="button" class="btn small${watchOn ? ' primary' : ''}" id="watchToggleBtn" onclick="toggleWatch()">${watchOn ? _esc(_u('Watch on')) : _esc(_u('Watch this trip'))}</button>
       </div>
       ${lfLine}
       <div class="today-watch-sim">
