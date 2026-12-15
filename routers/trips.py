@@ -1307,3 +1307,9 @@ def delete_calendar_connection(trip_id: str, conn_id: str):
 def get_travel_info(destination: str = "", title: str = ""):
     from services import travel_info_service
     return travel_info_service.destination_info(destination, title)
+
+
+@router.post("/multicity/create-trip", status_code=201)
+def post_multicity_create_trip(body: dict[str, Any] = Body(default_factory=dict)):
+    from services import multicity_service
+    return multicity_service.create_trip_from_plan(body or {})

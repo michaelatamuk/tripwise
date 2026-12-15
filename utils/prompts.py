@@ -12,6 +12,7 @@ def build_system_prompt(
     num_car_rentals: int = None,
     num_attractions: int = None,
     allow_web_search: bool = True,
+    language: str = "en",
 ) -> str:
     """Build the system prompt for a given task.
 
@@ -95,4 +96,10 @@ def build_system_prompt(
 
     if task not in prompts:
         raise ValueError(f"Unknown task: {task}")
-    return prompts[task]
+    prompt = prompts[task]
+    lang = str(language or "en").strip().lower()
+    lang_names = {"ru": "Russian", "he": "Hebrew", "zh": "Simplified Chinese"}
+    if lang in lang_names:
+        prompt += (f" Write all user-facing text values (names, descriptions, tips, notes, titles, activities) in {lang_names[lang]}. "
+                   "Keep JSON keys and code-like values unchanged.")
+    return prompt

@@ -20,6 +20,10 @@
   <img alt="No build step" src="https://img.shields.io/badge/No_build_step-181B23?style=flat-square&logo=javascript&logoColor=E9C46A">
 </p>
 
+<p align="center">
+  <sub>Read in: <a href="README-RU.md">Русский</a> · <a href="README-HE.md">עברית</a> · <a href="README-ZH.md">简体中文</a></sub>
+</p>
+
 ## Watch the tour
 
 <p align="center">
@@ -295,7 +299,7 @@ docs/assets/ README visuals and screenshots
 
 </details>
 
-Run the tests with `uv run pytest` (164 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts, deployment guards and supporting features).
+Run the tests with `uv run pytest` (169 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts, deployment guards and supporting features).
 
 Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
 

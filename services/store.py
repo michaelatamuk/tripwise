@@ -412,6 +412,10 @@ def init_db() -> None:
             _repair_stored_trips(conn)
         except Exception:
             pass
+        try:
+            _migrate_legacy_data(conn)
+        except Exception:
+            pass
     finally:
         conn.close()
 
@@ -527,6 +531,61 @@ def _repair_stored_trips(conn: sqlite3.Connection) -> int:
                      (json.dumps(state, ensure_ascii=False), state["updatedAt"], row["id"]))
         repaired += 1
     return repaired
+
+
+def _migrate_legacy_data(conn: sqlite3.Connection) -> int:
+    """Idempotent data migrations for older saved trips/expenses (currency codes, trip-base expense amounts)."""
+    from services import currency_service
+    rows = conn.execute("SELECT id, state_json FROM trips").fetchall()
+    migrated = 0
+    for row in rows:
+        try:
+            state = json.loads(row["state_json"])
+        except Exception:
+            continue
+        if not isinstance(state, dict):
+            continue
+        tid = row["id"]
+        changed = False
+        budget = state.setdefault("budget", {}) if isinstance(state.get("budget"), dict) or state.get("budget") is None else {}
+        trip_ccy = currency_service.normalize_code(budget.get("currency") or state.get("currency") or "USD")
+        if budget.get("currency") != trip_ccy:
+            budget["currency"] = trip_ccy
+            changed = True
+        if state.get("currency") != trip_ccy:
+            state["currency"] = trip_ccy
+            changed = True
+        sel = state.get("selections") if isinstance(state.get("selections"), dict) else {}
+        for section in ("flight", "hotel", "car"):
+            item = sel.get(section)
+            if isinstance(item, dict) and item.get("currency"):
+                nc = currency_service.normalize_code(item.get("currency"), trip_ccy)
+                if nc != item.get("currency"):
+                    item["currency"] = nc
+                    changed = True
+        for a in sel.get("attractions") or []:
+            if isinstance(a, dict) and a.get("currency"):
+                nc = currency_service.normalize_code(a.get("currency"), trip_ccy)
+                if nc != a.get("currency"):
+                    a["currency"] = nc
+                    changed = True
+        exp_changed = 0
+        for e in conn.execute("SELECT id, amount, currency, amount_base FROM expenses WHERE trip_id=?", (tid,)).fetchall():
+            cur = currency_service.normalize_code(e["currency"], trip_ccy)
+            new_base = currency_service.convert(float(e["amount"] or 0), cur, trip_ccy)
+            if cur != e["currency"] or abs(float(e["amount_base"] or 0) - new_base) > 0.005:
+                conn.execute("UPDATE expenses SET currency=?, amount_base=? WHERE id=?", (cur, new_base, e["id"]))
+                exp_changed += 1
+        if not changed and not exp_changed:
+            continue
+        state["updatedAt"] = clock.iso()
+        seq = _latest_seq(conn, tid) + 1
+        diff = {"migration": "legacy_data_normalized", "currency": trip_ccy, "expensesUpdated": exp_changed}
+        _insert_revision(conn, tid, seq, "Migrated legacy data format", "manual", state, diff)
+        conn.execute("UPDATE trips SET state_json=?, updated_at=? WHERE id=?",
+                     (json.dumps(state, ensure_ascii=False), state["updatedAt"], tid))
+        migrated += 1
+    return migrated
 
 
 @contextmanager

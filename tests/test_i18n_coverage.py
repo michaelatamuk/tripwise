@@ -20,6 +20,8 @@ def test_core_i18n_keys_exist_in_all_three_translated_catalogs():
         "mc.city", "mc.from", "mc.to", "mc.addStay", "mc.check", "mc.save", "mc.feasible", "mc.season", "mc.crowds", "mc.carbon",
         "handoff.title", "handoff.cta", "quotes.title", "quotes.refresh",
         "settings.tripGroup", "settings.units", "settings.affiliate",
+        "budget.eyebrow", "budget.title", "budget.fxNote", "budget.back", "budget.continue",
+        "prefs.eyebrow", "prefs.title", "prefs.discover", "prefs.showSample",
     ]
     for key in keys:
         assert f'"{key}"' in js, f"missing key {key}"
@@ -52,3 +54,23 @@ def test_core_ui_files_use_translation_helper():
     assert 'data-i18n="today.modalTitle"' in idx and 'data-i18n="optimizer.heading"' in idx and 'data-i18n="mc.heading"' in idx
     settings = _read("static/js/settings_modal.js")
     assert '_t("settings.tripGroup"' in settings and '_t("settings.units"' in settings
+
+
+def test_wizard_budget_preferences_translated_and_ai_language_supported():
+    from utils.prompts import build_system_prompt
+    js = _read("static/js/i18n.js")
+    for key in ("budget.eyebrow", "budget.title", "budget.fxNote", "budget.back", "budget.continue",
+                "prefs.eyebrow", "prefs.title", "prefs.discover", "prefs.showSample"):
+        assert js.count(f'"{key}"') >= 3, f"wizard key missing from translations: {key}"
+    assert "\\u0428\\u0430\\u0433 2" in js.encode("unicode_escape").decode("ascii") or "\\u0428\\u0430\\u0433 2" in js
+    budget = _read("static/js/phase_renderer_budget.js")
+    prefs = _read("static/js/phase_renderer_preferences.js")
+    assert 'T("budget.title"' in budget and 'T("budget.fxNote"' in budget and 'T("budget.continue"' in budget
+    assert 'T("prefs.title"' in prefs and 'T("prefs.discover"' in prefs and 'T("prefs.showSample"' in prefs
+    ru = build_system_prompt("destinations", language="ru")
+    he = build_system_prompt("hotels", language="he")
+    zh = build_system_prompt("itinerary", language="zh")
+    en = build_system_prompt("destinations")
+    assert "Russian" in ru and "Hebrew" in he and "Simplified Chinese" in zh
+    assert "Write all user-facing text" not in en
+    assert "Keep JSON keys" in ru

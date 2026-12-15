@@ -239,3 +239,143 @@ def delete_plan(trip_id: str) -> dict[str, Any]:
         cur = conn.execute("DELETE FROM trip_multicity WHERE trip_id=?", (trip_id,))
         deleted = cur.rowcount
     return {"deleted": bool(deleted), "tripId": trip_id}
+
+
+def build_trip_state(plan: dict[str, Any]) -> dict[str, Any]:
+    """Build a canonical draft trip state from a feasible multi-city plan."""
+    import copy
+    from datetime import timedelta
+    from services import sample_v2
+    if not plan or not plan.get("feasible"):
+        raise TripWiseError("Multi-city plan must be feasible before creating a trip", code="invalid_schema", status_code=422)
+    segments = plan.get("segments") or []
+    if not segments:
+        raise TripWiseError("Multi-city plan has no city stays", code="invalid_schema", status_code=422)
+    base = sample_v2.build_sample_state("")
+    city_names = [s["city"] for s in segments]
+    first_date = segments[0]["dateFrom"]
+    last_date = segments[-1]["dateTo"]
+    travelers = plan.get("travelers") or {}
+    adults = max(1, int(travelers.get("adults") or 1))
+    children = max(0, int(travelers.get("children") or 0))
+    legs_by_to: dict[str, list[dict[str, Any]]] = {}
+    for leg in plan.get("transportLegs") or []:
+        legs_by_to.setdefault(str(leg.get("to") or "").strip().lower(), []).append(leg)
+    days: list[dict[str, Any]] = []
+    day_no = 0
+    for seg in segments:
+        city = seg["city"]
+        d0 = date.fromisoformat(seg["dateFrom"])
+        d1 = date.fromisoformat(seg["dateTo"])
+        nights = max(1, (d1 - d0).days)
+        for n in range(nights):
+            day_no += 1
+            cur = (d0 + timedelta(days=n)).isoformat()
+            title = f"{city} — day {n + 1} of {nights}"
+            items: list[dict[str, Any]] = []
+            if n == 0:
+                for leg in legs_by_to.get(city.lower(), []):
+                    items.append({
+                        "id": f"mc-d{day_no}-arrive", "time": "08:00", "endTime": "09:30", "durationMin": 90,
+                        "activity": f"Travel {leg['from']} → {leg['to']} by {leg['mode']} (estimate)",
+                        "location": leg["to"], "lat": None, "lng": None, "cost": 0.0, "kind": "transport",
+                        "tags": ["transport", "estimate"], "notes": "Estimated travel leg from your multi-city plan — check times and book separately.",
+                        "locked": False, "booked": False, "source": "manual",
+                    })
+                items.append({
+                    "id": f"mc-d{day_no}-checkin", "time": "15:00", "endTime": "15:30", "durationMin": 30,
+                    "activity": f"Check in in {city} — choose your hotel", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "stay", "tags": ["stay", "draft"],
+                    "notes": "Hotel placeholder created from the multi-city plan — pick a real stay before booking.",
+                    "locked": False, "booked": False, "source": "manual",
+                })
+                items.append({
+                    "id": f"mc-d{day_no}-dinner", "time": "19:30", "endTime": "21:00", "durationMin": 90,
+                    "activity": f"Dinner in {city} — choose a place", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "food", "tags": ["food", "draft"],
+                    "notes": "Placeholder — replace with a real restaurant you like.", "locked": False, "booked": False, "source": "manual",
+                })
+            else:
+                items.append({
+                    "id": f"mc-d{day_no}-explore", "time": "09:30", "endTime": "12:30", "durationMin": 180,
+                    "activity": f"Explore {city} — add your sights", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "sight", "tags": ["sight", "draft"],
+                    "notes": "Placeholder — add attractions, opening hours and tickets.", "locked": False, "booked": False, "source": "manual",
+                })
+                items.append({
+                    "id": f"mc-d{day_no}-lunch", "time": "13:00", "endTime": "14:00", "durationMin": 60,
+                    "activity": f"Lunch in {city}", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "food", "tags": ["food", "draft"],
+                    "notes": "Placeholder — choose a place.", "locked": False, "booked": False, "source": "manual",
+                })
+                items.append({
+                    "id": f"mc-d{day_no}-afternoon", "time": "15:00", "endTime": "17:30", "durationMin": 150,
+                    "activity": f"Afternoon in {city} — add a sight or walk", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "activity", "tags": ["activity", "draft"],
+                    "notes": "Placeholder — add what you want to see.", "locked": False, "booked": False, "source": "manual",
+                })
+                items.append({
+                    "id": f"mc-d{day_no}-dinner", "time": "19:30", "endTime": "21:00", "durationMin": 90,
+                    "activity": f"Dinner in {city} — choose a place", "location": city,
+                    "lat": None, "lng": None, "cost": 0.0, "kind": "food", "tags": ["food", "draft"],
+                    "notes": "Placeholder — replace with a real restaurant.", "locked": False, "booked": False, "source": "manual",
+                })
+            days.append({"date": cur, "title": title, "startTime": "08:00", "items": items})
+    # Add a final departure note on the last day.
+    if days:
+        ret = (plan.get("returnCity") or plan.get("origin") or "").strip()
+        if plan.get("tripType") != "one_way" and ret:
+            ret_legs = legs_by_to.get(ret.lower()) or []
+            note = f"Depart from {segments[-1]['city']} → {ret}" + (" by " + ret_legs[-1]["mode"] + " (estimate)" if ret_legs else "")
+            days[-1]["items"].append({
+                "id": f"mc-d{len(days)}-depart", "time": "18:00", "endTime": "19:30", "durationMin": 90,
+                "activity": note, "location": segments[-1]["city"], "lat": None, "lng": None, "cost": 0.0,
+                "kind": "transport", "tags": ["transport", "estimate"],
+                "notes": "Return travel placeholder from your multi-city plan — choose and book your flight/train.",
+                "locked": False, "booked": False, "source": "manual",
+            })
+            days[-1]["items"].sort(key=lambda it: str(it.get("time") or ""))
+    base.update({
+        "title": "Multi-city: " + " → ".join(city_names),
+        "status": "draft",
+        "origin": plan.get("origin") or "",
+        "destination": city_names[0],
+        "dateFrom": first_date, "dateTo": last_date,
+        "travelers": {"adults": adults, "children": children},
+        "currency": "USD",
+        "budget": {"total": 3000.0, "currency": "USD", "city_tax": 0.0, "onsite": 0.0,
+                   "notes": "Draft budget for a multi-city plan — adjust after choosing real transport and hotels."},
+        "selections": {"flight": {}, "hotel": {}, "car": {}, "attractions": []},
+        "itinerary": {"days": days},
+        "locks": {"flights": False, "hotel": False, "car": False, "items": [], "days": []},
+        "bookings": [], "documents": [], "claims": [], "expenses": [], "memoriesApplied": [],
+        "preferences": {}, "weatherSnapshot": {}, "demoClock": None, "dayNotes": [],
+    })
+    base.pop("id", None)
+    base.pop("legacySnapshot", None)
+    base.pop("revisionSeq", None)
+    base.pop("createdAt", None)
+    base.pop("updatedAt", None)
+    base.pop("demoVariant", None)
+    return base
+
+
+def create_trip_from_plan(payload: dict[str, Any]) -> dict[str, Any]:
+    from services import legacy_view
+    plan = plan_multicity(payload)
+    if not plan["feasible"]:
+        raise TripWiseError("Multi-city plan is not feasible", code="invalid_schema", status_code=422,
+                            details={"issues": plan["issues"]})
+    state = build_trip_state(plan)
+    state["legacySnapshot"] = legacy_view.build_legacy_snapshot(state)
+    trip = store.create_trip(state, label="Created from multi-city plan", source="manual")
+    trip_id = trip["id"]
+    now = clock.iso()
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO trip_multicity(trip_id, plan_json, created_at, updated_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(trip_id) DO UPDATE SET plan_json=excluded.plan_json, updated_at=excluded.updated_at",
+            (trip_id, json.dumps(plan, ensure_ascii=False), now, now),
+        )
+    fresh = store.get_trip_state(trip_id)
+    return {"trip": legacy_view.attach_legacy_view(fresh), "plan": plan}

@@ -47,6 +47,7 @@ class TravelRequest(BaseModel):
     num_hotels: Optional[int] = None
     num_car_rentals: Optional[int] = None
     num_attractions: Optional[int] = None
+    language: Optional[str] = "en"
 
 
 def _sse(obj: dict) -> str:
@@ -82,6 +83,7 @@ async def stream_travel(req: TravelRequest):
         num_attractions=req.num_attractions,
         # openJiuwen Native runs in-process without tools, so don't ask for web search
         allow_web_search=(mode != "openjiuwen"),
+        language=req.language or "en",
     )
     user_message = _build_user_message(req)
 
@@ -153,6 +155,7 @@ async def travel_non_streaming(req: TravelRequest):
         num_car_rentals=req.num_car_rentals,
         num_attractions=req.num_attractions,
         allow_web_search=(mode != "openjiuwen"),
+        language=req.language or "en",
     )
     user_message = _build_user_message(req)
 

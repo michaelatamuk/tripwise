@@ -139,3 +139,56 @@ def test_multicity_api_preview_save_load_delete_and_validation(env):
         assert client.post("/api/trips/nope/multicity", json=_payload()).status_code == 404
         assert client.delete("/api/trips/t_mc/multicity").json()["deleted"] is True
         assert client.get("/api/trips/t_mc/multicity").json()["plan"] is None
+
+
+def test_create_trip_from_feasible_multicity_plan_builds_draft_itinerary(env):
+    from main import app
+    with TestClient(app) as client:
+        r = client.post("/api/multicity/create-trip", json=_payload(tripType="open_jaw", returnCity="Rome"))
+        assert r.status_code == 201
+        data = r.json()
+        trip = data["trip"]
+        tid = trip["id"]
+        assert trip["title"] == "Multi-city: Barcelona \u2192 Girona"
+        assert trip["destination"] == "Barcelona" and trip["origin"] == "Paris"
+        assert trip["dateFrom"] == "2026-12-26" and trip["dateTo"] == "2026-12-30"
+        assert trip["currency"] == "USD" and trip["budget"]["total"] == 3000.0
+        # no sample hotel/flight leaks into the new multi-city draft
+        assert trip["selections"]["hotel"] == {} and trip["selections"]["flight"] == {} and trip["selections"]["car"] == {}
+        days = trip["itinerary"]["days"]
+        assert len(days) == 4  # 2 nights Barcelona + 2 nights Girona
+        assert [d["date"] for d in days] == ["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"]
+        assert "Barcelona" in days[0]["title"] and "Girona" in days[2]["title"]
+        acts0 = [it["activity"] for it in days[0]["items"]]
+        assert any("Travel Paris \u2192 Barcelona" in a and "estimate" in a.lower() for a in acts0)
+        assert any("Check in in Barcelona" in a and "choose your hotel" in a.lower() for a in acts0)
+        acts2 = [it["activity"] for it in days[2]["items"]]
+        assert any("Travel Barcelona \u2192 Girona" in a for a in acts2)
+        last_acts = [it["activity"] for it in days[-1]["items"]]
+        assert any("Depart from Girona \u2192 Rome" in a for a in last_acts)
+        assert all(it.get("lat") is None and it.get("cost") == 0 for d in days for it in d["items"])
+        assert trip["locks"] == {"flights": False, "hotel": False, "car": False, "items": [], "days": []}
+        # the saved multi-city plan is linked to the new trip and is openable as a legacy view
+        saved = client.get(f"/api/trips/{tid}/multicity").json()["plan"]
+        assert saved["openJaw"] is True and saved["returnCity"] == "Rome"
+        assert "legacySnapshot" in trip and trip["legacySnapshot"]
+        # appears in My Trips
+        listing = client.get("/api/trips").json()["trips"]
+        assert any(t["id"] == tid and "Multi-city" in (t.get("title") or "") for t in listing)
+        # infeasible plan never creates a trip
+        before = len(client.get("/api/trips").json()["trips"])
+        bad = client.post("/api/multicity/create-trip", json=_payload(segments=[
+            {"city": "Barcelona", "dateFrom": "2026-12-28", "dateTo": "2026-12-26"},
+            {"city": "Girona", "dateFrom": "2026-12-28", "dateTo": "2026-12-30"},
+        ]))
+        assert bad.status_code == 422 and len(client.get("/api/trips").json()["trips"]) == before
+        # deleting the trip removes the linked plan too
+        assert client.delete(f"/api/trips/{tid}").status_code == 204
+        assert client.get(f"/api/trips/{tid}/multicity").status_code == 404
+
+
+def test_multicity_create_ui_hooks_present(env):
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    ui = (root / "static/js/multicity.js").read_text(encoding="utf-8")
+    assert "mcCreateTrip" in ui and "/multicity/create-trip" in ui and 'id="mcCreateBtn"' in ui

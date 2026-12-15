@@ -97,6 +97,7 @@
         </div>
         <div class="settings-data-actions" style="margin-top:8px">
           <button type="button" class="btn small primary" id="mcSaveBtn" data-testid="mc-save" onclick="mcSavePlan()" ${u.busy || !p.feasible ? "disabled" : ""}>${_esc(_t("mc.save","Save plan to trip"))}</button>
+          <button type="button" class="btn small primary" id="mcCreateBtn" data-testid="mc-create-trip" onclick="mcCreateTrip()" ${u.busy || !p.feasible ? "disabled" : ""}>Create trip from this plan</button>
         </div>
       </div>`;
     }
@@ -203,6 +204,25 @@
       _render();
     }
   }
+  async function mcCreateTrip() {
+    const u = _ui(); if (!u || u.busy || !u.plan || !u.plan.feasible) return;
+    _collect();
+    u.busy = true; u.error = ""; u.result = "";
+    _render();
+    try {
+      const res = await window.TripLibrary.api("/multicity/create-trip", { method: "POST", body: JSON.stringify(_payload()) });
+      const trip = res && res.trip;
+      u.busy = false;
+      if (!trip || !trip.id) throw new Error("Trip was not created");
+      if (typeof showToast === "function") showToast("Trip created from multi-city plan");
+      closeMulticityModal();
+      if (typeof loadServerTrip === "function") { await loadServerTrip(trip.id); }
+      else if (window.TripLibrary && window.TripLibrary.restoreLegacyFromServer) { await window.TripLibrary.restoreLegacyFromServer(trip); render(); }
+    } catch (e) {
+      u.busy = false; u.error = (e && e.message) || "Could not create a trip from this plan";
+      _render();
+    }
+  }
   window.openMulticityModal = openMulticityModal;
   window.closeMulticityModal = closeMulticityModal;
   window.mcTypeChanged = mcTypeChanged;
@@ -210,4 +230,5 @@
   window.mcRemoveSegment = mcRemoveSegment;
   window.mcCheckPlan = mcCheckPlan;
   window.mcSavePlan = mcSavePlan;
+  window.mcCreateTrip = mcCreateTrip;
 })();
