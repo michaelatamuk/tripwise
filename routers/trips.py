@@ -1228,3 +1228,12 @@ def post_optimize_route_preview(trip_id: str, body: dict[str, Any] = Body(defaul
 def post_optimize_budget_preview(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
     from services import optimizer_service
     return optimizer_service.preview_budget(trip_id)
+
+
+@router.get("/routing/status")
+def get_routing_status():
+    from services import routing_service
+    adapters = routing_service.list_adapters()
+    return {"liveConfigured": bool(adapters), "providers": adapters,
+            "fallback": "estimate (straight-line distance, clearly labelled)",
+            "supportedModes": list(routing_service.SUPPORTED_MODES)}

@@ -72,6 +72,12 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
             conn.close()
     except Exception:
         transit_note = ""
+    try:
+        from services import routing_service
+        legs_payload = routing_service.day_legs(state, di)
+    except Exception:
+        legs_payload = {"dayIndex": di, "mode": "", "legs": [], "totalKm": 0.0, "totalMinutes": 0.0,
+                        "liveCount": 0, "estimateCount": 0, "modeNote": ""}
     return {
         "tripId": trip_id, "destination": state.get("destination", ""),
         "nowLocal": (f"{(cur_min // 60):02d}:{(cur_min % 60):02d}"),
@@ -84,6 +90,7 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
         "weatherSummary": state.get("weatherSnapshot") or {},
         "packingChecked": state.get("packingChecked") or {},
         "transitNote": transit_note,
+        "legs": legs_payload,
     }
 
 

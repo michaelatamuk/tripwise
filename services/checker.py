@@ -48,18 +48,13 @@ def _fmt_minutes(total: int) -> str:
 
 
 def travel_minutes(prev: dict[str, Any], nxt: dict[str, Any], mode: str = "drive") -> dict[str, Any]:
-    if prev.get("lat") is None or nxt.get("lat") is None:
-        return {"distanceKm": 0.0, "minutes": 0, "mode": mode}
-    dist = haversine_km(prev["lat"], prev["lng"], nxt["lat"], nxt["lng"])
-    if dist < 0.05:
-        return {"distanceKm": round(dist, 2), "minutes": 0, "mode": mode}
-    if mode == "walk":
-        mins = (dist / WALK_SPEED_KMH) * 60.0 + BUFFER_MIN
-    elif mode == "transit":
-        mins = (dist / TRANSIT_SPEED_KMH) * 60.0 + WAIT_MIN + BUFFER_MIN
-    else:
-        mins = (dist / DRIVE_SPEED_KMH) * 60.0 + PARKING_MIN + BUFFER_MIN
-    return {"distanceKm": round(dist, 2), "minutes": round(mins, 1), "mode": mode}
+    """Travel leg from routing adapters when live, else a clearly labelled estimate."""
+    from services import routing_service
+    leg = routing_service.get_leg(prev, nxt, mode)
+    return {"distanceKm": leg["distanceKm"], "minutes": leg["minutes"], "mode": leg["mode"],
+            "sourceType": leg.get("sourceType", "estimate"),
+            "provider": leg.get("provider", ""),
+            "sourceLabel": leg.get("sourceLabel", "Estimate (straight-line distance)")}
 
 
 def _transport_mode(state: dict[str, Any]) -> str:
@@ -176,11 +171,13 @@ def run_checks(state: dict[str, Any]) -> list[dict[str, Any]]:
                     "ruleId": "SCHEDULE-OVERLAP", "lane": "logistics",
                     "severity": "blocker" if a.get("cost", 0) > 0 or b.get("cost", 0) > 0 else "warning",
                     "title": f"Day {di + 1}: {b.get('activity', 'next stop')} starts before you can arrive",
-                    "detail": f"{a.get('activity')} ends at {a['endTime']}; {t['distanceKm']} km by {t['mode']} takes ~{round(t['minutes'])} min including parking/buffer; you arrive ~{_fmt_minutes(arrive)} vs {b['time']} ({missed} min late).",
+                    "detail": (f"{a.get('activity')} ends at {a['endTime']}; {t['distanceKm']} km by {t['mode']} takes ~{round(t['minutes'])} min "
+                               f"({t.get('sourceLabel', 'Estimate')}); you arrive ~{_fmt_minutes(arrive)} vs {b['time']} ({missed} min late)."),
                     "evidence": [
                         {"label": "Previous item ends", "value": a["endTime"], "source": "deterministic"},
                         {"label": "Distance", "value": f"{t['distanceKm']} km", "source": "deterministic"},
-                        {"label": "Travel + buffer", "value": f"{round(t['minutes'])} min ({t['mode']})", "source": "deterministic"},
+                        {"label": "Travel + buffer", "value": f"{round(t['minutes'])} min ({t['mode']}, {'live' if t.get('sourceType') == 'live' else 'estimate'})",
+                         "source": "live_api" if t.get("sourceType") == "live" else "estimate"},
                         {"label": "Arrival vs entry", "value": f"{_fmt_minutes(arrive)} vs {b['time']}", "source": "deterministic"},
                     ],
                     "affectedItemIds": [a.get("id"), b.get("id")],

@@ -521,3 +521,9 @@ html[dir="rtl"] .brand-text { text-align: right; }
 @media (max-width: 640px) {
   .update-banner .btn { width: auto; }
 }
+
+/* Today travel legs (transit estimates) */
+.today-leg-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.today-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.today-leg-route { font-weight: 600; }
+@media (max-width: 520px) { .today-leg { align-items: flex-start; } }
