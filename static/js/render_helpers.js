@@ -81,14 +81,25 @@ function renderStepper(){
     : `<div id="stepManage" class="${manageCls}" ${manageAttrs} title="${fullEditLabel}">${manageInner}</div>`;
   document.getElementById("stepper").innerHTML=stages+sep+manageTag;
 }
-function renderBriefProgress(){
+function renderBriefSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const reachable=Math.max(S.maxPhase||0,S.phase);
   const idx=Math.max(0,Math.min(2,S.phase));
-  const dots=[0,1,2].map(i=>`<span class="brief-dot${i===idx?" active":""}${i<idx?" done":""}">${i<idx?icon("check"):i+1}</span>`).join("");
-  return `<div class="brief-progress" data-testid="brief-progress">
-    <span class="brief-progress-label">${esc(t("stage.brief","Trip brief"))} · ${idx+1} / 3</span>
-    <span class="brief-progress-dots" aria-hidden="true">${dots}</span>
-  </div>`;
+  const defs=[
+    {id:"profile", icon:"users", label:t("profile.eyebrow","Who & from where")},
+    {id:"budget", icon:"calendar", label:t("budget.eyebrow","Dates & budget")},
+    {id:"preferences", icon:"target", label:t("prefs.eyebrow","Preferences")}
+  ];
+  const items=defs.map((d,i)=>{
+    const active=i===idx;
+    const done=i<idx&&!active;
+    const canGo=i<=reachable&&!active;
+    const cls="plan-subtab"+(active?" active":"")+(done?" done":"")+(canGo?" clickable":"");
+    const attrs=active?'aria-current="step"':"";
+    const inner=`<span class="plan-subtab-icon">${icon(done?"check":d.icon)}</span><span class="plan-subtab-label">${esc(d.label)}</span>`;
+    return canGo?`<button type="button" id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs} onclick="setPhase(${i})">${inner}</button>`:`<div id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs}>${inner}</div>`;
+  }).join("");
+  return `<div class="plan-subtabs brief-subtabs" id="briefSubtabs" data-testid="brief-subtabs" role="group" aria-label="${esc(t("stage.brief","Trip brief"))}" tabindex="0">${items}</div>`;
 }
 function renderPlanSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
@@ -116,12 +127,12 @@ function renderPlanSubtabs(){
   return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Plan & choices"))}" tabindex="0">${items}</div>`;
 }
 function _centerPlanSubtab(){
-  const sc=document.getElementById("planSubtabs");
-  if(!sc) return;
-  const el=sc.querySelector(".plan-subtab.active");
-  if(!el) return;
-  const target=el.offsetLeft-(sc.clientWidth-el.offsetWidth)/2;
-  if(Math.abs(sc.scrollLeft-target)>4) sc.scrollTo({left:Math.max(0,target),behavior:"smooth"});
+  document.querySelectorAll(".plan-subtabs").forEach(sc=>{
+    const el=sc.querySelector(".plan-subtab.active");
+    if(!el) return;
+    const target=el.offsetLeft-(sc.clientWidth-el.offsetWidth)/2;
+    if(Math.abs(sc.scrollLeft-target)>4) sc.scrollTo({left:Math.max(0,target),behavior:"smooth"});
+  });
 }
 function _centerActiveStep(){
   const sc=document.getElementById("stepper");

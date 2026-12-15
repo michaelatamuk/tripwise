@@ -79,6 +79,12 @@ def main(argv=None):
         pg.wait_for_function("S._richDemo === true && S.phase === 9", timeout=20000)
         pg.wait_for_timeout(900)
         audit("demo-overview")
+        # Plan stage with side rail of 6 section tabs
+        pg.evaluate("setPhase(3)")
+        pg.wait_for_timeout(500)
+        audit("plan-destinations")
+        pg.evaluate("setPhase(9)")
+        pg.wait_for_timeout(500)
         pg.locator("#stepManage").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
