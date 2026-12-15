@@ -202,14 +202,6 @@ function renderSummary(){
     </section>`;})():"";
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
-  const manageCard = `<button type="button" class="summary-manage-card" id="summaryManageEntry" data-testid="summary-manage-entry" onclick="setSummaryView('manage')">
-    <span class="summary-manage-card-icon" aria-hidden="true">${icon("settings")}</span>
-    <span class="summary-manage-card-text">
-      <strong>${esc(t("summary.manageTitle","Manage trip"))}</strong>
-      <span class="muted">${esc(t("summary.manageSub","Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view."))}</span>
-    </span>
-    <span class="summary-manage-card-arrow" aria-hidden="true">→</span>
-  </button>`;
   const toolStrip = `<div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
     <span class="summary-tools-label">${esc(t("summary.tools","Trip tools"))}</span>
     <div class="summary-tools-btns">
@@ -224,7 +216,6 @@ function renderSummary(){
     </div>
   </div>`;
   const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="region" aria-label="${esc(t("summary.overview","Overview"))}">
-    ${manageCard}
     <nav class="summary-nav" aria-label="Trip overview sections">
       <a class="summary-nav-link" href="#sm-map">${icon("map")} ${esc(t("summary.map","Map"))}</a>
       <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} ${esc(t("summary.itinerary","Itinerary"))}</a>

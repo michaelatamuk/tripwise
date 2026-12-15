@@ -417,19 +417,15 @@
 .summary-manage-sub{font-size:13px;line-height:1.5;margin-top:3px;max-width:640px}
 .summary-manage .summary-tools-strip{margin:0}
 .summary-manage .summary-tools-panel{gap:14px}
-/* Extra utility card ("extra card") — deliberately not a numbered step or tab */
-.summary-manage-card{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;padding:12px 14px;border-radius:16px;border:1px dashed rgba(233,196,106,.5);background:linear-gradient(135deg,rgba(233,196,106,.11),rgba(87,199,184,.08));color:var(--fg);font:inherit;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}
-.summary-manage-card:hover{border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.18),rgba(87,199,184,.12));transform:translateY(-1px)}
-.summary-manage-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.summary-manage-card-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;border:1px solid rgba(233,196,106,.4);background:rgba(18,13,10,.28);color:var(--gold)}
-.summary-manage-card-icon svg{width:18px;height:18px}
-.summary-manage-card-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.summary-manage-card-text strong{font-family:var(--heading);font-size:15px;font-weight:700;line-height:1.25}
-.summary-manage-card-text .muted{font-size:12.5px;line-height:1.4}
-.summary-manage-card-arrow{flex:none;color:var(--gold);font-size:18px;font-weight:700;line-height:1}
-[dir="rtl"] .summary-manage-card{text-align:right}
-[dir="rtl"] .summary-manage-card-arrow{transform:scaleX(-1)}
-@media (max-width:640px){.summary-view-tabs{width:100%}.summary-view-tab{flex:1;justify-content:center;min-height:44px}.summary-manage-card{padding:11px 12px;gap:10px}.summary-manage-card-icon{width:32px;height:32px}.summary-manage-head{align-items:flex-start;flex-direction:column}.summary-manage-title{font-size:20px}.summary-manage-head .btn{width:100%;justify-content:center}}
+/* 11th extra card in stepper — deliberately distinct from regular numbered steps */
+.step.step-extra{margin-inline-start:6px;border:1px dashed rgba(233,196,106,.55);border-radius:14px;background:linear-gradient(135deg,rgba(233,196,106,.12),rgba(87,199,184,.08));color:var(--fg);cursor:pointer}
+.step.step-extra:hover{border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.18),rgba(87,199,184,.12));transform:translateY(-1px)}
+.step.step-extra:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.step.step-extra .step-icon{color:var(--gold)}
+.step.step-extra.active{border-style:solid;border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.28),rgba(87,199,184,.16));color:var(--fg);box-shadow:0 8px 20px -14px rgba(233,196,106,.75)}
+.step.step-extra.disabled{opacity:.5;cursor:default}
+.step-extra-mark{color:var(--gold);font-size:11px;line-height:1}
+@media (max-width:640px){.summary-view-tabs{width:100%}.summary-view-tab{flex:1;justify-content:center;min-height:44px}.summary-manage-head{align-items:flex-start;flex-direction:column}.summary-manage-title{font-size:20px}.summary-manage-head .btn{width:100%;justify-content:center}}
 
 /* -- Travel Memory wizard hint -------------------------------------- */
 .memory-wizard-hint{display:flex;flex-direction:column;gap:8px;border:1px solid rgba(87,199,184,.32);background:rgba(87,199,184,.06);border-radius:14px;padding:12px 14px;margin-bottom:14px;max-width:100%;box-sizing:border-box}

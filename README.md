@@ -45,7 +45,7 @@ TripWise plans a trip with you, in plain words.
 - **You can change and check the plan** — ask for changes in plain words, check the trip for problems, and keep bookings and spending in one place.
 - **It stays on your computer** — no account or cloud needed.
 
-**Your Trip** is a clean view of your trip. When you want to change or check it, open the separate **Manage trip** extra card (styled differently from the numbered planning steps). You do not need to learn any tools before you start.
+**Your Trip** is a clean view of your trip. When you want to change or check it, open the **Manage trip** extra card — the 11th button at the end of the steps bar after Your Trip, styled as an optional extra card rather than a regular step. You do not need to learn any tools before you start.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
@@ -141,7 +141,7 @@ TripWise walks you through 10 steps. You answer three quick questions; the AI pl
 7. **Car Rental** — pickup details and car features; you can skip this step.
 8. **Attractions** — pick what to include; you can skip this step.
 9. **Itinerary** — a day-by-day plan with times.
-10. **Your Trip** — a clean viewing screen (map, plan, budget, bookings, packing and sharing) with a distinct **Manage trip** extra card for Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
+10. **Your Trip** — a clean viewing screen (map, plan, budget, bookings, packing and sharing). An 11th optional **Manage trip** extra card after it opens Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
 
 Each step remembers your earlier answers. Results appear as cards: pick one, generate again, skip a section or go back and change your mind. **Quick Planning** gives fast estimates from the AI model; **Deep Planning** takes longer and gives a more detailed plan.
 

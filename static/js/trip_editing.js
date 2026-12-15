@@ -103,8 +103,22 @@ function setSummaryView(view) {
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => {
-    const target = document.getElementById(next === 'manage' ? 'summaryManageTitle' : 'summaryManageEntry');
+    const target = document.getElementById(next === 'manage' ? 'summaryManageTitle' : 'stepManage');
     if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  }, 60);
+}
+function openManageTrip() {
+  S.phase = 9;
+  S.maxPhase = Math.max(S.maxPhase || 0, 9);
+  S.editingFromSummary = false;
+  S._summaryView = 'manage';
+  S._summaryToolsOpen = true;
+  S.error = ""; S.info = "";
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const el = document.getElementById('summaryManageTitle');
+    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }, 60);
 }
 function openSummaryTools(tool) {

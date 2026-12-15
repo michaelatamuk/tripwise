@@ -49,8 +49,11 @@ function applyEventsOpenState(){
 
 function renderStepper(){
   const reachable=Math.max(S.maxPhase||0,S.phase);
-  document.getElementById("stepper").innerHTML=PHASES.map((p,i)=>{
-    const active=i===S.phase;
+  const onManage=!!(S.phase===9 && S._summaryView==="manage");
+  const canManage=reachable>=9 || !!S.itinerary;
+  const steps=PHASES.map((p,i)=>{
+    const isSummary=i===PHASES.length-1;
+    const active=i===S.phase && !(isSummary && onManage);
     const canGo=i<=reachable && !active;
     const cls="step"+(active?" active":"")+(canGo?" done":"");
     const attrs=active?'aria-current="step"':"";
@@ -60,6 +63,11 @@ function renderStepper(){
     const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
     return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
   }).join("");
+  const manageLabel=esc(typeof i18nT==="function"?i18nT("summary.manage","Manage trip"):"Manage trip");
+  const manageCls="step step-extra"+(onManage?" active":(canManage?"":" disabled"));
+  const manageAttrs=onManage?'aria-current="step"':(canManage?"":'aria-disabled="true"');
+  const manageTag=canManage?`<button type="button" id="stepManage" class="${manageCls}" ${manageAttrs} onclick="openManageTrip()"><span class="step-icon">${icon("settings")}</span><span class="step-label">${manageLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span></button>`:`<div id="stepManage" class="${manageCls}" ${manageAttrs}><span class="step-icon">${icon("settings")}</span><span class="step-label">${manageLabel}</span></div>`;
+  document.getElementById("stepper").innerHTML=steps+manageTag;
 }
 function _centerActiveStep(){
   const sc=document.getElementById("stepper");

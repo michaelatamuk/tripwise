@@ -77,7 +77,7 @@ def main(argv=None):
         pg.wait_for_function("S._richDemo === true && S.phase === 9", timeout=20000)
         pg.wait_for_timeout(900)
         audit("demo-overview")
-        pg.locator("#summaryManageEntry").click()
+        pg.locator("#stepManage").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
         # Today modal
