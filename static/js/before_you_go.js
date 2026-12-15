@@ -76,7 +76,8 @@
       el.innerHTML = `<div style="font-size:12.5px"><strong>${_esc(T.sourcesFor)} ${_esc(p.country)}</strong> <span class="muted" style="font-size:11.5px">${_esc(T.checked)} ${_esc(p.checkedAt)}</span></div>
         <ul style="margin:4px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.55">${links}</ul>
         <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T.emergency)}: <strong>${_esc(p.emergency)}</strong> · ${_esc(p.embassyHint)}</div>
-        <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:3px">${_esc(p.note)}</div>`;
+        <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:3px">${_esc(p.note)}</div>
+        ${p.reviewDue ? `<div class="review-warning" data-testid="byg-review-due" style="font-size:11.5px;margin-top:4px">${_esc(p.reviewNote || "")}</div>` : ""}`;
     } catch (_) {
       el.innerHTML = `<div class="muted" style="font-size:12px;line-height:1.5">${_esc(T.offline)}</div>`;
     }

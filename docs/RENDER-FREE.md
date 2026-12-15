@@ -59,6 +59,26 @@ stays in `render.yaml`.
 - Background watch polling is disabled (`TRIPWISE_DISABLE_WATCH_POLLER=true`)
   on the free service.
 
+## If you see “502 Bad Gateway” or “Server is restarting”
+
+A 502 page comes from Render's proxy, not from TripWise itself: the free
+instance was asleep, restarting after a new deploy, or ran out of memory during
+real AI planning. TripWise now replaces that HTML page with a short plain
+message and a **Try Again** button.
+
+What to do:
+
+1. Wait 15–30 seconds, reload the page or press **Try Again**.
+2. Check `https://<your-service>.onrender.com/health` — it should return
+   `{"status":"ok"}`.
+3. On the free demo prefer **Settings → Instant Preview** (or **Preview a
+   finished trip**): it needs no AI model and uses far less memory.
+4. Real AI planning (Quick Planning) imports the full openJiuwen SDK and needs
+   an `OPENJIUWEN_API_KEY` set in Render **Environment**. On the 512 MB free
+   instance it can still run out of memory, and every new push restarts the
+   service (interrupting an in-flight plan). For reliable AI planning run
+   TripWise locally, or use a larger instance.
+
 ## After deploy
 
 Send the Render URL to the project owner so the external checks can be run:

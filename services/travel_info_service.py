@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from services import clock
+
 CHECKED_AT = "2026-12-15"
 GENERAL_LINKS = [
     {"label": "IATA Travel Centre — entry rules", "url": "https://www.iatatravelcentre.com/"},
@@ -114,6 +116,57 @@ _COUNTRIES: dict[str, dict[str, Any]] = {
     },
 }
 
+# Extra curated countries: (country, advisory/CDC slug, keywords, official tourism site, tourism label, emergency)
+_EXTRA_COUNTRIES = [
+    ("Croatia", "croatia", ["croatia", "zagreb", "split", "dubrovnik"], "https://croatia.hr/en-GB", "Croatia.hr (official tourism board)", "112", "Zagreb"),
+    ("Denmark", "denmark", ["denmark", "copenhagen"], "https://www.visitdenmark.com/", "VisitDenmark (official tourism board)", "112", "Copenhagen"),
+    ("Sweden", "sweden", ["sweden", "stockholm", "gothenburg"], "https://visitsweden.com/", "Visit Sweden (official tourism board)", "112", "Stockholm"),
+    ("Norway", "norway", ["norway", "oslo", "bergen"], "https://www.visitnorway.com/", "Visit Norway (official tourism board)", "112", "Oslo"),
+    ("Finland", "finland", ["finland", "helsinki"], "https://www.visitfinland.com/en/", "Visit Finland (official tourism board)", "112", "Helsinki"),
+    ("Ireland", "ireland", ["ireland", "dublin"], "https://www.ireland.com/", "Ireland.com (official tourism board)", "112 / 999", "Dublin"),
+    ("Belgium", "belgium", ["belgium", "brussels", "bruges", "antwerp"], "https://www.visitbelgium.com/", "Visit Belgium (official tourism board)", "112", "Brussels"),
+    ("Switzerland", "switzerland", ["switzerland", "zurich", "geneva", "lucerne"], "https://www.myswitzerland.com/en/", "Switzerland Tourism (official board)", "112", "Bern"),
+    ("Poland", "poland", ["poland", "warsaw", "krakow", "gdansk"], "https://www.poland.travel/en", "Poland.travel (official tourism portal)", "112", "Warsaw"),
+    ("Turkey", "turkey", ["turkey", "turkiye", "istanbul", "ankara", "antalya"], "https://www.goturkiye.com/", "GoT\u00fcrkiye (official tourism board)", "112", "Ankara"),
+    ("Mexico", "mexico", ["mexico", "mexico city", "cancun", "oaxaca"], "https://www.visitmexico.com/en", "Visit Mexico (official tourism board)", "911", "Mexico City"),
+    ("Canada", "canada", ["canada", "toronto", "vancouver", "montreal"], "https://www.canada.travel/en", "Destination Canada (official tourism board)", "911", "Ottawa"),
+    ("Australia", "australia", ["australia", "sydney", "melbourne", "brisbane", "perth"], "https://www.australia.com/en", "Australia.com (official tourism site)", "000 / 112", "Canberra"),
+    ("New Zealand", "new-zealand", ["new zealand", "auckland", "wellington", "queenstown"], "https://www.newzealand.com/int/", "NewZealand.com (official tourism site)", "111", "Wellington"),
+    ("Thailand", "thailand", ["thailand", "bangkok", "chiang mai", "phuket"], "https://www.tourismthailand.org/", "Tourism Authority of Thailand (official)", "191 police / 1669 ambulance", "Bangkok"),
+    ("Singapore", "singapore", ["singapore"], "https://www.visitsingapore.com/", "Visit Singapore (official tourism board)", "999 police / 995 ambulance", "Singapore"),
+    ("South Korea", "south-korea", ["south korea", "seoul", "busan"], "https://english.visitkorea.or.kr/", "Visit Korea (official tourism organization)", "112 police / 119 fire & ambulance", "Seoul"),
+    ("Brazil", "brazil", ["brazil", "rio de janeiro", "sao paulo", "salvador"], "https://www.visitbrasil.com/en/", "Visit Brasil (official tourism board)", "190 police / 192 ambulance", "Bras\u00edlia"),
+    ("Morocco", "morocco", ["morocco", "marrakech", "marrakesh", "casablanca", "fez"], "https://www.visitmorocco.com/en", "Visit Morocco (official tourism board)", "190 police / 150 ambulance", "Rabat"),
+    ("South Africa", "south-africa", ["south africa", "cape town", "johannesburg"], "https://www.southafrica.net/gl/en/", "South African Tourism (official)", "10111 police / 10177 ambulance", "Pretoria"),
+    ("Iceland", "iceland", ["iceland", "reykjavik"], "https://www.visiticeland.com/", "Visit Iceland (official tourism board)", "112", "Reykjavik"),
+    ("India", "india", ["india", "delhi", "mumbai", "jaipur", "goa"], "https://www.incredibleindia.org/", "Incredible India (official tourism ministry site)", "112", "New Delhi"),
+    ("Vietnam", "vietnam", ["vietnam", "hanoi", "ho chi minh"], "https://vietnam.travel/", "Vietnam.travel (official tourism site)", "113 police / 115 ambulance", "Hanoi"),
+    ("Indonesia", "indonesia", ["indonesia", "bali", "jakarta"], "https://www.indonesia.travel/", "Indonesia.travel (official tourism site)", "112", "Jakarta"),
+    ("Saudi Arabia", "saudi-arabia", ["saudi arabia", "riyadh", "jeddah"], "https://www.visitsaudi.com/en", "Visit Saudi (official tourism board)", "999", "Riyadh"),
+    ("Qatar", "qatar", ["qatar", "doha"], "https://visitqatar.com/", "Visit Qatar (official tourism board)", "999", "Doha"),
+]
+for _country, _slug, _keys, _tourism, _tlabel, _emerg, _capital in _EXTRA_COUNTRIES:
+    _COUNTRIES[_country] = {
+        "keywords": _keys, "advisory_slug": _slug, "cdc_slug": _slug, "tourism": _tourism,
+        "tourism_label": _tlabel, "emergency": _emerg,
+        "embassy_hint": f"Find your embassy or consulate in {_capital} before travel.",
+    }
+
+REVIEW_AFTER_DAYS = 180
+
+
+def _review_status() -> tuple[bool, str]:
+    from datetime import date
+    try:
+        checked = date.fromisoformat(CHECKED_AT)
+        days = (clock.now().date() - checked).days
+    except Exception:
+        return False, ""
+    if days > REVIEW_AFTER_DAYS:
+        return True, (f"Curated links were last checked {CHECKED_AT} (over {REVIEW_AFTER_DAYS} days ago) — "
+                      "re-check official pages before relying on them.")
+    return False, ""
+
 
 def _haystack(destination: str, extra: str = "") -> str:
     return f" {destination or ''} {extra or ''} ".lower()
@@ -134,6 +187,7 @@ def destination_info(destination: str, extra_text: str = "") -> dict[str, Any]:
                 {"kind": "entry", "label": "IATA Travel Centre — entry rules by nationality",
                  "url": "https://www.iatatravelcentre.com/"},
             ]
+            review_due, review_note = _review_status()
             return {
                 "profile": {
                     "country": country,
@@ -142,6 +196,8 @@ def destination_info(destination: str, extra_text: str = "") -> dict[str, Any]:
                     "emergency": meta["emergency"],
                     "embassyHint": meta["embassy_hint"],
                     "checkedAt": CHECKED_AT,
+                    "reviewDue": review_due,
+                    "reviewNote": review_note,
                     "sourceType": "curated_official",
                     "note": ("Links point to official government/health/tourism pages. Entry rules, advisories and opening details "
                              "change — always verify before booking or travel."),
@@ -170,4 +226,6 @@ def official_links_html(destination: str, extra_text: str = "") -> str:
             f' <span class="muted">(links checked {html.escape(p["checkedAt"])})</span>'
             f'<ul>{items}</ul>'
             f'<div class="muted">Emergency: <strong>{html.escape(p["emergency"])}</strong>. {html.escape(p["embassyHint"])}</div>'
-            f'<div class="muted">{html.escape(p["note"])}</div></div>')
+            f'<div class="muted">{html.escape(p["note"])}</div>'
+            + (f'<div class="muted" data-testid="offline-review-due">{html.escape(p["reviewNote"])}</div>' if p.get("reviewDue") else "")
+            + '</div>')

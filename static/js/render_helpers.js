@@ -108,9 +108,10 @@ function bindInputs(){
 function msgs(){
   let errorHtml="";
   if(S.error){
-    const retryBtn=S.lastFailedTask?`<button type="button" class="btn small" onclick="${S.lastFailedTask}()" style="margin-top:12px">${icon("refresh")} Try Again</button>`:"";
+    const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+    const retryBtn=S.lastFailedTask?`<button type="button" class="btn small" onclick="${S.lastFailedTask}()" style="margin-top:12px">${icon("refresh")} ${esc(_t("common.tryAgain","Try Again"))}</button>`:"";
     errorHtml=`<div class="notice" role="alert">
-      <div class="notice-title">${icon("warning")} Something went wrong</div>
+      <div class="notice-title">${icon("warning")} ${esc(_t("error.title","Something went wrong"))}</div>
       <div>${esc(S.error)}</div>
       ${retryBtn}
     </div>`;

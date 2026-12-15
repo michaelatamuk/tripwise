@@ -27,3 +27,19 @@ def test_free_render_guide_explains_limits_and_manual_steps():
         assert marker.lower() in doc.lower(), f"missing {marker}"
     assert "RENDER-FREE.md" in _read("docs/DEPLOYMENT.md")
     assert "RENDER-FREE.md" in _read("README.md") or "RENDER-FREE.md" in _read("README-RU.md")
+
+
+def test_friendly_error_page_for_render_502_and_translations():
+    js = _read("static/js/api_call.js")
+    assert "_describeHttpError" in js and "_errForStatus" in js
+    assert "Backend error:" not in js
+    for key in ("err.serverRestarting", "err.network", "err.interrupted", "err.tooMany", "err.login", "err.server"):
+        assert key in js, f"api_call.js missing {key}"
+    helpers = _read("static/js/render_helpers.js")
+    assert 'error.title' in helpers and 'common.tryAgain' in helpers
+    i18n = _read("static/js/i18n.js")
+    for key in ("error.title", "common.tryAgain", "err.serverRestarting", "err.network",
+                "err.interrupted", "err.tooMany", "err.login", "err.server"):
+        assert i18n.count(f'"{key}"') >= 3, f"missing translations for {key}"
+    doc = _read("docs/RENDER-FREE.md")
+    assert "502" in doc and "Instant Preview" in doc and "Try Again" in doc
