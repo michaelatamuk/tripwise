@@ -355,3 +355,152 @@ def dismiss_match(trip_id: str, match_id: str) -> dict[str, Any]:
         conn.execute("UPDATE calendar_matches SET status='dismissed', updated_at=? WHERE id=?", (now, match_id))
         updated = conn.execute("SELECT * FROM calendar_matches WHERE id=?", (match_id,)).fetchone()
     return {"status": "dismissed", "match": _row_to_match(updated)}
+
+
+# ── Calendar connections (read-only .ics URLs with on-demand / due sync) ──
+def _validate_calendar_url(url: str) -> str:
+    import ipaddress
+    import os
+    from urllib.parse import urlparse
+    u = str(url or "").strip()
+    parsed = urlparse(u)
+    if parsed.scheme not in ("https", "http") or not parsed.hostname:
+        raise TripWiseError("Calendar URL must start with https:// or http://", code="invalid_schema", status_code=422)
+    if len(u) > 2048:
+        raise TripWiseError("Calendar URL is too long", code="invalid_schema", status_code=422)
+    host = parsed.hostname.lower()
+    allow_local = str(os.environ.get("TRIPWISE_CALENDAR_ALLOW_LOCAL", "")).strip().lower() in ("1", "true", "yes", "on")
+    if host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+        if not allow_local:
+            raise TripWiseError("Local calendar addresses are blocked; set TRIPWISE_CALENDAR_ALLOW_LOCAL=1 to allow local feeds",
+                                code="invalid_schema", status_code=422)
+        return u
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+            raise TripWiseError("Private network calendar addresses are not allowed", code="invalid_schema", status_code=422)
+    except ValueError:
+        pass
+    if host.endswith(".local") or host.endswith(".internal") or host == "metadata.google.internal":
+        raise TripWiseError("Private network calendar addresses are not allowed", code="invalid_schema", status_code=422)
+    return u
+
+
+def _fetch_calendar_text(url: str) -> str:
+    """Download a read-only .ics feed (patched in tests)."""
+    import httpx
+    resp = httpx.get(url, timeout=8.0, follow_redirects=True, headers={"User-Agent": "TripWise calendar sync"})
+    if resp.status_code != 200:
+        raise TripWiseError(f"Calendar feed returned http {resp.status_code}", code="invalid_schema", status_code=422)
+    raw = resp.content
+    if len(raw) > 1_000_000:
+        raise TripWiseError("Calendar feed is larger than 1 MB", code="too_large", status_code=413)
+    return raw.decode("utf-8", errors="replace")
+
+
+def _conn_row(row) -> dict[str, Any]:
+    return {"id": row["id"], "tripId": row["trip_id"], "name": row["name"] or row["url"], "url": row["url"],
+            "autoRefresh": bool(row["auto_refresh"]), "lastFetchedAt": row["last_fetched_at"],
+            "lastStatus": row["last_status"], "lastError": row["last_error"],
+            "lastEvents": row["last_events"], "lastMatches": row["last_matches"],
+            "createdAt": row["created_at"], "updatedAt": row["updated_at"]}
+
+
+def list_connections(trip_id: str) -> list[dict[str, Any]]:
+    store.init_db()
+    conn = store.connect()
+    try:
+        rows = conn.execute("SELECT * FROM trip_calendar_connections WHERE trip_id=? ORDER BY created_at ASC", (trip_id,)).fetchall()
+        return [_conn_row(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def _update_connection(conn_id: str, **fields: Any) -> None:
+    if not fields:
+        return
+    fields["updated_at"] = clock.iso()
+    cols = ", ".join(f"{k}=?" for k in fields)
+    with store.tx() as conn:
+        conn.execute(f"UPDATE trip_calendar_connections SET {cols} WHERE id=?", (*fields.values(), conn_id))
+
+
+def sync_connection(trip_id: str, conn_id: str) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT * FROM trip_calendar_connections WHERE id=? AND trip_id=?", (conn_id, trip_id)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        raise TripWiseError("Calendar connection not found", code="not_found", status_code=404)
+    now = clock.iso()
+    try:
+        text = _fetch_calendar_text(row["url"])
+        res = import_ics(trip_id, text)
+        new_matches = len(res.get("matches") or [])
+        _update_connection(conn_id, last_fetched_at=now, last_status="ok", last_error="",
+                           last_events=int(res.get("events") or 0), last_matches=new_matches)
+        fresh = next((c for c in list_connections(trip_id) if c["id"] == conn_id), None)
+        return {"ok": True, "connection": fresh, "import": res, "matches": new_matches}
+    except TripWiseError as exc:
+        _update_connection(conn_id, last_fetched_at=now, last_status="error", last_error=exc.message[:300])
+    except Exception as exc:
+        _update_connection(conn_id, last_fetched_at=now, last_status="error", last_error=str(exc)[:300])
+    fresh = next((c for c in list_connections(trip_id) if c["id"] == conn_id), None)
+    return {"ok": False, "connection": fresh, "error": (fresh or {}).get("lastError") or "Could not fetch calendar feed"}
+
+
+def add_connection(trip_id: str, url: str, name: str = "", auto_refresh: bool = True) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    clean_url = _validate_calendar_url(url)
+    cid = secrets.token_hex(12)
+    now = clock.iso()
+    clean_name = str(name or "").strip()[:120] or clean_url
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO trip_calendar_connections(id, trip_id, name, url, auto_refresh, last_fetched_at, last_status, "
+            "last_error, last_events, last_matches, created_at, updated_at) VALUES(?,?,?,?,?,'','','',0,0,?,?)",
+            (cid, trip_id, clean_name, clean_url, 1 if auto_refresh else 0, now, now),
+        )
+    return sync_connection(trip_id, cid)
+
+
+def delete_connection(trip_id: str, conn_id: str) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    with store.tx() as conn:
+        cur = conn.execute("DELETE FROM trip_calendar_connections WHERE id=? AND trip_id=?", (conn_id, trip_id))
+        if cur.rowcount == 0:
+            raise TripWiseError("Calendar connection not found", code="not_found", status_code=404)
+    return {"deleted": True, "id": conn_id}
+
+
+def sync_due_connections(max_age_minutes: int = 360, trip_id: str | None = None) -> dict[str, Any]:
+    """Refresh auto-sync connections whose last check is older than max_age_minutes."""
+    from datetime import timedelta
+    store.init_db()
+    cutoff = clock.iso(clock.now() - timedelta(minutes=max(1, int(max_age_minutes))))
+    conn = store.connect()
+    try:
+        if trip_id:
+            rows = conn.execute(
+                "SELECT * FROM trip_calendar_connections WHERE trip_id=? AND auto_refresh=1 AND (last_fetched_at='' OR last_fetched_at<=?)",
+                (trip_id, cutoff)).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM trip_calendar_connections WHERE auto_refresh=1 AND (last_fetched_at='' OR last_fetched_at<=?)",
+                (cutoff,)).fetchall()
+    finally:
+        conn.close()
+    results = []
+    for row in rows:
+        try:
+            res = sync_connection(row["trip_id"], row["id"])
+            results.append({"connectionId": row["id"], "tripId": row["trip_id"], "ok": bool(res.get("ok")),
+                            "matches": res.get("matches", 0)})
+        except Exception as exc:
+            results.append({"connectionId": row["id"], "tripId": row["trip_id"], "ok": False, "error": str(exc)[:200]})
+    return {"checked": len(results), "results": results}

@@ -1273,3 +1273,31 @@ def delete_multicity_plan(trip_id: str):
 def post_currency_refresh():
     from services import currency_service
     return currency_service.refresh_rates()
+
+
+@router.get("/trips/{trip_id}/calendar/connections")
+def get_calendar_connections(trip_id: str):
+    from services import calendar_service
+    store.init_db()
+    store.get_trip_state(trip_id)
+    return {"connections": calendar_service.list_connections(trip_id)}
+
+
+@router.post("/trips/{trip_id}/calendar/connections", status_code=201)
+def post_calendar_connection(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import calendar_service
+    body = body or {}
+    return calendar_service.add_connection(trip_id, str(body.get("url") or ""), str(body.get("name") or ""),
+                                           bool(body.get("autoRefresh", True)))
+
+
+@router.post("/trips/{trip_id}/calendar/connections/{conn_id}/sync")
+def post_calendar_connection_sync(trip_id: str, conn_id: str):
+    from services import calendar_service
+    return calendar_service.sync_connection(trip_id, conn_id)
+
+
+@router.delete("/trips/{trip_id}/calendar/connections/{conn_id}")
+def delete_calendar_connection(trip_id: str, conn_id: str):
+    from services import calendar_service
+    return calendar_service.delete_connection(trip_id, conn_id)

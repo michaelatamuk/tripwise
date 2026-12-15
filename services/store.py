@@ -226,6 +226,21 @@ CREATE TABLE IF NOT EXISTS calendar_matches (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_matches_trip ON calendar_matches(trip_id, status);
+CREATE TABLE IF NOT EXISTS trip_calendar_connections (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL,
+  auto_refresh INTEGER NOT NULL DEFAULT 1,
+  last_fetched_at TEXT NOT NULL DEFAULT '',
+  last_status TEXT NOT NULL DEFAULT '',
+  last_error TEXT NOT NULL DEFAULT '',
+  last_events INTEGER NOT NULL DEFAULT 0,
+  last_matches INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_conn_trip ON trip_calendar_connections(trip_id, created_at);
 CREATE TABLE IF NOT EXISTS trip_day_notes (
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   day_index INTEGER NOT NULL,

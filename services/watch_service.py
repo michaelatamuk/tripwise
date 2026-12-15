@@ -379,6 +379,11 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
         notify_service.process_outbox()
     except Exception:
         pass
+    try:
+        from services import calendar_service
+        calendar_service.sync_due_connections()
+    except Exception:
+        pass
     return {"checked": len(results), "results": results}
 
 

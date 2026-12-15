@@ -63,7 +63,7 @@
 
   // Calendar sync: read-only feed link + local .ics matching
   function _calUI() {
-    if (!S._calUI) S._calUI = { text: '', matches: [], result: '', error: '', busy: false, feedUrl: '', feedMsg: '' };
+    if (!S._calUI) S._calUI = { text: '', matches: [], result: '', error: '', busy: false, feedUrl: '', feedMsg: '', connections: [], connMessage: '', connName: '', connUrl: '', connAuto: true };
     return S._calUI;
   }
   const _CAL_FIELD_LABELS = {
@@ -87,6 +87,12 @@
     const el = document.getElementById('calendarSyncContent');
     if (!el) return;
     const u = _calUI();
+    const _prevName = document.getElementById('calConnName');
+    const _prevUrl = document.getElementById('calConnUrl');
+    const _prevAuto = document.getElementById('calConnAuto');
+    if (_prevName) u.connName = _prevName.value;
+    if (_prevUrl) u.connUrl = _prevUrl.value;
+    if (_prevAuto) u.connAuto = !!_prevAuto.checked;
     const matches = (u.matches || []).map(m => `<div class="cal-match" data-testid="calendar-match" data-kind="${_esc(m.kind)}">
       <div class="cal-match-head"><strong>${_esc(m.summary || m.kind)}</strong><span class="muted">${_esc(m.kind)} · confirmation ${_esc(m.confirmation || '-')}${m.eventStart ? ' · ' + _esc(m.eventStart) : ''}</span></div>
       <div class="cal-match-changes">${_calFieldsHtml(m)}</div>
@@ -104,6 +110,27 @@
       </div>
       <div id="calResult" class="muted settings-test-result" data-testid="calendar-result">${_esc(u.result || '')}</div>
       ${matches ? `<div class="cal-matches" data-testid="calendar-matches">${matches}</div>` : `<div class="muted" data-testid="calendar-no-matches" style="font-size:12.5px;margin:6px 0">No pending booking updates.</div>`}
+      <div class="settings-group-sub" id="calConnections" style="margin-top:12px">
+        <div class="label" style="margin-bottom:4px"><strong>Calendar connections</strong></div>
+        <div class="muted" style="font-size:12.5px">Read-only .ics links (your calendar, a booking feed or a TripWise subscription link). Auto-refresh connections are checked in the background; press Sync now to refresh immediately.</div>
+        ${(u.connections || []).length ? (u.connections || []).map(c => `<div class="cal-match" data-testid="calendar-connection" data-conn-id="${_esc(c.id)}">
+          <div class="cal-match-head"><strong>${_esc(c.name || c.url)}</strong><span class="muted">${_esc(c.url)}</span></div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px">${c.lastStatus === 'ok'
+            ? `Last checked ${_esc(String(c.lastFetchedAt || '').replace('T', ' ').replace('Z', ''))} · ${_esc(c.lastEvents)} event(s) · ${_esc(c.lastMatches)} new match(es)`
+            : `Last check failed: ${_esc(c.lastError || 'unknown error')}`} · auto-refresh ${c.autoRefresh ? 'on' : 'off'}</div>
+          <div class="settings-data-actions">
+            <button type="button" class="btn small" id="calConnSync-${_esc(c.id)}" onclick="syncCalendarConnection('${_esc(c.id)}')" ${u.busy ? 'disabled' : ''}>Sync now</button>
+            <button type="button" class="btn small" id="calConnDel-${_esc(c.id)}" onclick="deleteCalendarConnection('${_esc(c.id)}')" ${u.busy ? 'disabled' : ''}>Remove</button>
+          </div>
+        </div>`).join('') : '<div class="muted" data-testid="calendar-connections-empty" style="font-size:12.5px;margin:4px 0">No connected calendars yet.</div>'}
+        <div class="spend-quick" style="margin-top:6px">
+          <input id="calConnName" type="text" maxlength="120" placeholder="Name (optional)" aria-label="Calendar connection name" value="${_esc(u.connName || '')}">
+          <input id="calConnUrl" type="url" maxlength="2048" placeholder="https://example.com/calendar.ics" aria-label="Calendar feed URL" value="${_esc(u.connUrl || '')}">
+        </div>
+        <label class="muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;margin:4px 0"><input type="checkbox" id="calConnAuto" ${u.connAuto === false ? '' : 'checked'}> Auto-refresh</label>
+        <div class="settings-data-actions"><button type="button" class="btn small" id="calConnAddBtn" data-testid="calendar-connection-add" onclick="addCalendarConnection()" ${u.busy ? 'disabled' : ''}>Add &amp; fetch</button></div>
+        <div id="calConnResult" class="muted settings-test-result" data-testid="calendar-conn-result">${_esc(u.connMessage || '')}</div>
+      </div>
       <div class="settings-group-sub" id="calFeed" style="margin-top:12px">
         <div class="label" style="margin-bottom:4px"><strong>Read-only calendar link</strong></div>
         <div class="muted" style="font-size:12.5px">Subscribe in Google, Outlook or Apple Calendar to see your trip plan. The link is read-only, but anyone who has it can view this trip's calendar. Use "New link" to revoke an old one.</div>
@@ -111,16 +138,76 @@
         <div id="calFeedMsg" class="muted settings-test-result" data-testid="calendar-feed-msg">${_esc(u.feedMsg || '')}</div>
       </div>`;
   }
+  async function addCalendarConnection() {
+    const u = _calUI();
+    if (u.busy) return;
+    const nameEl = document.getElementById('calConnName');
+    const urlEl = document.getElementById('calConnUrl');
+    const autoEl = document.getElementById('calConnAuto');
+    const name = nameEl ? String(nameEl.value || '').trim() : '';
+    const url = urlEl ? String(urlEl.value || '').trim() : '';
+    if (!url) { u.connMessage = 'Enter a calendar .ics link first.'; _renderCalendarSync(); return; }
+    u.busy = true; u.connMessage = 'Fetching calendar feed…'; _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/connections`, {
+        method: 'POST', body: JSON.stringify({ name, url, autoRefresh: !!(autoEl && autoEl.checked) }),
+      });
+      u.busy = false;
+      if (res.ok) {
+        u.connMessage = `Connected and checked ${(res.connection && res.connection.name) || 'calendar'}: ${res.connection ? res.connection.lastEvents : 0} event(s), ${res.matches || 0} new match(es).`;
+        u.connName = ''; u.connUrl = '';
+        showToast('Calendar connection added');
+      } else {
+        u.connMessage = 'Saved the connection, but fetching failed: ' + (res.error || 'unknown error');
+      }
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.connMessage = (e && e.message) || 'Could not add calendar connection';
+      _renderCalendarSync();
+    }
+  }
+  async function syncCalendarConnection(id) {
+    const u = _calUI();
+    if (u.busy) return;
+    u.busy = true; u.connMessage = 'Syncing calendar feed…'; _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/connections/${id}/sync`, { method: 'POST', body: JSON.stringify({}) });
+      u.busy = false;
+      u.connMessage = res.ok ? `Synced: ${res.connection ? res.connection.lastEvents : 0} event(s), ${res.matches || 0} new match(es).` : ('Sync failed: ' + (res.error || 'unknown error'));
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.connMessage = (e && e.message) || 'Could not sync calendar feed';
+      _renderCalendarSync();
+    }
+  }
+  async function deleteCalendarConnection(id) {
+    const u = _calUI();
+    if (u.busy) return;
+    u.busy = true; _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/calendar/connections/${id}`, { method: 'DELETE' });
+      u.busy = false; u.connMessage = 'Calendar connection removed.'; u.result = '';
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.connMessage = (e && e.message) || 'Could not remove calendar connection';
+      _renderCalendarSync();
+    }
+  }
   async function loadCalendarSync() {
     const u = _calUI();
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();
-      const [m, f] = await Promise.all([
+      const [m, f, cRes] = await Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/calendar/matches?status=pending`),
         window.TripLibrary.api(`/trips/${tripId}/calendar-token`),
+        window.TripLibrary.api(`/trips/${tripId}/calendar/connections`).catch(() => ({ connections: [] })),
       ]);
       u.matches = (m && m.matches) || [];
       u.feedUrl = f && f.path ? window.location.origin + f.path : '';
+      u.connections = (cRes && cRes.connections) || [];
       u.busy = false;
       _renderCalendarSync();
     } catch (e) {
@@ -540,6 +627,9 @@
   window.downloadOfflinePack = downloadOfflinePack;
   window.downloadTripIcs = downloadTripIcs;
   window.openCalendarSync = openCalendarSync;
+  window.addCalendarConnection = addCalendarConnection;
+  window.syncCalendarConnection = syncCalendarConnection;
+  window.deleteCalendarConnection = deleteCalendarConnection;
   window.closeCalendarSync = closeCalendarSync;
   window.loadCalendarFile = loadCalendarFile;
   window.scanCalendarIcs = scanCalendarIcs;
