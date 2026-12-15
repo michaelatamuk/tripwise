@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/run_trace.schema.json",
+  "title": "RunTrace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "runId", "status", "startedAt", "steps", "toolCalls", "toolCallsList", "result"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "runId": {"type": "string", "minLength": 1},
+    "missionId": {"type": ["string", "null"]},
+    "workflow": {"type": "string", "minLength": 1},
+    "status": {"type": "string", "enum": ["running", "done", "failed", "cancelled", "blocked"]},
+    "startedAt": {"type": "string", "format": "date-time"},
+    "finishedAt": {"type": ["string", "null"], "format": "date-time"},
+    "steps": {"type": "integer", "minimum": 0},
+    "toolCalls": {"type": "integer", "minimum": 0},
+    "tokensIn": {"type": ["integer", "null"], "minimum": 0},
+    "tokensOut": {"type": ["integer", "null"], "minimum": 0},
+    "costUsd": {"type": ["number", "null"], "minimum": 0},
+    "costReported": {"type": "boolean"},
+    "toolCallsList": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "status"],
+        "properties": {
+          "tool": {"type": "string"},
+          "status": {"type": "string"},
+          "durationMs": {"type": "integer"},
+          "evidenceId": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "result": {"type": "object", "properties": {"proposalIds": {"type": "array", "items": {"type": "string"}}, "noProposalReason": {"type": ["string", "null"]}}},
+    "error": {"type": ["object", "null"]}
+  }
+}

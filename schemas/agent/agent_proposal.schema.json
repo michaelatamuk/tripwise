@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/agent_proposal.schema.json",
+  "title": "AgentProposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "tripId", "status", "kind", "title", "summary", "why", "confidence", "evidenceIds", "patch", "impact", "previewHash", "baseRevisionSeq", "createdAt"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"type": "string", "pattern": "^prp_"},
+    "tripId": {"type": "string", "minLength": 1},
+    "missionId": {"type": ["string", "null"]},
+    "runId": {"type": ["string", "null"]},
+    "status": {"type": "string", "enum": ["pending", "applying", "approved", "rejected", "expired", "superseded", "stale", "error"]},
+    "kind": {"type": "string", "enum": ["plan_edit", "day_reflow", "price_swap", "booking_fix", "calendar_update", "memory_proposal", "group_choice"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 160},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "why": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+    "evidenceIds": {"type": "array", "items": {"type": "string", "pattern": "^evd_"}, "uniqueItems": true},
+    "patch": {"type": "object", "required": ["ops"], "properties": {"summary": {"type": "string"}, "ops": {"type": "array"}, "warnings": {"type": "array"}}},
+    "impact": {
+      "type": "object",
+      "required": ["requiresApproval"],
+      "properties": {
+        "moneyDeltaMinor": {"type": "integer"},
+        "currency": {"type": "string"},
+        "timeDeltaMin": {"type": "integer"},
+        "walkingDeltaKm": {"type": "number"},
+        "lockedItemsTouched": {"type": "array", "items": {"type": "string"}},
+        "daysChanged": {"type": "array", "items": {"type": "string"}},
+        "requiresApproval": {"type": "boolean"}
+      }
+    },
+    "diff": {"type": "object"},
+    "modelNarrative": {"type": ["string", "null"], "maxLength": 2000},
+    "previewHash": {"type": "string", "pattern": "^sha256:"},
+    "baseRevisionSeq": {"type": "integer", "minimum": 1},
+    "policyVersion": {"type": "string"},
+    "expiresAt": {"type": ["string", "null"], "format": "date-time"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "resolvedAt": {"type": ["string", "null"], "format": "date-time"},
+    "resolvedBy": {"type": ["string", "null"]},
+    "appliedRevisionId": {"type": ["string", "null"]}
+  }
+}

@@ -14,7 +14,7 @@ from models.schemas import TripState
 from services import clock
 from services.errors import NotFoundError, NothingToUndoError, StaleRevisionError, TripWiseError
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DDL = """
 CREATE TABLE IF NOT EXISTS schema_meta (
@@ -365,6 +365,236 @@ CREATE TABLE IF NOT EXISTS trip_votes (
 );
 """
 
+# ── v3 additive migration: TripWise 4.0 agent foundation ─────────────────────
+AGENT_DDL = """
+CREATE TABLE IF NOT EXISTS trip_agent_briefs (
+  trip_id TEXT PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  autonomy_level INTEGER NOT NULL DEFAULT 1 CHECK (autonomy_level BETWEEN 0 AND 1),
+  brief_json TEXT NOT NULL DEFAULT '{}',
+  quiet_hours_json TEXT NOT NULL DEFAULT '{}',
+  limits_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_missions (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL,
+  goal_json TEXT NOT NULL DEFAULT '{}',
+  schedule_json TEXT NOT NULL DEFAULT '{}',
+  budget_json TEXT NOT NULL DEFAULT '{}',
+  created_by TEXT,
+  created_auth_mode TEXT,
+  updated_by TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  last_run_at TEXT,
+  next_run_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_agent_missions_trip_status ON agent_missions(trip_id, status);
+CREATE TABLE IF NOT EXISTS agent_runs (
+  id TEXT PRIMARY KEY,
+  mission_id TEXT REFERENCES agent_missions(id) ON DELETE SET NULL,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  actor_user_id TEXT,
+  actor_role TEXT,
+  auth_mode TEXT,
+  trigger TEXT NOT NULL,
+  status TEXT NOT NULL,
+  workflow TEXT NOT NULL,
+  mode TEXT,
+  model TEXT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  steps INTEGER NOT NULL DEFAULT 0,
+  tool_calls INTEGER NOT NULL DEFAULT 0,
+  tokens_in INTEGER,
+  tokens_out INTEGER,
+  cost_usd REAL,
+  cost_reported INTEGER NOT NULL DEFAULT 0,
+  error_code TEXT,
+  error_message TEXT,
+  trace_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_trip_time ON agent_runs(trip_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_mission ON agent_runs(mission_id);
+CREATE TABLE IF NOT EXISTS agent_tool_calls (
+  id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES agent_runs(id) ON DELETE CASCADE,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  tool_name TEXT NOT NULL,
+  permission TEXT NOT NULL,
+  status TEXT NOT NULL,
+  args_redacted_json TEXT,
+  evidence_id TEXT,
+  result_summary TEXT,
+  duration_ms INTEGER,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_tool_calls_run ON agent_tool_calls(run_id);
+CREATE INDEX IF NOT EXISTS idx_agent_tool_calls_trip ON agent_tool_calls(trip_id, created_at);
+CREATE TABLE IF NOT EXISTS agent_evidence (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  run_id TEXT REFERENCES agent_runs(id) ON DELETE SET NULL,
+  provider TEXT NOT NULL,
+  source_type TEXT NOT NULL CHECK (source_type IN ('live','official','estimate','unknown')),
+  source_url TEXT,
+  label TEXT NOT NULL DEFAULT '',
+  value TEXT NOT NULL DEFAULT '',
+  raw_json TEXT NOT NULL DEFAULT '{}',
+  method TEXT NOT NULL,
+  fetched_at TEXT NOT NULL,
+  freshness_seconds INTEGER,
+  expires_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_evidence_trip ON agent_evidence(trip_id, created_at);
+CREATE TABLE IF NOT EXISTS agent_proposals (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  mission_id TEXT REFERENCES agent_missions(id) ON DELETE SET NULL,
+  run_id TEXT REFERENCES agent_runs(id) ON DELETE SET NULL,
+  status TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  why TEXT NOT NULL,
+  confidence TEXT NOT NULL,
+  evidence_ids_json TEXT NOT NULL DEFAULT '[]',
+  patch_json TEXT NOT NULL DEFAULT '{}',
+  impacts_json TEXT NOT NULL DEFAULT '{}',
+  diff_json TEXT NOT NULL DEFAULT '{}',
+  model_narrative TEXT,
+  preview_hash TEXT NOT NULL,
+  base_revision_seq INTEGER NOT NULL,
+  policy_version TEXT NOT NULL DEFAULT '',
+  expires_at TEXT,
+  created_by TEXT,
+  created_auth_mode TEXT,
+  created_at TEXT NOT NULL,
+  resolved_at TEXT,
+  resolved_by TEXT,
+  applied_revision_id TEXT,
+  reject_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_agent_proposals_trip_status ON agent_proposals(trip_id, status);
+CREATE INDEX IF NOT EXISTS idx_agent_proposals_hash ON agent_proposals(trip_id, preview_hash);
+CREATE TABLE IF NOT EXISTS agent_jobs (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  dedupe_key TEXT,
+  due_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  lease_until TEXT,
+  locked_by TEXT,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(trip_id, kind, dedupe_key, due_at)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_jobs_due ON agent_jobs(status, due_at);
+CREATE INDEX IF NOT EXISTS idx_agent_jobs_trip ON agent_jobs(trip_id);
+CREATE TABLE IF NOT EXISTS agent_watch_state (
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  watch_key TEXT NOT NULL,
+  last_checked_at TEXT,
+  last_value_json TEXT,
+  last_notified_at TEXT,
+  cooldown_until TEXT,
+  PRIMARY KEY (trip_id, watch_key)
+);
+CREATE TABLE IF NOT EXISTS agent_events (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(trip_id, seq)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_events_trip_seq ON agent_events(trip_id, seq);
+"""
+
+
+# Ordered additive migrations. Fresh databases start at 0 and apply every entry;
+# existing v2 databases keep their tables and only apply the new agent migration.
+def _migration_v2_baseline(conn: sqlite3.Connection) -> None:
+    _execute_script(conn, DDL)
+    for table, column, ddl in (
+        ("expenses", "paid_by", "TEXT NOT NULL DEFAULT ''"),
+        ("expenses", "split_with_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("notification_outbox", "claimed_by", "TEXT NOT NULL DEFAULT ''"),
+        ("notification_outbox", "claimed_until", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
+def _migration_v3_agent(conn: sqlite3.Connection) -> None:
+    _execute_script(conn, AGENT_DDL)
+
+
+MIGRATIONS = [
+    (2, "v2 baseline tables", _migration_v2_baseline),
+    (3, "v3 agent foundation tables", _migration_v3_agent),
+]
+
+
+def _execute_script(conn: sqlite3.Connection, script: str) -> None:
+    """Execute a DDL script statement by statement so it can run inside a transaction."""
+    buffer = ""
+    for line in script.splitlines(True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            stmt = buffer.strip()
+            if stmt:
+                conn.execute(stmt)
+            buffer = ""
+    tail = buffer.strip()
+    if tail:
+        conn.execute(tail)
+
+
+def _schema_version(conn: sqlite3.Connection) -> int:
+    exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_meta'"
+    ).fetchone()
+    if not exists:
+        return 0
+    row = conn.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()
+    if not row:
+        return 0
+    try:
+        return int(row["value"] if isinstance(row, sqlite3.Row) else row[0])
+    except (TypeError, ValueError):
+        return 0
+
+
+def _backup_before_migration(conn: sqlite3.Connection, from_version: int) -> Optional[Path]:
+    """Create a SQLite backup copy beside the database before an additive schema upgrade."""
+    raw = os.environ.get("TRIPWISE_BACKUP_ON_MIGRATE", "1").strip().lower()
+    if raw in ("0", "false", "no", "off"):
+        return None
+    src = db_path()
+    if not src.exists():
+        return None
+    out_dir = src.parent / "migration_backups"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = re.sub(r"[^0-9A-Za-z]+", "", clock.iso())
+    dest = out_dir / f"{src.name}.pre-v{SCHEMA_VERSION}-from-v{from_version}-{stamp}.bak"
+    target = sqlite3.connect(str(dest))
+    try:
+        conn.backup(target)
+    finally:
+        target.close()
+    return dest
+
 
 def db_path() -> Path:
     raw = os.environ.get("TRIPWISE_DB", "").strip()
@@ -393,21 +623,32 @@ def init_db() -> None:
     conn = connect()
     try:
         conn.execute("PRAGMA journal_mode = WAL")
-        conn.executescript(DDL)
-        conn.execute(
-            "INSERT INTO schema_meta(key, value) VALUES('schema_version', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (str(SCHEMA_VERSION),),
-        )
-        def _ensure_col(table: str, column: str, ddl: str) -> None:
-            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
-            if column not in cols:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
-
-        _ensure_col("expenses", "paid_by", "TEXT NOT NULL DEFAULT ''")
-        _ensure_col("expenses", "split_with_json", "TEXT NOT NULL DEFAULT '[]'")
-        _ensure_col("notification_outbox", "claimed_by", "TEXT NOT NULL DEFAULT ''")
-        _ensure_col("notification_outbox", "claimed_until", "TEXT NOT NULL DEFAULT ''")
+        current = _schema_version(conn)
+        if current < SCHEMA_VERSION:
+            has_tables = bool(conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT IN ('schema_meta') LIMIT 1"
+            ).fetchone())
+            if has_tables:
+                _backup_before_migration(conn, current)
+            for version, _name, migrate in MIGRATIONS:
+                if current >= version:
+                    continue
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    migrate(conn)
+                    conn.execute(
+                        "INSERT INTO schema_meta(key, value) VALUES('schema_version', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                        (str(version),),
+                    )
+                    conn.execute("COMMIT")
+                    current = version
+                except Exception:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
         try:
             _repair_stored_trips(conn)
         except Exception:

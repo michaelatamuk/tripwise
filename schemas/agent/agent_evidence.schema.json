@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/agent_evidence.schema.json",
+  "title": "AgentEvidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "tripId", "provider", "sourceType", "label", "value", "raw", "method", "fetchedAt"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"type": "string", "pattern": "^evd_"},
+    "tripId": {"type": "string", "minLength": 1},
+    "runId": {"type": ["string", "null"]},
+    "provider": {"type": "string", "minLength": 1},
+    "sourceType": {"type": "string", "enum": ["live", "official", "estimate", "unknown"]},
+    "sourceUrl": {"type": ["string", "null"], "pattern": "^https?://"},
+    "label": {"type": "string", "minLength": 1},
+    "value": {"type": "string"},
+    "raw": {"type": "object"},
+    "method": {"type": "string", "minLength": 1},
+    "fetchedAt": {"type": "string", "format": "date-time"},
+    "freshnessSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "expiresAt": {"type": ["string", "null"], "format": "date-time"}
+  }
+}

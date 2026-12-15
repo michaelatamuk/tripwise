@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/capability_response.schema.json",
+  "title": "AgentCapabilityResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "authMode", "agentEnabled", "schedulerEnabled", "shadowWatches", "capabilities"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "authMode": {"type": "string", "enum": ["local_anonymous", "shared_password", "account"]},
+    "agentEnabled": {"type": "boolean"},
+    "schedulerEnabled": {"type": "boolean"},
+    "shadowWatches": {"type": "boolean"},
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["state", "reason", "reasonKey"],
+        "properties": {
+          "state": {"type": "string", "enum": ["enabled", "enabled_setup", "sample_only", "shadow", "disabled", "unavailable"]},
+          "modes": {"type": "array", "items": {"type": "string"}},
+          "reason": {"type": ["string", "null"]},
+          "reasonKey": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}

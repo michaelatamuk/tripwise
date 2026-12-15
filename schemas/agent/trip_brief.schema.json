@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/trip_brief.schema.json",
+  "title": "TripBrief",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tripId", "autonomyLevel", "quietHours", "limits", "updatedAt"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "tripId": {"type": "string", "minLength": 1},
+    "autonomyLevel": {"type": "integer", "enum": [0, 1]},
+    "goal": {"type": "string", "maxLength": 2000, "default": ""},
+    "origin": {"type": "string", "default": ""},
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "to": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "flexible": {"type": "string", "enum": ["none", "3d", "1w", "month"], "default": "none"}
+      }
+    },
+    "travelers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "adults": {"type": "integer", "minimum": 1, "maximum": 30},
+        "children": {"type": "integer", "minimum": 0, "maximum": 20}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "total": {"type": "number", "minimum": 0},
+        "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+        "hardCap": {"type": "boolean", "default": false}
+      }
+    },
+    "pace": {"type": "string", "enum": ["relaxed", "balanced", "full"], "default": "balanced"},
+    "walkingLimitKmPerDay": {"type": "number", "minimum": 0.5, "maximum": 50, "default": 6},
+    "interests": {"type": "array", "items": {"type": "string"}, "maxItems": 30},
+    "mustSee": {"type": "array", "items": {"type": "string"}, "maxItems": 30},
+    "avoid": {"type": "array", "items": {"type": "string"}, "maxItems": 30},
+    "lockedItemIds": {"type": "array", "items": {"type": "string"}, "default": []},
+    "lockedDays": {"type": "array", "items": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}, "default": []},
+    "quietHours": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timezone"],
+      "properties": {
+        "timezone": {"type": "string", "minLength": 1},
+        "start": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "default": "22:00"},
+        "end": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "default": "07:00"}
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxSteps": {"type": "integer", "minimum": 1, "maximum": 10, "default": 6},
+        "maxToolCalls": {"type": "integer", "minimum": 0, "maximum": 12, "default": 8},
+        "maxSeconds": {"type": "integer", "minimum": 5, "maximum": 120, "default": 30},
+        "modelCallQuotaPerDay": {"type": "integer", "minimum": 0, "maximum": 100, "default": 8}
+      }
+    },
+    "memoryIds": {"type": "array", "items": {"type": "string"}, "default": []},
+    "updatedAt": {"type": "string", "format": "date-time"}
+  }
+}

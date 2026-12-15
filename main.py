@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from config import settings
 from routers.travel import router as travel_router
 from routers.trips import router as trips_router
+from routers.agent import router as agent_router
 from services import store
 from services.errors import TripWiseError
 from fastapi.responses import JSONResponse
@@ -29,6 +30,7 @@ app = FastAPI(title="TripWise", version="2.0.0", description="Multi-Agent Travel
 
 app.include_router(travel_router)
 app.include_router(trips_router)
+app.include_router(agent_router)
 
 
 _watch_poller_task = None

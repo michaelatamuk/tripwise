@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripwise.local/schemas/agent/agent_mission.schema.json",
+  "title": "AgentMission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "tripId", "kind", "title", "status", "budget", "createdAt", "updatedAt"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"type": "string", "minLength": 1},
+    "tripId": {"type": "string", "minLength": 1},
+    "kind": {
+      "type": "string",
+      "enum": ["plan_trip", "edit_trip", "watch_weather", "watch_trip_event", "today_briefing", "reflow_day", "calendar_update", "memory_proposal"]
+    },
+    "title": {"type": "string", "minLength": 1, "maxLength": 160},
+    "status": {"type": "string", "enum": ["active", "paused", "done", "failed", "disabled"]},
+    "goal": {"type": "object"},
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "mode": {"type": "string", "enum": ["manual", "while_open", "interval"]},
+        "everySeconds": {"type": "integer", "minimum": 300},
+        "window": {"type": "object"}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["maxSteps", "maxToolCalls", "maxSeconds"],
+      "properties": {
+        "maxSteps": {"type": "integer", "minimum": 1, "maximum": 10},
+        "maxToolCalls": {"type": "integer", "minimum": 0, "maximum": 12},
+        "maxSeconds": {"type": "integer", "minimum": 5, "maximum": 120},
+        "maxModelCalls": {"type": "integer", "minimum": 0, "maximum": 5},
+        "watchMaxModelCalls": {"type": "integer", "minimum": 0, "maximum": 2}
+      }
+    },
+    "capabilityKey": {"type": ["string", "null"]},
+    "createdBy": {"type": ["string", "null"]},
+    "createdAuthMode": {"type": ["string", "null"], "enum": ["account", "shared_password", "local_anonymous", null]},
+    "lastRunAt": {"type": ["string", "null"]},
+    "nextRunAt": {"type": ["string", "null"]},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"}
+  }
+}
