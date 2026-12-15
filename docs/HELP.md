@@ -1,48 +1,40 @@
 # TripWise help guide
 
-Short guide to planning a trip, using it offline and keeping your data private.
+Short, practical guides for planning a trip, using it on the road and keeping your data yours.
 
-## 1. Start in one click
+## 1. Plan your first trip
 
-Fill in travelers, budget and preferences to plan a new trip. Want to see a
-ready example first? Open **My Trips → Load 5-day demo** (Barcelona & Costa Brava).
+Open **Settings → Planning mode** and choose how TripWise plans: **Deep Planning** (most thorough, needs a local JiuwenSwarm gateway), **Quick Planning** (fast, needs a model API key) or **Instant Preview** (fixed Paris → Barcelona sample, no key or server). Fill in **Trip details**, then pick options in **Choose options** or skip a section, and open **Your trip**. To explore a finished trip first, open **My Trips → Load 5-day demo** (Barcelona & Costa Brava). Planning prices are estimates, not live quotes.
 
-## 2. Open Today while traveling
+## 2. Use Today while traveling
 
-**Work on trip → Today & Watch → Open Today** shows the current day with Now / Next stops, flight
-status, a transit note and travel legs labelled **Estimate** or **Live**. Use
-Rain, Flight delay, Skip walking or Cut cost to preview a change; **Apply day
-change** updates the plan and **Undo** reverts it.
+Go to **Work on trip → On the day → Today & Watch → Open Today**. Pick a day to see what is happening Now and Next. Travel legs marked **Estimate** use straight-line distance from saved coordinates; **Live** appears only when a live route source is connected. Flight status is your own note, not a live airline feed. Choose Rain, Flight delay, Skip walking or Cut today's cost, review the preview, then **Apply day change** or **Discard**; Undo restores the day. Trip Watch alerts are set up in **Settings → Notifications**.
 
 ## 3. Take it offline
 
-**Trip Tools → Download Offline Pack** saves one self-contained HTML file with
-the itinerary, confirmations, phrases, packing list and a schematic route. The
-app keeps the last opened trip and cached pages so it reopens offline.
+Go to **Work on trip → On the day → Offline & Spend → Download Offline Pack**. Save the HTML file on your phone or laptop. It contains your itinerary, confirmations, budget, spend log, phrases, checklist, notes and a schematic route. Maps, weather, photos, live prices and rate refreshes still need a connection. The Offline Pack is generated in English for now.
 
-## 4. Calendar, booking and prices
+## 4. Find the right tool
 
-**Calendar sync** imports `.ics` calendar text, matches events to confirmations
-or flight numbers and changes times only after **Apply**. **Book with provider**
-opens the provider site with dates prefilled; TripWise never stores card
-details. Live prices stay estimates until provider keys are connected.
+Once a trip exists, the trip bar switches between **View trip** (map, itinerary, budget, bookings, packing, sharing) and **Work on trip**. In **Work on trip**:
 
-## 5. Change plans safely
+- **Change the plan:** Change trip, Plan Arena
+- **Check & book:** Check trip, Booking Inbox
+- **On the day:** Today & Watch, Offline & Spend
+- **Understand your trip:** Insights
 
-Change My Trip, Review, Optimize plan and Calendar sync show a preview first.
-Nothing changes until **Apply**, and revisions can be undone. Route distances
-and carbon figures are straight-line estimates, not live traffic.
+**Change trip** previews every edit and offers alternatives when something is locked. **Plan Arena** runs Quick and Deep live for this trip without changing it. **Offline & Spend** also holds Download Offline Pack, Add to Calendar (.ics), Calendar sync, Spend Tracker, Optimize plan, Multi-city plan, For You — Memory and Send feedback.
 
-## 6. Languages, currency and units
+## 5. Your data & privacy
 
-**Settings → Language** switches between English, Русский, עברית (right-to-left)
-and 简体中文 immediately. **Settings → Distance units** switches km/mi. Budget
-currency uses an offline FX reference snapshot, not live rates.
+TripWise works locally without an account. On your own computer, trips, revisions, documents and memories stay in the local database (`data/tripwise.db`), with a browser copy in this browser. Signing in, trip groups, comments, votes, shared expenses and sync are optional. TripWise never collects or stores card details. Back up or restore in **Settings → Privacy & data**. On the free online demo nothing survives a restart: do not enter real booking documents, card details or API keys there.
 
-## 7. Accounts and privacy
+## 6. Quick answers
 
-TripWise works locally without an account. Signing in, trip groups, comments,
-votes, expense splitting and sync are optional and stay on your machine or
-server. Feedback is stored locally only. Back up in **Settings → Data & privacy**.
+- **Instant Preview vs 5-day demo?** Instant Preview is the fixed 2-day Paris → Barcelona sample inside planning. The 5-day demo in My Trips is a richer Barcelona & Costa Brava trip for trying tools.
+- **Why do some parts stay in English?** Core screens are translated into English, Русский, עברית and 简体中文. Some generated trip details, AI answers, deep tool text and the Offline Pack may still be in English. Change the interface in **Settings → Language & region**.
+- **Why will Deep Planning not start?** It needs a local JiuwenSwarm gateway. Use Quick Planning with a model API key or Instant Preview, or check the real engine status in Plan Arena.
+- **Can I undo a change?** Many changes can be undone right after applying, or restore an earlier version from History in the trip actions.
+- **Help language:** Help follows the interface language. Change it in **Settings → Language & region**.
 
 Translated versions: [Русский](HELP-RU.md) · [עברית](HELP-HE.md) · [简体中文](HELP-ZH.md)

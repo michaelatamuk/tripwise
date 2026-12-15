@@ -33,15 +33,17 @@ def test_help_center_has_all_four_languages_and_sections():
     assert i18n.count('"help.title"') >= 3 and i18n.count('"help.button"') >= 3
 
 
-def test_translated_help_docs_exist_with_seven_sections():
+def test_translated_help_docs_exist_with_six_sections():
     expected = {
-        "docs/HELP.md": ["## 1. Start in one click", "## 7. Accounts and privacy"],
-        "docs/HELP-RU.md": ["## 1. Начать в один клик", "## 7. Аккаунт и приватность"],
-        "docs/HELP-HE.md": ["## 1. התחלה בקליק אחד", "## 7. חשבון ופרטיות"],
-        "docs/HELP-ZH.md": ["## 1. 一键开始", "## 7. 账户与隐私"],
+        "docs/HELP.md": ["## 1. Plan your first trip", "## 6. Quick answers", "## 4. Find the right tool"],
+        "docs/HELP-RU.md": ["## 1. Спланировать первую поездку", "## 6. Короткие ответы", "## 4. Найти нужный инструмент"],
+        "docs/HELP-HE.md": ["## 1. לתכנן את הטיול הראשון", "## 6. תשובות מהירות", "## 4. למצוא את הכלי הנכון"],
+        "docs/HELP-ZH.md": ["## 1. 规划第一次旅行", "## 6. 快速回答", "## 4. 找到合适的工具"],
     }
     for rel, markers in expected.items():
         text = _read(rel)
-        assert text.count("## ") == 7, rel
+        assert text.count("## ") == 6, rel
         for m in markers:
             assert m in text, f"{rel} missing {m}"
+        for stale in ("Trip Tools", "Start in one click", "Начать в один клик"):
+            assert stale not in text, f"{rel} still has stale marker {stale}"

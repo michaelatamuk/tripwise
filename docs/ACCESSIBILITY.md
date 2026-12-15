@@ -3,10 +3,10 @@
 ## Automated checks
 
 The release gate runs an offline axe-core audit (vendored at
-`scripts/vendor/axe.min.js`, WCAG 2.1 A/AA tags) against 12 screens:
+`scripts/vendor/axe.min.js`, WCAG 2.1 A/AA tags) against 13 screens:
 welcome, demo overview, Plan stage (Destinations with side rail), Edit trip,
-Today, Calendar sync, Feedback, Optimize plan, Multi-city, Settings, Help
-center, and mobile 390px Edit.
+Today, Calendar sync, Feedback, Optimize plan, Multi-city, Settings —
+Planning & AI, Settings — Notifications, Help center, and mobile 390px Edit.
 
 ```bash
 python scripts/a11y_audit.py --max-impact moderate --json a11y-report.json
