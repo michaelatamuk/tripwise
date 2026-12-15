@@ -9,7 +9,7 @@ from services import store
 from services.errors import TripWiseError
 from services.agent import (
     access, brief as brief_service, config, events as events_service,
-    missions as mission_service, proposals as proposal_service, workflows,
+    missions as mission_service, planning_guard, proposals as proposal_service, workflows,
 )
 
 router = APIRouter(prefix="/api")
@@ -133,3 +133,9 @@ def get_agent_events(trip_id: str, request: Request, afterSeq: int = 0, limit: i
     store.init_db()
     access.require_trip_access(trip_id, request)
     return events_service.list_events(trip_id, after_seq=afterSeq, limit=limit)
+
+
+@router.post("/travel/planning-advisories")
+def post_planning_advisories(body: dict[str, Any] = Body(default_factory=dict)):
+    """Deterministic pre-trip guardrails over a draft planning state (no persistence)."""
+    return planning_guard.advisories_for_draft(body)
