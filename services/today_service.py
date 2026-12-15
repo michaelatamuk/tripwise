@@ -61,6 +61,17 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
         next_item = next((i for i in items if i["status"] == "upcoming"), None) or (items[-1] if items else None)
     bookings = [b for b in (state.get("bookings") or []) if b.get("status") == "confirmed"]
     budget = checker.compute_budget_summary(state)
+    transit_note = ""
+    try:
+        conn = store.connect()
+        try:
+            row = conn.execute("SELECT note FROM trip_day_notes WHERE trip_id=? AND day_index=?",
+                               (trip_id, di)).fetchone()
+            transit_note = row["note"] if row else ""
+        finally:
+            conn.close()
+    except Exception:
+        transit_note = ""
     return {
         "tripId": trip_id, "destination": state.get("destination", ""),
         "nowLocal": (f"{(cur_min // 60):02d}:{(cur_min % 60):02d}"),
@@ -72,10 +83,34 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
         "remainingBudget": budget["remaining"], "allIn": budget["allIn"], "budgetTotal": budget["totalBudget"],
         "weatherSummary": state.get("weatherSnapshot") or {},
         "packingChecked": state.get("packingChecked") or {},
+        "transitNote": transit_note,
     }
 
 
-def build_day_replan_patch(state: dict[str, Any], day_index: int, reason: str, instruction: str = "") -> tuple[dict[str, Any] | None, str]:
+def set_transit_note(trip_id: str, day_index: int, note: str) -> dict[str, Any]:
+    """Save a short transit note for one day (e.g. metro closure, ticket tip)."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    days = (state.get("itinerary") or {}).get("days") or []
+    try:
+        di = int(day_index)
+    except Exception as exc:
+        raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422) from exc
+    if di < 0 or di >= len(days):
+        raise TripWiseError("dayIndex is out of range", code="invalid_schema", status_code=422)
+    clean = str(note or "").strip()[:500]
+    now = clock.iso()
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO trip_day_notes(trip_id, day_index, note, updated_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(trip_id, day_index) DO UPDATE SET note=excluded.note, updated_at=excluded.updated_at",
+            (trip_id, di, clean, now),
+        )
+    return {"dayIndex": di, "note": clean, "updatedAt": now}
+
+
+def build_day_replan_patch(state: dict[str, Any], day_index: int, reason: str, instruction: str = "",
+                           delay_min: int | None = None) -> tuple[dict[str, Any] | None, str]:
     days = (state.get("itinerary") or {}).get("days") or []
     if day_index < 0 or day_index >= len(days):
         return None, ""
@@ -116,16 +151,22 @@ def build_day_replan_patch(state: dict[str, Any], day_index: int, reason: str, i
                             "after": f"{outdoor.get('activity', 'Stop')} — indoor alternative", "deltaMoney": 0})
             why = "Rain expected during the outdoor stop — switched to an indoor option."
     elif r in ("flight_delay", "delay"):
+        try:
+            delay = int(delay_min) if delay_min is not None else 120
+        except (TypeError, ValueError):
+            delay = 120
+        if delay < 15 or delay > 720:
+            delay = 120
         shifted = []
         for it in items:
             t = _minutes(it.get("time"))
             if t is not None and shifted and len(shifted) < 2:
-                new_t = t + 120
+                new_t = t + delay
                 if new_t < 24 * 60:
                     itend = _minutes(it.get("endTime"))
                     fields = {"time": f"{(new_t // 60):02d}:{(new_t % 60):02d}"}
                     if itend is not None:
-                        ne = itend + 120
+                        ne = itend + delay
                         if ne < 24 * 60:
                             fields["endTime"] = f"{(ne // 60):02d}:{(ne % 60):02d}"
                     ops.append({"op": "update_item", "dayIndex": day_index, "itemId": it.get("id"), "fields": fields})
@@ -133,15 +174,16 @@ def build_day_replan_patch(state: dict[str, Any], day_index: int, reason: str, i
             if t is not None:
                 shifted.append(it)
         if not ops:
-            # delay the first timed item by 2h
             first = next((it for it in items if _minutes(it.get("time")) is not None), None)
             if first:
                 t = _minutes(first.get("time"))
-                nt = min(23 * 60 + 59, t + 120)
+                nt = min(23 * 60 + 59, t + delay)
                 ops.append({"op": "update_item", "dayIndex": day_index, "itemId": first.get("id"),
                             "fields": {"time": f"{(nt // 60):02d}:{(nt % 60):02d}"}})
-        changes.append({"kind": "timing", "before": "Original afternoon schedule", "after": "Arrival +2h — check-in/dinner shifted, add buffer"})
-        why = "Arrival delayed by ~2 hours — shifted arrival, check-in and evening plans with extra buffer."
+        human_delay = f"{delay} minutes" if delay < 120 or delay % 60 else f"{delay // 60} hours"
+        changes.append({"kind": "timing", "before": "Original afternoon schedule",
+                        "after": f"Arrival +{delay} min — check-in/dinner shifted, add buffer"})
+        why = f"Arrival delayed by ~{human_delay} — shifted arrival, check-in and evening plans with extra buffer."
     elif r in ("skip_walking", "skip walking", "tired"):
         walk_item = next((it for it in items if "beach" in (it.get("activity") or "").lower() or "walking tour" in (it.get("activity") or "").lower()), None)
         if walk_item is None:
@@ -179,9 +221,18 @@ def _sse(obj: dict[str, Any]) -> str:
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-async def stream_replan_day(trip_id: str, day_index: int, reason: str, instruction: str = "") -> AsyncIterator[str]:
+async def stream_replan_day(trip_id: str, day_index: int, reason: str, instruction: str = "",
+                            delay_min: int | None = None) -> AsyncIterator[str]:
     store.init_db()
     state = store.get_trip_state(trip_id)
+    if (str(reason or "").lower() in ("flight_delay", "delay")) and delay_min is None:
+        try:
+            from services import flight_status_service
+            fs = flight_status_service.get_status(trip_id)
+            if fs.get("set") and fs.get("status") == "delayed" and int(fs.get("delayMin") or 0) >= 15:
+                delay_min = int(fs.get("delayMin"))
+        except Exception:
+            delay_min = None
     ev = 0
 
     def evt(typ: str, **kw: Any) -> str:
@@ -193,7 +244,7 @@ async def stream_replan_day(trip_id: str, day_index: int, reason: str, instructi
     await asyncio.sleep(0.01)
     yield evt("step", name="Understanding disruption", status="done")
     yield evt("step", name="Building day patch", status="running")
-    patch, why = build_day_replan_patch(state, int(day_index), reason, instruction)
+    patch, why = build_day_replan_patch(state, int(day_index), reason, instruction, delay_min=delay_min)
     if patch is None:
         yield evt("step", name="Building day patch", status="done")
         yield evt("error", code="unsupported_instruction", message=why or "Could not build a day patch", details={"suggestions": ["rain", "flight_delay", "skip_walking", "cut_cost"]}, retryable=False)

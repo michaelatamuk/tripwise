@@ -220,6 +220,13 @@ CREATE TABLE IF NOT EXISTS calendar_matches (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_matches_trip ON calendar_matches(trip_id, status);
+CREATE TABLE IF NOT EXISTS trip_day_notes (
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  day_index INTEGER NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (trip_id, day_index)
+);
 CREATE TABLE IF NOT EXISTS provider_quotes (
   id TEXT PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,

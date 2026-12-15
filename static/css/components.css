@@ -472,3 +472,14 @@
 .cal-match-changes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
 .cal-change-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cal-change-label { font-weight: 600; margin-right: 4px; }
+
+/* Today delay banner, transit note, undo banner */
+.today-delay-banner { margin: 6px 0 0; padding: 8px 10px; border: 1px solid rgba(233,196,106,.45); border-radius: 10px; background: rgba(233,196,106,.08); color: #E8D6A8; font-size: 12.5px; line-height: 1.5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.today-delay-banner .btn { flex: 0 0 auto; }
+.today-transit-note textarea { border-radius: 8px; }
+.today-applied-banner { border: 1px solid rgba(42,157,143,.45); }
+@media (max-width: 520px) {
+  .today-delay-banner { align-items: flex-start; }
+  .today-delay-banner .btn { width: 100%; }
+  .today-transit-note .today-watch-sim { flex-wrap: wrap; gap: 6px; }
+}

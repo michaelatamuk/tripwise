@@ -1,7 +1,7 @@
 /* ── S4 Today / Live Companion + day re-plan + Trip Watch alerts ──── */
 (function () {
   function ui() {
-    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, flightStatus: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null };
+    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, flightStatus: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null, noteSaved: '' };
     return S._liveUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
@@ -23,6 +23,7 @@
   async function openTodayModal() {
     const u = ui();
     u.open = true;
+    u.applied = null; u.error = null; u.proposal = null; u.noteSaved = '';
     openModal('todayModal');
     await loadLiveModal();
   }
@@ -119,9 +120,15 @@
     const st = fs.status || 'unknown';
     const flightLabel = (fs.airline ? fs.airline + ' ' : '') + (fs.flightNo || '') || 'Your flight';
     const cur = fs.set ? `<div class="muted today-meta" data-testid="flight-status-current">Current status: <strong>${_esc(labels[st] || st)}</strong>${fs.delayMin ? ` · ${_esc(fs.delayMin)} min` : ''}${fs.gate ? ` · Gate ${_esc(fs.gate)}` : ''}${fs.terminal ? ` · Terminal ${_esc(fs.terminal)}` : ''} · entered by you · updated ${_esc(String(fs.updatedAt || '').replace('T', ' ').replace('Z', ''))}</div>` : '<div class="muted today-meta" data-testid="flight-status-current">No flight status entered yet.</div>';
+    const delayBanner = st === 'delayed'
+      ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight delayed by <strong>${_esc(fs.delayMin || 30)} min</strong>. Shift today's plans by this delay with extra buffer? <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">Re-plan this day</button></div>`
+      : (st === 'cancelled'
+        ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight marked <strong>cancelled</strong>. Check the airline, then re-plan the day or pick a recovery option below. <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">Re-plan this day</button></div>`
+        : '');
     return `<div class="today-flight-status" data-testid="flight-status-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
       <div class="today-watch-head"><div><strong>Flight status — ${_esc(flightLabel)}</strong><div class="muted today-meta">Enter the status shown by the airline; this is saved as your own note, not a live airline feed.</div></div></div>
       ${cur}
+      ${delayBanner}
       <div class="spend-quick" style="margin-top:6px">
         <select id="flightStatusSelect" aria-label="Flight status">
           ${Object.entries(labels).filter(([k])=>k!=='unknown').map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${v}</option>`).join('')}
@@ -132,6 +139,57 @@
       </div>
       <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">Save flight status</button><span class="muted today-meta">Also adds an in-app notification</span></div>
     </div>`;
+  }
+
+  function _transitNoteHtml() {
+    const u = ui();
+    const note = (u.today && u.today.transitNote) || '';
+    return `<div class="today-transit-note" data-testid="transit-note-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
+      <div class="today-watch-head"><div><strong>Transit note for this day</strong><div class="muted today-meta">Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only.</div></div></div>
+      <textarea id="todayTransitNote" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">Save transit note</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
+    </div>`;
+  }
+
+  async function saveTransitNote() {
+    const u = ui();
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    const el = document.getElementById('todayTransitNote');
+    const note = el ? String(el.value || '').trim() : '';
+    try {
+      const res = await window.TripLibrary.api(`/trips/${tripId}/today/note`, {
+        method: 'PUT', body: JSON.stringify({ dayIndex: u.day, note }),
+      });
+      if (u.today) u.today.transitNote = res.note || '';
+      u.noteSaved = 'Saved';
+      const st = document.getElementById('todayNoteStatus'); if (st) st.textContent = 'Saved';
+      showToast('Transit note saved');
+    } catch (e) { showToast(e.message || 'Could not save transit note', 'error'); }
+  }
+
+  function _appliedBannerHtml() {
+    const u = ui();
+    if (!u.applied) return '';
+    return `<div class="review-result proposal today-applied-banner" data-testid="today-applied-banner" style="margin:8px 0">
+      <div class="review-result-title">${_esc(u.applied.label || 'Change applied')}</div>
+      <div class="replan-actions"><button type="button" class="btn small" id="todayUndoBtn" onclick="undoLiveChange()">Undo</button></div>
+    </div>`;
+  }
+
+  async function undoLiveChange() {
+    const u = ui();
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    try {
+      const res = await window.TripLibrary.api(`/trips/${tripId}/undo`, { method: 'POST', body: JSON.stringify({}) });
+      S._serverRevisionSeq = (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      let ok = window._refreshRichLegacyView ? await window._refreshRichLegacyView() : false;
+      if (!ok) ok = await window.TripLibrary.restoreLegacyFromServer(res.trip);
+      window._updateSavedSnapshot();
+      u.applied = null;
+      showToast('Change undone');
+      render();
+      await loadLiveModal();
+    } catch (e) { showToast(e.message || 'Could not undo change', 'error'); }
   }
 
   async function saveFlightStatus() {
@@ -223,8 +281,10 @@
       return;
     }
     if (!u.today) return;
-    el.innerHTML = `${_todayHtml()}
+    el.innerHTML = `${_appliedBannerHtml()}
+      ${_todayHtml()}
       ${_flightStatusHtml()}
+      ${_transitNoteHtml()}
       <div class="today-change" data-testid="something-changed">
         <div class="today-change-title">Something changed?</div>
         <div class="replan-chips">
@@ -251,7 +311,10 @@
     try {
       const res = await fetch('/api/travel/replan-day/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId, dayIndex: u.day, reason, mode: 'sample' }),
+        body: JSON.stringify({
+          tripId, dayIndex: u.day, reason, mode: 'sample',
+          delayMin: (reason === 'flight_delay' && u.flightStatus && u.flightStatus.status === 'delayed') ? Number(u.flightStatus.delayMin || 0) || undefined : undefined,
+        }),
       });
       const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let got = false;
       while (true) {
@@ -291,7 +354,7 @@
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
-      u.busy = false; u.proposal = null; u.applied = true;
+      u.busy = false; u.proposal = null; u.applied = { label: 'Day change applied.' };
       showToast('Day updated');
       render();
       await loadLiveModal();
@@ -357,6 +420,7 @@
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
+      u.applied = { label: 'Recovery applied — you can undo it below.' };
       showToast('Recovery applied');
       render();
       await loadLiveModal();
@@ -383,6 +447,8 @@
   window.applyDayReplan = applyDayReplan;
   window.discardDayReplan = discardDayReplan;
   window.saveFlightStatus = saveFlightStatus;
+  window.saveTransitNote = saveTransitNote;
+  window.undoLiveChange = undoLiveChange;
   window.toggleWatch = toggleWatch;
   window.checkLiveWatch = checkLiveWatch;
   window.simulateWatchAlert = simulateWatchAlert;

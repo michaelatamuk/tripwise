@@ -361,7 +361,8 @@ async def replan_day_stream(body: dict[str, Any] = Body(...)):
     except Exception:
         raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422)
     return StreamingResponse(
-        today_service.stream_replan_day(trip_id, day_index, body.get("reason") or "", body.get("instruction") or ""),
+        today_service.stream_replan_day(trip_id, day_index, body.get("reason") or "", body.get("instruction") or "",
+                                        delay_min=body.get("delayMin")),
         media_type="text/event-stream",
     )
 
@@ -1151,3 +1152,10 @@ def post_calendar_match_apply(trip_id: str, match_id: str, body: dict[str, Any] 
 def post_calendar_match_dismiss(trip_id: str, match_id: str):
     from services import calendar_service
     return calendar_service.dismiss_match(trip_id, match_id)
+
+
+@router.put("/trips/{trip_id}/today/note")
+def put_today_note(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import today_service
+    body = body or {}
+    return today_service.set_transit_note(trip_id, body.get("dayIndex", 0), str(body.get("note") or ""))
