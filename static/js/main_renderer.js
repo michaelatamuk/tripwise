@@ -27,6 +27,7 @@ function render(){
   renderContextBar();
   updateModeBadge();
   const app=document.getElementById("app");
+  app.classList.toggle("brief-stage", S.phase<=2);
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
   const stageBar=S.phase<=2&&typeof renderBriefProgress==="function"?renderBriefProgress()
     :(S.phase>=3&&S.phase<=8&&typeof renderPlanSubtabs==="function"?renderPlanSubtabs():"");

@@ -505,9 +505,12 @@
 .plan-subtab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .plan-subtab.done{color:var(--fg);border-color:rgba(87,199,184,.32)}
 .plan-subtab.done .plan-subtab-icon{color:var(--accent2)}
+.budget-sections{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px;align-items:stretch}
 .budget-section{display:flex;flex-direction:column;gap:10px;border:1px solid var(--border);background:rgba(255,255,255,.02);border-radius:14px;padding:12px 14px}
 .budget-section-title{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-dim)}
 .budget-section-title svg{width:14px;height:14px;color:var(--accent2)}
+#app.brief-stage .btn-row{position:sticky;bottom:6px;z-index:6;margin-top:0;padding:10px 0 6px;background:linear-gradient(to top,var(--bg) 72%,rgba(11,12,16,0));border-radius:0 0 12px 12px}
+@media (max-width:900px){.budget-sections{grid-template-columns:1fr}}
 @media (max-width:640px){
   .stepper .step-stage{padding:6px 7px;gap:5px;min-height:44px}
   .stepper .step-stage .stage-sub{display:none}
