@@ -58,7 +58,8 @@ function renderStepper(){
     {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Choose options"), target:3, can:reachable>=3||!!S.itinerary},
     {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), target:9, can:reachable>=9||!!S.itinerary},
   ];
-  const stages=stageDefs.map(st=>{
+  const sep='<span class="stepper-sep" aria-hidden="true"></span>';
+  const stages=stageDefs.map((st,idx)=>{
     const active=activeStage===st.id && !onManage;
     const canGo=st.can && !active;
     const done=!active && ((st.id==="brief"&&reachable>=3)||(st.id==="plan"&&reachable>=9));
@@ -68,9 +69,10 @@ function renderStepper(){
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
     const doneNote=done?`<span class="stage-done-note">${esc(t("stage.done","Done"))}</span>`:"";
-    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-icon">${icon(done?"check":st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
+    const num=done?icon("check"):(idx+1);
+    const item=`<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-num" aria-hidden="true">${num}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
+    return item+(idx<stageDefs.length-1?sep:"");
   }).join("");
-  const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
   const editLabel=esc(t("summary.edit","Edit"));
   const manageCls="step step-extra"+(onManage?" active":(canManage?"":" disabled"));
