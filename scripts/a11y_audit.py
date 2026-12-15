@@ -88,11 +88,27 @@ def main(argv=None):
         pg.locator("#tripModeWork").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
-        # Today & alerts inline panel
+        # Today & alerts inline panel + Test a day tab
         pg.locator(".summary-tool-btn", has_text="Today & alerts").click()
         pg.wait_for_selector("#todayInlineContent [data-testid=today-legs]", timeout=12000)
         pg.wait_for_timeout(300)
         audit("today-panel")
+        pg.locator('[data-today-tab="testday"]').click()
+        pg.wait_for_selector("#testDayInlineContent [data-testid=trip-simulator]", timeout=12000)
+        pg.wait_for_timeout(300)
+        audit("test-day-panel")
+        # Plan styles inline panel
+        pg.locator(".summary-tool-btn", has_text="Plan styles").click()
+        pg.wait_for_selector("#planStylesInlineContent [data-testid=scenario-compare]", timeout=12000)
+        pg.wait_for_timeout(300)
+        audit("plan-styles-panel")
+        # Check trip -> Facts & sources tab
+        pg.locator(".summary-tool-btn", has_text="Check trip").click()
+        pg.wait_for_selector("#reviewRunBtn", timeout=8000)
+        pg.locator('[data-check-tab="facts"]').click()
+        pg.wait_for_selector("#factsInlineContent [data-testid=claim-ledger]", timeout=12000)
+        pg.wait_for_timeout(300)
+        audit("check-facts-panel")
         # Spending inline panel
         pg.locator(".summary-tool-btn", has_text="Spending").click()
         pg.wait_for_selector("#spendInlineContent [data-testid=spend-summary]", timeout=10000)

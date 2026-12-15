@@ -28,17 +28,17 @@ function renderTradeoffPanelHtml(){
     <div id="tradeoffInlineContent" class="decision-inline decision-modal" data-testid="decision-inline">${typeof window.renderTradeoffInlineBody==="function"?window.renderTradeoffInlineBody():""}</div>
   </div>`;
 }
-function renderInsightsPanelHtml(){
+function renderPlanStylesPanelHtml(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-  const _u=s=>typeof uiText==="function"?uiText(s):s;
-  return `<div class="card edit-inline-card" id="insightsPanel" data-testid="insights-panel">
+  setTimeout(()=>{ if(typeof window.ensurePlanStylesInline==="function") window.ensurePlanStylesInline(); }, 0);
+  return `<div class="card edit-inline-card" id="planStylesPanel" data-testid="plan-styles-panel">
     <div class="review-head">
       <div class="review-head-text">
-        <div class="review-title">${icon("lightning")} ${esc(_u(t("summary.insights","Facts & what-ifs")))}</div>
-        <div class="muted review-sub">${esc(_u("Check the facts, test a day and compare options."))}</div>
+        <div class="review-title">${icon("sparkles")} ${esc(t("summary.planStyles","Plan styles"))}</div>
+        <div class="muted review-sub">${esc(t("work.desc.planStyles","Choose a ready style for this trip — Value, Balanced or Experience."))}</div>
       </div>
     </div>
-    <div id="insightsInlineContent" class="insights-inline insights-modal" data-testid="insights-inline">${typeof window.renderInsightsInlineBody==="function"?window.renderInsightsInlineBody():""}</div>
+    <div id="planStylesInlineContent" class="insights-inline" data-testid="plan-styles-inline"></div>
   </div>`;
 }
 function renderSpendingPanelHtml(){
@@ -82,7 +82,7 @@ function renderEditPanelHtml(tool){
     case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
     case "spending": return renderSpendingPanelHtml();
     case "offline": return typeof renderCalendarSyncPanel === "function" ? renderCalendarSyncPanel() : (typeof renderOfflineCalendarPanel === "function" ? renderOfflineCalendarPanel() : "");
-    case "insights": return renderInsightsPanelHtml();
+    case "styles": return renderPlanStylesPanelHtml();
     default: return "";
   }
 }
@@ -275,7 +275,7 @@ function renderSummary(){
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
   const _eu=s=>typeof uiText==="function"?uiText(s):s;
-  const editToolIds=["change","check","arena","multicity","bookings","today","spending","offline","insights"];
+  const editToolIds=["change","check","styles","arena","multicity","bookings","today","spending","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const editPanel=(id,html)=>`<section class="edit-panel" data-edit-panel="${id}" ${editTool===id?"":"hidden"}>${html}</section>`;
   const editTripLabel=dest?`${dest.name}${dest.country?`, ${dest.country}`:""}`:t("summary.editTrip","Edit trip");
@@ -387,7 +387,7 @@ function renderSummaryFooter(){
 }
 function renderWorkRail(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-  const editToolIds=["change","check","arena","multicity","bookings","today","spending","offline","insights"];
+  const editToolIds=["change","check","styles","arena","multicity","bookings","today","spending","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const btn=(id,ico,label,desc)=>{
     const on=editTool===id;
@@ -402,8 +402,9 @@ function renderWorkRail(){
         <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
         <div class="edit-tool-group-btns">
           ${btn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
-          ${btn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems and apply safe fixes."))}
-          ${btn("arena","sparkles",t("summary.planArena","Compare ways to plan"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
+          ${btn("styles","sparkles",t("summary.planStyles","Plan styles"),t("work.desc.planStyles","Choose a ready style for this trip — Value, Balanced or Experience."))}
+          ${btn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems, check facts and apply safe fixes."))}
+          ${btn("arena","lightning",t("summary.planArena","Quick vs Deep"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
           ${btn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}
         </div>
       </div>
@@ -416,15 +417,9 @@ function renderWorkRail(){
       <div class="edit-tool-group">
         <div class="edit-tool-group-title">${esc(t("work.groupDay","On the day"))}</div>
         <div class="edit-tool-group-btns">
-          ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, the forecast and Trip Watch alerts."))}
+          ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, test a day, the forecast and Trip Watch alerts."))}
           ${btn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
           ${btn("offline","refresh",t("summary.calendarSync","Calendar sync"),t("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}
-        </div>
-      </div>
-      <div class="edit-tool-group">
-        <div class="edit-tool-group-title">${esc(t("work.groupUnderstand","Understand your trip"))}</div>
-        <div class="edit-tool-group-btns">
-          ${btn("insights","lightning",t("summary.insights","Facts & what-ifs"),t("work.desc.insights","Check the facts, test a day and compare options."))}
         </div>
       </div>
     </div>

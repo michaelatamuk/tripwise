@@ -7,15 +7,19 @@
   const SEV_LABEL = { blocker: "Blocker", warning: "Warning", info: "Info" };
 
   function ui() {
-    if (!S._reviewUI) S._reviewUI = { running: false, workflow: [], review: null, error: null, applied: null, busy: false };
+    if (!S._reviewUI) S._reviewUI = { running: false, workflow: [], review: null, error: null, applied: null, busy: false, tab: 'issues' };
+    if (!S._reviewUI.tab) S._reviewUI.tab = 'issues';
     return S._reviewUI;
   }
+  function _t(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
 
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
 
   function renderReviewBoard() {
     const u = ui();
+    const tab = u.tab === 'facts' ? 'facts' : 'issues';
     const btnLabel = u.running ? 'Checking…' : (u.review ? 'Check again' : 'Check my trip');
+    setTimeout(() => { if (tab === 'facts' && typeof window.ensureFactsInline === 'function') window.ensureFactsInline(); }, 0);
     return `<div class="card review-bar" id="reviewBar" data-testid="review-bar">
       <div class="review-head">
         <div class="review-head-text">
@@ -24,9 +28,32 @@
         </div>
         <button type="button" class="btn small primary" id="reviewRunBtn" onclick="runTripReview()" ${u.running || u.busy ? 'disabled' : ''}>${btnLabel}</button>
       </div>
-      <div id="reviewStatus" aria-live="polite">${_reviewStatusHtml()}</div>
+      <div class="insight-tabs check-tabs" role="tablist" aria-label="${esc(_t('check.tabsLabel', 'Check trip sections'))}">
+        <button type="button" class="insight-tab${tab === 'issues' ? ' active' : ''}" role="tab" aria-selected="${tab === 'issues' ? 'true' : 'false'}" data-check-tab="issues" onclick="reviewSetTab('issues')">${esc(_t('check.issues', 'Issues'))}</button>
+        <button type="button" class="insight-tab${tab === 'facts' ? ' active' : ''}" role="tab" aria-selected="${tab === 'facts' ? 'true' : 'false'}" data-check-tab="facts" onclick="reviewSetTab('facts')">${esc(_t('insights.tabFacts', 'Facts & sources'))}</button>
+      </div>
+      <div data-check-pane="issues" ${tab === 'issues' ? '' : 'hidden'}>
+        <div id="reviewStatus" aria-live="polite">${_reviewStatusHtml()}</div>
+      </div>
+      <div data-check-pane="facts" ${tab === 'facts' ? '' : 'hidden'}>
+        <div id="factsInlineContent" class="facts-inline" data-testid="facts-inline"></div>
+      </div>
     </div>`;
   }
+  function reviewSetTab(id) {
+    const u = ui();
+    const next = id === 'facts' ? 'facts' : 'issues';
+    if (u.tab === next) return;
+    u.tab = next;
+    document.querySelectorAll('[data-check-tab]').forEach(b => {
+      const on = b.dataset.checkTab === next;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-check-pane]').forEach(p => { p.hidden = p.dataset.checkPane !== next; });
+    if (next === 'facts' && typeof window.ensureFactsInline === 'function') window.ensureFactsInline();
+  }
+  window.reviewSetTab = reviewSetTab;
 
   function _findingHtml(f) {
     const sev = f.severity || 'info';

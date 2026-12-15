@@ -758,9 +758,10 @@ def run_v2_tools_flow(browser):
     check(stepper_state["active"] == "trip" and "done" in stepper_state["plan"], "Work on trip highlights Your trip as the current stage (Choose options is Done, not current)", stepper_state)
     check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
-    required_tools = ["Change trip", "Check trip", "Compare ways to plan", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Calendar sync", "Facts & what-ifs"]
+    required_tools = ["Change trip", "Plan styles", "Check trip", "Quick vs Deep", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Calendar sync"]
     check(all(any(label in b for b in btns) for label in required_tools), "all 9 work tools present in flat rail", btns)
     check(page.locator(".summary-tool-btn").count() == 9 and page.locator("#tripToolsBar").count() == 0, "Work rail has 9 peer jobs and no nested Trip Tools drawer")
+    check(not any("Facts & what-ifs" in b or "Understand your trip" in b for b in btns) and page.locator(".edit-tool-group-title", has_text="Understand your trip").count() == 0, "Work rail no longer has the grab-bag Facts & what-ifs tool or Understand group")
     check(page.locator(".summary-tool-btn[data-edit-tool=tradeoffs]").count() == 0, "Tradeoffs demo card is not a separate work tool")
     page.locator(".summary-tool-btn", has_text="Change trip").click()
     page.wait_for_timeout(400)
@@ -813,21 +814,32 @@ def run_v2_tools_flow(browser):
 
     # Tradeoffs was removed as a separate card; locked conflicts/choices stay contextual in Change trip.
 
-    # Facts & what-ifs (was Insights)
-    page.locator(".summary-tool-btn", has_text="Facts & what-ifs").click()
-    page.wait_for_function("!!document.querySelector('[data-testid=claim-ledger]')", timeout=15000)
-    check(not page.locator("#insightsModal").is_visible() and page.locator("[data-edit-panel=insights]").is_visible(), "Insights opens inline in the work panel, not a popup")
-    check(page.locator(".insight-tab").count() == 4 and page.locator(".insight-tab-panel:not([hidden])").count() == 1, "Insights uses 4 focused tabs with one panel visible")
-    check(page.locator(".insight-section").count() == 4, "Insights panel has 4 sections (share-link duplicate removed)")
-    check(page.locator(".claim-row").count() >= 5, "Claim Ledger lists claims")
-    check(page.locator(".scenario-card").count() == 3, "Scenario Compare shows 3 variants")
-    page.locator('[data-insight-tab="share"]').click()
-    page.wait_for_timeout(200)
-    check(page.locator("#shareCreateBtn").count() == 0 and page.locator(".share-link-row").count() == 0 and page.locator('[data-insight-panel="share"] [data-testid=evals-strip]').is_visible(), "Insights Details tab shows run metrics only; duplicate server share-link UI is gone")
-    check("Share" not in page.locator('[data-insight-tab="share"]').inner_text(), "Details tab no longer advertises a second share link")
-    shot(page, "desktop_12_insights_modal")
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
+    # Plan styles is its own tool (Compare plans moved out of Facts & what-ifs)
+    page.locator(".summary-tool-btn", has_text="Plan styles").click()
+    page.wait_for_selector("#planStylesInlineContent [data-testid=scenario-compare]", timeout=15000)
+    check(page.locator("[data-edit-panel=styles]").is_visible() and page.locator(".scenario-card").count() == 3, "Plan styles is its own tool with 3 ready variants")
+    check(page.locator("#insightsModal").count() == 0 and page.locator("#insightsInlineContent").count() == 0, "Facts & what-ifs grab-bag panel is gone")
+    check(page.locator("#shareCreateBtn").count() == 0 and page.locator(".share-link-row").count() == 0, "No duplicate server share-link UI")
+    shot(page, "desktop_12_plan_styles")
+
+    # Check trip -> Issues + Facts & sources tabs
+    page.locator(".summary-tool-btn", has_text="Check trip").click()
+    page.wait_for_selector("#reviewRunBtn", timeout=8000)
+    page.locator('[data-check-tab="facts"]').click()
+    page.wait_for_selector("#factsInlineContent [data-testid=claim-ledger]", timeout=15000)
+    check(page.locator('[data-check-pane="issues"]').is_hidden() and page.locator('[data-check-pane="facts"]').is_visible(), "Check trip has Issues and Facts & sources tabs")
+    check(page.locator("#factsInlineContent .claim-row").count() >= 5, "Check trip Facts & sources lists claims")
+
+    # Today & alerts -> Test a day tab
+    page.locator(".summary-tool-btn", has_text="Today & alerts").click()
+    page.wait_for_selector("#todayInlineContent [data-testid=today-legs]", timeout=12000)
+    page.locator('[data-today-tab="testday"]').click()
+    page.wait_for_selector("#testDayInlineContent [data-testid=trip-simulator]", timeout=15000)
+    check(page.locator("#testDayInlineContent").is_visible() and page.locator("#todayInlineContent").is_hidden(), "Test a day lives as a tab in Today & alerts")
+    check(page.locator("#testDayInlineContent .arena-badge").count() == 1 and page.locator("#testDayInlineContent .sim-conflict, #testDayInlineContent .booking-match").count() >= 1, "Test a day shows estimates/no-conflict state for the chosen day")
+    page.locator('[data-today-tab="today"]').click()
+    page.wait_for_timeout(150)
+    check(page.locator("#todayInlineContent").is_visible(), "Today & alerts tab returns to day view")
 
     assert_no_overflow(page, "v2 tools desktop")
     check(len(errors) == 0, "v2 tools flow has zero console/page errors", errors[:5])

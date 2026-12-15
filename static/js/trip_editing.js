@@ -96,8 +96,8 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
-const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'multicity', 'bookings', 'today', 'spending', 'offline', 'insights'];
-const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', multicity: 'mcOrigin', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', spending: 'spendQuickInput', offline: 'calPaste' };
+const _EDIT_TOOL_IDS = ['change', 'check', 'styles', 'arena', 'multicity', 'bookings', 'today', 'spending', 'offline'];
+const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', styles: '', arena: 'arenaRunBtn', multicity: 'mcOrigin', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', spending: 'spendQuickInput', offline: 'calPaste' };
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
   const next = _editToolId(tool);

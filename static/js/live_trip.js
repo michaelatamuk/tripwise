@@ -1,7 +1,7 @@
 /* ── S4 Today / Live Companion + day re-plan + Trip Watch alerts ──── */
 (function () {
   function ui() {
-    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, flightStatus: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null, noteSaved: '' };
+    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", tab: 'today', today: null, watch: null, flightStatus: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null, noteSaved: '' };
     return S._liveUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
@@ -12,19 +12,52 @@
     setTimeout(() => {
       if (!document.getElementById('todayInlineContent')) return;
       const u = ui();
+      if ((u.tab || 'today') === 'testday') {
+        if (typeof window.ensureTestDayInline === 'function') window.ensureTestDayInline();
+        return;
+      }
       if (u.today) _renderTodayContent();
       else if (!u.loading) openTodayInline(false);
     }, 0);
+    const tab = ui().tab === 'testday' ? 'testday' : 'today';
+    const tabBtn = (id, label) => `<button type="button" class="insight-tab${tab === id ? ' active' : ''}" role="tab" aria-selected="${tab === id ? 'true' : 'false'}" data-today-tab="${id}" onclick="todaySetTab('${id}')">${_esc(label)}</button>`;
     return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
       <div class="review-head">
         <div class="review-head-text">
           <div class="review-title">${_esc(_t("today.cardTitle","Today & alerts"))}</div>
           <div class="muted review-sub">${_esc(_t("today.cardSub","Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control."))}</div>
         </div>
-        <button type="button" class="btn small" id="todayOpenBtn" onclick="openTodayInline(true)">${_esc(_t("today.refresh","Refresh Today"))}</button>
+        <button type="button" class="btn small" id="todayOpenBtn" onclick="openTodayInline(true)" ${tab === 'testday' ? 'hidden' : ''}>${_esc(_t("today.refresh","Refresh Today"))}</button>
       </div>
-      <div id="todayInlineContent" class="today-inline" data-testid="today-inline"></div>
+      <div class="insight-tabs today-tabs" role="tablist" aria-label="${_esc(_t("today.tabsLabel","Today sections"))}">
+        ${tabBtn('today', _t("today.tabToday","Today & alerts"))}
+        ${tabBtn('testday', _t("insights.tabDay","Test a day"))}
+      </div>
+      <div id="todayInlineContent" class="today-inline" data-testid="today-inline" ${tab === 'testday' ? 'hidden' : ''}></div>
+      <div id="testDayInlineContent" class="testday-inline" data-testid="testday-inline" ${tab === 'today' ? 'hidden' : ''}></div>
     </div>`;
+  }
+
+  function todaySetTab(id) {
+    const u = ui();
+    const next = id === 'testday' ? 'testday' : 'today';
+    u.tab = next;
+    const todayEl = document.getElementById('todayInlineContent');
+    const testEl = document.getElementById('testDayInlineContent');
+    if (todayEl) todayEl.hidden = next === 'testday';
+    if (testEl) testEl.hidden = next !== 'testday';
+    const refresh = document.getElementById('todayOpenBtn');
+    if (refresh) refresh.hidden = next === 'testday';
+    document.querySelectorAll('[data-today-tab]').forEach(b => {
+      const on = b.dataset.todayTab === next;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (next === 'testday') {
+      if (typeof window.ensureTestDayInline === 'function') window.ensureTestDayInline();
+    } else if (!u.today && !u.loading) {
+      openTodayInline(false);
+    }
   }
 
   function closeTodayModal() { closeModal('todayModal'); S._liveUI.open = false; }
@@ -485,6 +518,7 @@
   window.closeTodayModal = closeTodayModal;
   window.todaySetDay = todaySetDay;
   window.todaySetTime = todaySetTime;
+  window.todaySetTab = todaySetTab;
   window.runDayReplan = runDayReplan;
   window.applyDayReplan = applyDayReplan;
   window.discardDayReplan = discardDayReplan;

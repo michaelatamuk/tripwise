@@ -1,35 +1,24 @@
-/* ── S7 Insights: Claim Ledger, Scenario Compare, Simulator, Evals ── */
+/* ── Plan styles, Test a day, Facts & sources ───────────────────────── */
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function _t(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
-  function ui() { if (!S._insightsUI) S._insightsUI = { loading: false, claims: null, scenarios: null, sim: null, evals: null, share: null, error: null, busy: false, tab: 'plans' }; return S._insightsUI; }
-  function _host() {
-    return document.getElementById('insightsInlineContent') || document.getElementById('insightsContent');
-  }
-  const LOADING_HTML = '<div class="muted" style="padding:14px 2px">Loading claims, scenarios, simulator &amp; evals…</div>';
-
-  function _bodyHtml() {
-    const u = ui();
-    if (u.error) {
-      return `<div class="review-result conflict"><div class="review-result-text">${_esc(u.error)}</div></div>`;
-    }
-    if (u.loading || !u.claims) return LOADING_HTML;
-    const tab = ['plans', 'day', 'facts', 'share'].includes(u.tab) ? u.tab : 'plans';
-    const claims = u.claims || {};
-    const cov = claims.coverage || {};
-    const FIELD_LABELS = {
-      'flights.price': 'Flight price',
-      'hotel.price': 'Hotel price',
-      'hotel.availability': 'Hotel availability',
-      'attractions.att.price': 'Attraction price',
-      'opening.mercat_del_born': 'Mercat del Born hours',
-      'weather.day2': 'Day 2 weather'
+  function ui() {
+    if (!S._tripExtrasUI) S._tripExtrasUI = {
+      scenarios: null, scenariosLoaded: false, scenariosLoading: false, scenariosError: '',
+      sim: null, simDay: null, simLoaded: false, simLoading: false, simError: '',
+      claims: null, claimsLoaded: false, claimsLoading: false, claimsError: '',
+      busy: false
     };
-    const claimRows = (claims.claims || []).map(c => {
-      const raw = String(c.field || '');
-      const label = FIELD_LABELS[raw] || raw.replace(/[._]+/g, ' ').replace(/\b\w/g, m => m.toUpperCase());
-      return `<div class="claim-row" data-claim-field="${_esc(c.field)}"><span class="claim-field">${_esc(label)}</span><span>${_esc(c.value)}</span><span class="claim-source src-${_esc(c.sourceType)}">${_esc(c.sourceType)}</span></div>`;
-    }).join('');
+    return S._tripExtrasUI;
+  }
+  const LOADING = (label) => `<div class="muted" style="padding:14px 2px">${_esc(label)}</div>`;
+  const ERROR = (msg) => `<div class="review-result conflict" role="alert"><div class="review-result-text">${_esc(msg || 'Could not load this section')}</div></div>`;
+
+  // ── Plan styles (Value / Balanced / Experience) ──────────────────
+  function _planStylesHtml() {
+    const u = ui();
+    if (u.scenariosLoading && !u.scenarios) return LOADING('Loading plan styles…');
+    if (u.scenariosError && !u.scenarios) return ERROR(u.scenariosError);
     const sc = u.scenarios || {};
     const variants = (sc.variants || []).map(v => `<div class="scenario-card" data-scenario-id="${_esc(v.variantId)}">
       <div class="scenario-head"><strong>${_esc(v.label)}</strong><span class="arena-badge">$${_esc(v.allInCost)}</span></div>
@@ -38,111 +27,37 @@
       <div class="scenario-highlights">${(v.highlights || []).map(h => `<span class="chip">${_esc(h)}</span>`).join('')}</div>
       <button type="button" class="btn small scenario-choose" onclick="chooseScenario('${_esc(v.variantId)}')">Choose ${_esc(v.label)}</button>
     </div>`).join('');
-    const sim = u.sim || {};
-    const conf = (sim.conflicts || []).map(f => `<div class="sim-conflict"><span class="review-sev">${_esc(f.severity)}</span> <span class="sim-conflict-title">${_esc(f.title)}</span></div>`).join('');
-    const ev = u.evals || {};
-    const runs = (ev.runs || []).map(r => `<div class="eval-row"><span>${_esc(r.mode)} · ${_esc(r.source)}</span><strong>${r.elapsedMs != null ? (r.elapsedMs / 1000).toFixed(1) + 's' : '—'}</strong><span>${r.tokensReported ? ((r.tokensIn || 0) + (r.tokensOut || 0)) + ' tok' : '— tok'}</span><span>critic ${_esc(r.criticRevisions ?? 0)}</span></div>`).join('') || '<div class="muted" style="font-size:12.5px">No runs recorded yet — run Plan Arena or a plan step.</div>';
-    const tabs = [
-      ['plans', _t('insights.tabPlans', 'Compare plans')],
-      ['day', _t('insights.tabDay', 'Test a day')],
-      ['facts', _t('insights.tabFacts', 'Facts & sources')],
-      ['share', _t('insights.tabShare', 'Details')]
-    ];
-    const tabsHtml = tabs.map(([id, label]) => `<button type="button" class="insight-tab${tab === id ? ' active' : ''}" role="tab" aria-selected="${tab === id ? 'true' : 'false'}" data-insight-tab="${id}" onclick="insightsSetTab('${id}')">${esc(label)}</button>`).join('');
-    return `<div class="insight-tabs" role="tablist" aria-label="${esc(_t('insights.tabsLabel', 'Insights sections'))}">${tabsHtml}</div>
-      <div class="insight-tab-panel" data-insight-panel="plans" ${tab === 'plans' ? '' : 'hidden'}>
-        <section class="insight-section" data-testid="scenario-compare">
-          <div class="insight-head"><strong>${esc(_t('insights.compareTitle', 'Choose a plan style'))}</strong><span class="muted">base all-in $${_esc(sc.baseAllIn)} of $${_esc(sc.budgetTotal)}</span></div>
-          <div class="muted insight-sub">${esc(_t('insights.compareSub', 'Three ready versions of this trip. Choosing one applies it — you can Undo.'))}</div>
-          <div class="scenario-grid">${variants}</div>
-        </section>
-      </div>
-      <div class="insight-tab-panel" data-insight-panel="day" ${tab === 'day' ? '' : 'hidden'}>
-        <section class="insight-section" data-testid="trip-simulator">
-          <div class="insight-head"><strong>${esc(_t('insights.dayTitle', 'Test a day'))} · Day ${_esc((sim.dayIndex ?? 0) + 1)}: ${_esc(sim.dayTitle || '')}</strong><span class="arena-badge">${_esc((sim.estimates || {}).label || 'Estimated')}</span></div>
-          <div class="muted insight-sub">${esc(_t('insights.daySub', 'See what happens if something changes on one day. Estimates only — not live traffic.'))}</div>
-          <div class="sim-conflicts">${conf || `<div class="booking-match">${esc(_t('insights.noConflicts', 'No conflicts for this day.'))}</div>`}</div>
-          ${conf ? `<button type="button" class="btn small" id="simFixBtn" onclick="fixSimulatedDay()">${esc(_t('insights.fixDay', 'Fix this day'))}</button>` : ''}
-        </section>
-      </div>
-      <div class="insight-tab-panel" data-insight-panel="facts" ${tab === 'facts' ? '' : 'hidden'}>
-        <section class="insight-section" data-testid="claim-ledger">
-          <div class="insight-head"><strong>${esc(_t('insights.factsTitle', 'Where the numbers come from'))}</strong><span class="arena-badge">Verified ${_esc(cov.verified ?? 0)}/${_esc(cov.total ?? 0)} · ${_esc(cov.percent ?? 0)}%</span></div>
-          <div class="muted insight-sub">${esc(_t('insights.factsSub', 'Verified facts have a source URL. Everything else is clearly marked as an estimate.'))}</div>
-          <div class="claim-list">${claimRows}</div>
-        </section>
-      </div>
-      <div class="insight-tab-panel" data-insight-panel="share" ${tab === 'share' ? '' : 'hidden'}>
-        <details class="insight-advanced" open>
-          <summary>${esc(_t('insights.technical', 'Technical details — run metrics'))}</summary>
-          <section class="insight-section" data-testid="evals-strip">
-            <div class="insight-head"><strong>${esc(_t('insights.evalsTitle', 'Recent run metrics'))}</strong><span class="muted">missing values show ?</span></div>
-            <div class="eval-list">${runs}</div>
-          </section>
-        </details>
-      </div>`;
+    return `<section class="insight-section" data-testid="scenario-compare">
+      <div class="insight-head"><strong>${esc(_t('insights.compareTitle', 'Choose a plan style'))}</strong><span class="muted">base all-in $${_esc(sc.baseAllIn ?? 0)} of $${_esc(sc.budgetTotal ?? 0)}</span></div>
+      <div class="muted insight-sub">${esc(_t('insights.compareSub', 'Three ready versions of this trip. Choosing one applies it — you can Undo.'))}</div>
+      <div class="scenario-grid">${variants || `<div class="muted">${esc(_t('insights.noStyles', 'No plan styles available for this trip yet.'))}</div>`}</div>
+    </section>`;
   }
-
-  function insightsSetTab(id) {
-    const u = ui();
-    u.tab = ['plans', 'day', 'facts', 'share'].includes(id) ? id : 'plans';
-    document.querySelectorAll('[data-insight-tab]').forEach(b => {
-      const on = b.dataset.insightTab === u.tab;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    document.querySelectorAll('[data-insight-panel]').forEach(p => { p.hidden = p.dataset.insightPanel !== u.tab; });
-  }
-
-  function _render() {
-    const el = _host();
+  function _renderPlanStylesHost() {
+    const el = document.getElementById('planStylesInlineContent');
     if (!el) return;
-    el.innerHTML = _bodyHtml();
+    el.innerHTML = _planStylesHtml();
     if (typeof translateDom === 'function') translateDom(el);
   }
-
-  async function _load(el) {
+  async function loadPlanStylesInline(force) {
     const u = ui();
-    u.loading = true; u.error = null;
-    if (el) { el.innerHTML = LOADING_HTML; if (typeof translateDom === 'function') translateDom(el); }
+    if (u.scenariosLoading) return;
+    if (u.scenariosLoaded && !force) { _renderPlanStylesHost(); return; }
+    u.scenariosLoading = true; u.scenariosError = '';
+    _renderPlanStylesHost();
     try {
       const tripId = await window._tripEnsureBackend();
-      const dayIndex = Math.min(1, Math.max(0, ((S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1) - 1)));
-      const [claims, scenarios, sim, evals] = await Promise.all([
-        window.TripLibrary.api(`/trips/${tripId}/claims`),
-        window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }) }),
-        window.TripLibrary.api('/travel/simulate-day', { method: 'POST', body: JSON.stringify({ tripId, dayIndex }) }),
-        window.TripLibrary.api('/evals?limit=10'),
-      ]);
-      u.claims = claims; u.scenarios = scenarios; u.sim = sim; u.evals = evals;
-      u.loading = false;
-      _render();
+      u.scenarios = await window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: S.serverMode === 'sample' ? 'sample' : 'auto' }) });
+      u.scenariosLoaded = true;
     } catch (e) {
-      u.loading = false; u.error = e.message || 'Could not load insights';
-      _render();
+      u.scenariosError = e.message || 'Could not load plan styles';
     }
+    u.scenariosLoading = false;
+    _renderPlanStylesHost();
   }
-
-  async function openInsightsModal() {
-    openModal('insightsModal');
-    await _load(document.getElementById('insightsContent'));
-  }
-  async function loadInsightsInline() {
-    const el = document.getElementById('insightsInlineContent');
-    if (!el) return;
-    await _load(el);
-  }
-
-  function closeInsightsModal() { closeModal('insightsModal'); }
-
-  async function _refreshAfterChange() {
-    if (S._summaryView === 'manage' && S._editTool === 'insights') {
-      render();
-      await loadInsightsInline();
-    } else {
-      closeInsightsModal();
-      render();
-    }
+  function ensurePlanStylesInline() {
+    if (!document.getElementById('planStylesInlineContent')) return;
+    loadPlanStylesInline(false);
   }
 
   async function chooseScenario(variantId) {
@@ -157,32 +72,153 @@
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast(`Scenario chosen: ${variantId}`);
-      await _refreshAfterChange();
+      u.scenariosLoaded = false;
+      if (typeof render === 'function') render();
     } catch (e) { showToast(e.message || 'Could not choose scenario', 'error'); }
     u.busy = false;
   }
 
+  // ── Test a day (moved into Today & alerts) ───────────────────────
+  function _simDayTitle(di) {
+    const days = (S.itinerary && S.itinerary.days) || [];
+    const d = days[di] || {};
+    return d.title || '';
+  }
+  function _testDayHtml() {
+    const u = ui();
+    if (u.simLoading && !u.sim) return LOADING('Testing this day…');
+    if (u.simError && !u.sim) return ERROR(u.simError);
+    const sim = u.sim || {};
+    const days = (S.itinerary && S.itinerary.days) || [];
+    const dayCount = Math.max(1, days.length);
+    const activeDay = sim.dayIndex != null ? Number(sim.dayIndex) : (u.simDay != null ? u.simDay : 0);
+    const opts = days.map((d, i) => `<option value="${i}" ${i === activeDay ? 'selected' : ''}>${i + 1}${d && d.title ? ' · ' + _esc(d.title) : ''}</option>`).join('');
+    const dayTitle = sim.dayTitle || (days[activeDay] && days[activeDay].title) || '';
+    const conf = (sim.conflicts || []).map(f => `<div class="sim-conflict"><span class="review-sev">${_esc(f.severity)}</span> <span class="sim-conflict-title">${_esc(f.title)}</span></div>`).join('');
+    return `<section class="insight-section" data-testid="trip-simulator">
+      <div class="insight-head"><strong>${esc(_t('insights.dayTitle', 'Test a day'))} · ${_esc(activeDay + 1)}${dayTitle ? ': ' + _esc(dayTitle) : ''}</strong><span class="arena-badge">${_esc((sim.estimates || {}).label || 'Estimated')}</span></div>
+      <div class="muted insight-sub">${esc(_t('insights.daySub', 'See what happens if something changes on one day. Estimates only — not live traffic.'))}</div>
+      ${dayCount > 1 ? `<label class="sim-day-picker" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg-dim);margin:4px 0 8px">${esc(_t('insights.pickDay', 'Day to test'))}
+        <select id="simDaySelect" onchange="testDaySetDay(this.value)" aria-label="${esc(_t('insights.pickDay', 'Day to test'))}">${opts}</select>
+      </label>` : ''}
+      <div class="sim-conflicts">${conf || `<div class="booking-match">${esc(_t('insights.noConflicts', 'No conflicts for this day.'))}</div>`}</div>
+      ${conf ? `<button type="button" class="btn small" id="simFixBtn" onclick="fixSimulatedDay()">${esc(_t('insights.fixDay', 'Fix this day'))}</button>` : ''}
+    </section>`;
+  }
+  function _renderTestDayHost() {
+    const el = document.getElementById('testDayInlineContent');
+    if (!el) return;
+    el.innerHTML = _testDayHtml();
+    if (typeof translateDom === 'function') translateDom(el);
+  }
+  async function loadTestDayInline(force) {
+    const u = ui();
+    if (u.simLoading) return;
+    if (u.simLoaded && !force) { _renderTestDayHost(); return; }
+    u.simLoading = true; u.simError = '';
+    _renderTestDayHost();
+    try {
+      const tripId = await window._tripEnsureBackend();
+      const dayCount = Math.max(1, (S.itinerary && S.itinerary.days ? S.itinerary.days.length : 1));
+      if (u.simDay == null || u.simDay < 0 || u.simDay >= dayCount) u.simDay = Math.min(1, dayCount - 1);
+      u.sim = await window.TripLibrary.api('/travel/simulate-day', { method: 'POST', body: JSON.stringify({ tripId, dayIndex: u.simDay }) });
+      u.simLoaded = true;
+    } catch (e) {
+      u.simError = e.message || 'Could not test this day';
+    }
+    u.simLoading = false;
+    _renderTestDayHost();
+  }
+  async function testDaySetDay(value) {
+    const u = ui();
+    const n = parseInt(value, 10);
+    if (!Number.isFinite(n)) return;
+    u.simDay = Math.max(0, n);
+    u.simLoaded = false;
+    await loadTestDayInline(true);
+  }
+  function ensureTestDayInline() {
+    if (!document.getElementById('testDayInlineContent')) return;
+    loadTestDayInline(false);
+  }
   async function fixSimulatedDay() {
     const u = ui(); if (u.busy || !S._serverTripId) return;
     u.busy = true;
     try {
       const sim = u.sim || {};
+      const dayIndex = sim.dayIndex != null ? Number(sim.dayIndex) : (u.simDay || 0);
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/simulate-day/fix`, {
-        method: 'POST', body: JSON.stringify({ dayIndex: sim.dayIndex || 0, baseRevisionSeq: S._serverRevisionSeq }),
+        method: 'POST', body: JSON.stringify({ dayIndex, baseRevisionSeq: S._serverRevisionSeq }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       showToast('Day fixed');
-      await _refreshAfterChange();
+      u.simLoaded = false;
+      if (typeof render === 'function') render();
     } catch (e) { showToast(e.message || 'No automatic fix for this day', 'error'); }
     u.busy = false;
   }
+  window.testDaySetDay = testDaySetDay;
 
-  window.openInsightsModal = openInsightsModal;
-  window.loadInsightsInline = loadInsightsInline;
-  window.renderInsightsInlineBody = _bodyHtml;
-  window.insightsSetTab = insightsSetTab;
-  window.closeInsightsModal = closeInsightsModal;
+  // ── Facts & sources (moved into Check trip) ──────────────────────
+  const FIELD_LABELS = {
+    'flights.price': 'Flight price',
+    'hotel.price': 'Hotel price',
+    'hotel.availability': 'Hotel availability',
+    'attractions.att.price': 'Attraction price',
+    'opening.mercat_del_born': 'Mercat del Born hours',
+    'weather.day2': 'Day 2 weather'
+  };
+  function _factsHtml() {
+    const u = ui();
+    if (u.claimsLoading && !u.claims) return LOADING('Loading facts & sources…');
+    if (u.claimsError && !u.claims) return ERROR(u.claimsError);
+    const claims = u.claims || {};
+    const cov = claims.coverage || {};
+    const claimRows = (claims.claims || []).map(c => {
+      const raw = String(c.field || '');
+      const label = FIELD_LABELS[raw] || raw.replace(/[._]+/g, ' ').replace(/\b\w/g, m => m.toUpperCase());
+      return `<div class="claim-row" data-claim-field="${_esc(c.field)}"><span class="claim-field">${_esc(label)}</span><span>${_esc(c.value)}</span><span class="claim-source src-${_esc(c.sourceType)}">${_esc(c.sourceType)}</span></div>`;
+    }).join('');
+    return `<section class="insight-section" data-testid="claim-ledger">
+      <div class="insight-head"><strong>${esc(_t('insights.factsTitle', 'Where the numbers come from'))}</strong><span class="arena-badge">Verified ${_esc(cov.verified ?? 0)}/${_esc(cov.total ?? 0)} · ${_esc(cov.percent ?? 0)}%</span></div>
+      <div class="muted insight-sub">${esc(_t('insights.factsSub', 'Verified facts have a source URL. Everything else is clearly marked as an estimate.'))}</div>
+      <div class="claim-list">${claimRows || `<div class="muted">${esc(_t('insights.noClaims', 'No facts recorded for this trip yet.'))}</div>`}</div>
+    </section>`;
+  }
+  function _renderFactsHost() {
+    const el = document.getElementById('factsInlineContent');
+    if (!el) return;
+    el.innerHTML = _factsHtml();
+    if (typeof translateDom === 'function') translateDom(el);
+  }
+  async function loadFactsInline(force) {
+    const u = ui();
+    if (u.claimsLoading) return;
+    if (u.claimsLoaded && !force) { _renderFactsHost(); return; }
+    u.claimsLoading = true; u.claimsError = '';
+    _renderFactsHost();
+    try {
+      const tripId = await window._tripEnsureBackend();
+      u.claims = await window.TripLibrary.api(`/trips/${tripId}/claims`);
+      u.claimsLoaded = true;
+    } catch (e) {
+      u.claimsError = e.message || 'Could not load facts & sources';
+    }
+    u.claimsLoading = false;
+    _renderFactsHost();
+  }
+  function ensureFactsInline() {
+    if (!document.getElementById('factsInlineContent')) return;
+    loadFactsInline(false);
+  }
+
+  window.ensurePlanStylesInline = ensurePlanStylesInline;
+  window.loadPlanStylesInline = loadPlanStylesInline;
   window.chooseScenario = chooseScenario;
+  window.ensureTestDayInline = ensureTestDayInline;
+  window.loadTestDayInline = loadTestDayInline;
   window.fixSimulatedDay = fixSimulatedDay;
+  window.ensureFactsInline = ensureFactsInline;
+  window.loadFactsInline = loadFactsInline;
 })();

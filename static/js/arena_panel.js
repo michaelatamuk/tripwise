@@ -28,7 +28,7 @@
     return `<div class="card arena-bar" id="arenaBar" data-testid="arena-bar">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">${esc(_t("summary.planArena", "Compare ways to plan"))}</div>
+          <div class="review-title">${esc(_t("summary.planArena", "Quick vs Deep"))}</div>
           <div class="muted review-sub">${esc(_t("arena.sub", "Runs Quick Planning and Deep Planning live on this trip — real time, token usage and results. Your trip is not changed."))}</div>
         </div>
         <div class="arena-head-actions">

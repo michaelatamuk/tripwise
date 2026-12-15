@@ -417,6 +417,10 @@
 
 /* -- S7 Insights modal ---------------------------------------------- */
 .insights-modal{display:flex;flex-direction:column;gap:12px}
+.review-bar .insight-tabs,.live-trip-bar .insight-tabs{margin:2px 0 4px;padding-bottom:8px}
+[data-check-pane][hidden],.today-inline[hidden],.testday-inline[hidden],.live-trip-bar #todayOpenBtn[hidden]{display:none!important}
+.sim-day-picker select{margin-inline-start:4px;min-height:34px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-1);color:var(--fg);padding:0 8px;font:500 12.5px var(--body)}
+.testday-inline{padding-top:2px}
 .insight-section{border:1px solid var(--border);border-radius:12px;padding:11px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px}
 .insight-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .insight-sub{font-size:12px;line-height:1.45}
