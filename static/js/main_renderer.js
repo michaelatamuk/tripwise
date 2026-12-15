@@ -48,7 +48,7 @@ function render(){
   const sideCol=document.getElementById("sideCol");
   if(sideCol) sideCol.style.display=onSummary?"none":"flex";
   const container=document.querySelector(".container");
-  if(container) container.classList.toggle("summary-full",onSummary);
+  if(container){ container.classList.toggle("summary-full",onSummary); container.classList.toggle("wizard-full",S.phase<=8); }
   const contentEl=document.querySelector(".content");
   if(contentEl) contentEl.classList.toggle("summary-mode",onSummary);
   applyEventsOpenState();

@@ -54,9 +54,9 @@ function renderStepper(){
   const canManage=reachable>=9 || !!S.itinerary;
   const activeStage=S.phase<=2?"brief":(S.phase<=8?"plan":"trip");
   const stageDefs=[
-    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip brief"), sub:t("stage.briefSub","Who, when, budget & tastes"), target:0, can:true},
-    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Plan & choices"), sub:t("stage.planSub","Destinations, flights, hotels…"), target:3, can:reachable>=3||!!S.itinerary},
-    {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), sub:t("stage.tripSub","Ready plan & overview"), target:9, can:reachable>=9||!!S.itinerary},
+    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip details"), target:0, can:true},
+    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Choose options"), target:3, can:reachable>=3||!!S.itinerary},
+    {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), target:9, can:reachable>=9||!!S.itinerary},
   ];
   const stages=stageDefs.map(st=>{
     const active=activeStage===st.id && !onManage;
@@ -67,8 +67,8 @@ function renderStepper(){
     const click=canGo?`onclick="setPhase(${st.target})"`:"";
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
-    const check=done?`<span class="step-check">${icon("check")}</span>`:"";
-    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-icon">${icon(st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${check}</${action}>`;
+    const doneNote=done?`<span class="stage-done-note">${esc(t("stage.done","Done"))}</span>`:"";
+    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-icon">${icon(done?"check":st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
   }).join("");
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
@@ -99,7 +99,7 @@ function renderBriefSubtabs(){
     const inner=`<span class="plan-subtab-icon">${icon(done?"check":d.icon)}</span><span class="plan-subtab-label">${esc(d.label)}</span>`;
     return canGo?`<button type="button" id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs} onclick="setPhase(${i})">${inner}</button>`:`<div id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs}>${inner}</div>`;
   }).join("");
-  return `<div class="plan-subtabs brief-subtabs" id="briefSubtabs" data-testid="brief-subtabs" role="group" aria-label="${esc(t("stage.brief","Trip brief"))}" tabindex="0">${items}</div>`;
+  return `<div class="plan-subtabs brief-subtabs" id="briefSubtabs" data-testid="brief-subtabs" role="group" aria-label="${esc(t("stage.brief","Trip details"))}" tabindex="0">${items}</div>`;
 }
 function renderPlanSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
@@ -124,7 +124,7 @@ function renderPlanSubtabs(){
     const inner=`<span class="plan-subtab-icon">${icon(done?"check":p.icon)}</span><span class="plan-subtab-label">${esc(t("phase."+p.id,p.label))}</span>`;
     return canGo?`<button type="button" id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs} onclick="setPhase(${idx})">${inner}</button>`:`<div id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs}>${inner}</div>`;
   }).join("");
-  return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Plan & choices"))}" tabindex="0">${items}</div>`;
+  return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Choose options"))}" tabindex="0">${items}</div>`;
 }
 function _centerPlanSubtab(){
   document.querySelectorAll(".plan-subtabs").forEach(sc=>{
