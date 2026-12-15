@@ -75,13 +75,10 @@ function renderStepper(){
   }).join("");
   const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
   const editLabel=esc(t("summary.edit","Edit"));
-  const manageCls="step step-extra"+(onManage?" active":(canManage?"":" disabled"));
-  const manageAttrs=onManage?'aria-current="step"':(canManage?"":'aria-disabled="true"');
-  const manageInner=`<span class="step-icon">${icon("edit")}</span><span class="step-label">${editLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span>`;
   const manageTag=canManage
-    ? `<button type="button" id="stepManage" class="${manageCls}" ${manageAttrs} aria-label="${fullEditLabel}" title="${fullEditLabel}" onclick="openManageTrip()">${manageInner}</button>`
-    : `<div id="stepManage" class="${manageCls}" ${manageAttrs} title="${fullEditLabel}">${manageInner}</div>`;
-  document.getElementById("stepper").innerHTML=stages+sep+manageTag;
+    ? sep+`<button type="button" id="stepManage" class="step step-extra${onManage?" active":""}" ${onManage?'aria-current="step"':""} aria-label="${fullEditLabel}" title="${fullEditLabel}" onclick="openManageTrip()"><span class="step-icon">${icon("edit")}</span><span class="step-label">${editLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span></button>`
+    : "";
+  document.getElementById("stepper").innerHTML=stages+manageTag;
 }
 function renderBriefSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
