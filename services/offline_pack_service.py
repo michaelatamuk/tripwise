@@ -155,6 +155,8 @@ def generate_offline_pack(trip_id: str) -> str:
           {"".join(items) or '<div class="muted">No activities</div>'}
         </section>''')
     booking_html = "".join(_booking_contact_html(b) for b in bookings) or '<div class="muted">No confirmed booking codes yet.</div>'
+    from services import travel_info_service
+    official_html = travel_info_service.official_links_html(str(state.get("destination") or ""), str(state.get("title") or ""))
     exp = state.get("expenses") or []
     pack_state = {
         "tripId": state.get("id"), "title": state.get("title"), "currency": state.get("currency", "USD"),
@@ -204,6 +206,7 @@ def generate_offline_pack(trip_id: str) -> str:
       <li><strong>Insurance &amp; emergency:</strong> save your policy number and local embassy contact; in the EU/UK call <strong>112</strong> in an emergency.</li>
     </ul>
   </section>
+  <section class="card" data-testid="offline-official-section"><h2>Destination-specific official sources</h2>{official_html}</section>
   <section class="card"><h2>Confirmations</h2>{booking_html}</section>
   <section class="card"><h2>Useful phrases{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or '<div class="muted">Phrase pack not available for this destination yet.</div>'}</section>
   <div class="grid">

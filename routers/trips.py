@@ -1301,3 +1301,9 @@ def post_calendar_connection_sync(trip_id: str, conn_id: str):
 def delete_calendar_connection(trip_id: str, conn_id: str):
     from services import calendar_service
     return calendar_service.delete_connection(trip_id, conn_id)
+
+
+@router.get("/travel-info")
+def get_travel_info(destination: str = "", title: str = ""):
+    from services import travel_info_service
+    return travel_info_service.destination_info(destination, title)
