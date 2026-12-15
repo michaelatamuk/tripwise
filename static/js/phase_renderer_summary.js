@@ -41,7 +41,7 @@ function renderSummary(){
       <div class="booking-main">
         <div class="booking-logo">
           ${fl&&S.flightImages[fl.airline]
-            ?`<img src="${esc(S.flightImages[fl.airline])}" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none'">`
+            ?`<img src="${esc(S.flightImages[fl.airline])}" alt="${esc(fl.airline || 'Flight')}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none'">`
             :icon("plane")}
         </div>
         <div style="min-width:0">
@@ -82,7 +82,7 @@ function renderSummary(){
       <div class="booking-main">
         <div class="booking-logo booking-logo-photo">
           ${ht&&S.hotelImages&&S.hotelImages[ht.name]
-            ?`<img src="${esc(S.hotelImages[ht.name])}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
+            ?`<img src="${esc(S.hotelImages[ht.name])}" alt="${esc(ht.name || 'Hotel')}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
             :icon("bed")}
         </div>
         <div style="min-width:0">
@@ -115,7 +115,7 @@ function renderSummary(){
         <div class="booking-main">
           <div class="booking-logo booking-logo-photo">
             ${S.carImages&&S.carImages[_crKey]
-              ?`<img src="${esc(S.carImages[_crKey])}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
+              ?`<img src="${esc(S.carImages[_crKey])}" alt="${esc(((cr.company||'')+' '+(cr.model||'')).trim()||'Car rental')}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
               :icon("car")}
           </div>
           <div style="min-width:0">
@@ -138,7 +138,7 @@ function renderSummary(){
   const actDetail=selAttrObjs.length
     ? selAttrObjs.map(a=>{
         const aImg=S.attractionImages&&S.attractionImages[a.name];
-        const thumb=aImg?`<img src="${esc(aImg)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0" onerror="this.style.display='none'">`
+        const thumb=aImg?`<img src="${esc(aImg)}" alt="${esc(a.name || 'Activity')}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0" onerror="this.style.display='none'">`
           :`<span class="attr-thumb-fallback" style="width:48px;height:48px">${icon("ticket")}</span>`;
         const linkHtml=a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="learn-more" onclick="event.stopPropagation()">${icon("external")} Learn more</a>`:'';
         return `<div class="attr-detail-row">

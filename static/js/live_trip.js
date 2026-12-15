@@ -146,7 +146,7 @@
     const note = (u.today && u.today.transitNote) || '';
     return `<div class="today-transit-note" data-testid="transit-note-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
       <div class="today-watch-head"><div><strong>Transit note for this day</strong><div class="muted today-meta">Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only.</div></div></div>
-      <textarea id="todayTransitNote" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
+      <textarea id="todayTransitNote" aria-label="Transit note for this day" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
       <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">Save transit note</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
     </div>`;
   }

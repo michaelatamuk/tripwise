@@ -1,6 +1,20 @@
-@import "theme.css?v=73";
-@import "app-shell.css?v=73";
-@import "components.css?v=73";
-@import "events.css?v=73";
-@import "itinerary.css?v=73";
-@import "responsive.css?v=73";
+@import "theme.css?v=74";
+@import "app-shell.css?v=74";
+@import "components.css?v=74";
+@import "events.css?v=74";
+@import "itinerary.css?v=74";
+@import "responsive.css?v=74";
+
+/* Accessibility: skip link, focus outline, reduced motion, touch targets */
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
+.skip-link:focus { top: 12px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible { outline: 2px solid #E9C46A; outline-offset: 2px; }
+.app-footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+@media (max-width: 640px), (pointer: coarse) {
+  button, .btn, a.btn, .summary-view-tab, .map-day-chip, .pill, .replan-chip, .today-day-chip, .trip-btn, .header-btn { min-height: 44px; }
+  .settings-close { min-width: 44px; min-height: 44px; }
+  .cal-change-row, .handoff-row { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
