@@ -64,7 +64,7 @@ function renderItinerary(){
   const isTimeline=itinView==="timeline";
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("calendar")} Step 9 · Itinerary</div>
+    <div class="eyebrow">${icon("calendar")} ${esc(typeof i18nT==="function"?i18nT("phase.itinerary","Itinerary"):"Itinerary")}</div>
     <div class="title-row">
       <h2 class="title" style="margin:0">${esc(itinerary?.title||"Your Itinerary")}</h2>
       <div class="view-toggle" role="group" aria-label="Itinerary view">

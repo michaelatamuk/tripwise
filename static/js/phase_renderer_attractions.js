@@ -67,7 +67,7 @@ function renderAttractions(){
   if(!S.attractions.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("ticket")} Step 8 · Attractions</div>
+    <div class="eyebrow">${icon("ticket")} ${esc(typeof i18nT==="function"?i18nT("phase.attractions","Attractions"):"Attractions")}</div>
     <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
     <p class="desc">Pick the experiences you'd like to include — or skip and let the planner choose.</p>
   </div>
@@ -85,7 +85,7 @@ function renderAttractions(){
 
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("ticket")} Step 8 · Attractions</div>
+    <div class="eyebrow">${icon("ticket")} ${esc(typeof i18nT==="function"?i18nT("phase.attractions","Attractions"):"Attractions")}</div>
     <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
     <p class="desc">Select the ones you'd like to include in your itinerary. Or skip to let us choose.</p>
   </div>

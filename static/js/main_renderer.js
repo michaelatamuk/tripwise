@@ -28,7 +28,9 @@ function render(){
   updateModeBadge();
   const app=document.getElementById("app");
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
-  app.innerHTML=msgs()+banner+renderCurrent();
+  const stageBar=S.phase<=2&&typeof renderBriefProgress==="function"?renderBriefProgress()
+    :(S.phase>=3&&S.phase<=8&&typeof renderPlanSubtabs==="function"?renderPlanSubtabs():"");
+  app.innerHTML=msgs()+banner+stageBar+renderCurrent();
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
@@ -42,6 +44,7 @@ function render(){
   if(!onSummary) renderEvents();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
+  if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
 }
 (async()=>{

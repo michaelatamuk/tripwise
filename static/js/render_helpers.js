@@ -48,33 +48,80 @@ function applyEventsOpenState(){
 }
 
 function renderStepper(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const reachable=Math.max(S.maxPhase||0,S.phase);
   const onManage=!!(S.phase===9 && S._summaryView==="manage");
   const canManage=reachable>=9 || !!S.itinerary;
-  const steps=PHASES.map((p,i)=>{
-    const isSummary=i===PHASES.length-1;
-    const active=i===S.phase && !(isSummary && onManage);
-    const canGo=i<=reachable && !active;
-    const groupCls=i<3?" step-user":(i<9?" step-agent":" step-final");
-    const cls="step"+groupCls+(active?" active":"")+(canGo?" done":"");
+  const activeStage=S.phase<=2?"brief":(S.phase<=8?"plan":"trip");
+  const stageDefs=[
+    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip brief"), sub:t("stage.briefSub","Who, when, budget & tastes"), target:0, can:true},
+    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Plan & choices"), sub:t("stage.planSub","Destinations, flights, hotels…"), target:3, can:reachable>=3||!!S.itinerary},
+    {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), sub:t("stage.tripSub","Ready plan & overview"), target:9, can:reachable>=9||!!S.itinerary},
+  ];
+  const stages=stageDefs.map(st=>{
+    const active=activeStage===st.id && !onManage;
+    const canGo=st.can && !active;
+    const done=!active && ((st.id==="brief"&&reachable>=3)||(st.id==="plan"&&reachable>=9));
+    const cls="step step-stage stage-"+st.id+(active?" active":"")+(done?" done":"")+(canGo?"":" disabled");
     const attrs=active?'aria-current="step"':"";
-    const click=canGo?`onclick="setPhase(${i})"`:"";
+    const click=canGo?`onclick="setPhase(${st.target})"`:"";
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
-    const stepId=isSummary?'id="stepSummary"':"";
-    const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
-    return `<${action} ${type} ${stepId} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
-  });
+    const check=done?`<span class="step-check">${icon("check")}</span>`:"";
+    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" ${attrs} ${click}><span class="stage-icon">${icon(st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span><span class="stage-sub">${esc(st.sub)}</span></span>${check}</${action}>`;
+  }).join("");
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
-  const fullEditLabel=esc(typeof i18nT==="function"?i18nT("summary.editTrip","Edit trip"):"Edit trip");
-  const editLabel=esc(typeof i18nT==="function"?i18nT("summary.edit","Edit"):"Edit");
+  const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
+  const editLabel=esc(t("summary.edit","Edit"));
   const manageCls="step step-extra"+(onManage?" active":(canManage?"":" disabled"));
   const manageAttrs=onManage?'aria-current="step"':(canManage?"":'aria-disabled="true"');
   const manageInner=`<span class="step-icon">${icon("edit")}</span><span class="step-label">${editLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span>`;
   const manageTag=canManage
     ? `<button type="button" id="stepManage" class="${manageCls}" ${manageAttrs} aria-label="${fullEditLabel}" title="${fullEditLabel}" onclick="openManageTrip()">${manageInner}</button>`
     : `<div id="stepManage" class="${manageCls}" ${manageAttrs} title="${fullEditLabel}">${manageInner}</div>`;
-  document.getElementById("stepper").innerHTML=steps.slice(0,3).join("")+sep+steps.slice(3,9).join("")+sep+steps[9]+sep+manageTag;
+  document.getElementById("stepper").innerHTML=stages+sep+manageTag;
+}
+function renderBriefProgress(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const idx=Math.max(0,Math.min(2,S.phase));
+  const dots=[0,1,2].map(i=>`<span class="brief-dot${i===idx?" active":""}${i<idx?" done":""}">${i<idx?icon("check"):i+1}</span>`).join("");
+  return `<div class="brief-progress" data-testid="brief-progress">
+    <span class="brief-progress-label">${esc(t("stage.brief","Trip brief"))} · ${idx+1} / 3</span>
+    <span class="brief-progress-dots" aria-hidden="true">${dots}</span>
+  </div>`;
+}
+function renderPlanSubtabs(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const reachable=Math.max(S.maxPhase||0,S.phase);
+  const sel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
+  const res=window.TripStore?TripStore.getResults():{itinerary:S.itinerary};
+  const doneMap={
+    destinations: sel.destination!=null,
+    flights: sel.flight!=null || !!S.flightsSkipped,
+    accommodation: sel.hotel!=null || !!S.hotelsSkipped,
+    carrental: sel.car!=null || !!S.carSkipped,
+    attractions: (Array.isArray(sel.attractions)&&sel.attractions.length>0) || !!S.attractionsSkipped,
+    itinerary: !!(res&&res.itinerary) || !!S.itinerary
+  };
+  const items=PHASES.slice(3,9).map((p,k)=>{
+    const idx=3+k;
+    const active=idx===S.phase;
+    const done=!!doneMap[p.id]&&!active;
+    const canGo=idx<=reachable&&!active;
+    const cls="plan-subtab"+(active?" active":"")+(done?" done":"")+(canGo?" clickable":"");
+    const attrs=active?'aria-current="step"':"";
+    const inner=`<span class="plan-subtab-icon">${icon(done?"check":p.icon)}</span><span class="plan-subtab-label">${esc(t("phase."+p.id,p.label))}</span>`;
+    return canGo?`<button type="button" id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs} onclick="setPhase(${idx})">${inner}</button>`:`<div id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs}>${inner}</div>`;
+  }).join("");
+  return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Plan & choices"))}" tabindex="0">${items}</div>`;
+}
+function _centerPlanSubtab(){
+  const sc=document.getElementById("planSubtabs");
+  if(!sc) return;
+  const el=sc.querySelector(".plan-subtab.active");
+  if(!el) return;
+  const target=el.offsetLeft-(sc.clientWidth-el.offsetWidth)/2;
+  if(Math.abs(sc.scrollLeft-target)>4) sc.scrollTo({left:Math.max(0,target),behavior:"smooth"});
 }
 function _centerActiveStep(){
   const sc=document.getElementById("stepper");

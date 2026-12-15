@@ -62,7 +62,10 @@ def test_wizard_budget_preferences_translated_and_ai_language_supported():
     for key in ("budget.eyebrow", "budget.title", "budget.fxNote", "budget.back", "budget.continue",
                 "prefs.eyebrow", "prefs.title", "prefs.discover", "prefs.showSample"):
         assert js.count(f'"{key}"') >= 3, f"wizard key missing from translations: {key}"
-    assert "\\u0428\\u0430\\u0433 2" in js.encode("unicode_escape").decode("ascii") or "\\u0428\\u0430\\u0433 2" in js
+    for phrase in ("Даты и бюджет", "Кто и откуда", "О поездке"):
+        assert phrase in js, f"missing wizard translation: {phrase}"
+    for key in ("budget.when", "budget.howMuch", "stage.brief", "stage.plan", "stage.trip"):
+        assert js.count(f'"{key}"') >= 3, f"stage/budget key missing translations: {key}"
     budget = _read("static/js/phase_renderer_budget.js")
     prefs = _read("static/js/phase_renderer_preferences.js")
     assert 'T("budget.title"' in budget and 'T("budget.fxNote"' in budget and 'T("budget.continue"' in budget

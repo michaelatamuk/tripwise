@@ -7,9 +7,9 @@ function renderProfile(){
   const cls=`input${ro?" input-ro":""}`;
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("users")} ${esc(T("profile.eyebrow","Step 1 · Travelers"))}</div>
-    <h2 class="title">${esc(T("profile.title","Who's traveling?"))}</h2>
-    <p class="desc">${esc(T("profile.desc","Tell us about your travel group so we can tailor the trip."))}</p>
+    <div class="eyebrow">${icon("users")} ${esc(T("profile.eyebrow","Who & from where"))}</div>
+    <h2 class="title">${esc(T("profile.title","Who's traveling & from where?"))}</h2>
+    <p class="desc">${esc(T("profile.desc","Tell us about your group and departure city so we can tailor the trip."))}</p>
   </div>
   <div class="grid-2">
     <label class="label">${esc(T("profile.adults","Number of Adults"))}<input class="${cls}" type="number" min="1" data-bind="profile.adults" value="${esc(inp.travelers.adults)}" ${roAttrs}/></label>

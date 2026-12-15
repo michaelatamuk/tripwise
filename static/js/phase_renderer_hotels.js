@@ -74,7 +74,7 @@ function renderHotels(){
   if(!S.hotels.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("bed")} Step 6 · Hotels</div>
+    <div class="eyebrow">${icon("bed")} ${esc(typeof i18nT==="function"?i18nT("phase.accommodation","Hotels"):"Hotels")}</div>
     <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
     <p class="desc">Stays matched to your style and budget — or skip and book on your own.</p>
   </div>
@@ -91,7 +91,7 @@ function renderHotels(){
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("bed")} Step 6 · Hotels</div>
+    <div class="eyebrow">${icon("bed")} ${esc(typeof i18nT==="function"?i18nT("phase.accommodation","Hotels"):"Hotels")}</div>
     <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
     <p class="desc">Stays matched to your style and budget.</p>
   </div>

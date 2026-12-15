@@ -35,7 +35,7 @@ function renderCars(){
   if(!S.carRentals.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("car")} Step 7 · Car Rental</div>
+    <div class="eyebrow">${icon("car")} ${esc(typeof i18nT==="function"?i18nT("phase.carrental","Car Rental"):"Car Rental")}</div>
     <h2 class="title">Car Rental Options</h2>
     <p class="desc">Get around on your own terms — or skip and use public transport.</p>
   </div>
@@ -52,7 +52,7 @@ function renderCars(){
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("car")} Step 7 · Car Rental</div>
+    <div class="eyebrow">${icon("car")} ${esc(typeof i18nT==="function"?i18nT("phase.carrental","Car Rental"):"Car Rental")}</div>
     <h2 class="title">Car Rental Options</h2>
     <p class="desc">Get around on your own terms.</p>
   </div>

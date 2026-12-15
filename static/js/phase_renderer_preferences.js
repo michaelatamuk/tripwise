@@ -7,7 +7,7 @@ function renderPreferences(){
   const ctaLabel=ro?T("prefs.showSample","Show sample trip"):T("prefs.discover","Discover Destinations");
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("target")} ${esc(T("prefs.eyebrow","Step 3 · Preferences"))}</div>
+    <div class="eyebrow">${icon("target")} ${esc(T("prefs.eyebrow","Preferences"))}</div>
     <h2 class="title">${esc(T("prefs.title","What excites you?"))}</h2>
     <p class="desc">${esc(T("prefs.desc","Choose your interests and travel style."))}</p>
   </div>

@@ -55,7 +55,7 @@ function renderDestinations(){
   const selDest=window.TripStore?TripStore.getSelections().destination:S.selectedDest;
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("globe")} Step 4 · Destinations</div>
+    <div class="eyebrow">${icon("globe")} ${esc(typeof i18nT==="function"?i18nT("phase.destinations","Destinations"):"Destinations")}</div>
     <h2 class="title">Your Top Destinations</h2>
     <p class="desc">Matches based on your profile, budget, and preferences. Pick one to build your trip around.</p>
   </div>

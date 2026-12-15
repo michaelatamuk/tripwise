@@ -18,7 +18,7 @@ function renderFlights(){
   if(!S.flights.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("plane")} Step 5 · Flights</div>
+    <div class="eyebrow">${icon("plane")} ${esc(typeof i18nT==="function"?i18nT("phase.flights","Flights"):"Flights")}</div>
     <h2 class="title">Flight Options${d?` to ${esc(d.name)}`:""}</h2>
     <p class="desc">Search flights for your dates, or skip and book on your own.</p>
   </div>
@@ -37,7 +37,7 @@ function renderFlights(){
   const selFlight=window.TripStore?TripStore.getSelections().flight:S.selectedFlight;
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("plane")} Step 5 · Flights</div>
+    <div class="eyebrow">${icon("plane")} ${esc(typeof i18nT==="function"?i18nT("phase.flights","Flights"):"Flights")}</div>
     <h2 class="title">Flight Options to ${esc(d?.name||"")}</h2>
     <p class="desc">Select the best flight for your journey.</p>
   </div>
