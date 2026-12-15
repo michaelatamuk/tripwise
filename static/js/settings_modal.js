@@ -977,17 +977,15 @@ function renderSettingsModal(){
           ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Sample Trip · pre-built, no AI model"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
         </div>
         ${contextHtml}
-        <div id="settingsConnections">${_settingsDisclosure('ai', esc(_t("settings.aiConnection","AI connection")), aiSummary, aiBody, aiOpenDefault)}</div>
+        ${mode==='openjiuwen' ? `<div id="settingsConnections">${_settingsDisclosure('ai', esc(_t("settings.aiConnection","AI connection")), aiSummary, aiBody, aiOpenDefault)}</div>` : ''}
       </div>
-      <div class="sc-card">
+      ${isSample ? '' : `<div class="sc-card">
         <div class="results-head">
           <h4 class="sc-card-title">${esc(_t("settings.resultsPerStep","Results per step"))}</h4>
-          <span class="results-hint">${isSample
-            ? "Not used in Instant Preview · applies to AI planning"
-            : 'Options shown at each step · 1–10 · default 2'}</span>
+          <span class="results-hint">Options shown at each step · 1–10 · default 2</span>
         </div>
         <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}</div>
-      </div>
+      </div>`}
     </section>
 
     <section class="settings-pane" data-settings-pane="memory" ${active==='memory'?'':'hidden'}>

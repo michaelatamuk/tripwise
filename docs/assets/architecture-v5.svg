@@ -70,5 +70,5 @@
   <text x="808" y="380" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A9A39B">Loads a pre-built example trip instantly — no model or key.</text>
   <text x="808" y="402" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A9A39B">Great for trying every screen; your inputs are ignored.</text>
 
-  <text x="48" y="472" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#8F8981">The app starts in JiuwenSwarm mode — switch planning options anytime in Settings.</text>
+  <text x="48" y="472" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#8F8981">The app starts in Deep Planning mode — switch planning options anytime in Settings.</text>
 </svg>

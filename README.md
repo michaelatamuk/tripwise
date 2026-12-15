@@ -1,22 +1,24 @@
 <div align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/hero-mobile-v3.svg">
-    <img src="docs/assets/hero-v2.svg" alt="TripWise — AI trip planner" width="100%">
+    <img src="docs/assets/hero-v2.svg" alt="TripWise — AI trip planner: a journey from flight to road to walking path, with day pins 1, 2 and 3" width="100%">
   </picture>
 </div>
 
 <h1 align="center">TripWise</h1>
 
 <p align="center">
-  <strong>Plan a whole trip with an AI assistant — and watch every step.</strong><br>
-  TripWise turns a few answers into suggested destinations, flights, stays, attractions and a
-  day-by-day plan, then brings it all together on one shareable trip page.
+  <strong>Plan a whole trip with an AI assistant — see every step, and take it with you.</strong><br>
+  TripWise turns a few answers into destinations, flights, stays, attractions and a
+  day-by-day plan. Then it brings everything together in one clean trip view, with simple
+  tools for changes, bookings and the days of your trip.
 </p>
 
 <p align="center">
   <a href="https://openjiuwen.com/en/"><img alt="Powered by openJiuwen" src="https://img.shields.io/badge/Powered_by-openJiuwen-181B23?style=flat-square&labelColor=E76F51"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-181B23?style=flat-square&logo=python&logoColor=F4A261">
-  <img alt="Local Python server" src="https://img.shields.io/badge/Python_server-local-181B23?style=flat-square&logo=fastapi&logoColor=2A9D8F">
+  <img alt="Python server local" src="https://img.shields.io/badge/Python_server-local-181B23?style=flat-square&logo=fastapi&logoColor=2A9D8F">
+  <img alt="Local-first" src="https://img.shields.io/badge/Local--first-SQLite-181B23?style=flat-square&logo=sqlite&logoColor=2A9D8F">
   <img alt="No build step" src="https://img.shields.io/badge/No_build_step-181B23?style=flat-square&logo=javascript&logoColor=E9C46A">
 </p>
 
@@ -28,11 +30,11 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v7.webp">
-    <img src="docs/assets/tripwise-tour.webp?v=5" alt="TripWise tour - from brief to destinations, flights, hotels, itinerary and Your Trip" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v2.webp">
+    <img src="docs/assets/tripwise-tour-v2.webp" alt="TripWise tour — from a few answers to destinations, flights, stays, attractions, itinerary and the finished trip" width="100%">
   </picture>
 </p>
-<p align="center"><sub>Product tour · <a href="docs/assets/tripwise-tour.mp4?v=5">Download MP4</a></sub></p>
+<p align="center"><sub>Product tour · <a href="docs/assets/tripwise-tour-v2.mp4">Download MP4</a></sub></p>
 
 ---
 
@@ -41,28 +43,37 @@
 TripWise plans a trip with you, in plain words.
 
 - **You answer a few questions** — who is going, dates, budget and what you like.
-- **It suggests a full trip** — where to go, flights, hotels, what to see, and a day-by-day plan on a map.
-- **You can change and check the plan** — ask for changes in plain words, check the trip for problems, and keep bookings and spending in one place.
-- **It stays on your computer** — no account or cloud needed.
+- **It suggests a full trip** — where to go, flights, hotels, a car, what to see, and a day-by-day plan on a map.
+- **You can change and check the plan** — ask for changes in plain words, pick a ready plan style, check the trip for problems, test a day, and keep bookings and spending in one place.
+- **It stays on your computer** — no account, cloud or subscription needed. Your trips are saved on your computer, and the app also keeps a copy in your browser.
 
-**Your Trip** is a clean view of your trip. Once a trip exists, a compact trip bar appears above it with a **View trip / Work on trip** switch. **View trip** is the clean reading screen; **Work on trip** opens the separate working screen with all change/check/booking/day tools grouped by what you want to do. You do not need to learn any tools before you start.
+While the plan is being made, the screen has three simple parts: steps and options on the left, the main content in the middle with a short trip summary at the top, and an **Agent Activity** panel on the right that shows what the planner is doing. You do not need to learn any tools before you start.
+
+Once a trip exists, two buttons at the top let you switch views:
+
+- **View trip** — a clean reading screen with your map, day-by-day plan, budget, bookings and good-to-know cards.
+- **Work on trip** — a separate working screen for changing and checking the trip, with tools grouped under **Plan**, **Book** and **On the day**.
+
+**New trip** appears in the header once a trip has some progress. **Save Trip** updates the same trip in **My Trips**, so you do not get duplicate copies.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
 
-| Plan and change | Trip tools | Your data |
+| View trip | Work on trip | Your data |
 |---|---|---|
-| **Change My Trip** — say what you want different in your own words; preview the change before applying, undo anytime | **Booking Inbox** — paste or upload a booking confirmation (text, PDF or photo); reads scans, hides card numbers, compares it with your plan | **Local library** — saves trips on your computer with change history, undo, export/import and backup |
-| **Trip check** — checks the plan for problems (over budget, tight timing, bad weather, too much walking, unconfirmed prices); offers one-click safe fixes | **Today & Watch** — shows today's plan, re-plans the day if something changes, and sends weather alerts | **Settings** — choose how to plan, add an AI model key, set email/phone alerts, backup or export your trip |
-| **Plan Arena** — compares the fast plan and the slower, more detailed plan side by side | **Offline & Spend** — keeps an offline copy of the trip and a calendar file, installs as an app, tracks spending and remembers your travel preferences | **Optional AI suggestions** — the AI can suggest fixes and one extra plan idea; each suggestion is checked before it can be applied |
-| **Safe changes** — every plan edit shows a preview first, and locked items offer alternatives inside Change trip | **Insights** — shows where prices came from, compares alternative plans, tests changes to one day, shares a read-only link | **5-day demo** — a ready-made example trip to try all the tools: `My Trips → Load 5-day demo` |
+| **Map & plan** — numbered pins by day, list or timeline view, budget, trip health and daily costs | **Plan:** **Change trip** (say what to change, preview it, apply or undo; locked items offer alternatives), **Plan styles** (ready Value / Balanced / Experience versions), **Check trip** (Issues + Facts & sources), **Quick vs Deep** (compare the two planning engines), **Multi-city plan** | **My Trips** — saved trips with change history and duplicate copies grouped together; shows the current unsaved trip as a draft with **Save to My Trips**; **New trip** starts fresh (with confirmation) and keeps language, mode and Travel memory |
+| **Actions** — Save Trip, Share trip link, **Plan together**, WhatsApp, Email, Packing List, Read Aloud, Print/PDF | **Book:** **Bookings & prices** — Booking Inbox (paste or upload text, email, PDF or photo; text recognition stays on your computer; card numbers are hidden), live prices when provider keys are connected, and links to book with providers | **Settings** — Planning & AI (three modes, model key/endpoint, results per step), **Travel memory** (list right inside the tab with On/Off, Delete, tags for plans that used it, and a field to add a memory), Account & sync, Language & format, Notifications, Privacy & data (backup/restore/export + partner tags) |
+| **More** — Trip debrief, Copy itinerary, **Download offline pack**, **Add to calendar (.ics)**, History | **On the day:** **Today & alerts** + **Test a day** (rain, delay, less walking, cut cost, conflicts, Fix this day), **Spending** (real costs and CSV export), **Calendar sync** (inside the tool, not a popup: paste `.ics` or connect calendar links for reading, review proposed time updates before you Apply) | **Help center** — four languages, with **Feedback** at the top (saved on this device only, never sent anywhere) · **5-day demo** — `My Trips → Open sample` |
 
-- **Three ways to plan:** Deep — slower and more detailed; Quick — fast with an AI key; Instant Preview — a ready-made example with no key.
-- **Watch the plan being made:** each step shows its progress and timing.
-- **One page for the trip:** map, local time, weather, exchange rates, phrases, budget, packing list, sharing and print/PDF.
-- Prices in Quick and Deep are **estimates from the planner**, not live booking quotes.
-- Scans and photos are read **on your computer** — no online text-recognition service.
-- TripWise runs **on your computer for one person**: no account or cloud needed.
+- **Plan together** opens a **Trip Room** for that trip: People (members, roles, invite code, join with code), Discussion, Votes, and Confirmations (a private forwarding address, plus paste or import a confirmation). Accounts and sync are optional and live in Settings.
+- **Share trip link** copies a ready-to-share snapshot of the current trip. No server record is needed.
+- **Local-first details:** Travel memory and preferences never leave your device. **Feedback** is stored on your device in the local database table `user_feedback`; on the free hosted demo it disappears when the server restarts. Scans and photo confirmations are read on your computer.
+- **Watch the plan being made:** the **Agent Activity** panel shows each planning step's progress and timing. Trip Watch can also check weather and send optional email or phone alerts when notifications are set up.
+- **Optional AI suggestions:** the AI can suggest fixes or one extra plan idea; every suggestion is checked first and waits for your approval.
+- **One page for your trip:** map, local time, weather, exchange rates, phrases, budget, packing list, sharing and print/PDF.
+- **Three ways to plan:** **Deep Planning** (JiuwenSwarm — slower and more thorough), **Quick Planning** (openJiuwen Native with a model key — fast), and **Instant Preview** (a ready-made sample with no key or model).
+- **Prices are estimates:** in Quick, Deep and the sample, prices are estimates from the planner — not live booking quotes — unless a live provider is connected.
+- **The 5-day sample in My Trips** is a ready-made trip for trying every tool without an AI key.
 
 </details>
 
@@ -72,52 +83,52 @@ TripWise plans a trip with you, in plain words.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-mobile-v5.webp?v=6">
-    <img src="docs/assets/screens/summary-map-v5.webp?v=6" alt="TripWise trip overview with a map of numbered day markers" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/view-overview-mobile-v3.webp">
+    <img src="docs/assets/screens/view-overview-v1.webp" alt="TripWise trip overview — Save Trip and trip actions above a map of numbered day pins, budget breakdown, daily itinerary and trip health" width="100%">
   </picture>
 </p>
-<p align="center"><sub><strong>Trip overview</strong> — every stop pinned to the map by day, with your budget, a trip score and the day-by-day plan alongside.</sub></p>
+<p align="center"><sub><strong>Trip overview</strong> — Save Trip, Share trip link and the other trip buttons at the top; every stop pinned to the map by day, with your budget, trip score and day-by-day plan beside it.</sub></p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v2.webp">
-        <img src="docs/assets/screens/destinations-v4.webp?v=2" alt="Suggested destination cards while the plan is being made">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/destinations-mobile-v3.webp">
+        <img src="docs/assets/screens/destinations-v6.webp" alt="Suggested destination cards in the planning workspace">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v2.webp">
-        <img src="docs/assets/screens/itinerary-v4.webp?v=2" alt="Day-by-day itinerary with timed activities and costs">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/hotels-mobile-v1.webp">
+        <img src="docs/assets/screens/hotels-v1.webp" alt="Hotel cards with photos, match score, perks and estimated nightly prices">
       </picture>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Pick a destination</strong> — photo, match score, highlights and estimated prices.</sub></td>
-    <td width="50%" align="center" valign="top"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Pick a destination</strong> — photos, match score, highlights and estimated prices while you plan.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Pick a stay</strong> — hotel photos, match score, perks and estimated nightly prices; skip stays if you don't need them.</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-booking-mobile-v2.webp?v=6">
-        <img src="docs/assets/screens/summary-booking-v4.webp?v=6" alt="Flight, accommodation and car rental cards">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/itinerary-mobile-v4.webp">
+        <img src="docs/assets/screens/itinerary-v7.webp" alt="Day-by-day itinerary with timed activities, costs, notes and map pin numbers">
       </picture>
     </td>
     <td width="50%" align="center" valign="top">
       <picture>
-        <source media="(max-width: 640px)" srcset="docs/assets/screens/summary-cards-mobile-v2.webp?v=6">
-        <img src="docs/assets/screens/summary-cards-v5.webp?v=6" alt="Local time, weather, exchange rate and useful phrases">
+        <source media="(max-width: 640px)" srcset="docs/assets/screens/good-to-know-mobile-v1.webp">
+        <img src="docs/assets/screens/good-to-know-v1.webp" alt="Good to know — live clocks, weather forecast, exchange rate, before-you-go checklist, official sources and useful phrases">
       </picture>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top"><sub><strong>Everything you booked</strong> — flight, stay, car and attractions in one place.</sub></td>
-    <td width="50%" align="center" valign="top"><sub><strong>Useful during the trip</strong> — local time, weather, exchange rates and phrases.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Review every day</strong> — timed activities, costs, notes and map pins, with list and timeline views.</sub></td>
+    <td width="50%" align="center" valign="top"><sub><strong>Good to know</strong> — live clocks, weather forecast, exchange rate, useful phrases and a before-you-go checklist with official sources.</sub></td>
   </tr>
 </table>
 
-> Screenshots are real captures from **Instant Preview (Sample Trip)**: Paris → Barcelona, 2 travelers, 1 night · 2 days, $2,000 budget. Photos, weather, exchange rates and map tiles still come from online services.
+> Screenshots are real captures from the built-in **Instant Preview** sample (Paris → Barcelona, 2 travelers, 1 night · 2 days, $2,000) and the **5-day Barcelona & Costa Brava sample** in My Trips. The sample content is pre-built and uses no AI model; photos, weather, exchange rates and map tiles still load from online services.
 
 ---
 
@@ -125,27 +136,29 @@ TripWise plans a trip with you, in plain words.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/journey-mobile.svg">
-    <img src="docs/assets/journey.svg" alt="TripWise planning flow: you fill in Travelers, Budget and Preferences; the agent plans Destinations, Flights, Hotels, Car Rental, Attractions and Itinerary; then Your Trip" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/journey-mobile-v3.webp">
+    <img src="docs/assets/journey-v3.webp" alt="TripWise planning flow: Trip details, Choose options, Your trip" width="100%">
   </picture>
 </p>
 
-TripWise walks you through **three stages**. Once a trip exists, the trip bar switches between **View trip** and **Work on trip**. Short sub-steps inside each stage keep every screen compact on phones and desktops.
+TripWise walks you through **three stages**. While you plan, the screen has three simple parts: steps and options on the left, the main workspace in the middle with a short trip summary at the top, and the **Agent Activity** panel on the right that shows what the planner is doing. The top summary shows the route, dates, travelers, budget, chosen flight and hotel, and a budget meter; when it is full, **Trip details** opens the rest. Once a trip exists, the buttons at the top switch between **View trip** and **Work on trip**.
 
-1. **Trip details** — three quick sub-steps with progress dots:
+1. **Trip details** — three quick steps:
    - **Who & from where** — travelers, departure city, special needs.
-   - **Dates & budget** — when first (dates, flexibility), then how much (total and currency).
+   - **Dates & budget** — dates and flexibility first, then total and currency.
    - **Preferences** — interests, travel style and main priority.
-2. **Choose options** — six compact section tabs with only the active section shown: **Destinations**, **Flights**, **Hotels**, **Car Rental**, **Attractions** and **Itinerary**. Pick an option, skip a section or go back; completed tabs get a check mark.
-3. **Your Trip** — a clean viewing screen (map, plan, budget, bookings, packing and sharing). The trip bar above it switches to **Work on trip**, a separate working screen with four groups (Change the plan; Check & book; On the day; Understand your trip) covering Change My Trip, Check trip, Plan Arena, Booking Inbox, Today & Watch, Tradeoffs, Insights and Offline & Spend.
+2. **Choose options** — six sections, with only the active one on screen: **Destinations**, **Flights**, **Hotels**, **Car Rental**, **Attractions** and **Itinerary**. Pick an option, skip a section or go back; finished sections get a check mark.
+3. **Your trip** — **View trip** is the clean reading screen: map pins by day, day-by-day plan, budget, trip health, bookings and good-to-know cards. **Work on trip** holds nine tools in three groups: **Plan**, **Book** and **On the day**. **New trip** in the header (and in My Trips) is hidden on a blank first step, appears once the trip has progress, asks before resetting, and keeps your language, planning mode and Travel memory.
 
-Each step remembers your earlier answers. Results appear as cards: pick one, generate again, skip a section or go back and change your mind. **Quick Planning** gives fast estimates from the AI model; **Deep Planning** takes longer and gives a more detailed plan.
+Each step remembers your earlier answers. Results appear as cards: pick one, generate again, skip a section or go back and change your mind. **Quick Planning** gives fast results from your AI model; **Deep Planning** takes longer and builds a fuller plan; **Instant Preview** uses a ready-made sample and needs no model or key.
 
 ### Small details that matter
 
-- **Plan:** photos, ratings, prices, pros and cons, skip steps, timeline view.
-- **Explore:** map pins by day, local time, weather, exchange rates, budget charts, phrases.
-- **Take it with you:** saved trips, share links, an offline copy of the trip, calendar file, install as an app, spending tracker, packing list, print/PDF.
+- **Plan:** photos, ratings, prices, pros and cons, skip steps, list or timeline itinerary, and a multi-city builder.
+- **Explore:** map pins by day with day filters, local clocks, weather, exchange rates, budget charts, phrases and before-you-go links.
+- **Take it with you:** saved trips with duplicate copies grouped together and changes you can undo, a shareable trip link, an offline pack in one HTML file, calendar `.ics` export, install as an app, a spending tracker, packing list, read aloud, print/PDF, and Trip Room collaboration (people, discussion, votes, confirmations).
+- **Calendar sync:** paste or load an `.ics` file, or connect a calendar link for reading. TripWise matches events to confirmed flights, stays and cars by confirmation or flight number and suggests time updates. Nothing changes until you press **Apply**.
+- **Clear states:** an unsaved trip appears as a draft in My Trips until you save it; **Save Trip** updates the same entry on repeat clicks; search, empty states and errors are clear, not silent.
 
 ---
 
@@ -165,11 +178,10 @@ Open **http://localhost:3025**.
 
 **One-click start (runs on your computer)**
 - Windows: double-click **start.bat** (or run `powershell -ExecutionPolicy Bypass -File .\start.ps1`). On first run it sets everything up and opens TripWise at http://localhost:3025.
-- Docker: `docker compose up -d --build` (data stays in the `tripwise-data` volume). Publishing a public URL and CI image builds are covered in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (for a no-card demo see [`docs/RENDER-FREE.md`](docs/RENDER-FREE.md)) — GitHub Pages alone cannot run the Python server.
+- Docker: `docker compose up -d --build` (data stays in the `tripwise-data` volume). For a public URL and CI image builds, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); for a free no-card demo, see [`docs/RENDER-FREE.md`](docs/RENDER-FREE.md). GitHub Pages alone cannot run the Python server.
 - Public deployment check: set `TRIPWISE_ACCESS_PASSWORD` to require a simple login (HTTP Basic auth); without it TripWise stays open in local mode.
-- TripWise is made for **one person on their own computer**: no account, cloud or subscription is needed. A multi-user cloud version would be a separate product and is not switched on by default.
-- Scanned PDFs and photo confirmations are read **on your computer** with the included text-recognition engine — nothing is sent online. The first scan may take a few seconds; up to 3 pages of a scanned PDF are read. If it is not installed, Booking Inbox says so and text, PDF and email confirmations still work.
-
+- TripWise is made for **one person on their own computer**: no account, cloud or subscription is needed. Accounts, trip groups and sync are optional and not required for planning; a full multi-device cloud version would be a separate product and is not switched on by default.
+- Scanned PDFs and photo confirmations are read **on your computer** with the included text-recognition engine; nothing is sent online. The first scan may take a few seconds; up to 3 pages of a scanned PDF are read. If the engine is not installed, Booking Inbox says so, and text, PDF and email confirmations still work.
 
 > **Before your first step:** TripWise opens in **Deep Planning** mode by default. Open **Settings** and pick **Deep Planning** (JiuwenSwarm; needs its own server running), **Quick Planning** (openJiuwen Native; needs a model key), or **Instant Preview** (Sample Trip; nothing to set up).
 
@@ -182,23 +194,24 @@ OPENJIUWEN_API_KEY=your-key-here        # or ANTHROPIC_API_KEY / DEEPSEEK_API_KE
 # OPENJIUWEN_BASE_URL=https://api.deepseek.com/anthropic
 ```
 
-  `.env.example` includes a placeholder `ANTHROPIC_API_KEY=sk-ant-your-key-here` — remove or replace it before using openJiuwen Native, which uses that variable if the other key is missing. If you set `OPENJIUWEN_BASE_URL` to another service, set `OPENJIUWEN_MODEL` to a model it offers.
-- **No key or server?** In Settings choose **Sample Trip** (**Instant Preview**) — a ready-made Paris → Barcelona example loads instantly, with no AI model. It ignores your inputs; the map, photos, weather and exchange rates still come from the internet.
+  If you use `ANTHROPIC_API_KEY`, replace the placeholder in `.env.example` before using openJiuwen Native. If you point `OPENJIUWEN_BASE_URL` at another service, set `OPENJIUWEN_MODEL` to a model it offers.
+
+- **No key or server?** In Settings choose **Sample Trip** (**Instant Preview**) — a ready-made Paris → Barcelona example loads with no AI model. It ignores your planning inputs; the map, photos, weather and exchange rates still come from the internet. For a richer example, open **My Trips → Open sample** (5-day Barcelona & Costa Brava).
 
 ---
 
 ## Pick how to plan
 
-- **JiuwenSwarm — Deep Planning.** Uses a separate JiuwenSwarm server. Takes longer and gives a more detailed plan. **Typical speed:** minutes per step. **You need:** a running JiuwenSwarm server (not included).
-- **openJiuwen Native — Quick Planning.** Runs inside TripWise with an AI model key. Fast; prices and availability are estimates from the AI model. **Typical speed:** seconds per step. **You need:** an AI model key (DeepSeek by default).
-- **Sample Trip — Instant Preview.** Loads a ready-made Paris → Barcelona example instantly with fixed sample values. One click from the welcome screen. **Typical speed:** instant. **You need:** nothing.
+- **JiuwenSwarm — Deep Planning.** Runs on a separate JiuwenSwarm server (not included). Takes longer and gives a more detailed plan. **Speed:** minutes per step. **You need:** a running JiuwenSwarm server.
+- **openJiuwen Native — Quick Planning.** Runs inside TripWise with an AI model key. Fast; prices and availability are estimates from the model. **Speed:** seconds per step. **You need:** a model key (DeepSeek by default).
+- **Sample Trip — Instant Preview.** Uses ready-made Paris → Barcelona data with no AI model or key. Pick it in Settings to fill the sample profile and walk through every screen instantly. **Speed:** instant. **You need:** nothing (maps, photos, weather and exchange rates still need internet).
 
 <details>
 <summary><strong>Which should I choose?</strong></summary>
 
 - **Want the most detailed plan and don't mind waiting?** Pick **Deep Planning** (JiuwenSwarm) — it takes more time to think each step through.
 - **Want a real plan fast?** Pick **Quick Planning** (openJiuwen Native) — it needs only a model key.
-- **Just want to look around?** In Settings choose **Sample Trip** (**Instant Preview**) — no key, no model, no server. It shows a ready-made example; the map, photos, weather and exchange rates still come from the internet.
+- **Just want to look around?** In Settings choose **Sample Trip** (**Instant Preview**) — no key, no model, no server. It shows a ready-made example; or load the 5-day sample from **My Trips**.
 
 For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Performance**, **Cluster** (a team of agents) or **Code**.
 
@@ -206,11 +219,11 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/screens/settings-mobile-v2.webp">
-    <img src="docs/assets/screens/settings-v8.webp" alt="TripWise settings — three planning modes and result counts" width="100%">
+    <source media="(max-width: 640px)" srcset="docs/assets/screens/settings-mobile-v3.webp">
+    <img src="docs/assets/screens/settings-v9.webp" alt="TripWise Settings — Planning &amp; AI with three planning modes and results per step">
   </picture>
 </p>
-<p align="center"><sub><strong>Settings</strong> — pick how the plan is made: Deep Planning, Quick Planning or Instant Preview, plus options for each step.</sub></p>
+<p align="center"><sub><strong>Settings</strong> — choose how the plan is made (Deep Planning, Quick Planning or Instant Preview), open AI connection for model details, and choose results per step. The left menu also holds Travel memory, Account &amp; sync, Language &amp; format, Notifications and Privacy &amp; data.</sub></p>
 
 ---
 
@@ -219,65 +232,36 @@ For JiuwenSwarm you can also choose a chat mode in Settings: **Agent**, **Perfor
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/assets/architecture-mobile-v2.svg">
-    <img src="docs/assets/architecture-v5.svg" alt="TripWise architecture — browser app, local Python server and three planning modes" width="100%">
+    <img src="docs/assets/architecture-v5.svg" alt="TripWise architecture — browser app, local FastAPI server, and three planning modes" width="100%">
   </picture>
 </p>
 
-TripWise is a web page plus a small local Python server on port `3025`. Your trips are stored in your browser and in a local file, `data/tripwise.db`. The sample preview works without a key, server or internet; weather, exchange rates, maps and some photos come from public online services when you are online. The Offline Pack is one file that works without internet.
+TripWise is a web page plus a small local Python server on port `3025`. Your trips are stored in your browser and in a local file, `data/tripwise.db`. The sample preview works without an AI key, model or AI gateway; weather, exchange rates, maps and photos come from public online services when you are online. The Offline Pack is one file that works without internet.
 
 <details>
 <summary><strong>Developer reference: project files</strong></summary>
 
 ```text
-main.py · config.py · routers/travel.py      FastAPI app, SSE planning endpoints, configuration
-routers/trips.py                             Trip library, patch, review, arena, bookings, today, watch,
-                                             offline pack, expenses, memories, scenarios, simulator, share, evals
-services/    openjiuwen_service.py           openJiuwen Native (in-process SDK)
-             jiuwenswarm_service.py          JiuwenSwarm (WebSocket agent)
-             sample_service.py               pre-built sample trip (no model)
-             sample_v2.py                    rich 5-day Barcelona & Costa Brava sample + fixtures
-             store.py                        SQLite trips/revisions/runs/memories/settings/backups
-             patch_engine.py                 locked, validated trip patches + preview/apply/undo
-             checker.py                      budget, schedule/travel, hours, weather, fit checks
-             review_service.py · arena_service.py · booking_service.py
-             today_service.py · watch_service.py
-             replan_service.py · decisions.py
-             offline_pack_service.py · spend_service.py · memory_service.py
-             scenario_service.py · simulator_service.py · share_service.py · eval_service.py
-utils/       prompts.py · json_parser.py · context_builder.py
-static/      index.html · css/ · js/ · pics/ · icons/ · manifest.webmanifest · sw.js
-tests/       pytest suite (planning modes, parser, foundation, replan, review, arena, bookings,
-             today/watch, offline/spend/memory, decisions, supporting features)
-scripts/     ux_guardrail.py — Playwright desktop + mobile UX guardrail
-docs/assets/ README visuals and screenshots
+main.py · config.py · routers/   FastAPI app, planning endpoints, trip APIs and configuration
+services/                         planners (openJiuwen Native, JiuwenSwarm, samples), SQLite store,
+                                  edits, checks, review, arena, bookings, today/alerts, offline pack,
+                                  spending, memory, plan styles, day simulator, sharing, calendar
+                                  sync, feedback, collaboration and evals
+utils/                            prompts, JSON parsing, context building
+static/                           HTML, CSS, JS, images, icons, manifest and service worker
+tests/ · scripts/                 pytest suite, UX guardrail and accessibility audit
+docs/                             screenshots, tour, deployment and guides
 ```
 
 </details>
 
 <details>
-<summary><strong>Developer reference: API endpoints and settings</strong></summary>
+<summary><strong>Developer reference: API groups and settings</strong></summary>
 
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/travel/stream` · `/api/travel` | Run one planning step (streaming SSE or JSON) |
-| `GET /health` · `GET /api/config` | Health and UI defaults |
-| `GET/POST /api/trips` · `/api/trips/{id}` | Trip library, revisions, undo, export/import, backup |
-| `POST /api/trips/{id}/patch` | Validated patch preview/apply with locks and undo |
-| `POST /api/travel/replan/stream` | Change My Trip preview (destination-aware) |
-| `POST /api/travel/review/stream` · `/api/trips/{id}/review/apply` | Trip check findings and safe fixes |
-| `POST /api/travel/arena/stream` · `/api/trips/{id}/arena/merge` | Plan Arena runs and merge |
-| `POST /api/trips/{id}/documents` · `/reconcile` | Booking Inbox upload, redaction, parsing, reconciliation |
-| `GET /api/trips/{id}/today` · `POST /api/travel/day-replan/stream` | Today view and day re-plan |
-| `GET/POST /api/trips/{id}/watch` · `.../watch/check` · `.../watch/simulate` | Trip Watch, live forecast, simulated alert |
-| `POST /api/trips/{id}/offline-pack` · `GET .../calendar.ics` | Offline HTML pack and calendar export |
-| `GET/POST/PATCH/DELETE /api/trips/{id}/expenses` · `.../expenses.csv` | Spend Tracker and CSV |
-| `GET/POST/PATCH/DELETE /api/memories` | Opt-in Travel Memory |
-| `POST /api/travel/decision-demo/stream` · `POST /api/travel/decisions` | Tradeoff Interrupts |
-| `POST /api/travel/scenarios` · `/api/trips/{id}/scenarios/choose` | Scenario Compare and apply |
-| `POST /api/travel/simulate-day` · `/api/trips/{id}/simulate-day/fix` | Trip Simulator and Fix Day |
-| `POST /api/trips/{id}/claims/recheck` · `GET /api/evals` · `/api/evals.csv` | Claim Ledger and run metrics |
-| `POST /api/trips/{id}/share` · `DELETE .../share/{token}` · `GET /s/{token}` | Read-only share links |
-| `GET /sw.js` · `/static/manifest.webmanifest` | PWA service worker and manifest |
+- **Planning:** `POST /api/travel/stream` and `/api/travel` run one planning step; `POST /api/travel/replan/stream` previews a change; `POST /api/travel/review/stream` checks the trip and `/api/trips/{id}/review/apply` applies safe fixes; `POST /api/travel/arena/stream` compares Quick and Deep and `/api/trips/{id}/arena/merge` merges them; `POST /api/travel/decisions` and `/api/travel/decision-demo/stream` handle tradeoff choices; `POST /api/travel/scenarios` and `/api/trips/{id}/scenarios/choose` handle plan styles; `POST /api/travel/simulate-day` and `/api/trips/{id}/simulate-day/fix` test and fix a day.
+- **Trips and edits:** `/api/trips` and `/api/trips/{id}` manage saved trips, revisions, undo, export/import and backup; `/api/trips/{id}/patch` previews and applies locked edits; `/api/trips/{id}/documents` and `/reconcile` handle Booking Inbox uploads and checks; `/health` and `/api/config` return server health and UI defaults.
+- **During the trip:** `/api/trips/{id}/today` and `POST /api/travel/day-replan/stream` cover the day view and re-plan; `/watch`, `/watch/check` and `/watch/simulate` cover alerts and simulated alerts; `/offline-pack` and `/calendar.ics` create the offline file and calendar export; `/calendar/...` handles `.ics` import, matches, apply/dismiss, connections and subscription tokens; `/expenses` and `/expenses.csv` cover spending; `/claims/recheck`, `/api/evals` and `/api/evals.csv` cover facts and metrics.
+- **Groups and data:** `/api/trips/{id}/members`, `/comments`, `/votes`, `/invites` and `/inbound-token` power Trip Room; `/api/memories` stores Travel memory; `/api/feedback` stores and manages local feedback in `user_feedback`; `/api/trips/{id}/share` and `/s/{token}` are an optional server share API (the UI uses **Share trip link**); `/sw.js` and `/static/manifest.webmanifest` serve the app shell.
 
 | Environment variable | Default | Purpose |
 |---|---|---|
@@ -289,15 +273,15 @@ docs/assets/ README visuals and screenshots
 | `HOST` / `PORT` | `0.0.0.0` / `3025` | Where the app listens |
 | `WS_TIMEOUT` | `1800` | Max seconds per agent step |
 | `VERBOSE_LOGS` | `false` | Log full prompts and raw gateway events |
-| `TRIPWISE_WATCH_POLL_INITIAL_DELAY` / `TRIPWISE_WATCH_POLL_INTERVAL_SEC` | `90` / `900` | Trip Watch background poller timing (seconds) |
-| `TRIPWISE_SMTP_*` / `TRIPWISE_NOTIFY_EMAIL_TO` | — / `587` | Optional SMTP email for Trip Watch notifications |
-| `TRIPWISE_NOTIFY_WEBHOOK_URL` / `TRIPWISE_NOTIFY_WEBHOOK_TOKEN` | — | Optional phone-push webhook for Trip Watch notifications |
+| `TRIPWISE_WATCH_POLL_INITIAL_DELAY` / `TRIPWISE_WATCH_POLL_INTERVAL_SEC` | `90` / `900` | Trip Watch background poll timing (seconds) |
+| `TRIPWISE_SMTP_*` / `TRIPWISE_NOTIFY_EMAIL_TO` | — / `587` | Optional email alerts for Trip Watch |
+| `TRIPWISE_NOTIFY_WEBHOOK_URL` / `TRIPWISE_NOTIFY_WEBHOOK_TOKEN` | — | Optional phone-push webhook for Trip Watch alerts |
 
 </details>
 
-Run the tests with `uv run pytest` (187 tests covering planning modes, Foundation Patch Engine, Re-plan, Review, Arena, Booking Inbox, Today/Watch, Offline/Spend/Memory, Tradeoff Interrupts, deployment guards and supporting features).
+Run the tests with `uv run pytest` — the suite covers planning modes, trip edits and undo, checks, Quick vs Deep, tradeoff choices, Booking Inbox, Today and alerts, offline pack, spending, Travel memory, day simulation, calendar, groups, deployment and supporting features.
 
-Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, new trip-tool modals, downloads and overflow/a11y checks.
+Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, inline panels, Trip Room, New trip, downloads, overflow and console checks. Accessibility audit: `python scripts/a11y_audit.py --url http://localhost:3025` — axe-core across 19 screens.
 
 ## License
 
@@ -306,6 +290,6 @@ MIT — see [`LICENSE`](LICENSE).
 ---
 
 <div align="center">
-  <sub>Powered by <a href="https://openjiuwen.com/en/">openJiuwen</a> — <a href="https://openjiuwen.com/en/">Website</a> · <a href="https://github.com/openJiuwen-ai">GitHub</a> · <a href="https://gitcode.com/openJiuwen">GitCode</a></sub><br>
+  <sub>Powered by <a href="https://openjiuwen.com/en/">openJiuwen</a> — <a href="https://openjiuwen.com/en/">Website</a> · <a href="https://github.com/openJiuwen-ai">GitHub</a></sub><br>
   <sub>Maps © OpenStreetMap contributors · Built with FastAPI and Leaflet.</sub>
 </div>

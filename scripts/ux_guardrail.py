@@ -628,7 +628,11 @@ def run_mobile_flow(browser):
     check(page.locator('[data-settings-nav="planning"]').is_visible(), "mobile Settings opens on section list")
     page.locator('[data-settings-nav="planning"]').click()
     page.wait_for_timeout(300)
-    check(page.locator(".counts-strip").is_visible(), "mobile Settings drills into Planning & AI pane")
+    check(page.locator(".engine-card").count() == 3, "mobile Settings drills into Planning & AI pane")
+    if not page.locator(".counts-strip").is_visible():
+        page.locator(".engine-card:has-text('Quick Planning')").click()
+        page.wait_for_timeout(350)
+    check(page.locator(".counts-strip").is_visible(), "mobile Settings shows results per step when the mode needs them")
     counts = page.evaluate("""() => [...document.querySelectorAll('.count-cell')].map(e=>{const r=e.getBoundingClientRect(); const m=document.querySelector('.settings-modal').getBoundingClientRect(); return {label:e.querySelector('.count-label').innerText,l:Math.round(r.left),r:Math.round(r.right),t:Math.round(r.top),modalR:Math.round(m.right)};})""")
     rows = {}
     for c in counts:

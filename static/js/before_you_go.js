@@ -3,10 +3,10 @@
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   const TXT = {
     en: { title: "Before you go", intro: "General checklist — always confirm with official government, airline and hotel sources before you travel.",
-      passport: "Passport &amp; visa:", passportTxt: "check expiry, blank pages and entry rules for your nationality —",
+      passport: "Passport & visa:", passportTxt: "check expiry, blank pages and entry rules for your nationality —",
       advisory: "Travel advisories:", advisoryTxt: "check your government's current advice —",
       health: "Health:", healthTxt: "check official health and vaccination guidance —",
-      insurance: "Insurance &amp; emergency:", insuranceTxt: "save your policy number and local embassy contact; in the EU/UK call",
+      insurance: "Insurance & emergency:", insuranceTxt: "save your policy number and local embassy contact; in the EU/UK call",
       emergency112: "112", emergencyEnd: "in an emergency.",
       loading: "Loading destination-specific official sources…", sourcesFor: "Official sources for", checked: "links checked",
       emergency: "Emergency", offline: "Destination-specific sources are unavailable offline — use the general official links above." },
@@ -48,14 +48,16 @@
     }, 0);
     return `<div class="card info-card before-you-go" data-testid="before-you-go">
       <div class="info-card-head"><span class="info-card-title">${icon("info")} ${_esc(T.title)}${place ? ` — ${_esc(place)}` : ""}</span></div>
-      <div class="muted" style="font-size:12px;margin-bottom:6px">${_esc(T.intro)}</div>
-      <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55">
-        <li><strong>${_esc(T.passport)}</strong> ${_esc(T.passportTxt)} <a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener noreferrer">IATA Travel Centre</a>.</li>
-        <li><strong>${_esc(T.advisory)}</strong> ${_esc(T.advisoryTxt)} <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener noreferrer">UK Foreign travel advice</a>.</li>
-        <li><strong>${_esc(T.health)}</strong> ${_esc(T.healthTxt)} <a href="https://wwwnc.cdc.gov/travel" target="_blank" rel="noopener noreferrer">CDC Travelers' Health</a>.</li>
-        <li><strong>${_esc(T.insurance)}</strong> ${_esc(T.insuranceTxt)} <strong>${_esc(T.emergency112)}</strong> ${_esc(T.emergencyEnd)}</li>
-      </ul>
-      <div id="bygCountryInfo" data-testid="byg-country-info" class="byg-country-info" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px">${_esc(T.loading)}</div></div>
+      <div class="muted byg-intro">${_esc(T.intro)}</div>
+      <div class="byg-cols">
+        <ul class="byg-list">
+          <li><strong>${_esc(T.passport)}</strong> ${_esc(T.passportTxt)} <a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener noreferrer">IATA Travel Centre</a>.</li>
+          <li><strong>${_esc(T.advisory)}</strong> ${_esc(T.advisoryTxt)} <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener noreferrer">UK Foreign travel advice</a>.</li>
+          <li><strong>${_esc(T.health)}</strong> ${_esc(T.healthTxt)} <a href="https://wwwnc.cdc.gov/travel" target="_blank" rel="noopener noreferrer">CDC Travelers' Health</a>.</li>
+          <li><strong>${_esc(T.insurance)}</strong> ${_esc(T.insuranceTxt)} <strong>${_esc(T.emergency112)}</strong> ${_esc(T.emergencyEnd)}</li>
+        </ul>
+        <div id="bygCountryInfo" data-testid="byg-country-info" class="byg-country-info"><div class="muted" style="font-size:12px">${_esc(T.loading)}</div></div>
+      </div>
     </div>`;
   }
   async function loadDestinationOfficialInfo(destination) {

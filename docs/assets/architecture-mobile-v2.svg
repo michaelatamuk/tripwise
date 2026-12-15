@@ -74,7 +74,7 @@
   <text x="76" y="823" font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A9A39B">No model or key. Inputs ignored.</text>
 
   <g font-family="'DM Sans', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#8F8981">
-    <text x="24" y="874">The app starts in JiuwenSwarm mode —</text>
+    <text x="24" y="874">The app starts in Deep Planning mode —</text>
     <text x="24" y="894">switch planning options anytime in Settings.</text>
   </g>
 </svg>
