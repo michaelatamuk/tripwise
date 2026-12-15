@@ -80,6 +80,25 @@ function _accountState(){
   if(!S._account) S._account = { user: null, loaded: false, busy: false, message: '', devToken: '' };
   return S._account;
 }
+function _groupState(){
+  if(!S._groupUI) S._groupUI = { members: [], pending: [], loadedFor: '', message: '', error: '', busy: false };
+  return S._groupUI;
+}
+async function loadTripGroupState(){
+  const g = _groupState();
+  const a = _accountState();
+  const tripId = S._serverTripId || '';
+  g.message = g.message || '';
+  if(!a.user || !tripId){ g.members = []; g.pending = []; g.loadedFor = ''; return; }
+  try{
+    const res = await window.TripLibrary.api(`/trips/${tripId}/members`);
+    g.members = (res && res.members) || [];
+    g.pending = (res && res.pendingInvites) || [];
+    g.loadedFor = tripId; g.error = '';
+  }catch(e){
+    g.members = []; g.pending = []; g.loadedFor = tripId; g.error = e.message || '';
+  }
+}
 async function loadAccountState(){
   const a = _accountState();
   if(!window.TripLibrary || !window.TripLibrary.api) return;
@@ -87,9 +106,60 @@ async function loadAccountState(){
     const res = await window.TripLibrary.api('/auth/me');
     a.user = (res && res.user) || null;
     a.loaded = true;
-    const modal = document.getElementById('settingsModal');
-    if(modal && modal.style.display !== 'none') renderSettingsModal();
   }catch(_){ a.loaded = true; }
+  await loadTripGroupState();
+  const modal = document.getElementById('settingsModal');
+  if(modal && modal.style.display !== 'none') renderSettingsModal();
+}
+async function settingsInviteMember(){
+  const g = _groupState(); const a = _accountState();
+  const tripId = S._serverTripId || '';
+  if(!a.user || !tripId){ g.message = 'Sign in and open a trip first.'; renderSettingsModal(); return; }
+  const emailEl = document.getElementById('settingsInviteEmail');
+  const roleEl = document.getElementById('settingsInviteRole');
+  const email = emailEl ? String(emailEl.value||'').trim() : '';
+  const role = roleEl ? roleEl.value : 'editor';
+  if(!email){ g.message = 'Enter an email to invite.'; renderSettingsModal(); return; }
+  g.busy = true; renderSettingsModal();
+  try{
+    const res = await window.TripLibrary.api(`/trips/${tripId}/invites`, { method:'POST', body: JSON.stringify({ email, role }) });
+    const inv = res && res.invite;
+    g.busy = false;
+    if(inv && inv.devToken){
+      g.message = `Local mode: invite code for ${inv.email}: ${inv.devToken}`;
+    } else {
+      g.message = `Invitation sent to ${email}.`;
+    }
+    g.pending = []; await loadTripGroupState();
+    renderSettingsModal(); showToast('Invitation created');
+  }catch(e){ g.busy = false; g.message = e.message || 'Could not invite this person'; renderSettingsModal(); }
+}
+async function settingsAcceptInvite(){
+  const g = _groupState(); const a = _accountState();
+  if(!a.user){ g.message = 'Sign in first, then enter the invite code.'; renderSettingsModal(); return; }
+  const codeEl = document.getElementById('settingsInviteCode');
+  const token = codeEl ? String(codeEl.value||'').trim() : '';
+  if(!token){ g.message = 'Enter the invite code.'; renderSettingsModal(); return; }
+  g.busy = true; renderSettingsModal();
+  try{
+    const res = await window.TripLibrary.api('/invites/accept', { method:'POST', body: JSON.stringify({ token }) });
+    g.busy = false; g.message = `You joined the trip as ${res && res.role ? res.role : 'member'}.`;
+    await loadTripGroupState(); renderSettingsModal(); showToast('Invite accepted');
+  }catch(e){ g.busy = false; g.message = e.message || 'Could not accept invite'; renderSettingsModal(); }
+}
+async function settingsChangeMemberRole(userId, role){
+  const g = _groupState(); const tripId = S._serverTripId || '';
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/members/${userId}`, { method:'PATCH', body: JSON.stringify({ role }) });
+    g.message = 'Role updated.'; await loadTripGroupState(); renderSettingsModal();
+  }catch(e){ g.message = e.message || 'Could not change role'; renderSettingsModal(); }
+}
+async function settingsRemoveMember(userId){
+  const g = _groupState(); const tripId = S._serverTripId || '';
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/members/${userId}`, { method:'DELETE' });
+    g.message = 'Member removed.'; await loadTripGroupState(); renderSettingsModal();
+  }catch(e){ g.message = e.message || 'Could not remove member'; renderSettingsModal(); }
 }
 async function settingsSendMagicLink(){
   const a = _accountState();
@@ -124,6 +194,7 @@ async function settingsVerifyCode(tokenOverride){
     a.user = (res && res.user) || null;
     a.busy = false; a.devToken = '';
     a.message = a.user ? `Signed in as ${a.user.email}.` : '';
+    await loadTripGroupState();
     renderSettingsModal();
     showToast(a.user ? 'Signed in' : 'Signed in');
   }catch(e){
@@ -221,6 +292,39 @@ function renderSettingsModal(){
           onchange="var v=Math.max(1,Math.min(10,parseInt(this.value)||2));S.${key}=v;this.value=v;_saveSettings()">
       </label>`).join('');
 
+  const grp=_groupState();
+  const myEmail=(acct.user && acct.user.email || '').toLowerCase();
+  const myMember=grp.members.find(m => (m.email||'').toLowerCase() === myEmail);
+  const isOwner=!!(myMember && myMember.role === 'owner');
+  let groupBodyHtml='';
+  if(!acct.user){
+    groupBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Sign in above to invite people to your trip and see who is joining.</span></div>`;
+  }else if(!S._serverTripId){
+    groupBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Open or save a trip first — then you can invite people into it here.</span></div>`;
+  }else{
+    const memberRows=(grp.members||[]).map(m=>{
+      const canManage=isOwner && m.role !== 'owner';
+      return `<div class="settings-member-row" data-member-email="${esc(m.email)}" style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+        <span><strong>${esc(m.email)}</strong></span>
+        ${canManage
+          ? `<span style="display:flex;gap:6px;align-items:center"><select data-member-role="${esc(m.userId)}" onchange="settingsChangeMemberRole('${esc(m.userId)}', this.value)" aria-label="Role for ${esc(m.email)}"><option value="editor" ${m.role==='editor'?'selected':''}>Can edit</option><option value="viewer" ${m.role==='viewer'?'selected':''}>Can view</option></select><button type="button" class="btn small" onclick="settingsRemoveMember('${esc(m.userId)}')">Remove</button></span>`
+          : `<span class="chip">${m.role==='owner'?'Owner':(m.role==='editor'?'Can edit':'Can view')}</span>`}
+      </div>`;
+    }).join('');
+    const pendingHtml=(grp.pending||[]).length ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Waiting for: ${grp.pending.map(p=>esc(p.email)+' ('+(p.role==='editor'?'Can edit':'Can view')+')').join(', ')}</div>` : '';
+    groupBodyHtml=`
+      <div class="settings-subpanel context-panel">${_ICON_INFO}<span>This trip: <strong>${(grp.members||[]).length}</strong> member(s). Invite by email; you can choose Can edit or Can view. You can also paste an invite code from someone else.</span></div>
+      <div style="margin:8px 0">${memberRows || '<span class="muted">No members yet — inviting someone will make you the owner.</span>'}${pendingHtml}</div>
+      <div class="settings-form-grid">
+        <label>Invite email<input id="settingsInviteEmail" type="email" placeholder="friend@example.com"></label>
+        <label>Role<select id="settingsInviteRole"><option value="editor">Can edit</option><option value="viewer">Can view</option></select></label>
+      </div>
+      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsInviteBtn" onclick="settingsInviteMember()" ${grp.busy?'disabled':''}>Invite to this trip</button></div>
+      <div class="settings-form-grid">
+        <label>Invite code<input id="settingsInviteCode" type="text" placeholder="Paste invite code from email"></label>
+      </div>
+      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()" ${grp.busy?'disabled':''}>Accept invite</button></div>`;
+  }
   const accountHtml = acct.user ? `
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
@@ -247,6 +351,12 @@ function renderSettingsModal(){
       <h3 class="settings-group-title">Account</h3>
       ${accountHtml}
       <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(acct.message || '')}</div>
+    </div>
+
+    <div class="settings-group" id="settingsTripGroup">
+      <h3 class="settings-group-title">Trip group</h3>
+      ${groupBodyHtml}
+      <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(grp.message || grp.error || '')}</div>
     </div>
 
     <div class="settings-group">

@@ -312,6 +312,7 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(350)
     check(page.locator("#settingsModal").is_visible() and page.locator(".engine-card").count() == 3, "Settings modal opens with 3 mode cards")
     check(page.locator("#settingsAccount").is_visible() and page.locator("#settingsAccountEmail").is_visible(), "Settings shows optional email account sign-in")
+    check(page.locator("#settingsTripGroup").is_visible(), "Settings shows trip group section")
     names = page.locator(".engine-card .engine-name").all_inner_texts()
     check(names == ["Deep Planning", "Quick Planning", "Instant Preview"], "Settings mode order is Deep -> Quick -> Instant Preview", names)
     inside = page.evaluate("document.getElementById('settingsModal').contains(document.activeElement)")
