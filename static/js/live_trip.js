@@ -192,7 +192,7 @@
       ${alerts}
       ${(() => {
         const ch = u.channels || {};
-        const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">Alerts: In-app on · Email ${ch.email && ch.email.configured ? 'on' : 'not configured'} · Phone webhook ${ch.webhook && ch.webhook.configured ? 'on' : 'not configured'}</span></div>`;
+        const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">Alerts: In-app on · Email ${ch.email && ch.email.configured ? 'on' : 'not configured'} · Phone webhook ${ch.webhook && ch.webhook.configured ? 'on' : 'not configured'} · Browser push ${ch.push && ch.push.configured ? 'on' : 'not configured'}</span></div>`;
         const rows = (u.notifications || []).slice(0, 5).map(n => `<div class="today-notification-row"><span class="today-notification-channel">${_esc(n.channel)}</span><span class="muted">${_esc(n.status)}</span> <span>${_esc(n.title)}</span></div>`).join('');
         return chLine + (rows ? `<div class="today-notifications" data-testid="watch-notifications">${rows}</div>` : '');
       })()}

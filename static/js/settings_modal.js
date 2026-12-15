@@ -66,6 +66,7 @@ function _restoreSettingsFocus(selector){
 function showSettingsModal(){
   openModal('settingsModal');
   renderSettingsModal();
+  if(typeof refreshPushStatus==='function') refreshPushStatus();
   loadAccountState();
   if(window.TripLibrary && window.TripLibrary.api){
     window.TripLibrary.api('/settings').then(res=>{
@@ -598,6 +599,17 @@ function renderSettingsModal(){
         <button type="button" class="btn small" id="settingsSendTestBtn" onclick="sendTestNotification()">Send test notification</button>
       </div>
       <div id="settingsNotifyResult" class="muted settings-test-result" data-testid="settings-notify-result"></div>
+      <div class="settings-group-sub" id="settingsPush" style="margin-top:10px">
+        <div class="label" style="margin-bottom:4px"><strong>Browser push notifications</strong></div>
+        <div class="muted" style="font-size:12.5px">Get Trip Watch alerts on this device even when TripWise is closed. Uses standard Web Push; requires HTTPS or localhost and browser permission.</div>
+        <div id="settingsPushStatus" class="muted" data-testid="settings-push-status" style="font-size:12px;margin:4px 0">${esc((S._pushUI && S._pushUI.statusText) || 'Checking this browser…')}</div>
+        <div class="settings-data-actions">
+          <button type="button" class="btn small" id="settingsPushEnableBtn" onclick="enableBrowserPush()">Enable browser push</button>
+          <button type="button" class="btn small" id="settingsPushDisableBtn" onclick="disableBrowserPush()">Disable on this browser</button>
+          <button type="button" class="btn small" id="settingsPushTestBtn" onclick="sendPushTest()">Send test push</button>
+        </div>
+        <div id="settingsPushResult" class="muted settings-test-result" data-testid="settings-push-result">${esc((S._pushUI && S._pushUI.message) || '')}</div>
+      </div>
     </div>
 
     <div class="settings-group">
@@ -694,6 +706,96 @@ async function testConnectionStatus(){
   }catch(e){ if(el) el.textContent='✗ '+(e.message||'Connection check failed'); }
 }
 
+function _pushUI(){
+  if(!S._pushUI) S._pushUI={statusText:'Checking this browser…',message:'',busy:false};
+  return S._pushUI;
+}
+function _pushBase64ToUint8Array(base64String){
+  const pad='='.repeat((4-base64String.length%4)%4);
+  const b64=(base64String+pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(b64); const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+function _pushRenderMessage(){
+  const p=_pushUI();
+  const st=document.getElementById('settingsPushStatus'); if(st) st.textContent=p.statusText||'';
+  const el=document.getElementById('settingsPushResult'); if(el) el.textContent=p.message||'';
+}
+async function refreshPushStatus(){
+  const p=_pushUI();
+  const tripId=S._serverTripId || '';
+  const supported=('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  if(!supported){
+    p.statusText='This browser does not support Web Push notifications.';
+    _pushRenderMessage();
+    return;
+  }
+  let device='not enabled on this browser';
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=reg ? await reg.pushManager.getSubscription() : null;
+    if(sub) device='enabled on this browser';
+  }catch(_){}
+  let count=0;
+  if(tripId){
+    try{ const res=await window.TripLibrary.api(`/trips/${tripId}/push/status`); count=(res&&res.count)||0; }catch(_){}
+  }
+  const perm=(Notification.permission==='granted')?'allowed':(Notification.permission==='denied'?'blocked in browser settings':'not asked yet');
+  p.statusText=`This browser: ${device} · Permission: ${perm} · Devices subscribed for this trip: ${count}`;
+  _pushRenderMessage();
+}
+async function enableBrowserPush(){
+  const p=_pushUI();
+  const tripId=S._serverTripId || await window._tripEnsureBackend();
+  p.busy=true; p.message='Asking for notification permission…'; _pushRenderMessage();
+  try{
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){
+      throw new Error('This browser does not support Web Push');
+    }
+    let perm=Notification.permission;
+    if(perm!=='granted') perm=await Notification.requestPermission();
+    if(perm!=='granted') throw new Error('Notifications are blocked for this site — allow them in browser settings and try again');
+    const keyRes=await window.TripLibrary.api('/push/public-key');
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:_pushBase64ToUint8Array(keyRes.publicKey)});
+    }
+    await window.TripLibrary.api(`/trips/${tripId}/push/subscribe`,{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})});
+    p.message='Browser push enabled on this device. Send a test push to check it.';
+    showToast('Browser push enabled');
+  }catch(e){
+    p.message='Could not enable browser push: '+(e.message||'browser refused the subscription');
+  }
+  p.busy=false; await refreshPushStatus(); _pushRenderMessage();
+}
+async function disableBrowserPush(){
+  const p=_pushUI();
+  const tripId=S._serverTripId || '';
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=reg ? await reg.pushManager.getSubscription() : null;
+    if(sub){
+      if(tripId){ await window.TripLibrary.api(`/trips/${tripId}/push/unsubscribe`,{method:'POST',body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); }
+      await sub.unsubscribe();
+    }
+    p.message='Browser push disabled on this device.';
+  }catch(e){ p.message='Could not disable browser push: '+(e.message||'unknown error'); }
+  await refreshPushStatus(); _pushRenderMessage();
+}
+async function sendPushTest(){
+  const p=_pushUI();
+  const tripId=S._serverTripId || (Array.isArray(S._serverTrips) && S._serverTrips[0] && S._serverTrips[0].id) || null;
+  if(!tripId){ p.message='Open or save a trip first.'; _pushRenderMessage(); return; }
+  p.message='Sending test push…'; _pushRenderMessage();
+  try{
+    const res=await window.TripLibrary.api(`/trips/${tripId}/push/test`,{method:'POST',body:JSON.stringify({})});
+    p.message=res.ok ? ('Test push sent: '+(res.detail||'ok')) : ('Test push not delivered: '+(res.detail||'no subscribed device'));
+    if(res.ok) showToast('Test push sent');
+  }catch(e){ p.message='Could not send test push: '+(e.message||'unknown error'); }
+  _pushRenderMessage();
+}
 async function sendTestNotification(){
   const el=document.getElementById('settingsNotifyResult');
   if(el) el.textContent='Sending test notification…';
@@ -701,12 +803,14 @@ async function sendTestNotification(){
     const tripId=S._serverTripId || (Array.isArray(S._serverTrips) && S._serverTrips[0] && S._serverTrips[0].id) || null;
     const res=await window.TripLibrary.api('/notifications/test',{method:'POST',body:JSON.stringify({tripId})});
     const rows=res.notifications||[];
-    const email=rows.find(r=>r.channel==='email'); const hook=rows.find(r=>r.channel==='webhook');
+    const email=rows.find(r=>r.channel==='email'); const hook=rows.find(r=>r.channel==='webhook'); const push=rows.find(r=>r.channel==='push');
     const parts=['In-app: recorded'];
     if(email) parts.push('Email: '+email.status+(email.detail?' ('+email.detail+')':''));
     else parts.push('Email: not configured');
     if(hook) parts.push('Phone webhook: '+hook.status+(hook.detail?' ('+hook.detail+')':''));
     else parts.push('Phone webhook: not configured');
+    if(push) parts.push('Browser push: '+push.status+(push.detail?' ('+push.detail+')':''));
+    else parts.push('Browser push: no subscribed device');
     if(el) el.textContent=parts.join(' · ');
     showToast('Test notification sent');
   }catch(e){ if(el) el.textContent='✗ '+(e.message||'Could not send test notification'); }

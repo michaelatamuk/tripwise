@@ -1043,3 +1043,51 @@ def rotate_inbound_token(trip_id: str, request: Request):
 def receive_inbound_email(token: str, body: dict[str, Any] = Body(default_factory=dict)):
     from services import inbound_service
     return inbound_service.handle_inbound(token, body or {})
+
+
+@router.get("/push/public-key")
+def get_push_public_key():
+    from services import push_service
+    keys = push_service.vapid_keys()
+    return {"publicKey": keys["publicKey"], "configured": True}
+
+
+@router.get("/trips/{trip_id}/push/status")
+def get_push_status(trip_id: str):
+    from services import push_service
+    store.init_db()
+    store.get_trip_state(trip_id)
+    subs = push_service.list_subscriptions(trip_id)
+    return {
+        "count": len(subs),
+        "subscriptions": [{"id": s["id"], "createdAt": s["createdAt"], "updatedAt": s["updatedAt"],
+                           "lastSuccessAt": s["lastSuccessAt"], "lastError": s["lastError"]} for s in subs],
+    }
+
+
+@router.post("/trips/{trip_id}/push/subscribe")
+def post_push_subscribe(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import push_service
+    body = body or {}
+    sub = body.get("subscription") if isinstance(body.get("subscription"), dict) else body
+    return push_service.subscribe(trip_id, sub, request.headers.get("user-agent", ""))
+
+
+@router.post("/trips/{trip_id}/push/unsubscribe")
+def post_push_unsubscribe(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import push_service
+    body = body or {}
+    endpoint = body.get("endpoint")
+    if not endpoint and isinstance(body.get("subscription"), dict):
+        endpoint = body["subscription"].get("endpoint")
+    return push_service.unsubscribe(trip_id, str(endpoint or ""))
+
+
+@router.post("/trips/{trip_id}/push/test")
+def post_push_test(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import push_service
+    body = body or {}
+    title = str(body.get("title") or "TripWise test push")
+    message = str(body.get("body") or "Web Push is working — this test alert came from Settings.")
+    res = push_service.send_to_trip(trip_id, title, message, "/")
+    return res

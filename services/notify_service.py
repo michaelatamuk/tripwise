@@ -44,10 +44,17 @@ def channels_status() -> dict[str, Any]:
     email_ok = bool(_env("TRIPWISE_SMTP_HOST") and _env("TRIPWISE_NOTIFY_EMAIL_TO")
                     and (_env("TRIPWISE_SMTP_FROM") or _env("TRIPWISE_SMTP_USER")))
     webhook_ok = bool(_env("TRIPWISE_NOTIFY_WEBHOOK_URL"))
+    push_count = 0
+    try:
+        from services import push_service
+        push_count = push_service.count_subscriptions()
+    except Exception:
+        push_count = 0
     return {
         "in_app": {"configured": True},
         "email": {"configured": email_ok, "to": _env("TRIPWISE_NOTIFY_EMAIL_TO") if email_ok else ""},
         "webhook": {"configured": webhook_ok},
+        "push": {"configured": push_count > 0, "subscriptions": push_count, "vapidReady": True},
     }
 
 
@@ -129,6 +136,13 @@ def _attempt_outbox(row) -> dict[str, Any] | None:
         except Exception:
             meta = {}
         ok, detail = _deliver_webhook(row["subject"], row["body"], meta)
+    elif channel == "push":
+        from services import push_service
+        try:
+            meta = json.loads(row["meta_json"] or "{}")
+        except Exception:
+            meta = {}
+        ok, detail = push_service.deliver(row["trip_id"], row["subject"], row["body"], meta)
     else:
         return None
     attempts = int(row["attempts"] or 0) + 1
@@ -203,9 +217,19 @@ def notify_event(trip_id: str, event_id: str | None, title: str, body: str,
         oid = _enqueue_outbox(trip_id, event_id, "webhook", f"{trip_id}:{base_key}:webhook", title, body, meta)
         if oid:
             queued_ids.append(oid)
+    push_ok = False
+    try:
+        from services import push_service
+        push_ok = push_service.count_subscriptions(trip_id) > 0
+    except Exception:
+        push_ok = False
+    if push_ok:
+        oid = _enqueue_outbox(trip_id, event_id, "push", f"{trip_id}:{base_key}:push", title, body, meta)
+        if oid:
+            queued_ids.append(oid)
     if queued_ids:
         process_outbox(limit=20)
-    if status["email"]["configured"] or status["webhook"]["configured"]:
+    if status["email"]["configured"] or status["webhook"]["configured"] or push_ok:
         recent = list_notifications(trip_id, limit=20)
         # return notification rows created for this event (plus the in_app row)
         event_rows = [r for r in recent if (event_id is not None and r.get("eventId") == event_id)
