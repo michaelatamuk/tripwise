@@ -30,7 +30,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v2.webp">
+    <source media="(max-width: 640px)" srcset="docs/assets/tripwise-tour-mobile-v3.webp">
     <img src="docs/assets/tripwise-tour-v2.webp" alt="TripWise tour — from a few answers to destinations, flights, stays, attractions, itinerary and the finished trip" width="100%">
   </picture>
 </p>
