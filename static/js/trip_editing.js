@@ -102,6 +102,10 @@ function setSummaryView(view) {
   S._summaryToolsOpen = next === 'manage';
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const target = document.getElementById(next === 'manage' ? 'summaryManageTitle' : 'summaryManageEntry');
+    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  }, 60);
 }
 function openSummaryTools(tool) {
   const wasOverview = S._summaryView !== 'manage';
