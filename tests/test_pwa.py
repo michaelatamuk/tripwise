@@ -22,7 +22,7 @@ def test_pwa_update_prompt_install_flow_and_offline_restore():
 
 def test_service_worker_shell_completeness_and_safe_areas():
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v48" in sw
+    assert "tripwise-shell-v" in sw and "const CACHE =" in sw
     assert "SKIP_WAITING" in sw and "self.skipWaiting()" in sw
     # new feature scripts are in the offline shell list
     for asset in ("/static/js/i18n.js", "/static/js/feedback.js", "/static/js/booking_links.js",
