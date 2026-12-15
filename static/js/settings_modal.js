@@ -589,18 +589,18 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group">
-      <h3 class="settings-group-title">Planning mode</h3>
-      <div class="engine-grid" role="radiogroup" aria-label="Planning mode">
-        ${engineCard('jiuwenswarm','Deep Planning','JiuwenSwarm · slow, thorough, more tokens',_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
-        ${engineCard('openjiuwen','Quick Planning','openJiuwen Native · fast, in-process, API key',_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
-        ${engineCard('sample','Instant Preview','Sample Trip · pre-built, no AI model',_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
+      <h3 class="settings-group-title">${esc(_t("settings.planningMode","Planning mode"))}</h3>
+      <div class="engine-grid" role="radiogroup" aria-label="${esc(_t("settings.planningMode","Planning mode"))}">
+        ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","JiuwenSwarm · slow, thorough, more tokens"),_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
+        ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","openJiuwen Native · fast, in-process, API key"),_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
+        ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Sample Trip · pre-built, no AI model"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
       </div>
       ${contextHtml}
     </div>
 
     <div class="settings-group">
       <div class="results-head">
-        <h3 class="settings-group-title">Results per step</h3>
+        <h3 class="settings-group-title">${esc(_t("settings.resultsPerStep","Results per step"))}</h3>
         <span class="results-hint">${isSample
           ? "Not used in Instant Preview · applies to AI planning"
           : 'Default 2 · higher counts give more options but take longer'}</span>
@@ -610,7 +610,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group" id="settingsConnections">
-      <h3 class="settings-group-title">AI connection</h3>
+      <h3 class="settings-group-title">${esc(_t("settings.aiConnection","AI connection"))}</h3>
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
         <span>Used by <strong>Quick Planning</strong> (openJiuwen Native). Saved locally on this machine; the key is masked when shown again.</span>

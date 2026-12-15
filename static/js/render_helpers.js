@@ -135,15 +135,16 @@ const LOADING_TITLES={
   itinerary:"Planning your day-by-day itinerary…",
 };
 function loader(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const phaseId=PHASES[S.phase]?.id||"";
   const title=S.serverMode==="sample"
-    ? "Preparing your sample trip…"
+    ? _t("sample.loadingTitle","Preparing your sample trip…")
     : (LOADING_TITLES[phaseId]||"Planning your trip…");
   const sub=S.serverMode==="sample"
-    ? "Instant Preview · pre-built example, no AI model"
+    ? esc(_t("sample.loadingSub","Instant Preview · pre-built example, no AI model"))
     : `${esc(SERVER_LABELS[S.serverMode]||S.serverMode)} · ${esc(SERVER_ENGINES[S.serverMode]||"")}`;
   const hint=S.serverMode==="sample"
-    ? "Loading a finished example trip — no AI model needed."
+    ? _t("sample.loadingHint","Loading a finished example trip — no AI model needed.")
     : "Watch planning progress — milestones appear as the agent works.";
   return `<div class="loader" role="status" aria-live="polite">
     <div class="loader-top">

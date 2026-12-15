@@ -76,6 +76,28 @@ def test_wizard_budget_preferences_translated_and_ai_language_supported():
     assert "Keep JSON keys" in ru
 
 
+def test_toast_translations_and_stream_error_messages_are_localized():
+    toasts = _read("static/js/i18n_toasts.js")
+    assert "window.translateToast" in toasts
+    for key in ("Trip saved to My Trips", "Booking confirmed ·",
+                "Could not save flight status", "Live prices updated"):
+        assert key in toasts, f"toast dictionary missing {key}"
+    ui = _read("static/js/ui.js")
+    assert "translateToast(msg)" in ui
+    idx = _read("static/index.html")
+    assert "i18n_toasts.js?v=" in idx and idx.index("i18n_toasts.js") > idx.index("i18n.js")
+    assert "/static/js/i18n_toasts.js" in _read("static/sw.js")
+    api = _read("static/js/api_call.js")
+    assert "_streamErrorText" in api and 'code==="gateway_unavailable"' in api
+    assert 'code==="missing_key"' in api and 'code==="planning_timeout"' in api
+    i18n = _read("static/js/i18n.js")
+    for key in ("err.gatewayUnavailable", "err.missingKey", "err.sdkMissing",
+                "err.timeout", "err.badKey", "err.stream"):
+        assert i18n.count(f'"{key}"') >= 3, f"missing stream error translations: {key}"
+    assert "gateway_unavailable" in _read("services/jiuwenswarm_service.py")
+    assert 'code = "missing_key"' in _read("services/openjiuwen_service.py")
+
+
 def test_summary_sections_and_before_you_go_translated():
     js = _read("static/js/i18n.js")
     for key in ("summary.map", "summary.itinerary", "summary.budget", "summary.goodToKnow", "summary.bookings",

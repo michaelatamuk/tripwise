@@ -30,6 +30,29 @@ async function _describeHttpError(res){
   if(res.status===502||res.status===503||res.status===504||isHtml) return _errForStatus(502);
   return _errForStatus(res.status);
 }
+function _streamErrorText(e){
+  const msg=String((e&&e.message)||"");
+  const code=e&&e.code;
+  if(code==="gateway_unavailable"||/connect call failed|connection refused|failed to connect|getaddrinfo|name or service not known|no route to host|invalid uri/i.test(msg)){
+    return _errText("err.gatewayUnavailable","Deep Planning needs a local JiuwenSwarm gateway, and it is not reachable right now. Choose Quick Planning (with a model API key) or Instant Preview in Settings, or start the gateway.");
+  }
+  if(code==="missing_key"||/no model api key/i.test(msg)){
+    return _errText("err.missingKey","Quick Planning needs a model API key. Open Settings → Quick Planning, paste your key and click Save connections, or use Instant Preview on the free demo.");
+  }
+  if(code==="sdk_missing"||/sdk is not installed|openjiuwen native sdk/i.test(msg)){
+    return _errText("err.sdkMissing","The openJiuwen Native package is not available on this server. Use Instant Preview, or run TripWise locally with full dependencies.");
+  }
+  if(code==="planning_timeout"||/timeout after/i.test(msg)){
+    return _errText("err.timeout","Planning took too long and was stopped. Please try again; if it repeats on the free demo, use Instant Preview.");
+  }
+  if(/invalid api key|incorrect api key|authentication_error|unauthorized|status code 401|\b401\b/i.test(msg)){
+    return _errText("err.badKey","The model rejected the API key. Check the key in Settings → Quick Planning and click Save connections.");
+  }
+  if(/rate limit|too many requests|\b429\b/i.test(msg)){
+    return _errText("err.tooMany","Too many requests right now. Please wait a minute and try again.");
+  }
+  return msg||_errText("err.stream","The planning service returned an error. Please try again or use Instant Preview.");
+}
 async function callBackend(task){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   const selAttr=S.selectedAttractions.map(i=>S.attractions[i]).filter(Boolean);
@@ -83,7 +106,7 @@ async function callBackend(task){
         try{
           const e=JSON.parse(raw);
           if(e._type==="done"){ finalData=e.data; }
-          else if(e._type==="error"){ throw new Error(e.message||"Stream error"); }
+          else if(e._type==="error"){ throw new Error(_streamErrorText(e)); }
           else{ const ev=parseSSEEvent(e); updateStatus(ev.icon,ev.text,ev.streamKey||e.event,e.raw); }
         }catch(err){
           if(err.message&&!err.message.includes("JSON")) throw err;

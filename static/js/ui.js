@@ -77,7 +77,7 @@ function showToast(msg,kind='info'){
     el.setAttribute('aria-live','polite');
     document.body.appendChild(el);
   }
-  el.textContent=msg;
+  el.textContent=(typeof translateToast==="function")?translateToast(msg):msg;
   el.dataset.kind=kind;
   el.classList.add('show');
   if(_toastTimer) clearTimeout(_toastTimer);

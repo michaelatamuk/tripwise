@@ -111,7 +111,7 @@ async def stream_jiuwenswarm(
                 if remaining <= 0:
                     _flush_deltas()
                     print(f"[Tripewise ⏱ JiuwenSwarm]: Deadline reached. chunks={len(chunks)}")
-                    yield {"_type": "error", "message": f"JiuwenSwarm timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env"}
+                    yield {"_type": "error", "code": "planning_timeout", "message": f"JiuwenSwarm timeout after {settings.ws_timeout}s"}
                     return
 
                 try:
@@ -119,7 +119,7 @@ async def stream_jiuwenswarm(
                 except asyncio.TimeoutError:
                     _flush_deltas()
                     print(f"[Tripewise ⏱ JiuwenSwarm]: asyncio.wait_for timed out. chunks={len(chunks)}")
-                    yield {"_type": "error", "message": f"JiuwenSwarm timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env"}
+                    yield {"_type": "error", "code": "planning_timeout", "message": f"JiuwenSwarm timeout after {settings.ws_timeout}s"}
                     return
 
                 msg_count += 1
@@ -229,4 +229,17 @@ async def stream_jiuwenswarm(
 
     except Exception as exc:
         print(f"[Tripewise ❌ JiuwenSwarm]: Exception: {type(exc).__name__}: {exc}")
-        yield {"_type": "error", "message": str(exc)}
+        msg = str(exc) or type(exc).__name__
+        low = msg.lower()
+        if isinstance(exc, OSError) or any(k in low for k in (
+            "connect call failed", "connection refused", "failed to connect",
+            "getaddrinfo", "name or service not known", "no route to host",
+            "invalid uri", "ws://", "wss://",
+        )):
+            yield {
+                "_type": "error",
+                "code": "gateway_unavailable",
+                "message": "Deep Planning needs a local JiuwenSwarm gateway, and it is not reachable right now. Choose Quick Planning (with a model API key) or Instant Preview in Settings, or start the gateway.",
+            }
+        else:
+            yield {"_type": "error", "message": msg}

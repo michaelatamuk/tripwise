@@ -223,10 +223,19 @@ async def stream_openjiuwen(system_prompt: str, user_message: str, task: str):
         yield {"event": "chat.final", "payload": {"content": text}}
         yield {"_type": "done", "data": text}
     except TimeoutError:
-        msg = f"openJiuwen Native timeout after {settings.ws_timeout}s, increase WS_TIMEOUT in .env"
+        msg = f"openJiuwen Native timeout after {settings.ws_timeout}s"
         print(f"[Tripewise ❌ openJiuwen Native]: {msg}")
-        yield {"_type": "error", "message": msg}
+        yield {"_type": "error", "code": "planning_timeout", "message": msg}
     except Exception as exc:
         msg = str(exc) or f"openJiuwen Native error: {type(exc).__name__}"
         print(f"[Tripewise ❌ openJiuwen Native]: {msg}")
-        yield {"_type": "error", "message": msg}
+        low = msg.lower()
+        code = ""
+        if "no model api key" in low:
+            code = "missing_key"
+        elif "sdk is not installed" in low:
+            code = "sdk_missing"
+        err = {"_type": "error", "message": msg}
+        if code:
+            err["code"] = code
+        yield err

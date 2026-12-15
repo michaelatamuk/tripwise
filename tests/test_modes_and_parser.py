@@ -60,3 +60,47 @@ def test_native_model_kind_maps_endpoints():
     assert _native_model_kind("https://api.anthropic.com") == ("Anthropic", "anthropic_messages")
     assert _native_model_kind("https://api.deepseek.com/v1") == ("DeepSeek", "chat_completions")
     assert _native_model_kind("https://api.openai.com/v1") == ("OpenAI", "chat_completions")
+
+
+def test_jiuwenswarm_connection_failure_is_friendly(monkeypatch):
+    import asyncio
+    from services import jiuwenswarm_service as js
+    monkeypatch.setattr(js.settings, "jiuwenswarm_ws_url", "ws://127.0.0.1:1/ws", raising=False)
+    monkeypatch.setattr(js.settings, "ws_timeout", 2, raising=False)
+
+    async def run():
+        out = []
+        async for ev in js.stream_jiuwenswarm("sys", "user", "destinations"):
+            out.append(ev)
+        return out
+
+    evs = asyncio.run(run())
+    last = evs[-1]
+    assert last.get("_type") == "error" and last.get("code") == "gateway_unavailable"
+    assert "not reachable" in last.get("message", "")
+
+
+def test_openjiuwen_missing_key_and_timeout_have_error_codes(monkeypatch):
+    import asyncio
+    from services import openjiuwen_service as oj
+
+    async def missing(*_a, **_k):
+        raise RuntimeError("openJiuwen Native has no model API key. Set OPENJIUWEN_API_KEY")
+
+    monkeypatch.setattr(oj, "_run_native_turn", missing)
+
+    async def collect():
+        out = []
+        async for ev in oj.stream_openjiuwen("sys", "user", "destinations"):
+            out.append(ev)
+        return out
+
+    evs = asyncio.run(collect())
+    assert evs[-1]["_type"] == "error" and evs[-1]["code"] == "missing_key"
+
+    async def slow(*_a, **_k):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(oj, "_run_native_turn", slow)
+    evs2 = asyncio.run(collect())
+    assert evs2[-1]["_type"] == "error" and evs2[-1]["code"] == "planning_timeout"
