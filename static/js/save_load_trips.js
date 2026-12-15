@@ -127,6 +127,91 @@ function _tripDraftCardHtml(d) {
     <button type="button" class="trips-draft-save" id="draftSaveBtn" onclick="saveTripFromMyTrips()" ${S._tripSaving ? 'disabled' : ''}>${icon('save')} ${esc(_tr('Save to My Trips'))}</button>
   </section>`;
 }
+function _tripHasProgress() {
+  if (S._richDemo || S._loadedFromSavedLibrary || S._serverTripId || S._savedEntryId) return true;
+  if ((Number(S.phase) || 0) > 0 || (Number(S.maxPhase) || 0) > 0) return true;
+  if (S.selectedDest != null || S.itinerary) return true;
+  if (S.selectedFlight != null || S.selectedHotel != null || S.selectedCar != null) return true;
+  if (Array.isArray(S.selectedAttractions) && S.selectedAttractions.length) return true;
+  return false;
+}
+function _newTripConfirmHtml() {
+  return `<div class="trips-new-confirm" data-testid="new-trip-confirm" role="alertdialog" aria-label="${esc(_tr('Start a new trip?'))}">
+    <div class="trips-new-confirm-copy">
+      <strong>${esc(_tr('Start a new trip?'))}</strong>
+      <span>${esc(_tr('Your saved trips stay in My Trips. Unsaved changes on the current trip will be lost.'))}</span>
+    </div>
+    <div class="trips-new-confirm-btns">
+      <button type="button" class="trips-confirm-cancel" id="newTripCancelBtn" onclick="cancelNewTrip()">${esc(_tr('Cancel'))}</button>
+      <button type="button" class="trips-confirm-start" id="newTripConfirmBtn" onclick="startNewTrip()">${esc(_tr('Start new trip'))}</button>
+    </div>
+  </div>`;
+}
+function _syncNewTripButtons() {
+  const hasProgress = _tripHasProgress();
+  const label = _tr('New trip');
+  const hb = document.getElementById('newTripHeaderBtn');
+  if (hb) {
+    hb.hidden = !hasProgress;
+    hb.innerHTML = `${icon('plus')} <span>${esc(label)}</span>`;
+    hb.setAttribute('aria-label', label);
+    hb.title = label;
+  }
+  const mb = document.getElementById('newTripBtn');
+  if (mb) {
+    mb.style.display = hasProgress ? '' : 'none';
+    mb.innerHTML = `${icon('plus')} ${esc(label)}`;
+    mb.setAttribute('aria-label', label);
+  }
+}
+window._syncNewTripButtons = _syncNewTripButtons;
+function askNewTrip() {
+  if (!_tripHasProgress()) return;
+  const title = document.getElementById('newTripTitle');
+  if (title) title.textContent = _tr('Start a new trip?');
+  const desc = document.getElementById('newTripDesc');
+  if (desc) desc.textContent = _tr('Your saved trips stay in My Trips. Unsaved changes on the current trip will be lost.');
+  const cancel = document.getElementById('newTripCancelBtn');
+  if (cancel) cancel.textContent = _tr('Cancel');
+  const start = document.getElementById('newTripConfirmBtn');
+  if (start) start.textContent = _tr('Start new trip');
+  openModal('newTripModal');
+  setTimeout(() => { const b = document.getElementById('newTripCancelBtn'); if (b) b.focus({ preventScroll: true }); }, 20);
+}
+function cancelNewTrip() {
+  S._confirmNewTrip = false;
+  closeModal('newTripModal');
+  const modal = document.getElementById('savedTripsModal');
+  if (modal && modal.style.display !== 'none') renderSavedTripsList();
+}
+function startNewTrip() {
+  if (typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
+  S._confirmNewTrip = false;
+  S._confirmDeleteTrip = null;
+  closeModal('newTripModal');
+  closeModal('savedTripsModal');
+  S._richDemo = false; S._richBudget = null;
+  S._serverTripId = null; S._serverRevisionSeq = null;
+  S._savedEntryId = null; S._loadedFromSavedLibrary = false;
+  S.phase = 0; S.maxPhase = 0; S.editingFromSummary = false;
+  S._summaryView = 'overview'; S._summaryToolsOpen = false; S._editTool = 'change';
+  S.ctxOpen = false; S.error = ''; S.info = '';
+  S._calUI = null; S._liveUI = null; S._reviewUI = null; S._tripExtrasUI = null; S._arenaUI = null; S._spendUI = null;
+  if (typeof resetTripResults === 'function') resetTripResults();
+  const d = typeof _defaultTripDates === 'function' ? _defaultTripDates(30, 3) : { dateFrom: S.budget.dateFrom, dateTo: S.budget.dateTo };
+  S.profile = { adults: '2', children: '0', childAges: '', specialNeeds: '', origin: 'Paris' };
+  S.budget = { total: '2000', currency: 'USD ($)', dateFrom: d.dateFrom, dateTo: d.dateTo, flexibility: '±1 week' };
+  S.prefs = { interests: ['Culture', 'Food'], style: 'Mid-range comfort', priority: 'Best experience' };
+  if (window.TripStore && typeof TripStore.syncInputFromLegacy === 'function') TripStore.syncInputFromLegacy();
+  try { localStorage.removeItem('tripwise_active_trip'); } catch (_) {}
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  closeSavedTripsModal();
+  if (typeof render === 'function') render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.askNewTrip = askNewTrip;
+window.cancelNewTrip = cancelNewTrip;
+window.startNewTrip = startNewTrip;
 
 function _tripSortTime(iso, fallback) {
   if (iso) {
@@ -166,6 +251,11 @@ const _TRIPS_STR = {
   'Not saved yet': ['Not saved yet', 'Ещё не сохранено', 'עדיין לא נשמר', '尚未保存'],
   'Save to My Trips': ['Save to My Trips', 'Сохранить в «Мои поездки»', 'שמירה ב"הטיולים שלי"', '保存到「我的旅行」'],
   'Saving…': ['Saving…', 'Сохраняем…', 'שומר…', '保存中…'],
+  'New trip': ['New trip', 'Новая поездка', 'טיול חדש', '新旅行'],
+  'Start a new trip?': ['Start a new trip?', 'Начать новую поездку?', 'להתחיל טיול חדש?', '开始新的旅行？'],
+  'Your saved trips stay in My Trips. Unsaved changes on the current trip will be lost.': ['Your saved trips stay in My Trips. Unsaved changes on the current trip will be lost.', 'Сохранённые поездки останутся в «Моих поездках». Несохранённые изменения текущей поездки будут потеряны.', 'הטיולים השמורים יישארו ב"הטיולים שלי". שינויים לא שמורים בטיול הנוכחי יאבדו.', '已保存的旅行会保留在「我的旅行」中。当前旅行未保存的更改将丢失。'],
+  'Cancel': ['Cancel', 'Отмена', 'ביטול', '取消'],
+  'Start new trip': ['Start new trip', 'Начать новую поездку', 'התחלת טיול חדש', '开始新旅行'],
   'Plan a trip, then choose Save Trip to keep it here.': ['Plan a trip, then choose Save Trip to keep it here.', 'Спланируйте поездку и нажмите «Сохранить поездку», чтобы она появилась здесь.', 'תכננו טיול ובחרו "שמירת הטיול" כדי לשמור אותו כאן.', '规划一段旅行后点击“保存旅行”，就会出现在这里。'],
   'No trips match “{q}”': ['No trips match “{q}”', 'По запросу «{q}» ничего не найдено', 'אין טיולים שתואמים ל־"{q}"', '没有与“{q}”匹配的旅行'],
   'Clear search': ['Clear search', 'Очистить поиск', 'ניקוי החיפוש', '清除搜索'],
@@ -514,29 +604,32 @@ function renderSavedTripsList() {
     const n = f === 'all' ? all.length : groupsAll[f].length;
     if (cnt) { cnt.textContent = String(n); btn.hidden = f !== 'all' && n === 0; }
   });
+  _syncNewTripButtons();
+  const hasProgress = _tripHasProgress();
+  const confirmHtml = '';
   const draft = (typeof _currentTripDraft === 'function') ? _currentTripDraft() : null;
   const showDraft = !!(draft && !ql && (filter === 'all' || filter === 'drafts'));
   const draftHtml = showDraft ? _tripDraftCardHtml(draft) : '';
   if (!all.length) {
     if (heroEl) heroEl.innerHTML = '';
-    if (el) el.innerHTML = draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('folder')}</div><h3 class="trips-empty-title">${esc(_tr('No saved trips yet'))}</h3><p class="trips-empty-desc">${esc(_tr('Plan a trip, then choose Save Trip to keep it here.'))}</p></div>`;
+    if (el) el.innerHTML = confirmHtml + (draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('folder')}</div><h3 class="trips-empty-title">${esc(_tr('No saved trips yet'))}</h3><p class="trips-empty-desc">${esc(_tr('Plan a trip, then choose Save Trip to keep it here.'))}</p></div>`);
     return;
   }
   if (!items.length) {
     if (heroEl) heroEl.innerHTML = '';
-    if (el) el.innerHTML = draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`;
+    if (el) el.innerHTML = confirmHtml + (draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`);
     return;
   }
   const heroTrip = (!filtered) ? groupsAll.upcoming[0] || null : null;
   if (heroEl) heroEl.innerHTML = heroTrip ? _savedHeroHtml(heroTrip) : '';
   const listItems = heroTrip ? items.filter(t => !(t === heroTrip || (t.kind === heroTrip.kind && (t.idx === heroTrip.idx) && t.id === heroTrip.id))) : items;
   if (ql) {
-    if (el) el.innerHTML = listItems.map(t => _tripRowHtml(t)).join('');
+    if (el) el.innerHTML = confirmHtml + listItems.map(t => _tripRowHtml(t)).join('');
     return;
   }
   const showGroups = filter === 'all' ? ['upcoming', 'drafts', 'past'] : [filter];
   const allHiddenKeys = new Set(listItems.map(t => t && t._key));
-  let html = draftHtml;
+  let html = confirmHtml + draftHtml;
   const renderedKeys = new Set();
   showGroups.forEach(g => {
     const arr = (filter === 'all' ? groupsAll[g] : items.filter(t => _tripGroupOf(t) === g));
@@ -638,6 +731,7 @@ async function loadServerTrip(id) {
 
 function showSavedTripsModal() {
   S._confirmDeleteTrip = null;
+  S._confirmNewTrip = false;
   const search = document.getElementById('savedTripsSearch');
   if (search) search.value = S._savedSearch || '';
   openModal('savedTripsModal');
@@ -653,7 +747,7 @@ function showSavedTripsModal() {
   }
 }
 
-function closeSavedTripsModal() { S._confirmDeleteTrip = null; closeModal('savedTripsModal'); }
+function closeSavedTripsModal() { S._confirmDeleteTrip = null; S._confirmNewTrip = false; closeModal('savedTripsModal'); }
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape' || !S._confirmDeleteTrip) return;
   const modal = document.getElementById('savedTripsModal');

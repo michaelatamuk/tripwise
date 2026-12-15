@@ -74,6 +74,7 @@ function render(){
   if(showSide) renderEvents();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
+  if(typeof window._syncNewTripButtons==="function") window._syncNewTripButtons();
   if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
 
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }

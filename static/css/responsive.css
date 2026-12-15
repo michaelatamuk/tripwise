@@ -65,7 +65,10 @@
   .brand-title {font-size:21px}
   .brand-sub {font-size:12px}
   .header-right {flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .header-right:has(#newTripHeaderBtn:not([hidden])) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .header-right:has(#newTripHeaderBtn:not([hidden])) .header-btn {font-size:12.5px;padding:0 6px;gap:5px}
   .header-btn {height:44px;width:100%;font-size:13.5px;padding:0 10px}
+  .header-btn[hidden] {display:none!important}
   .stepper {padding:10px 16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;gap:5px}
   .step {scroll-snap-align:center;min-height:44px;font-size:13px;padding:8px 12px}
   .context-bar {padding:8px 16px}

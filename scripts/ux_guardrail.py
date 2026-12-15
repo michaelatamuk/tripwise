@@ -104,6 +104,12 @@ def run_desktop_flow(browser):
 
     check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
+    check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden on a fresh untouched trip")
+    page.locator("button.header-btn:has-text('My Trips')").click()
+    page.wait_for_timeout(300)
+    check(not page.locator("#newTripBtn").is_visible(), "My Trips New trip button is hidden on a fresh untouched trip")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
     zones = page.evaluate("""() => {
       const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return {l:b.left, r:b.right, t:b.top, b:b.bottom}; };
       return {nav:r('navRail'), main:r('mainContent'), side:r('sideCol'), ctx:r('contextBar')};
@@ -297,6 +303,7 @@ def run_desktop_flow(browser):
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(350)
     check(page.locator("#savedTripsModal").is_visible(), "My Trips modal opens before saving")
+    check(page.locator("#newTripBtn").is_visible(), "New trip button appears once the current trip has progress")
     check(page.locator("[data-testid=trips-draft-card]").is_visible() and "Not saved yet" in page.locator("[data-testid=trips-draft-card]").inner_text(), "My Trips shows the current unsaved trip as an explicit draft")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
@@ -895,6 +902,27 @@ def run_rich_demo_flow(browser):
     page.wait_for_timeout(450)
     check("Hotel Arts Barcelona" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "Overview reflects the undone hotel")
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#sm-map").is_visible(), "Back to your trip hides management tools and restores map")
+    # New trip: visible with progress, confirms, resets to a clean step 1 and hides itself again
+    check(page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is available in one click from the loaded demo trip")
+    page.locator("#newTripHeaderBtn").click()
+    page.wait_for_selector("[data-testid=new-trip-confirm]", timeout=5000)
+    check(page.locator("#newTripConfirmBtn").is_visible() and page.locator("#newTripCancelBtn").is_visible(), "New trip asks for confirmation before discarding current trip state")
+    page.locator("#newTripCancelBtn").click()
+    page.wait_for_timeout(200)
+    check(not page.locator("#newTripModal").is_visible() and page.locator("#newTripHeaderBtn").is_visible(), "Cancel keeps the current trip")
+    page.locator("#newTripHeaderBtn").click()
+    page.wait_for_selector("[data-testid=new-trip-confirm]", timeout=5000)
+    page.locator("#newTripConfirmBtn").click()
+    page.wait_for_function("S.phase === 0 && !S.itinerary && !S._richDemo && !S._serverTripId", timeout=8000)
+    page.wait_for_timeout(300)
+    check(not page.locator("#newTripModal").is_visible(), "Start new trip closes the confirmation and returns to step 1")
+    check("Who's traveling" in page.locator(".title").inner_text() and page.evaluate("localStorage.getItem('tripwise_active_trip')") is None, "New trip starts clean and clears the previous offline snapshot")
+    check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden again on the fresh trip")
+    page.locator("button.header-btn", has_text="My Trips").click()
+    page.wait_for_timeout(300)
+    check(not page.locator("#newTripBtn").is_visible(), "My Trips New trip button is hidden again on the fresh trip")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
     assert_no_overflow(page, "rich demo summary")
     check(len(errors) == 0, "rich demo flow has zero console/page errors", errors[:5])
     page.evaluate("""async () => {

@@ -168,3 +168,4 @@ html[dir="rtl"] .ctx-main.has-overflow .ctx-items:not(.open){mask-image:linear-g
   .settings-modal {animation:none}
   .engine-card,.engine-radio,.engine-radio::after,.seg-btn,.count-input,.settings-close,.btn,.pill,.card,.step {transition:none}
 }
+.header-btn[hidden]{display:none!important}
