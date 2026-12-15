@@ -546,3 +546,11 @@ html[dir="rtl"] .brand-text { text-align: right; }
   .mc-seg-row { grid-template-columns: 1fr 1fr; }
   .mc-seg-row label:first-child { grid-column: 1 / -1; }
 }
+
+/* Help center modal */
+.help-lang-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.help-lang-chip.selected { border-color: #2A9D8F; background: rgba(42,157,143,.18); }
+.help-sections { display: flex; flex-direction: column; gap: 8px; }
+.help-section { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.help-section h4 { margin: 0 0 4px; font-size: 13.5px; }
+.help-section p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
