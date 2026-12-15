@@ -1,7 +1,7 @@
 /* ── S5 Trip Tools: Offline Pack, ICS, Spend Tracker, Travel Memory ── */
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
-  function spendUI() { if (!S._spendUI) S._spendUI = { list: [], summary: null, busy: false }; return S._spendUI; }
+  function spendUI() { if (!S._spendUI) S._spendUI = { list: [], summary: null, split: null, busy: false }; return S._spendUI; }
   function memUI() { if (!S._memUI) S._memUI = { list: [], appliedKeys: [], busy: false }; return S._memUI; }
   const MEM_LABEL = {
     avoid_rental_car: 'No rental car by default',
@@ -67,9 +67,24 @@
     const u = spendUI();
     const s = u.summary;
     const rows = (u.list || []).map(e => `<div class="spend-row" data-expense-id="${_esc(e.id)}">
-      <div class="spend-row-main"><strong>${_esc(e.note || e.category)}</strong><span class="muted"> ${_esc(e.category)} · ${_esc(e.currency)} ${_esc(e.amount)}</span></div>
+      <div class="spend-row-main"><strong>${_esc(e.note || e.category)}</strong><span class="muted"> ${_esc(e.category)} · ${_esc(e.currency)} ${_esc(e.amount)}${e.paidBy && (e.splitWith || []).length ? ` · paid by ${_esc(e.paidBy)} · split with ${e.splitWith.length}` : ''}</span></div>
       <div class="spend-row-right"><span>$${Number(e.amountBase).toFixed(2)}</span><button type="button" class="lock-btn" aria-label="Delete expense" onclick="deleteSpend('${_esc(e.id)}')">${typeof _UNLOCK_SVG !== 'undefined' ? '' : '×'}</button></div>
     </div>`).join('');
+    const sp = u.split || null;
+    const spMembers = (sp && sp.members) || [];
+    const splitHtml = `<div class="spend-shared" data-testid="spend-split">
+      <div class="spend-shared-head"><strong>Shared expenses — who owes whom</strong><span class="muted"> in USD</span></div>
+      ${spMembers.length ? `
+      <div class="spend-quick">
+        <input id="spendSharedAmount" type="number" min="0" step="0.01" placeholder="Amount ($)" aria-label="Shared expense amount">
+        <input id="spendSharedNote" type="text" placeholder="What for (e.g. dinner)" aria-label="Shared expense note">
+        <select id="spendSharedPayer" aria-label="Who paid">${spMembers.map(m => `<option value="${_esc(m)}">Paid by ${_esc(m)}</option>`).join('')}</select>
+      </div>
+      <div class="spend-split-people" style="display:flex;flex-wrap:wrap;gap:10px;margin:6px 0">${spMembers.map(m => `<label style="display:inline-flex;gap:4px;align-items:center;font-size:12.5px"><input type="checkbox" class="spend-split-person" value="${_esc(m)}" checked> ${_esc(m)}</label>`).join('')}</div>
+      <div class="spend-toolbar"><button type="button" class="btn small primary" id="spendAddSharedBtn" onclick="addSharedSpend()">Add &amp; split</button></div>
+      ${(sp.balances || []).length ? `<div class="spend-split-balances" data-testid="spend-split-balances" style="margin-top:6px">${sp.balances.map(b => `<div class="spend-row"><span>${_esc(b.person)}</span><strong style="color:${b.balance >= 0 ? 'var(--accent2)' : 'var(--accent)'}">${b.balance >= 0 ? '+' : '-'}$${Math.abs(Number(b.balance)).toFixed(2)}</strong></div>`).join('')}</div>` : ''}
+      ${(sp.settlements || []).length ? `<div class="spend-settlements" data-testid="spend-settlements" style="margin-top:6px">${sp.settlements.map(s => `<div class="muted" style="font-size:12.5px">${_esc(s.from)} pays ${_esc(s.to)}: <strong>$${Number(s.amount).toFixed(2)}</strong></div>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;margin-top:6px">No shared costs yet — add one above and it will show who owes whom.</div>'}` : `<div class="muted" style="font-size:12.5px">Invite people in Settings → Trip group to split shared costs.</div>`}
+    </div>`;
     return `<div class="spend-summary" data-testid="spend-summary">
       <div class="arena-metric"><span>Budget total</span><strong>$${s ? Number(s.budgetTotal).toFixed(0) : '—'}</strong></div>
       <div class="arena-metric"><span>Planned all-in</span><strong>$${s ? Number(s.plannedAllIn).toFixed(0) : '—'}</strong></div>
@@ -92,6 +107,7 @@
       <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
     </div>
     <div class="spend-toolbar"><button type="button" class="btn small" id="spendCsvBtn" onclick="downloadSpendCsv()">Export CSV</button></div>
+    ${splitHtml}
     <div class="spend-list" data-testid="spend-list">${rows || '<div class="muted" style="font-size:12.5px">No expenses logged yet.</div>'}</div>`;
   }
 
@@ -105,9 +121,12 @@
     if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading spend…</div>';
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();
-      const res = await window.TripLibrary.api(`/trips/${tripId}/expenses`);
+      const [res, split] = await Promise.all([
+        window.TripLibrary.api(`/trips/${tripId}/expenses`),
+        window.TripLibrary.api(`/trips/${tripId}/expenses/split`),
+      ]);
       const u = spendUI();
-      u.list = res.expenses || []; u.summary = res.budgetSummary || null;
+      u.list = res.expenses || []; u.summary = res.budgetSummary || null; u.split = split || null;
       _renderSpend();
     } catch (e) {
       if (el) el.innerHTML = `<div class="review-result conflict"><div class="review-result-text">${_esc(e.message || 'Could not load expenses')}</div></div>`;
@@ -130,6 +149,34 @@
     } catch (e) {
       u.busy = false;
       showToast(e.message || 'Could not add expense', 'error');
+    }
+  }
+
+  async function addSharedSpend() {
+    const u = spendUI();
+    if (u.busy) return;
+    const amountEl = document.getElementById('spendSharedAmount');
+    const noteEl = document.getElementById('spendSharedNote');
+    const payerEl = document.getElementById('spendSharedPayer');
+    const amount = amountEl ? parseFloat(amountEl.value) : NaN;
+    const note = noteEl ? String(noteEl.value || '').trim() : '';
+    const paidBy = payerEl ? payerEl.value : '';
+    const splitWith = Array.from(document.querySelectorAll('.spend-split-person:checked')).map(el => el.value);
+    if (!(amount > 0)) { showToast('Enter a shared expense amount greater than 0.', 'error'); return; }
+    if (!paidBy || !splitWith.length) { showToast('Choose who paid and who shares this cost.', 'error'); return; }
+    u.busy = true;
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/expenses`, {
+        method: 'POST',
+        body: JSON.stringify({ amount, currency: 'USD', category: 'other', note: note || 'Shared expense', paidBy, splitWith }),
+      });
+      u.busy = false;
+      showToast('Shared expense added');
+      await loadSpendData();
+    } catch (e) {
+      u.busy = false;
+      showToast(e.message || 'Could not add shared expense', 'error');
     }
   }
 
@@ -322,6 +369,7 @@
   window.openSpendModal = openSpendModal;
   window.closeSpendModal = closeSpendModal;
   window.quickAddSpend = quickAddSpend;
+  window.addSharedSpend = addSharedSpend;
   window.deleteSpend = deleteSpend;
   window.downloadSpendCsv = downloadSpendCsv;
   window.applySpendSuggestion = applySpendSuggestion;

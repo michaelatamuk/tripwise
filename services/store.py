@@ -107,6 +107,8 @@ CREATE TABLE IF NOT EXISTS expenses (
   amount_base REAL NOT NULL CHECK (amount_base >= 0),
   category TEXT NOT NULL DEFAULT 'other',
   note TEXT NOT NULL DEFAULT '',
+  paid_by TEXT NOT NULL DEFAULT '',
+  split_with_json TEXT NOT NULL DEFAULT '[]',
   spent_at TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -260,6 +262,13 @@ def init_db() -> None:
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (str(SCHEMA_VERSION),),
         )
+        def _ensure_col(table: str, column: str, ddl: str) -> None:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if column not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+        _ensure_col("expenses", "paid_by", "TEXT NOT NULL DEFAULT ''")
+        _ensure_col("expenses", "split_with_json", "TEXT NOT NULL DEFAULT '[]'")
         try:
             _repair_stored_trips(conn)
         except Exception:

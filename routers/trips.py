@@ -449,6 +449,12 @@ def get_expenses(trip_id: str):
     return {"expenses": spend_service.list_expenses(trip_id), "budgetSummary": spend_service.budget_summary(trip_id)}
 
 
+@router.get("/trips/{trip_id}/expenses/split")
+def get_expense_split(trip_id: str):
+    from services import spend_service
+    return spend_service.split_summary(trip_id)
+
+
 @router.post("/trips/{trip_id}/expenses", status_code=201)
 def create_expense(trip_id: str, body: dict[str, Any] = Body(...)):
     from services import spend_service
@@ -456,6 +462,7 @@ def create_expense(trip_id: str, body: dict[str, Any] = Body(...)):
     e = spend_service.add_expense(
         trip_id, float(body.get("amount") or 0), body.get("currency") or "USD",
         body.get("category") or "other", body.get("note") or "", body.get("spentAt"),
+        body.get("paidBy") or "", body.get("splitWith"),
     )
     return {"expense": e, "budgetSummary": spend_service.budget_summary(trip_id)}
 

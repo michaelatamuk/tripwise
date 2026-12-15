@@ -59,10 +59,36 @@ def parse_expenses_text(text: str, currency: str = "USD") -> list[dict[str, Any]
 
 
 def _row_dict(row) -> dict[str, Any]:
+    keys = set(row.keys())
+    split_raw = row["split_with_json"] if "split_with_json" in keys else "[]"
+    try:
+        split_with = json.loads(split_raw or "[]")
+        if not isinstance(split_with, list):
+            split_with = []
+    except Exception:
+        split_with = []
     return {
         "id": row["id"], "tripId": row["trip_id"], "amount": row["amount"], "currency": row["currency"],
         "amountBase": row["amount_base"], "category": row["category"], "note": row["note"], "spentAt": row["spent_at"],
+        "paidBy": (row["paid_by"] if "paid_by" in keys else "") or "",
+        "splitWith": [str(x) for x in split_with if str(x).strip()],
     }
+
+
+def _clean_split(paid_by: Any, split_with: Any) -> tuple[str, list[str]]:
+    payer = str(paid_by or "").strip()[:120]
+    if split_with is None:
+        return payer, []
+    if not isinstance(split_with, list):
+        raise TripWiseError("splitWith must be a list of people", code="invalid_schema", status_code=422)
+    people = []
+    for p in split_with:
+        s = str(p or "").strip()[:120]
+        if s and s not in people:
+            people.append(s)
+    if len(people) > 30:
+        raise TripWiseError("Too many people in splitWith", code="invalid_schema", status_code=422)
+    return payer, people
 
 
 def list_expenses(trip_id: str) -> list[dict[str, Any]]:
@@ -76,7 +102,8 @@ def list_expenses(trip_id: str) -> list[dict[str, Any]]:
 
 
 def add_expense(trip_id: str, amount: float, currency: str = "USD", category: str = "other",
-                note: str = "", spent_at: str | None = None) -> dict[str, Any]:
+                note: str = "", spent_at: str | None = None,
+                paid_by: str = "", split_with: list[str] | None = None) -> dict[str, Any]:
     store.init_db()
     store.get_trip_state(trip_id)
     if amount < 0:
@@ -84,12 +111,19 @@ def add_expense(trip_id: str, amount: float, currency: str = "USD", category: st
     code = (currency or "USD").upper()
     if code not in FX_TO_USD:
         code = "USD"
+    payer, people = _clean_split(paid_by, split_with if split_with is not None else [])
+    if people and not payer:
+        raise TripWiseError("Choose who paid for a shared expense", code="invalid_schema", status_code=422)
     base = round(float(amount) * FX_TO_USD[code], 2)
     eid = uuid.uuid4().hex
     now = clock.iso()
     with store.tx() as conn:
-        conn.execute("INSERT INTO expenses(id, trip_id, amount, currency, amount_base, category, note, spent_at, created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-                     (eid, trip_id, float(amount), code, base, category or "other", note or "", spent_at or now, now))
+        conn.execute(
+            "INSERT INTO expenses(id, trip_id, amount, currency, amount_base, category, note, paid_by, split_with_json, spent_at, created_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (eid, trip_id, float(amount), code, base, category or "other", note or "", payer,
+             json.dumps(people, ensure_ascii=False), spent_at or now, now),
+        )
         row = conn.execute("SELECT * FROM expenses WHERE id=?", (eid,)).fetchone()
     return _row_dict(row)
 
@@ -117,12 +151,77 @@ def update_expense(trip_id: str, expense_id: str, fields: dict[str, Any]) -> dic
     if amount < 0:
         raise TripWiseError("Expense amount must be >= 0", code="invalid_schema", status_code=422)
     base = round(amount * FX_TO_USD.get(currency, 1.0), 2)
+    payer, people = _clean_split(fields.get("paidBy", row["paid_by"] if "paid_by" in set(row.keys()) else ""),
+                                 fields.get("splitWith", _row_dict(row)["splitWith"]))
+    if people and not payer:
+        raise TripWiseError("Choose who paid for a shared expense", code="invalid_schema", status_code=422)
     with store.tx() as wc:
-        wc.execute("UPDATE expenses SET amount=?, currency=?, amount_base=?, category=?, note=?, spent_at=? WHERE id=?",
-                   (amount, currency, base, fields.get("category", row["category"]), fields.get("note", row["note"]),
-                    fields.get("spentAt", row["spent_at"]), expense_id))
+        wc.execute(
+            "UPDATE expenses SET amount=?, currency=?, amount_base=?, category=?, note=?, paid_by=?, split_with_json=?, spent_at=? WHERE id=?",
+            (amount, currency, base, fields.get("category", row["category"]), fields.get("note", row["note"]),
+             payer, json.dumps(people, ensure_ascii=False), fields.get("spentAt", row["spent_at"]), expense_id),
+        )
         nrow = wc.execute("SELECT * FROM expenses WHERE id=?", (expense_id,)).fetchone()
     return _row_dict(nrow)
+
+
+def split_summary(trip_id: str) -> dict[str, Any]:
+    """Who paid how much and who owes whom, in the trip's base currency (USD)."""
+    store.init_db()
+    store.get_trip_state(trip_id)
+    expenses = list_expenses(trip_id)
+    conn = store.connect()
+    try:
+        member_rows = conn.execute(
+            "SELECT u.email FROM trip_members m JOIN users u ON u.id=m.user_id WHERE m.trip_id=? ORDER BY u.email",
+            (trip_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    members = [r["email"] for r in member_rows]
+    balances: dict[str, float] = {m: 0.0 for m in members}
+    shared_count = 0
+    shared_total = 0.0
+    for e in expenses:
+        payer = str(e.get("paidBy") or "").strip()
+        people = list(e.get("splitWith") or [])
+        if not payer or not people:
+            continue
+        amount = float(e.get("amountBase") or 0.0)
+        if amount <= 0:
+            continue
+        shared_count += 1
+        shared_total = round(shared_total + amount, 2)
+        share = amount / len(people)
+        balances.setdefault(payer, 0.0)
+        balances[payer] = round(balances[payer] + amount, 2)
+        for person in people:
+            balances.setdefault(person, 0.0)
+            balances[person] = round(balances[person] - share, 2)
+    creditors = [[p, round(v, 2)] for p, v in balances.items() if v > 0.005]
+    debtors = [[p, round(-v, 2)] for p, v in balances.items() if v < -0.005]
+    creditors.sort(key=lambda x: (-x[1], x[0]))
+    debtors.sort(key=lambda x: (-x[1], x[0]))
+    settlements = []
+    i = j = 0
+    while i < len(debtors) and j < len(creditors):
+        amount = round(min(debtors[i][1], creditors[j][1]), 2)
+        if amount > 0:
+            settlements.append({"from": debtors[i][0], "to": creditors[j][0], "amount": amount})
+        debtors[i][1] = round(debtors[i][1] - amount, 2)
+        creditors[j][1] = round(creditors[j][1] - amount, 2)
+        if debtors[i][1] <= 0.005:
+            i += 1
+        if creditors[j][1] <= 0.005:
+            j += 1
+    return {
+        "currency": "USD",
+        "members": members,
+        "balances": [{"person": p, "balance": round(v, 2)} for p, v in sorted(balances.items())],
+        "settlements": settlements,
+        "sharedExpenses": shared_count,
+        "sharedTotal": shared_total,
+    }
 
 
 def delete_expense(trip_id: str, expense_id: str) -> None:
