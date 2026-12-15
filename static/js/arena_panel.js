@@ -6,6 +6,7 @@
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
+  function _u(s) { return typeof uiText === "function" ? uiText(s) : s; }
 
   function renderArenaPanel() {
     const u = ui();
@@ -29,49 +30,49 @@
   function _wfHtml(events) {
     if (!events || !events.length) return '';
     return `<div class="workflow-canvas" data-testid="workflow-canvas">
-      <div class="workflow-title">Orchestration · Critic loop</div>
+      <div class="workflow-title">${esc(_u("Orchestration · Critic loop"))}</div>
       <div class="workflow-nodes">
         ${events.map(w => `<div class="workflow-node status-${_esc(w.status)}" data-agent-id="${_esc(w.agentId)}">
-          <div class="workflow-node-top"><span class="workflow-dot"></span><span class="workflow-name">${_esc(w.agentName || w.agentId)}</span><span class="workflow-status">${_esc(w.status)}</span></div>
-          <div class="workflow-summary">${_esc(w.summary || '')}</div>
+          <div class="workflow-node-top"><span class="workflow-dot"></span><span class="workflow-name">${esc(_u(w.agentName || w.agentId))}</span><span class="workflow-status">${esc(_u(w.status))}</span></div>
+          <div class="workflow-summary">${esc(_u(w.summary || ''))}</div>
         </div>`).join('')}
       </div>
     </div>`;
   }
 
   function _metricsCard(title, data, badge) {
-    const tokens = data.tokensReported && data.tokens != null ? `${data.tokens.toLocaleString()} tokens` : '— tokens';
-    const cost = data.costReported && data.costUsd != null ? `$${data.costUsd}` : '— cost';
+    const tokens = data.tokensReported && data.tokens != null ? `${data.tokens.toLocaleString()} ${_u("tokens")}` : `— ${_u("tokens")}`;
+    const cost = data.costReported && data.costUsd != null ? `$${data.costUsd}` : `— ${_u("cost")}`;
     const constraints = data.constraintsMet || {};
     const okCount = Object.values(constraints).filter(Boolean).length;
     return `<div class="arena-card">
-      <div class="arena-card-head"><strong>${_esc(title)}</strong>${badge ? `<span class="arena-badge">${_esc(badge)}</span>` : ''}</div>
-      <div class="arena-metric"><span>Elapsed</span><strong>${_fmtMs(data.elapsedMs)}</strong></div>
-      <div class="arena-metric"><span>Usage</span><strong>${_esc(tokens)} · ${_esc(cost)}</strong></div>
-      <div class="arena-metric"><span>Critic revisions</span><strong>${_esc(data.criticRevisions ?? 0)}</strong></div>
-      <div class="arena-metric"><span>Constraints met</span><strong>${okCount}/${Object.keys(constraints).length || 0}</strong></div>
+      <div class="arena-card-head"><strong>${esc(_u(title))}</strong>${badge ? `<span class="arena-badge">${esc(_u(badge))}</span>` : ''}</div>
+      <div class="arena-metric"><span>${esc(_u("Elapsed"))}</span><strong>${_fmtMs(data.elapsedMs)}</strong></div>
+      <div class="arena-metric"><span>${esc(_u("Usage"))}</span><strong>${esc(tokens)} · ${esc(cost)}</strong></div>
+      <div class="arena-metric"><span>${esc(_u("Critic revisions"))}</span><strong>${esc(data.criticRevisions ?? 0)}</strong></div>
+      <div class="arena-metric"><span>${esc(_u("Constraints met"))}</span><strong>${okCount}/${Object.keys(constraints).length || 0}</strong></div>
     </div>`;
   }
 
   function _arenaStatusHtml() {
     const u = ui();
-    if (u.running) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Running Quick and Deep benchmark…</div></div>`;
-    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Merging chosen day…</div></div>`;
-    if (u.error) return `<div class="review-result conflict" role="alert" data-testid="arena-error"><div class="review-result-title">Could not complete comparison</div><div class="review-result-text">${_esc(u.error.message || 'Try again.')}</div></div>`;
+    if (u.running) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_u("Running Quick and Deep benchmark…"))}</div></div>`;
+    if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_u("Merging chosen day…"))}</div></div>`;
+    if (u.error) return `<div class="review-result conflict" role="alert" data-testid="arena-error"><div class="review-result-title">${esc(_u("Could not complete comparison"))}</div><div class="review-result-text">${esc(u.error.message || _u("Try again."))}</div></div>`;
     const a = u.arena;
     if (!a) return '';
     const sc = a.scorecard || {};
     return `<div class="arena-result" data-testid="arena-result">
-      <div class="arena-replay-badge">${_esc(a.label || 'Replayed benchmark')}</div>
+      <div class="arena-replay-badge">${esc(_u(a.label || 'Replayed benchmark'))}</div>
       <div class="arena-replay-note" data-testid="arena-replay-note">${esc(_t("arena.replayNote", "Saved benchmark results from a fixed sample trip — this is a replay, not a new Deep Planning run."))}</div>
       ${_wfHtml(u.workflow)}
       <div class="arena-cards">
         ${_metricsCard('Quick Planning', sc.quick || {}, 'fast')}
         ${_metricsCard('Deep Planning', sc.deep || {}, 'critic revision')}
       </div>
-      <div class="arena-win">${_esc(a.deepWin || '')}</div>
+      <div class="arena-win">${esc(_u(a.deepWin || ''))}</div>
       <div class="replan-actions">
-        <button type="button" class="btn small" id="arenaMergeBtn" onclick="mergeArenaDay()">Merge Deep Day 2</button>
+        <button type="button" class="btn small" id="arenaMergeBtn" onclick="mergeArenaDay()">${esc(_u("Merge Deep Day 2"))}</button>
       </div>
     </div>`;
   }

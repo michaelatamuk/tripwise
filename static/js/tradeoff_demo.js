@@ -5,6 +5,7 @@
     return S._decisionUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _u(s) { return typeof uiText === "function" ? uiText(s) : s; }
   function _host() {
     return document.getElementById('tradeoffInlineContent') || document.getElementById('decisionContent');
   }
@@ -12,7 +13,7 @@
   function _bodyHtml() {
     const u = ui();
     if (u.error) {
-      return `<div class="review-result conflict" role="alert"><div class="review-result-title">Tradeoff demo failed</div><div class="review-result-text">${_esc(u.error)}</div></div>`;
+      return `<div class="review-result conflict" role="alert"><div class="review-result-title">${esc(_u("Tradeoff demo failed"))}</div><div class="review-result-text">${_esc(u.error)}</div></div>`;
     }
     const req = u.request;
     let body = '';
@@ -22,23 +23,24 @@
         const bits = [];
         if (imp.money) bits.push(`${imp.money > 0 ? '+' : '-'}$${Math.abs(imp.money)}`);
         if (imp.timeMin) bits.push(`${imp.timeMin > 0 ? '+' : '-'}${Math.abs(Math.round(imp.timeMin / 60 * 10) / 10)}h`);
-        if (imp.note) bits.push(imp.note);
+        if (imp.note) bits.push(_u(imp.note));
         return `<button type="button" class="decision-option" data-decision-option="${_esc(o.id)}" onclick="chooseTradeoff('${_esc(o.id)}')">
-          <span class="decision-option-label">${_esc(o.label)}</span>
+          <span class="decision-option-label">${esc(_u(o.label))}</span>
           <span class="muted decision-option-impact">${_esc(bits.join(' · '))}</span>
         </button>`;
       }).join('');
       body = `<div class="decision-card" data-testid="decision-card">
-        <div class="today-demo-badge">Ask before committing</div>
-        <div class="decision-prompt">${_esc(req.prompt)}</div>
+        <div class="today-demo-badge">${esc(_u("Ask before committing"))}</div>
+        <div class="decision-prompt">${esc(_u(req.prompt))}</div>
         <div class="decision-options">${opts}</div>
       </div>`;
     } else if (u.running) {
-      body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> Preparing next tradeoff.</div></div>`;
+      body = `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_u("Preparing next tradeoff."))}</div></div>`;
     }
-    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${_esc(h.status || 'chosen')}</span> — ${_esc(h.prompt)} → <strong>${_esc(h.label || h.choiceId || '')}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">Applied · rev #${_esc(h.applied.revisionSeq)}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(not applied: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
+    const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${esc(_u(h.status || 'chosen'))}</span> — ${esc(_u(h.prompt))} → <strong>${esc(_u(h.label || h.choiceId || ''))}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">${esc(_u("Applied · rev #" + (_esc(h.applied.revisionSeq) || '')))}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(${esc(_u("not applied"))}: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
     const appliedCount = (u.history || []).filter(h => h.applied && h.applied.status === 'applied').length;
-    const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">Tradeoff decisions recorded</div><div class="review-result-text">${u.history.length} decision(s) resolved · ${appliedCount} plan change(s) applied via Patch Engine. Max 2 gates per run.</div></div>` : '';
+    const doneLine = `${u.history.length} decision(s) resolved · ${appliedCount} plan change(s) applied via Patch Engine. Max 2 gates per run.`;
+    const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">${esc(_u("Tradeoff decisions recorded"))}</div><div class="review-result-text">${esc(_u(doneLine))}</div></div>` : '';
     return `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
   }
 
