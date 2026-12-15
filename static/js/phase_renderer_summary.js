@@ -277,13 +277,6 @@ function renderSummary(){
   const _eu=s=>typeof uiText==="function"?uiText(s):s;
   const editToolIds=["change","check","arena","multicity","bookings","today","spending","offline","insights"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
-  const editToolBtn=(id,ico,label,desc)=>{
-    const on=editTool===id;
-    return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${id}',{focus:true})">
-      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
-      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
-    </button>`;
-  };
   const editPanel=(id,html)=>`<section class="edit-panel" data-edit-panel="${id}" ${editTool===id?"":"hidden"}>${html}</section>`;
   const editTripLabel=dest?`${dest.name}${dest.country?`, ${dest.country}`:""}`:t("summary.editTrip","Edit trip");
   const editDates=(inputBudget.dateFrom&&inputBudget.dateTo)?`${fmtDate(inputBudget.dateFrom)} – ${fmtDate(inputBudget.dateTo)}`:"";
@@ -336,41 +329,8 @@ function renderSummary(){
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
     <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
-    <div class="edit-workspace" id="summaryTools" data-testid="edit-workspace">
-      <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
-        <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
-          <div class="edit-tool-group-btns">
-            ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
-            ${editToolBtn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems and apply safe fixes."))}
-            ${editToolBtn("arena","sparkles",t("summary.planArena","Compare ways to plan"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
-            ${editToolBtn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}
-          </div>
-        </div>
-        <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupBook","Book"))}</div>
-          <div class="edit-tool-group-btns">
-            ${editToolBtn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}
-          </div>
-        </div>
-        <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupDay","On the day"))}</div>
-          <div class="edit-tool-group-btns">
-            ${editToolBtn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, the forecast and Trip Watch alerts."))}
-            ${editToolBtn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
-            ${editToolBtn("offline","save",t("summary.offlineCalendar","Offline & calendar"),t("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}
-          </div>
-        </div>
-        <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupUnderstand","Understand your trip"))}</div>
-          <div class="edit-tool-group-btns">
-            ${editToolBtn("insights","lightning",t("summary.insights","Facts & what-ifs"),t("work.desc.insights","Check the facts, test a day and compare options."))}
-          </div>
-        </div>
-      </div>
-      <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
-        ${editPanel(editTool,renderEditPanelHtml(editTool))}
-      </div>
+    <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
+      ${editPanel(editTool,renderEditPanelHtml(editTool))}
     </div>
   </section>`;
   return `<div class="summary-dash${view === "manage" ? " is-manage" : ""}">
@@ -411,3 +371,51 @@ function renderSummaryFooter(){
     </div>
   </footer>`;
 }
+function renderWorkRail(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const editToolIds=["change","check","arena","multicity","bookings","today","spending","offline","insights"];
+  const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
+  const btn=(id,ico,label,desc)=>{
+    const on=editTool===id;
+    return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${id}',{focus:true})" title="${esc(desc)}">
+      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
+      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
+    </button>`;
+  };
+  const head=typeof renderNavRailHead==="function"?renderNavRailHead("settings","trip.work","Work on trip","wizard.railWork","Trip tools"):"";
+  return `<div class="work-rail" id="summaryTools" data-testid="edit-workspace">
+    ${head}
+    <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
+      <div class="edit-tool-group">
+        <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
+        <div class="edit-tool-group-btns">
+          ${btn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
+          ${btn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems and apply safe fixes."))}
+          ${btn("arena","sparkles",t("summary.planArena","Compare ways to plan"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
+          ${btn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}
+        </div>
+      </div>
+      <div class="edit-tool-group">
+        <div class="edit-tool-group-title">${esc(t("work.groupBook","Book"))}</div>
+        <div class="edit-tool-group-btns">
+          ${btn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}
+        </div>
+      </div>
+      <div class="edit-tool-group">
+        <div class="edit-tool-group-title">${esc(t("work.groupDay","On the day"))}</div>
+        <div class="edit-tool-group-btns">
+          ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, the forecast and Trip Watch alerts."))}
+          ${btn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
+          ${btn("offline","save",t("summary.offlineCalendar","Offline & calendar"),t("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}
+        </div>
+      </div>
+      <div class="edit-tool-group">
+        <div class="edit-tool-group-title">${esc(t("work.groupUnderstand","Understand your trip"))}</div>
+        <div class="edit-tool-group-btns">
+          ${btn("insights","lightning",t("summary.insights","Facts & what-ifs"),t("work.desc.insights","Check the facts, test a day and compare options."))}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+window.renderWorkRail=renderWorkRail;

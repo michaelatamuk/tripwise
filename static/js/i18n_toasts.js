@@ -483,10 +483,15 @@
     "Distance units: kilometres": ["Единицы расстояния: километры", "יחידות מרחק: קילומטרים", "距离单位：公里"],
     /* Main UI chrome: events pane, sample note, footer, saved-trips modal, actions, weather, currency, map, itinerary, memory, phrases. */
     "Instant Preview · Sample trip": ["Instant Preview · Пример поездки", "Instant Preview · טיול לדוגמה", "Instant Preview · 示例旅程"],
-    "Pre-built Paris → Barcelona trip with fixed sample values — your inputs aren't used.": [
-      "Готовый пример Париж → Барселона с фиксированными данными — ваши параметры не используются.",
-      "טיול דוגמה מוכן פריז → ברצלונה עם ערכים קבועים — הקלט שלכם לא משמש.",
-      "预制巴黎 → 巴塞罗那示例行程，数值固定，不使用您的输入。"
+    "Pre-built sample trip with fixed sample values — your inputs aren't used.": [
+      "Готовая поездка-пример с фиксированными данными — ваши параметры не используются.",
+      "טיול דוגמה מוכן עם ערכים קבועים — הקלט שלכם לא משמש.",
+      "预制示例行程，使用固定示例数据——不会使用您的输入。"
+    ],
+    "Loaded 5-day Barcelona & Costa Brava sample": [
+      "Загружена готовая поездка «Барселона и Коста-Брава, 5 дней»",
+      "נטען טיול הדוגמה 'ברצלונה וקוסטה בראווה, 5 ימים'",
+      "已加载“巴塞罗那与布拉瓦海岸 5 日”示例行程"
     ],
     "No activity yet": ["Пока нет активности", "אין עדיין פעילות", "暂无活动"],
     "Activity will appear here as the agent works.": ["Здесь появится активность по мере работы агента.", "הפעילות תופיע כאן בזמן שהסוכן עובד.", "智能体工作时的活动会显示在这里。"],

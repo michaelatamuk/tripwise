@@ -125,8 +125,14 @@ function toggleAttraction(i){
 }
 function toggleCtx(){ S.ctxOpen=!S.ctxOpen; renderContextBar(); }
 function toggleAgentLog(){
-  S.agentLogOpen=!S.agentLogOpen;
-  applyEventsOpenState();
-  if(S.agentLogOpen) renderEvents();
+  if(_eventsMobile()){
+    S.agentLogOpen=!S.agentLogOpen;
+    applyEventsOpenState();
+    if(S.agentLogOpen) renderEvents();
+  }else{
+    S._eventsCollapsed=S._eventsCollapsed===true?false:true;
+    applyEventsOpenState();
+    if(S._eventsCollapsed!==true) renderEvents();
+  }
 }
 function toggleTechLog(){ S.techLogOpen=!S.techLogOpen; renderEvents(); }

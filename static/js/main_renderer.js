@@ -29,37 +29,54 @@ function render(){
   const app=document.getElementById("app");
   const inBrief=S.phase<=2;
   const inPlan=S.phase>=3&&S.phase<=8;
+  const onSummary=PHASES[S.phase].id==="summary";
   const onManage=!!(S.phase===9&&S._summaryView==="manage");
+  const showNav=inBrief||inPlan||onManage;
+  const showSide=!onSummary||onManage;
   document.body.classList.toggle("work-mode", onManage);
+  document.body.classList.toggle("workspace-three-pane", showNav&&showSide);
   app.classList.toggle("brief-stage", inBrief);
   app.classList.toggle("wizard-stage", S.phase<=8);
   app.classList.toggle("plan-stage", inPlan);
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
-  let bodyHtml;
-  if(inBrief&&typeof renderBriefSubtabs==="function"){
-    bodyHtml=`<div class="plan-stage-layout brief-stage-layout">${renderBriefSubtabs()}<div class="plan-stage-content">${renderCurrent()}</div></div>`;
-  }else if(inPlan&&typeof renderPlanSubtabs==="function"){
-    bodyHtml=`<div class="plan-stage-layout">${renderPlanSubtabs()}<div class="plan-stage-content">${renderCurrent()}</div></div>`;
-  }else{
-    bodyHtml=renderCurrent();
-  }
+  let bodyHtml=renderCurrent();
   app.innerHTML=msgs()+banner+bodyHtml;
   bindInputs();
   if(typeof injectWizardActions==="function") injectWizardActions(app);
-  const onSummary=PHASES[S.phase].id==="summary";
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
+  const navRail=document.getElementById("navRail");
+  const navInner=document.getElementById("navRailInner");
+  let navHtml="";
+  if(inBrief&&typeof renderBriefSubtabs==="function"){
+    navHtml=(typeof renderNavRailHead==="function"?renderNavRailHead("edit","stage.brief","Trip details"):"")+renderBriefSubtabs();
+  }else if(inPlan&&typeof renderPlanSubtabs==="function"){
+    navHtml=(typeof renderNavRailHead==="function"?renderNavRailHead("sparkles","stage.plan","Choose options"):"")+renderPlanSubtabs();
+  }else if(onManage&&typeof renderWorkRail==="function"){
+    navHtml=renderWorkRail();
+  }
+  if(navRail){ navRail.hidden=!navHtml; if(navInner){ navInner.innerHTML=navHtml; if(navHtml&&typeof translateDom==="function") translateDom(navInner); } }
   const sideCol=document.getElementById("sideCol");
-  if(sideCol) sideCol.style.display=onSummary?"none":"flex";
+  if(sideCol) sideCol.style.display=showSide?"flex":"none";
   const container=document.querySelector(".container");
-  if(container){ container.classList.toggle("summary-full",onSummary); container.classList.toggle("wizard-full",S.phase<=8); }
+  if(container){ container.classList.toggle("summary-full",onSummary&&!onManage); container.classList.toggle("wizard-full",S.phase<=8); container.classList.toggle("work-full",onManage); }
   const contentEl=document.querySelector(".content");
-  if(contentEl) contentEl.classList.toggle("summary-mode",onSummary);
+  if(contentEl){
+    contentEl.classList.toggle("summary-mode",onSummary&&!onManage);
+    contentEl.classList.toggle("overview-shell",onSummary&&!onManage);
+    contentEl.classList.toggle("planning-shell",S.phase<=8);
+    contentEl.classList.toggle("work-shell",onManage);
+    contentEl.classList.toggle("has-nav",showNav);
+    contentEl.classList.toggle("has-context",showSide);
+  }
   applyEventsOpenState();
-  if(!onSummary) renderEvents();
+  if(showSide) renderEvents();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
   if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
+}
+if(typeof window!=="undefined"){
+  window.addEventListener("resize",function(){ if(typeof applyEventsOpenState==="function") applyEventsOpenState(); });
 }
 (async()=>{
   let fromLink=false;

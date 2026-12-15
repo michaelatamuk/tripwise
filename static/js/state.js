@@ -28,7 +28,7 @@ const S = {
   // ── navigation / edit state ──
   maxPhase:0, editingFromSummary:false,
   // ── Agent Activity panel state ──
-  agentLogOpen:false, techLogOpen:false,
+  agentLogOpen:false, techLogOpen:false, _eventsCollapsed:false,
   // ── features ──
   weather:null, weatherStatus:"idle", weatherError:"", destCoords:null, tripTimezone:null, originTimezone:null, _confettiFired:false,
   currencyRate:null, currencyStatus:"idle", currencyError:"",

@@ -18,10 +18,22 @@ function updateModeBadge(){
   if(side) side.classList.toggle("has-sample", S.serverMode==="sample");
   applyEventsOpenState();
 }
+function _eventsMobile(){ return typeof window!=="undefined" && typeof window.matchMedia==="function" && window.matchMedia("(max-width:820px)").matches; }
+function _eventsShouldOpen(){ return _eventsMobile() ? (!!S.loading || !!S.agentLogOpen) : (S._eventsCollapsed !== true || !!S.loading); }
+function renderNavRailHead(ico,titleKey,titleFallback,railKey,railFallback){
+  const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  return `<div class="nav-rail-head">
+    <span class="nav-rail-ico" aria-hidden="true">${icon(ico)}</span>
+    <div class="nav-rail-heading">
+      <span class="nav-rail-kicker">${esc(T(railKey||"wizard.rail",railFallback||"Trip planner"))}</span>
+      <span class="nav-rail-title">${esc(T(titleKey,titleFallback))}</span>
+    </div>
+  </div>`;
+}
 function applyEventsOpenState(){
   const pane=document.getElementById("eventsPane");
   if(!pane) return;
-  const open=!!S.loading || !!S.agentLogOpen;
+  const open=_eventsShouldOpen();
   pane.classList.toggle("open", open);
   const btn=document.getElementById("eventsToggle");
   if(btn) btn.setAttribute("aria-expanded", open?"true":"false");

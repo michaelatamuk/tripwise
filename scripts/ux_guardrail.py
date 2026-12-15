@@ -104,6 +104,13 @@ def run_desktop_flow(browser):
 
     check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
+    zones = page.evaluate("""() => {
+      const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return {l:b.left, r:b.right, t:b.top, b:b.bottom}; };
+      return {nav:r('navRail'), main:r('mainContent'), side:r('sideCol'), ctx:r('contextBar')};
+    }""")
+    check(zones["nav"]["r"] <= zones["main"]["l"] + 1 and zones["main"]["r"] <= zones["side"]["l"] + 1 and abs(zones["ctx"]["l"] - zones["main"]["l"]) <= 1 and zones["ctx"]["r"] <= zones["main"]["r"] + 1,
+          "three-zone workspace: left rail, center workspace and right Agent Activity are visually separate columns; context bar sits inside the center column", zones)
+    check(page.locator("#contextBar").is_visible(), "trip context bar is visible from the first planning step (no layout jump)")
     page.locator('[data-bind="profile.adults"]').fill("3")
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
     check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
@@ -420,12 +427,16 @@ def run_settings_flow(browser):
     ctx, page, errors, bad = new_page(browser)
     page.goto(BASE + "/?guard=settings", wait_until="domcontentloaded")
     page.wait_for_timeout(700)
+    next_y0 = page.locator("#wizardNextBtn").bounding_box()["y"]
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
     check(page.evaluate("S.phase") == 1, "Continue moves to Budget")
+    next_y1 = page.locator("#wizardNextBtn").bounding_box()["y"]
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
     check(page.evaluate("S.phase") == 2, "Continue moves to Preferences")
+    next_y2 = page.locator("#wizardNextBtn").bounding_box()["y"]
+    check(abs(next_y1 - next_y0) <= 2 and abs(next_y2 - next_y0) <= 2, "Next stays in the same position across Trip details steps (context bar height is stable)", (next_y0, next_y1, next_y2))
     check("Next" in page.locator("#wizardNextBtn").inner_text(), "AI mode Preferences uses the consistent Next CTA")
 
     page.locator("button.header-btn:has-text('Settings')").click()
@@ -557,7 +568,7 @@ def run_mobile_flow(browser):
     widths = page.evaluate("[...document.querySelectorAll('.summary-info-grid > *')].map(e=>Math.round(e.getBoundingClientRect().width))")
     check(len(set(widths)) == 1 and widths[0] <= 366, f"summary info cards stack in one column ({widths})", widths)
     map_w = page.evaluate("""() => { const card=document.querySelector('.map-card').getBoundingClientRect();
-      const map=document.getElementById('tripMap').getBoundingClientRect(); const content=document.querySelector('.content');
+      const map=document.getElementById('tripMap').getBoundingClientRect(); const content=document.querySelector('.main-content');
       const cr=content.getBoundingClientRect(); const cs=getComputedStyle(content);
       return {card:Math.round(card.width), map:Math.round(map.width),
               content:Math.round(cr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))}; }""")

@@ -524,7 +524,7 @@ async function loadRichDemoTrip() {
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (PHASES[S.phase] && PHASES[S.phase].id === 'summary') { setTimeout(initTripMap, 80); startLocalTime(); startCountdown(); }
-    showToast('Loaded 5-day Barcelona & Costa Brava demo');
+    showToast('Loaded 5-day Barcelona & Costa Brava sample');
   } catch (e) {
     showToast(e.message || 'Could not load demo trip', 'error');
   }
