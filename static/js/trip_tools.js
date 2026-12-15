@@ -12,6 +12,12 @@
 
   function renderTripToolsCard() {
     const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
+    const labelOfflinePack=T("tools.offlinePack","Download Offline Pack");
+    const labelMulticity=T("tools.multicity","Multi-city plan");
+    const tile=(id,ico,labelKey,labelDef,descKey,descDef,onclick)=>`<button type="button" class="tool-tile" id="${id}" onclick="${onclick}">
+        <span class="tool-tile-ico" aria-hidden="true">${icon(ico)}</span>
+        <span class="tool-tile-text"><span class="tool-tile-title">${_esc(T(labelKey,labelDef))}</span><span class="tool-tile-desc">${_esc(T(descKey,descDef))}</span></span>
+      </button>`;
     return `<div class="card trip-tools-bar" id="tripToolsBar" data-testid="trip-tools-bar">
       <div class="review-head">
         <div class="review-head-text">
@@ -19,16 +25,36 @@
           <div class="muted review-sub">${_esc(T("tools.sub","Take the trip offline, add it to your calendar, track actual spend and manage your local travel preferences."))}</div>
         </div>
       </div>
-      <div class="trip-tools-actions">
-        <button type="button" class="btn small" id="offlinePackBtn" onclick="downloadOfflinePack()">${_esc(T("tools.offlinePack","Download Offline Pack"))}</button>
-        <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">${_esc(T("tools.addCalendar","Add to Calendar (.ics)"))}</button>
-        <button type="button" class="btn small" id="calendarSyncBtn" onclick="openCalendarSync()">${_esc(T("tools.calendarSync","Calendar sync"))}</button>
-        <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">${_esc(T("tools.spend","Spend Tracker"))}</button>
-        <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">${_esc(T("tools.memory","For You — Memory"))}</button>
-        <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">${_esc(T("tools.saveMemory","Save a memory"))}</button>
-        <button type="button" class="btn small" id="feedbackOpenBtn" onclick="openFeedbackModal()">${_esc(typeof i18nT==='function'?i18nT('feedback.button','Send feedback'):'Send feedback')}</button>
-        <button type="button" class="btn small" id="optimizerOpenBtn" onclick="openOptimizerModal()">${_esc(T("tools.optimize","Optimize plan"))}</button>
-        <button type="button" class="btn small" id="multicityOpenBtn" onclick="openMulticityModal()">${_esc(T("tools.multicity","Multi-city plan"))}</button>
+      <div class="tool-groups">
+        <div class="tool-group">
+          <div class="tool-group-title">${_esc(T("tools.groupOffline","Offline & files"))}</div>
+          <div class="tool-grid">
+            ${tile("offlinePackBtn","save","tools.offlinePack",labelOfflinePack,"tools.offlinePackDesc","One HTML file with your plan, bookings, phrases and checklist.","downloadOfflinePack()")}
+            ${tile("icsBtn","calendar","tools.addCalendar","Add to Calendar (.ics)","tools.icsDesc","Add the itinerary to any calendar app.","downloadTripIcs()")}
+            ${tile("calendarSyncBtn","refresh","tools.calendarSync","Calendar sync","tools.calendarSyncDesc","Match calendar events with bookings — only apply after preview.","openCalendarSync()")}
+          </div>
+        </div>
+        <div class="tool-group">
+          <div class="tool-group-title">${_esc(T("tools.groupMoney","Spending & planning"))}</div>
+          <div class="tool-grid">
+            ${tile("spendOpenBtn","wallet","tools.spend","Spend Tracker","tools.spendDesc","Log real costs and see what is left for the trip.","openSpendModal()")}
+            ${tile("optimizerOpenBtn","sparkles","tools.optimize","Optimize plan","tools.optimizerDesc","Preview a better stop order or optional trims.","openOptimizerModal()")}
+          </div>
+        </div>
+        <div class="tool-group">
+          <div class="tool-group-title">${_esc(T("tools.groupMemory","Memory & feedback"))}</div>
+          <div class="tool-grid">
+            ${tile("memoryOpenBtn","heart","tools.memory","For You — Memory","tools.memoryDesc","Travel preferences used to prefill future plans.","openMemoryModal()")}
+            ${tile("debriefOpenBtn","star","tools.saveMemory","Save a memory","tools.debriefDesc","Remember what worked well for next time.","openDebriefModal()")}
+            ${tile("feedbackOpenBtn","chat","feedback.button","Send feedback","tools.feedbackDesc","Tell us what to improve — stored with your data only.","openFeedbackModal()")}
+          </div>
+        </div>
+        <div class="tool-group">
+          <div class="tool-group-title">${_esc(T("tools.groupMulti","Multi-city"))}</div>
+          <div class="tool-grid">
+            ${tile("multicityOpenBtn","compass","tools.multicity",labelMulticity,"tools.multicityDesc","Sketch an open-jaw or one-way route with estimates.","openMulticityModal()")}
+          </div>
+        </div>
       </div>
     </div>`;
   }
