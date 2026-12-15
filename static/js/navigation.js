@@ -1,5 +1,6 @@
 /* ── navigation ───────────────────────────────────────────────────── */
 function setPhase(p){
+  if (typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
   if(p===9){ S.editingFromSummary=false; S._summaryView='overview'; S._summaryToolsOpen=false; }
   else if(S.phase===9 && S.itinerary) S.editingFromSummary=true;
   S.phase=p;

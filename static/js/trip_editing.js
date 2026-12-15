@@ -101,6 +101,7 @@ const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
   const next = _editToolId(tool);
+  if (next !== 'arena' && typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
   S._editTool = next;
   if (S._summaryView !== 'manage' || !document.getElementById('summaryTools')) {
     S._summaryView = 'manage';
@@ -143,6 +144,7 @@ function setEditTool(tool, opts) {
 }
 function setSummaryView(view) {
   const next = view === 'manage' ? 'manage' : 'overview';
+  if (typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
   S._summaryView = next;
   S._summaryToolsOpen = next === 'manage';
   if (next === 'manage') S._editTool = _editToolId(S._editTool);

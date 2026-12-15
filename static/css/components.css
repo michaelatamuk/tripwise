@@ -249,6 +249,17 @@
 .arena-replay-badge{align-self:flex-start;font-size:12px;font-weight:700;color:#E9C46A;border:1px solid rgba(233,196,106,.4);background:rgba(233,196,106,.08);border-radius:999px;padding:3px 9px}
 .arena-replay-note{font-size:12.5px;line-height:1.45;color:var(--fg-dim);margin-top:-2px}
 .arena-live-head{display:flex;flex-direction:column;gap:5px}
+.arena-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.arena-head-actions #arenaStopBtn[hidden]{display:none!important}
+.arena-progress{gap:8px}
+.arena-progress-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.arena-elapsed{font-variant-numeric:tabular-nums;font-size:13px;color:var(--fg)}
+.arena-steps{display:flex;flex-direction:column;gap:4px}
+.arena-step{align-items:center;font-size:12.5px}
+.arena-step-name{min-width:0}
+.arena-step-state{margin-inline-start:auto;color:var(--fg-dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.arena-progress-hint{font-size:12px;line-height:1.45;margin-top:2px}
+.arena-stopped{border-color:rgba(233,196,106,.32);background:rgba(233,196,106,.04)}
 .arena-card-offline{border-color:rgba(233,196,106,.38);background:rgba(233,196,106,.05)}
 .arena-badge-warn{color:var(--gold);border-color:rgba(233,196,106,.4);background:rgba(233,196,106,.08)}
 .arena-card-error{font-size:12.5px;line-height:1.5;color:var(--fg-dim)}

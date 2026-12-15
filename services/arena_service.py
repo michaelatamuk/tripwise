@@ -476,11 +476,18 @@ async def stream_arena(trip_id: str | None = None, language: str = "en") -> Asyn
                     "step", key=key,
                     name=("Quick Planning (live)" if key == "quick" else "Deep Planning · JiuwenSwarm (live)"),
                     status=status,
+                    elapsedMs=res.get("elapsedMs") or 0,
+                    engineStatus=res.get("status") or "error",
                 )
     finally:
-        for task, key in tasks.items():
-            if key not in results and not task.done():
-                task.cancel()
+        leftover = [task for task in tasks if not task.done()]
+        for task in leftover:
+            task.cancel()
+        if leftover:
+            try:
+                await asyncio.gather(*leftover, return_exceptions=True)
+            except BaseException:
+                pass
 
     quick = results.get("quick") or _failed_engine("quick", 0, "provider_error", "Quick Planning did not run.", unavailable=False)
     deep = results.get("deep") or _failed_engine("deep", 0, "provider_error", "Deep Planning did not run.", unavailable=False)

@@ -1,12 +1,27 @@
 /* ── S2 Plan Arena — live Quick vs Deep comparison for the current trip ── */
 (function () {
   function ui() {
-    if (!S._arenaUI) S._arenaUI = { running: false, workflow: [], arena: null, error: null, busy: false, steps: [] };
+    if (!S._arenaUI) S._arenaUI = { running: false, workflow: [], arena: null, error: null, busy: false, steps: [], startedAt: null, cancelled: false, controller: null, _timer: null };
     return S._arenaUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
   function _u(s) { return typeof uiText === "function" ? uiText(s) : s; }
+  function _fmtElapsed(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function _tickArenaElapsed(u) {
+    const el = document.getElementById('arenaElapsed');
+    if (el && u && u.startedAt) el.textContent = _fmtElapsed((Date.now() - u.startedAt) / 1000);
+  }
+  function _startArenaTimer(u) {
+    _stopArenaTimer(u);
+    u._timer = setInterval(() => _tickArenaElapsed(u), 500);
+  }
+  function _stopArenaTimer(u) {
+    if (u && u._timer) { clearInterval(u._timer); u._timer = null; }
+  }
 
   function renderArenaPanel() {
     const u = ui();
@@ -16,7 +31,10 @@
           <div class="review-title">Plan Arena</div>
           <div class="muted review-sub">${esc(_t("arena.sub", "Runs Quick Planning and Deep Planning live on this trip — real time, token usage and results. Your trip is not changed."))}</div>
         </div>
-        <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>${esc(_t("arena.showReplay", "Run live comparison"))}</button>
+        <div class="arena-head-actions">
+          <button type="button" class="btn small" id="arenaRunBtn" onclick="runPlanArena()" ${u.running || u.busy ? 'disabled' : ''}>${esc(_t("arena.showReplay", "Run live comparison"))}</button>
+          <button type="button" class="btn small" id="arenaStopBtn" onclick="stopPlanArena()" ${u.running ? '' : 'hidden'}>${esc(_t("arena.stop", "Stop"))}</button>
+        </div>
       </div>
       <div id="arenaStatus" aria-live="polite">${_arenaStatusHtml()}</div>
     </div>`;
@@ -170,11 +188,31 @@
     const u = ui();
     if (u.running) {
       const steps = (u.steps && u.steps.length) ? u.steps : [{ name: _t("arena.runningLive", "Running live comparison…"), status: "running" }];
-      return `<div class="review-progress" data-testid="arena-progress">
-        ${steps.map(s => `<div class="replan-step ${esc(s.status || '')}"><span class="replan-step-dot"></span><span>${esc(s.name || '')}</span></div>`).join('')}
+      const elapsed = u.startedAt ? (Date.now() - u.startedAt) / 1000 : 0;
+      return `<div class="review-progress arena-progress" data-testid="arena-progress">
+        <div class="arena-progress-head">
+          <div class="replan-progress-line"><span class="replan-step-dot"></span><span>${esc(_t("arena.runningLive", "Running live comparison…"))}</span></div>
+          <strong class="arena-elapsed" id="arenaElapsed" aria-label="${esc(_t("arena.elapsedLabel", "Elapsed time"))}">${_fmtElapsed(elapsed)}</strong>
+        </div>
+        <div class="arena-steps">
+          ${steps.map(s => {
+            const st = s.status || 'running';
+            const ms = s.elapsedMs != null ? ` · ${_fmtMs(s.elapsedMs)}` : '';
+            let stateLabel;
+            if (st === 'running') stateLabel = _t("arena.stepRunning", "working…");
+            else if (st === 'done') stateLabel = _t("arena.stepDone", "done") + ms;
+            else if (s.engineStatus === 'unavailable') stateLabel = _t("arena.stepUnavailable", "unavailable") + ms;
+            else stateLabel = _t("arena.stepError", "failed") + ms;
+            return `<div class="replan-step ${esc(st)} arena-step" data-arena-step="${esc(s.key || '')}">
+              <span class="replan-step-dot"></span><span class="arena-step-name">${esc(s.name || '')}</span><span class="arena-step-state">${esc(stateLabel)}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="muted arena-progress-hint">${esc(_t("arena.progressHint", "Both engines run in parallel. Quick Planning usually takes 20–90 seconds; Deep Planning can take a few minutes. You can stop at any time — stopping aborts the calls and saves no results."))}</div>
       </div>`;
     }
     if (u.busy) return `<div class="review-progress"><div class="review-progress-line"><span class="replan-step-dot"></span> ${esc(_t("arena.working", "Working…"))}</div></div>`;
+    if (u.cancelled) return `<div class="review-result conflict arena-stopped" role="status" data-testid="arena-stopped"><div class="review-result-title">${esc(_t("arena.stoppedTitle", "Comparison stopped"))}</div><div class="review-result-text">${esc(_t("arena.stoppedNote", "The run was cancelled. In-flight engine calls are aborted and no results were saved."))}</div></div>`;
     if (u.error) return `<div class="review-result conflict" role="alert" data-testid="arena-error"><div class="review-result-title">${esc(_t("arena.errorTitle", "Could not complete comparison"))}</div><div class="review-result-text">${esc(u.error.message || _t("arena.errorRetry", "Try again."))}</div></div>`;
     const a = u.arena;
     if (!a) return '';
@@ -205,23 +243,52 @@
       if (typeof translateDom === 'function') translateDom(el);
     }
     const btn = document.getElementById('arenaRunBtn');
+    const stopBtn = document.getElementById('arenaStopBtn');
     const u = ui();
     if (btn) btn.disabled = !!(u.running || u.busy);
+    if (stopBtn) stopBtn.hidden = !u.running;
+  }
+
+  function stopPlanArena(silent) {
+    const u = ui();
+    if (!u.running && !u.controller) return;
+    u.cancelled = true;
+    u.running = false;
+    u.workflow = [];
+    u.steps = [];
+    u.arena = null;
+    u.error = null;
+    _stopArenaTimer(u);
+    if (u.controller) {
+      try { u.controller.abort(); } catch (_) {}
+      u.controller = null;
+    }
+    _refreshArena();
   }
 
   async function runPlanArena() {
     const u = ui();
     if (u.running || u.busy) return;
-    u.running = true; u.workflow = []; u.steps = []; u.arena = null; u.error = null;
+    _stopArenaTimer(u);
+    u.running = true; u.cancelled = false; u.startedAt = Date.now();
+    u.workflow = []; u.steps = []; u.arena = null; u.error = null;
+    u.controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    _startArenaTimer(u);
     _refreshArena();
     let tripId;
     try { tripId = await window._tripEnsureBackend(); }
-    catch (e) { u.running = false; u.error = { message: e.message || 'Local library unavailable' }; _refreshArena(); return; }
+    catch (e) {
+      if (!u.cancelled) { u.running = false; u.error = { message: e.message || 'Local library unavailable' }; }
+      _stopArenaTimer(u); _refreshArena(); return;
+    }
+    if (u.cancelled) { _stopArenaTimer(u); _refreshArena(); return; }
     try {
-      const res = await fetch('/api/travel/arena/stream', {
+      const opts = {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tripId, language: (typeof getLocale === 'function' ? getLocale() : (S.locale || 'en')) }),
-      });
+      };
+      if (u.controller) opts.signal = u.controller.signal;
+      const res = await fetch('/api/travel/arena/stream', opts);
       if (!res.ok) {
         let data = null; try { data = await res.json(); } catch (_) {}
         throw new Error((data && data.error && data.error.message) || 'Arena request failed');
@@ -233,17 +300,24 @@
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
+        if (u.cancelled) break;
         buffer += decoder.decode(value, { stream: true });
         let idx;
         while ((idx = buffer.indexOf('\n')) >= 0) {
           const line = buffer.slice(0, idx).trim(); buffer = buffer.slice(idx + 1);
           if (!line.startsWith('data: ')) continue;
           let evt; try { evt = JSON.parse(line.slice(6)); } catch (_) { continue; }
+          if (u.cancelled) break;
           if (evt.type === 'step') {
             const key = evt.key || evt.name;
             const existing = u.steps.find(s => (s.key || s.name) === key);
-            if (existing) existing.status = evt.status || 'done';
-            else u.steps.push({ key, name: evt.name || 'Running…', status: evt.status || 'running' });
+            if (existing) {
+              existing.status = evt.status || 'done';
+              if (evt.elapsedMs != null) existing.elapsedMs = evt.elapsedMs;
+              if (evt.engineStatus) existing.engineStatus = evt.engineStatus;
+            } else {
+              u.steps.push({ key, name: evt.name || 'Running…', status: evt.status || 'running', elapsedMs: evt.elapsedMs, engineStatus: evt.engineStatus });
+            }
             _refreshArena();
           } else if (evt.type === 'workflow') {
             u.workflow.push(evt); _refreshArena();
@@ -256,13 +330,22 @@
           }
         }
       }
-      if (!gotArena && u.running) { u.running = false; u.error = { message: 'Comparison stream ended early.' }; _refreshArena(); }
+      if (!gotArena && u.running && !u.cancelled) { u.running = false; u.error = { message: 'Comparison stream ended early.' }; _refreshArena(); }
     } catch (e) {
-      u.running = false; u.error = { message: e.message || 'Arena request failed' }; _refreshArena();
+      if (!u.cancelled && !(e && e.name === 'AbortError')) {
+        u.running = false; u.error = { message: e.message || 'Arena request failed' }; _refreshArena();
+      }
+    } finally {
+      _stopArenaTimer(u);
+      u.controller = null;
+      if (u.cancelled) _refreshArena();
     }
   }
 
   window.renderArenaPanel = renderArenaPanel;
   window.runPlanArena = runPlanArena;
+  window.stopPlanArena = stopPlanArena;
+  window.arenaCancelIfRunning = function () { if (ui().running) stopPlanArena(true); };
+  window.addEventListener('pagehide', () => { if (ui().running && ui().controller) { try { ui().controller.abort(); } catch (_) {} } });
   window.mergeArenaDay = function () {};
 })();
