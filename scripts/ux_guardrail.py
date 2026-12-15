@@ -690,8 +690,9 @@ def run_v2_tools_flow(browser):
     check(page.locator("#contextBar").is_visible() and page.locator(".stepper-bar").is_visible() and "Barcelona" in page.locator("#contextBar").inner_text(), "Work on trip keeps shared request bar, stepper and trip context bar")
     check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
-    required_tools = ["Change trip", "Check trip", "Plan Arena", "Booking Inbox", "Today & Watch", "Tradeoffs", "Insights", "Offline & Spend"]
+    required_tools = ["Change trip", "Check trip", "Plan Arena", "Booking Inbox", "Today & Watch", "Insights", "Offline & Spend"]
     check(all(any(label in b for b in btns) for label in required_tools), "all edit tool buttons present", btns)
+    check(page.locator(".summary-tool-btn[data-edit-tool=tradeoffs]").count() == 0, "Tradeoffs demo card is not a separate work tool")
     page.locator(".summary-tool-btn", has_text="Change trip").click()
     page.wait_for_timeout(400)
     check(page.locator("#replanBar").is_visible(), "Change trip jumps to copilot in Manage trip")
@@ -742,20 +743,7 @@ def run_v2_tools_flow(browser):
     page.wait_for_timeout(200)
     check(not page.locator("#memoryModal").is_visible(), "Memory modal closes with Escape")
 
-    # Tradeoffs
-    page.locator(".summary-tool-btn", has_text="Tradeoffs").click()
-    page.wait_for_selector("[data-testid=decision-card]", timeout=8000)
-    check(not page.locator("#decisionModal").is_visible() and page.locator("[data-edit-panel=tradeoffs]").is_visible(), "Tradeoffs opens inline in the work panel, not a popup")
-    first_prompt = page.locator(".decision-prompt").inner_text()
-    check(len(first_prompt) > 10 and "Barcelona" in first_prompt, "Tradeoff prompt is destination-aware", first_prompt)
-    page.locator(".decision-option").first.click()
-    page.wait_for_function("document.querySelectorAll('.decision-option').length >= 2", timeout=8000)
-    page.locator(".decision-option").first.click()
-    page.wait_for_selector("[data-testid=decision-done]", timeout=8000)
-    hist = page.locator(".decision-history-item").all_inner_texts()
-    check(len(hist) >= 2 and all("→" in h and "resolved" in h for h in hist), "Tradeoff history records prompt + choice", hist)
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
+    # Tradeoffs was removed as a separate card; locked conflicts/choices stay contextual in Change trip.
 
     # Insights
     page.locator(".summary-tool-btn", has_text="Insights").click()

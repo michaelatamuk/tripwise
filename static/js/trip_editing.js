@@ -96,7 +96,7 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
-const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'tradeoffs', 'insights', 'offline'];
+const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'insights', 'offline'];
 const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', offline: 'offlinePackBtn' };
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
@@ -118,7 +118,6 @@ function setEditTool(tool, opts) {
       host.innerHTML = `<section class="edit-panel active" data-edit-panel="${next}">${window.renderEditPanelHtml(next)}</section>`;
       if (typeof translateDom === 'function') translateDom(host);
     }
-    if (next === 'tradeoffs' && typeof window.startTradeoffInline === 'function') window.startTradeoffInline();
     if (next === 'insights' && typeof window.loadInsightsInline === 'function') window.loadInsightsInline();
   }
   const o = opts || {};

@@ -53,7 +53,6 @@ function renderEditPanelHtml(tool){
         typeof renderBookingHandoffsPanel === "function" ? renderBookingHandoffsPanel() : ""
       ].filter(Boolean).join("");
     case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
-    case "tradeoffs": return renderTradeoffPanelHtml();
     case "insights": return renderInsightsPanelHtml();
     case "offline": return typeof renderTripToolsCard === "function" ? renderTripToolsCard() : "";
     default: return "";
@@ -248,7 +247,7 @@ function renderSummary(){
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
   const _eu=s=>typeof uiText==="function"?uiText(s):s;
-  const editToolIds=["change","check","arena","bookings","today","tradeoffs","insights","offline"];
+  const editToolIds=["change","check","arena","bookings","today","insights","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const editToolBtn=(id,ico,label,desc)=>{
     const on=editTool===id;
@@ -316,7 +315,6 @@ function renderSummary(){
           <div class="edit-tool-group-btns">
             ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),_eu("Change plans, hotel or flight with a preview before anything is applied."))}
             ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),t("arena.cardDesc","Compare Quick and Deep live on this trip."))}
-            ${editToolBtn("tradeoffs","exchange",t("summary.tradeoffs","Tradeoffs"),_eu("Compare tradeoffs before choosing."))}
           </div>
         </div>
         <div class="edit-tool-group">
