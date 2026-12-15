@@ -507,3 +507,6 @@ html[dir="rtl"] body { direction: rtl; }
 html[dir="rtl"] .step-hint, html[dir="rtl"] .desc { text-align: right; }
 html[dir="rtl"] .settings-form-grid label, html[dir="rtl"] .label { text-align: right; }
 html[dir="rtl"] .brand-text { text-align: right; }
+
+/* Feedback modal */
+.feedback-rating .btn.active { border-color: #2A9D8F; background: rgba(42,157,143,.18); }

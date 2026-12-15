@@ -1,0 +1,72 @@
+{
+  "benchmark": "tripwise-core",
+  "version": 1,
+  "score": 100.0,
+  "passed": 9,
+  "total": 9,
+  "cases": [
+    {
+      "id": "budget_totals",
+      "name": "Budget totals reconcile",
+      "passed": true,
+      "score": 1.0,
+      "detail": "total=3400.0 allIn=3580.0 remaining=-180.0"
+    },
+    {
+      "id": "destination_safety",
+      "name": "Cross-city hotel leak is rejected",
+      "passed": true,
+      "score": 1.0,
+      "detail": "Barcelona sample hotel rejected for Budapest trip"
+    },
+    {
+      "id": "replan_rain",
+      "name": "Rain day re-plan is deterministic",
+      "passed": true,
+      "score": 1.0,
+      "detail": "ops=2; deterministic=True"
+    },
+    {
+      "id": "flight_delay_45",
+      "name": "Flight delay replan shifts by saved minutes",
+      "passed": true,
+      "score": 1.0,
+      "detail": "shifted=1/1; why mentions 45=True"
+    },
+    {
+      "id": "booking_redaction",
+      "name": "Payment data is redacted before storage",
+      "passed": true,
+      "score": 1.0,
+      "detail": "redactions=3; leak=False"
+    },
+    {
+      "id": "quote_normalize",
+      "name": "Live quote normalization rejects estimates",
+      "passed": true,
+      "score": 1.0,
+      "detail": "price=123.46 currency=EUR nonLiveRejected=True"
+    },
+    {
+      "id": "ics_parse",
+      "name": "Calendar .ics parser reads times",
+      "passed": true,
+      "score": 1.0,
+      "detail": "events=1 start=14:30"
+    },
+    {
+      "id": "offline_pack_schematic",
+      "name": "Offline schematic route has no external tiles",
+      "passed": true,
+      "score": 1.0,
+      "detail": "svg_len=4629 polylines=True"
+    },
+    {
+      "id": "i18n_locales",
+      "name": "Russian, Hebrew and Chinese catalogs present",
+      "passed": true,
+      "score": 1.0,
+      "detail": "ru/he/zh + rtl present"
+    }
+  ]
+}

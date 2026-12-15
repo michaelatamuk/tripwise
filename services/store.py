@@ -237,6 +237,16 @@ CREATE TABLE IF NOT EXISTS booking_handoffs (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_booking_handoffs_trip ON booking_handoffs(trip_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS user_feedback (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT REFERENCES trips(id) ON DELETE SET NULL,
+  area TEXT NOT NULL DEFAULT 'trip',
+  rating TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  context_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_feedback_trip ON user_feedback(trip_id, created_at DESC);
 CREATE TABLE IF NOT EXISTS provider_quotes (
   id TEXT PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,

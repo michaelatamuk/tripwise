@@ -1184,3 +1184,30 @@ def go_booking_link(trip_id: str, kind: str):
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer-when-downgrade",
     })
+
+
+@router.post("/feedback", status_code=201)
+def post_feedback(body: dict[str, Any] = Body(default_factory=dict)):
+    from services import feedback_service
+    body = body or {}
+    fb = feedback_service.add_feedback(
+        str(body.get("rating") or ""),
+        str(body.get("message") or ""),
+        trip_id=body.get("tripId"),
+        area=str(body.get("area") or "trip"),
+        context=body.get("context") if isinstance(body.get("context"), dict) else None,
+    )
+    return {"feedback": fb, "summary": feedback_service.summary()}
+
+
+@router.get("/feedback")
+def get_feedback(tripId: Optional[str] = None, limit: int = 100):
+    from services import feedback_service
+    return {"feedback": feedback_service.list_feedback(tripId, limit),
+            "summary": feedback_service.summary(tripId)}
+
+
+@router.delete("/feedback/{feedback_id}")
+def delete_feedback(feedback_id: str):
+    from services import feedback_service
+    return feedback_service.delete_feedback(feedback_id)
