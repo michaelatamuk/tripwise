@@ -31,7 +31,15 @@ docker compose up -d --build
 
 Open `http://SERVER_IP:3025`. Data persists in the `tripwise-data` volume. Back it up from **Settings → Download backup** or copy the volume.
 
-## Option B — Render
+## Option B0 - Free Render demo without payment (no disk)
+
+See [RENDER-FREE.md](RENDER-FREE.md): create a manual Render Web Service with
+Instance Type **Free**, no disk, Dockerfile `./Dockerfile`, health check
+`/health`. Files are temporary (data disappears on restart/sleep), so use it
+only as a showcase; `render-free.yaml` is the equivalent reference config.
+Do not apply the paid root `render.yaml` blueprint if you do not want payment.
+
+## Option B - Render
 
 1. Push the repo to GitHub and create a new **Blueprint** in Render using `render.yaml`.
 2. Set the secret `TRIPWISE_ACCESS_PASSWORD` and optionally `OPENJIUWEN_API_KEY`.

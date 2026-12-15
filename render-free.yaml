@@ -1,0 +1,31 @@
+# Free Render demo configuration — NO persistent disk, NO paid resources.
+# Data is temporary: trips/settings/accounts disappear when the free service
+# restarts, sleeps or redeploys. For real stored trips use local mode or the
+# paid persistent-disk setup in render.yaml.
+services:
+  - type: web
+    name: tripwise-free
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 3025
+      - key: TRIPWISE_ACCESS_USER
+        value: tripwise
+      # Optional app login password. Leave unset for an open demo, or set it as
+      # a secret in Render so visitors need the password to open the demo.
+      - key: TRIPWISE_ACCESS_PASSWORD
+        sync: false
+      # Optional AI planning key (works without it: sample/estimates still work).
+      - key: OPENJIUWEN_API_KEY
+        sync: false
+      - key: OPENJIUWEN_MODEL
+        value: deepseek-chat
+      - key: OPENJIUWEN_BASE_URL
+        value: https://api.deepseek.com/anthropic
+      - key: TRIPWISE_DISABLE_WATCH_POLLER
+        value: "true"

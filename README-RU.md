@@ -41,6 +41,7 @@ python scripts/release_check.py --browser
 
 - [Справка на русском](docs/HELP-RU.md)
 - [Развёртывание](docs/DEPLOYMENT.md)
+- [Бесплатный демо-стенд на Render без оплаты](docs/RENDER-FREE.md)
 - [Доступность](docs/ACCESSIBILITY.md)
 - [Проверки качества](docs/EVALS.md)
 - [Чек-лист партнёрских ссылок](docs/AFFILIATE-CHECKLIST.md)
