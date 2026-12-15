@@ -1,14 +1,17 @@
 """Trip Library, revisions, patching, backup and settings APIs (Phase A foundation)."""
 from __future__ import annotations
 
+import os
 from datetime import timedelta
 from typing import Any, Optional
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Request, Response
 
 from models.schemas import TripState
-from services import clock, evidence, patch_engine, sample_v2, store
+from services import auth_service, clock, evidence, patch_engine, sample_v2, store
 from services.errors import NotFoundError, TripWiseError
+
+SESSION_COOKIE = "tw_session"
 
 router = APIRouter(prefix="/api")
 
@@ -796,3 +799,56 @@ def refresh_trip_quotes(trip_id: str, body: dict[str, Any] = Body(default_factor
         if not isinstance(refs, list) or len(refs) > 20 or not all(isinstance(x, str) and len(x) <= 80 for x in refs):
             raise TripWiseError("itemRefs must be a list of up to 20 strings", code="invalid_schema", status_code=422)
     return providers.refresh_quotes(trip_id, refs, force=bool(body.get("force")))
+
+
+def _auth_session_token(request: Request) -> str:
+    cookie = request.cookies.get(SESSION_COOKIE) if request is not None else None
+    if cookie:
+        return cookie
+    header = request.headers.get("authorization", "") if request is not None else ""
+    if header.lower().startswith("bearer "):
+        return header.split(None, 1)[1].strip()
+    return ""
+
+
+def _set_auth_cookie(response: Response, token: str) -> None:
+    secure = os.environ.get("TRIPWISE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+    response.set_cookie(key=SESSION_COOKIE, value=token, max_age=auth_service.SESSION_TTL_DAYS * 86400,
+                        httponly=True, samesite="lax", secure=secure, path="/")
+
+
+@router.post("/auth/magic-link")
+def auth_request_magic_link(body: dict[str, Any] = Body(default_factory=dict)):
+    body = body or {}
+    return auth_service.request_magic_link(str(body.get("email") or ""))
+
+
+@router.post("/auth/verify")
+def auth_verify_magic_link(response: Response, body: dict[str, Any] = Body(default_factory=dict)):
+    body = body or {}
+    res = auth_service.verify_magic_link(str(body.get("token") or ""))
+    _set_auth_cookie(response, res["sessionToken"])
+    return {"user": res["user"], "expiresAt": res["expiresAt"]}
+
+
+@router.get("/auth/me")
+def auth_me(request: Request):
+    user = auth_service.get_user_by_session(_auth_session_token(request))
+    return {"authenticated": bool(user), "user": user}
+
+
+@router.post("/auth/logout")
+def auth_logout(request: Request, response: Response):
+    auth_service.logout(_auth_session_token(request))
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
+
+
+@router.delete("/auth/account")
+def auth_delete_account(request: Request, response: Response):
+    user = auth_service.get_user_by_session(_auth_session_token(request))
+    if not user:
+        raise TripWiseError("Sign in required", code="unauthorized", status_code=401)
+    auth_service.delete_account(user["id"])
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
