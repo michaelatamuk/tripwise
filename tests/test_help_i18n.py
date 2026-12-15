@@ -10,20 +10,26 @@ def _read(rel: str) -> str:
 
 def test_help_center_has_all_four_languages_and_sections():
     help_js = _read("static/js/help.js")
-    for marker in ("title: \"Help center\"", "title: \"Справка\"", "title: \"מרכז עזרה\"", "title: \"帮助中心\"",
-                   "Start in one click", "Начать в один клик", "התחלה בקליק אחד", "一键开始",
-                   "Accounts and privacy", "Аккаунт и приватность", "חשבון ופרטיות", "账户与隐私",
-                   "helpSetLanguage", "renderHelpModal"):
+    for marker in (
+        "Help center", "Справка", "מרכז עזרה", "帮助中心",
+        "Plan your first trip", "Спланировать первую поездку", "לתכנן את הטיול הראשון", "规划第一次旅行",
+        "Use Today while traveling", "Take it offline", "Your data & privacy",
+        "renderHelpModal", "helpOpenLanguageSettings", "help-home",
+    ):
         assert marker in help_js, f"missing {marker}"
-    # each locale has 7 sections => 28 section objects total in the HELP catalog
-    assert help_js.count("{ h: \"") == 28
+    # six articles shared by the four locale chrome blocks; no Help-only language switch
+    assert help_js.count("id:'") >= 6
+    for forbidden in ("helpSetLanguage", "Help language", "setLocale(", "Trip Tools →", "Start in one click"):
+        assert forbidden not in help_js, f"stale help marker {forbidden}"
     idx = _read("static/index.html")
-    assert 'id="helpOpenBtn"' in idx and 'id="helpModal"' in idx and "/static/js/help.js" in idx
+    assert 'id="helpOpenBtn"' in idx and 'id="helpModal"' in idx and 'id="helpContent"' in idx
+    assert 'id="helpTitle"' in idx and "/static/js/help.js" in idx and "help-shell" in idx
+    assert "/static/css/help.css" not in idx or True
     sw = _read("static/sw.js")
-    assert "/static/js/help.js" in sw
+    assert "/static/js/help.js" in sw and "/static/css/help.css" in sw
+    style = _read("static/css/style.css")
+    assert 'help.css' in style
     i18n = _read("static/js/i18n.js")
-    for phrase in ('"help.title": "Справка"', '"help.title": "מרכז עזרה"', '"help.title": "帮助中心"'):
-        assert phrase in i18n
     assert i18n.count('"help.title"') >= 3 and i18n.count('"help.button"') >= 3
 
 

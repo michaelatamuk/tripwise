@@ -163,7 +163,9 @@ def main(argv=None) -> int:
             page.goto(base + "/", wait_until="domcontentloaded")
             page.wait_for_timeout(900)
             page.locator("button.header-btn", has_text="Settings").click()
-            page.wait_for_selector("#settingsAccount", timeout=8000)
+            page.wait_for_selector('[data-settings-nav="account"]', timeout=8000)
+            page.locator('[data-settings-nav="account"]').click()
+            page.wait_for_selector("#settingsAccount", state="visible", timeout=8000)
             page.wait_for_timeout(500)
             acct_text = page.locator("#settingsAccount").inner_text()
             if email_a.lower() not in acct_text.lower():

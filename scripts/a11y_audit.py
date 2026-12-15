@@ -130,9 +130,12 @@ def main(argv=None):
         pg.wait_for_timeout(250)
         # Settings modal
         pg.locator("button.header-btn", has_text="Settings").click()
-        pg.wait_for_selector("#settingsLanguageSelect", timeout=6000)
+        pg.wait_for_selector(".engine-card", timeout=6000)
         pg.wait_for_timeout(300)
         audit("settings-modal")
+        pg.locator('[data-settings-nav="notifications"]').click()
+        pg.wait_for_timeout(250)
+        audit("settings-notifications")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(250)
         # Help center modal

@@ -64,7 +64,188 @@ function _restoreSettingsFocus(selector){
   if(target) target.focus({preventScroll:true});
 }
 
+/* ── Control Room shell: panes, nav, search, disclosures ── */
+const _SETTINGS_NAV=[
+  {group:'navPlan', id:'planning', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg>', titleKey:'settings.pane.planning', titleDef:'Planning & AI', descKey:'settings.pane.planningDesc', descDef:'Choose how TripWise plans your trip.'},
+  {group:'navTrip', id:'account', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 19.2c.9-3 3.4-4.6 6.8-4.6s5.9 1.6 6.8 4.6"/></svg>', titleKey:'settings.pane.account', titleDef:'Account & sync', descKey:'settings.pane.accountDesc', descDef:'Sign in to sync trips across devices and plan together.'},
+  {group:'navTrip', id:'group', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="2.8"/><circle cx="17" cy="10" r="2.2"/><path d="M3.8 19c.7-2.7 2.6-4.1 5.2-4.1s4.5 1.4 5.2 4.1M15.2 15.3c2.2.1 3.8 1.3 4.6 3.7"/></svg>', titleKey:'settings.tripGroup', titleDef:'Trip group', descKey:'settings.pane.groupDesc', descDef:'Invite people, discuss changes and vote on options.'},
+  {group:'navApp', id:'region', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.4 3.4 5.2 3.4 8.2s-1.1 5.8-3.4 8.2c-2.3-2.4-3.4-5.2-3.4-8.2S9.7 6.2 12 3.8z"/></svg>', titleKey:'settings.pane.region', titleDef:'Language & region', descKey:'settings.pane.regionDesc', descDef:'Language, distance units and exchange rates.'},
+  {group:'navApp', id:'notifications', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 16.4V11a5.8 5.8 0 0 1 11.6 0v5.4l1.5 1.6H4.7z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></svg>', titleKey:'settings.notifications', titleDef:'Notifications', descKey:'settings.pane.notificationsDesc', descDef:'Choose where Trip Watch alerts reach you.'},
+  {group:'navApp', id:'privacy', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 19 6v5.4c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6z"/><path d="m9.2 12 2 2 3.7-4"/></svg>', titleKey:'settings.data', titleDef:'Privacy & data', descKey:'settings.pane.privacyDesc', descDef:'Your trips stay on this device. Back them up or take them with you.'}
+];
+const _SETTINGS_SEARCH_INDEX=[
+  {section:'planning', title:'Planning mode', keywords:'deep quick instant preview engine planning mode', target:''},
+  {section:'planning', title:'Results per step', keywords:'destinations flights hotels car rentals attractions counts results', target:'.counts-strip'},
+  {section:'planning', title:'AI connection', keywords:'api key model base url openjiuwen quick planning', target:'#setOpenjiuwenKey'},
+  {section:'account', title:'Sign in', keywords:'account email magic link sign in code login', target:'#settingsAccountEmail'},
+  {section:'account', title:'Sync between devices', keywords:'sync devices version conflict upload', target:'#settingsSyncNowBtn'},
+  {section:'group', title:'Trip group', keywords:'invite members comments votes forwarding email confirmations', target:'#settingsInviteEmail'},
+  {section:'region', title:'Language', keywords:'language english русский עברית 中文 locale region', target:'#settingsLanguage'},
+  {section:'region', title:'Distance units', keywords:'units metric imperial kilometres miles km mi', target:'#settingsUnits'},
+  {section:'region', title:'Exchange rates', keywords:'currency fx rates refresh snapshot exchange', target:'#settingsFxRefreshBtn'},
+  {section:'notifications', title:'Browser push', keywords:'push notifications browser permission', target:'#settingsPushEnableBtn'},
+  {section:'notifications', title:'Email alerts', keywords:'notifications email smtp mail server', target:'#setNotifyEmail'},
+  {section:'notifications', title:'Mail server (SMTP)', keywords:'smtp host port user password mail server email', target:'#setSmtpHost'},
+  {section:'notifications', title:'Phone webhook', keywords:'webhook ntfy phone token url notifications', target:'#setWebhookUrl'},
+  {section:'notifications', title:'Send test notification', keywords:'test notification email push webhook', target:'#settingsSendTestBtn'},
+  {section:'privacy', title:'Backup & restore', keywords:'backup restore export data privacy download upload json', target:'#settingsBackupBtn'},
+  {section:'privacy', title:'Booking partner tags', keywords:'affiliate partner tags hotel flight car booking', target:'#setAffiliateHotel'}
+];
+function _settingsUI(){
+  if(!S._settingsUI) S._settingsUI={section:'planning',query:'',mobileView:'list',open:{},confirm:null};
+  if(!_SETTINGS_NAV.some(n=>n.id===S._settingsUI.section)) S._settingsUI.section='planning';
+  return S._settingsUI;
+}
+function _settingsIsMobile(){ return typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width:860px)').matches; }
+function _settingsT(k,d){ return typeof i18nT==='function'?i18nT(k,d):d; }
+function _settingsNavSummary(id){
+  const mode=S.serverMode;
+  if(id==='planning') return mode==='jiuwenswarm'?'Deep Planning':(mode==='openjiuwen'?'Quick Planning':'Instant Preview');
+  if(id==='account'){ const a=_accountState(); return a.user?String(a.user.email||''):_settingsT('settings.optional','Optional'); }
+  if(id==='group'){ const a=_accountState(), g=_groupState(); return a.user && g.members && g.members.length ? String(g.members.length) : ''; }
+  if(id==='region'){ const loc=typeof getLocale==='function'?getLocale():'en'; const u=typeof unitSystem==='function'?unitSystem():'metric'; return loc.toUpperCase()+' · '+(u==='imperial'?'mi':'km'); }
+  if(id==='notifications') return '';
+  if(id==='privacy') return _settingsT('settings.onDevice','On device');
+  return '';
+}
+function _settingsNavHtml(u){
+  const q=(u.query||'').trim().toLowerCase();
+  if(q){
+    const hits=_SETTINGS_SEARCH_INDEX.filter(it=>{
+      const hay=(it.title+' '+it.keywords+' '+_settingsT(_SETTINGS_NAV.find(n=>n.id===it.section)?.titleKey||'', _SETTINGS_NAV.find(n=>n.id===it.section)?.titleDef||'')).toLowerCase();
+      return hay.includes(q);
+    });
+    if(!hits.length) return `<div class="settings-nav-empty">${esc(_settingsT('settings.noResults','No settings match your search.'))}</div>`;
+    return `<div class="settings-nav-results">${hits.map(it=>`<button type="button" class="settings-nav-result" onclick="settingsSelectPane('${it.section}','${esc(it.target||'')}')"><span>${esc(_settingsT('settings.searchResult.'+it.section+'.'+it.title, it.title))}</span><small>${esc(_settingsT((_SETTINGS_NAV.find(n=>n.id===it.section)||{}).titleKey||'', (_SETTINGS_NAV.find(n=>n.id===it.section)||{}).titleDef||''))}</small></button>`).join('')}</div>`;
+  }
+  let html='', lastGroup='';
+  for(const n of _SETTINGS_NAV){
+    if(n.group!==lastGroup){
+      lastGroup=n.group;
+      html+=`<div class="settings-nav-group">${esc(_settingsT('settings.'+n.group, n.group==='navPlan'?'Plan':n.group==='navTrip'?'Trip':'App'))}</div>`;
+    }
+    const active=u.section===n.id;
+    const sub=_settingsNavSummary(n.id);
+    html+=`<button type="button" class="settings-nav-item${active?' active':''}" data-settings-nav="${n.id}" ${active?'aria-current="page"':''} onclick="settingsSelectPane('${n.id}')">${n.icon}<span>${esc(_settingsT(n.titleKey,n.titleDef))}</span>${sub?`<span class="sc-nav-sub">${esc(sub)}</span>`:''}</button>`;
+  }
+  return html;
+}
+function _settingsUpdateChrome(){
+  const u=_settingsUI();
+  const nav=_SETTINGS_NAV.find(n=>n.id===u.section)||_SETTINGS_NAV[0];
+  const modal=document.getElementById('settingsShell');
+  if(modal){ modal.dataset.section=nav.id; modal.dataset.mobileView=u.mobileView||'list'; }
+  document.querySelectorAll('.settings-pane').forEach(p=>{ p.hidden=p.dataset.settingsPane!==nav.id; });
+  const title=document.getElementById('settingsPaneTitle');
+  if(title) title.textContent=_settingsT(nav.titleKey,nav.titleDef);
+  const sub=document.getElementById('settingsSubtitle');
+  if(sub) sub.textContent=_settingsT(nav.descKey,nav.descDef);
+  const kEl=document.getElementById('settingsPaneKicker');
+  if(kEl) kEl.textContent=_settingsT('settings.'+nav.group,nav.group==='navPlan'?'Plan':nav.group==='navTrip'?'Trip':'App');
+  const navEl=document.getElementById('settingsNav');
+  if(navEl) navEl.innerHTML=_settingsNavHtml(u);
+  const search=document.getElementById('settingsSearch');
+  if(search && search.value!==(u.query||'')) search.value=u.query||'';
+  const clear=document.getElementById('settingsSearchClear');
+  if(clear) clear.hidden=!(u.query||'').trim();
+  const foot=document.getElementById('settingsNavFoot');
+  if(foot){
+    const loc=typeof getLocale==='function'?getLocale():'en';
+    const label=(window.LOCALES&&window.LOCALES[loc]&&window.LOCALES[loc].label)||(loc==='ru'?'Русский':loc==='he'?'עברית':loc==='zh'?'简体中文':'English');
+    foot.innerHTML=`<span>${esc(_settingsT('settings.interfaceLanguage','Interface language'))}: ${esc(label)} · </span><button type="button" onclick="settingsOpenLanguagePane()">${esc(_settingsT('settings.changeInSettings','Change in Settings'))}</button>`;
+  }
+}
+function settingsSelectPane(key, target){
+  const u=_settingsUI();
+  if(!_SETTINGS_NAV.some(n=>n.id===key)) key='planning';
+  u.section=key; u.mobileView='detail'; u.query='';
+  _settingsUpdateChrome();
+  const body=document.getElementById('settingsContent');
+  if(body) body.scrollTop=0;
+  const modal=document.getElementById('settingsShell');
+  if(modal) modal.dataset.mobileView='detail';
+  if(target){
+    const t=document.querySelector(target);
+    if(t){
+      const disc=t.closest('.sc-disc-body');
+      if(disc && disc.hidden){
+        const btn=document.querySelector(`.sc-disclosure[aria-controls="${disc.id}"]`);
+        if(btn){ u.open[disc.id.replace('scDisc-','')]=true; btn.setAttribute('aria-expanded','true'); disc.hidden=false; }
+      }
+      setTimeout(()=>{ try{ t.scrollIntoView({block:'center'}); if(t.focus) t.focus({preventScroll:true}); }catch(_){} }, 30);
+    }
+    return;
+  }
+  const title=document.getElementById('settingsPaneTitle');
+  if(title) setTimeout(()=>{ try{ title.focus({preventScroll:true}); }catch(_){} }, 20);
+  if(_settingsIsMobile()){ const back=document.getElementById('settingsBackBtn'); if(back) setTimeout(()=>{ try{ back.focus({preventScroll:true}); }catch(_){} }, 20); }
+}
+function settingsMobileBack(){
+  const u=_settingsUI(); u.mobileView='list'; u.query='';
+  const modal=document.getElementById('settingsShell');
+  if(modal) modal.dataset.mobileView='list';
+  const nav=document.getElementById('settingsNav'); if(nav) nav.innerHTML=_settingsNavHtml(u);
+  const search=document.getElementById('settingsSearch'); if(search){ search.value=''; }
+  const clear=document.getElementById('settingsSearchClear'); if(clear) clear.hidden=true;
+  const rail=document.querySelector('.settings-rail'); if(rail) rail.scrollTop=0;
+  const active=document.querySelector(`.settings-nav-item[data-settings-nav="${u.section}"]`);
+  if(active) setTimeout(()=>{ try{ active.focus({preventScroll:true}); }catch(_){} }, 20);
+}
+function settingsSearchInput(val){
+  const u=_settingsUI(); u.query=String(val||'').slice(0,80);
+  const nav=document.getElementById('settingsNav'); if(nav) nav.innerHTML=_settingsNavHtml(u);
+  const clear=document.getElementById('settingsSearchClear'); if(clear) clear.hidden=!(u.query||'').trim();
+}
+function settingsClearSearch(){
+  const u=_settingsUI(); u.query='';
+  const search=document.getElementById('settingsSearch'); if(search){ search.value=''; search.focus(); }
+  settingsSearchInput('');
+}
+function settingsOpenLanguagePane(){
+  settingsSelectPane('region', '#settingsLanguage');
+}
+function settingsToggleDisclosure(key, btn){
+  const u=_settingsUI();
+  const body=document.getElementById(btn.getAttribute('aria-controls'));
+  const currently=btn.getAttribute('aria-expanded')==='true';
+  const next=!currently;
+  u.open[key]=next;
+  btn.setAttribute('aria-expanded', next?'true':'false');
+  if(body) body.hidden=!next;
+}
+function settingsStepCount(bindKey, delta){
+  const next=Math.max(1,Math.min(10,(parseInt(S[bindKey],10)||2)+delta));
+  S[bindKey]=next; _saveSettings();
+  const cell=document.querySelector(`.count-cell[data-count-key="${bindKey}"]`);
+  const inp=cell?cell.querySelector('.count-input'):null;
+  if(inp) inp.value=next;
+  const cellBtn=document.querySelector(`#settingsCount_${bindKey}`);
+  if(cellBtn) cellBtn.value=next;
+}
+function settingsSetLocale(code){
+  if(typeof setLocale==='function') setLocale(code);
+  setTimeout(()=>{ const b=document.querySelector(`.sc-choice[data-locale="${code}"]`); if(b) b.focus({preventScroll:true}); }, 30);
+}
+function settingsSetUnits(val){
+  const v=(val==='imperial')?'imperial':'metric';
+  const sel=document.getElementById('settingsUnitSystem'); if(sel) sel.value=v;
+  document.querySelectorAll('.sc-seg-btn[data-unit]').forEach(b=>{ const on=b.dataset.unit===v; b.classList.toggle('is-active',on); b.setAttribute('aria-checked',on?'true':'false'); });
+  if(typeof setUnitSystem==='function') setUnitSystem(v);
+}
+function settingsAskConfirm(kind){ const u=_settingsUI(); u.confirm=kind; renderSettingsModal(); }
+function settingsCancelConfirm(){ const u=_settingsUI(); u.confirm=null; renderSettingsModal(); }
+function _settingsLocLabel(code){
+  return code==='ru'?'Русский':code==='he'?'עברית':code==='zh'?'简体中文':'English';
+}
+function _settingsDisclosure(key,title,summary,body,openDefault){
+  const u=_settingsUI();
+  const open=(u.open[key]!==undefined)?!!u.open[key]:!!openDefault;
+  return `<div class="sc-disclosure-wrap"><button type="button" class="sc-disclosure" aria-expanded="${open?'true':'false'}" aria-controls="scDisc-${key}" onclick="settingsToggleDisclosure('${key}',this)"><span>${title}</span><span class="sc-disclosure-right">${summary||''}<svg class="sc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="sc-disc-body" id="scDisc-${key}" ${open?'':'hidden'}>${body}</div></div>`;
+}
+
 function showSettingsModal(){
+  const u=_settingsUI();
+  u.query=''; u.confirm=null; u.mobileView=_settingsIsMobile()?'list':'detail';
   openModal('settingsModal');
   renderSettingsModal();
   if(typeof refreshPushStatus==='function') refreshPushStatus();
@@ -392,7 +573,7 @@ function renderSettingsModal(){
 
   let contextHtml='';
   if(mode==='jiuwenswarm'){
-    contextHtml=`<div class="settings-subpanel chat-panel">
+    contextHtml=`<div class="chat-panel">
         <div class="chat-row">
           <span class="chat-label">Chat mode</span>
           <div class="segmented" role="group" aria-label="Deep Planning chat mode">
@@ -402,25 +583,24 @@ function renderSettingsModal(){
         <div class="chat-hint">Explores longer and uses more tokens — a step can take a few minutes. Needs a local JiuwenSwarm gateway.</div>
       </div>`;
   }else if(mode==='openjiuwen'){
-    contextHtml=`<div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span><strong>Quick Planning</strong> — fast and in-process with your model API key. No gateway needed.</span>
-      </div>`;
+    contextHtml=`<div class="sc-helper"><strong>Quick Planning</strong> — fast and in-process with your model API key. No gateway needed.</div>`;
   }else if(mode==='sample'){
-    contextHtml=`<div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan with fixed sample values. No AI model, API key or gateway.</span>
-      </div>`;
+    contextHtml=`<div class="sc-helper"><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan with fixed sample values. No AI model, API key or gateway.</div>`;
   }
 
+  const _countLabel=(l)=>l==='Car Rentals'?'Cars':l;
   const countCells=_COUNT_FIELDS.map(([label,key])=>`
-      <label class="count-cell">
-        <span class="count-label">${label}</span>
-        <input class="count-input" type="number" inputmode="numeric" min="1" max="10" step="1" value="${S[key]||2}" aria-label="${label} per step"
-          onfocus="this.select()"
-          oninput="S.${key}=Math.max(1,Math.min(10,parseInt(this.value)||2));_saveSettings()"
-          onchange="var v=Math.max(1,Math.min(10,parseInt(this.value)||2));S.${key}=v;this.value=v;_saveSettings()">
-      </label>`).join('');
+      <div class="count-cell" data-count-key="${key}">
+        <span class="count-label">${esc(_countLabel(label))}</span>
+        <div class="count-control">
+          <button type="button" class="count-step" aria-label="Decrease ${esc(label)} per step" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',-1)">−</button>
+          <input class="count-input" id="settingsCount_${key}" type="number" inputmode="numeric" min="1" max="10" step="1" value="${S[key]||2}" aria-label="${esc(label)} per step" ${isSample?'disabled':''}
+            onfocus="this.select()"
+            oninput="S.${key}=Math.max(1,Math.min(10,parseInt(this.value)||2));_saveSettings()"
+            onchange="var v=Math.max(1,Math.min(10,parseInt(this.value)||2));S.${key}=v;this.value=v;_saveSettings()">
+          <button type="button" class="count-step" aria-label="Increase ${esc(label)} per step" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',1)">+</button>
+        </div>
+      </div>`).join('');
 
   const grp=_groupState();
   const myEmail=(acct.user && acct.user.email || '').toLowerCase();
@@ -530,166 +710,187 @@ function renderSettingsModal(){
   const _previewHtml = typeof formatLocaleDate === 'function'
     ? `${esc(formatLocaleDate(new Date(2026, 11, 26), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }))} · ${esc(formatLocaleNumber(12345.67))} · ${esc(formatLocaleCurrency(1745, 'USD'))}`
     : '';
-  el.innerHTML=`
-    <div class="settings-group" id="settingsLanguage">
-      <h3 class="settings-group-title">${esc(_t('settings.language.title','Language'))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>${esc(_t('settings.language.note','Changes the interface right away. Some trip details and AI answers may still be in English.'))}</span>
-      </div>
+  const ui=_settingsUI();
+  const active=ui.section;
+  const keySaved=!!(saved.openjiuwen_api_key && saved.openjiuwen_api_key.set);
+  const aiSummary=keySaved
+    ? `<span class="sc-chip ok">${esc(_t('settings.keySaved','Key saved'))}</span><span class="sc-chip">${esc(saved.openjiuwen_model || 'deepseek-chat')}</span>`
+    : `<span class="sc-chip warn">${esc(_t('settings.keyNeeded','API key needed'))}</span>`;
+  const smtpConfigured=!!(saved.smtp_host || saved.smtp_user || saved.smtp_from);
+  const webhookConfigured=!!saved.notify_webhook_url;
+  const notifyConfigured=!!(saved.notify_email_to || saved.smtp_host || saved.smtp_user || saved.notify_webhook_url);
+  const affiliateConfigured=!!(saved.affiliate_hotel_tag || saved.affiliate_flight_tag || saved.affiliate_car_tag);
+  const modeName=mode==='jiuwenswarm'?'Deep Planning':(mode==='openjiuwen'?'Quick Planning':'Instant Preview');
+  const aiOpenDefault=(mode==='openjiuwen' && !keySaved);
+  const aiBody=`
+      <div class="sc-helper">${esc(_t('settings.aiConnectionNote','Used by Quick Planning. Saved locally on this machine; the key is masked when shown again.'))}</div>
       <div class="settings-form-grid">
-        <label>${esc(_t('settings.language.title','Language'))}<select id="settingsLanguageSelect" data-testid="settings-language-select" onchange="setLocale(this.value)">${typeof localeOptionsHtml === 'function' ? localeOptionsHtml(_loc) : ''}</select></label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:4px" data-testid="locale-preview"><strong>${esc(_t('settings.language.preview','Date, number and currency format preview'))}:</strong> ${_previewHtml}</div>
-    </div>
-
-    <div class="settings-group" id="settingsUnits">
-      <h3 class="settings-group-title">${esc(_t("settings.units","Distance units"))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>Used for walking and travel distances shown in Today and the optimizer. Distances are estimates from saved coordinates.</span>
-      </div>
-      <div class="settings-form-grid">
-        <label>Units<select id="settingsUnitSystem" data-testid="settings-units-select" onchange="setUnitSystem(this.value)">
-          <option value="metric" ${_units === 'metric' ? 'selected' : ''}>Metric (kilometres)</option>
-          <option value="imperial" ${_units === 'imperial' ? 'selected' : ''}>Imperial (miles)</option>
-        </select></label>
-      </div>
-      <div class="muted" id="unitsPreview" data-testid="units-preview" style="font-size:12px;margin-top:4px">Example: 10 km is shown as ${esc(_unitsExample)}</div>
-    </div>
-
-    <div class="settings-group" id="settingsFx">
-      <h3 class="settings-group-title">Exchange rates</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>Budget and expense conversions use an exchange-rate snapshot. Refresh to try the free reference feed; if it is unavailable, the saved or offline snapshot stays in use.</span>
-      </div>
-      <div class="muted" id="settingsFxSource" data-testid="settings-fx-source" style="font-size:12px;margin-top:4px">Current: ${esc(typeof fxSnapshotLabel === 'function' ? fxSnapshotLabel() : 'Offline reference snapshot (not live FX rates)')}</div>
-      <div class="settings-data-actions">
-        <button type="button" class="btn small" id="settingsFxRefreshBtn" data-testid="settings-fx-refresh" onclick="refreshFxRates()">Refresh exchange rates</button>
-      </div>
-      <div id="settingsFxResult" class="muted settings-test-result" data-testid="settings-fx-result"></div>
-    </div>
-
-    <div class="settings-group" id="settingsAccount">
-      <h3 class="settings-group-title">${esc(_t('settings.account','Account'))}</h3>
-      ${accountHtml}
-      <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(_st(acct.message || ''))}</div>
-    </div>
-
-    <div class="settings-group" id="settingsTripGroup">
-      <h3 class="settings-group-title">${esc(_t("settings.tripGroup","Trip group"))}</h3>
-      ${groupBodyHtml}
-      <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(_st(grp.message || grp.error || ''))}</div>
-    </div>
-
-    <div class="settings-group" id="settingsSync">
-      <h3 class="settings-group-title">Sync between devices</h3>
-      ${syncBodyHtml}
-      <div id="settingsSyncResult" class="muted settings-test-result" data-testid="settings-sync-result">${esc(_st(syncUI.message || ''))}</div>
-    </div>
-
-    <div class="settings-group">
-      <h3 class="settings-group-title">${esc(_t("settings.planningMode","Planning mode"))}</h3>
-      <div class="engine-grid" role="radiogroup" aria-label="${esc(_t("settings.planningMode","Planning mode"))}">
-        ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","JiuwenSwarm · slow, thorough, more tokens"),_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
-        ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","openJiuwen Native · fast, in-process, API key"),_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
-        ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Sample Trip · pre-built, no AI model"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
-      </div>
-      ${contextHtml}
-    </div>
-
-    <div class="settings-group">
-      <div class="results-head">
-        <h3 class="settings-group-title">${esc(_t("settings.resultsPerStep","Results per step"))}</h3>
-        <span class="results-hint">${isSample
-          ? "Not used in Instant Preview · applies to AI planning"
-          : 'Default 2 · higher counts give more options but take longer'}</span>
-      </div>
-      <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}
-      </div>
-    </div>
-
-    <div class="settings-group" id="settingsConnections">
-      <h3 class="settings-group-title">${esc(_t("settings.aiConnection","AI connection"))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>Used by <strong>Quick Planning</strong> (openJiuwen Native). Saved locally on this machine; the key is masked when shown again.</span>
-      </div>
-      <div class="settings-form-grid">
-        <label>Model API key<input id="setOpenjiuwenKey" type="password" autocomplete="off" placeholder="${(saved.openjiuwen_api_key && saved.openjiuwen_api_key.set) ? 'Saved — leave blank to keep' : 'Paste model API key'}"></label>
-        <label>Model<input id="setOpenjiuwenModel" type="text" value="${esc((saved.openjiuwen_model && saved.openjiuwen_model.masked) ? '' : (saved.openjiuwen_model || 'deepseek-chat'))}" placeholder="deepseek-chat"></label>
-        <label>Base URL<input id="setOpenjiuwenBaseUrl" type="text" value="${esc(saved.openjiuwen_base_url || 'https://api.deepseek.com/anthropic')}"></label>
+        <label>${esc(_t('settings.modelApiKey','Model API key'))}<input id="setOpenjiuwenKey" type="password" autocomplete="off" placeholder="${keySaved?'Saved — leave blank to keep':'Paste model API key'}"></label>
+        <label>Model<input id="setOpenjiuwenModel" type="text" value="${esc((saved.openjiuwen_model && saved.openjiuwen_model.masked) ? '' : (saved.openjiuwen_model || 'deepseek-chat'))}" placeholder="deepseek-chat" dir="ltr"></label>
+        <label>Base URL<input id="setOpenjiuwenBaseUrl" type="text" value="${esc(saved.openjiuwen_base_url || 'https://api.deepseek.com/anthropic')}" dir="ltr"></label>
       </div>
       <div class="settings-data-actions">
-        <button type="button" class="btn small" id="settingsSaveConnBtn" onclick="saveConnectionSettings()">Save connections</button>
+        <button type="button" class="btn small primary" id="settingsSaveConnBtn" onclick="saveConnectionSettings()">Save connections</button>
         <button type="button" class="btn small" id="settingsTestConnBtn" onclick="testConnectionStatus()">Test connection</button>
       </div>
-      <div id="settingsTestResult" class="muted settings-test-result" data-testid="settings-test-result"></div>
-    </div>
-
-    <div class="settings-group" id="settingsNotifications">
-      <h3 class="settings-group-title">${esc(_t('settings.notifications','Notifications'))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>Trip Watch alerts are always logged in the app. Fill email and/or phone webhook details to also receive them outside the app.</span>
-      </div>
+      <div id="settingsTestResult" class="muted settings-test-result" data-testid="settings-test-result" role="status" aria-live="polite"></div>`;
+  const smtpBody=`
       <div class="settings-form-grid">
-        <label>Email to<input id="setNotifyEmail" type="email" value="${esc(saved.notify_email_to || '')}" placeholder="you@example.com"></label>
-        <label>SMTP host<input id="setSmtpHost" type="text" value="${esc(saved.smtp_host || '')}" placeholder="smtp.gmail.com"></label>
+        <label>SMTP host<input id="setSmtpHost" type="text" value="${esc(saved.smtp_host || '')}" placeholder="smtp.gmail.com" dir="ltr"></label>
         <label>SMTP port<input id="setSmtpPort" type="number" min="1" max="65535" value="${esc(saved.smtp_port || '587')}"></label>
-        <label>SMTP user<input id="setSmtpUser" type="text" value="${esc(saved.smtp_user || '')}" autocomplete="off"></label>
+        <label>SMTP user<input id="setSmtpUser" type="text" value="${esc(saved.smtp_user || '')}" autocomplete="off" dir="ltr"></label>
         <label>SMTP password<input id="setSmtpPassword" type="password" autocomplete="off" placeholder="${(saved.smtp_password && saved.smtp_password.set) ? 'Saved — leave blank to keep' : ''}"></label>
-        <label>SMTP from<input id="setSmtpFrom" type="email" value="${esc(saved.smtp_from || '')}" placeholder="bot@example.com"></label>
-        <label>Phone webhook URL<input id="setWebhookUrl" type="text" value="${esc(saved.notify_webhook_url || '')}" placeholder="https://ntfy.sh/your-topic"></label>
+        <label>SMTP from<input id="setSmtpFrom" type="email" value="${esc(saved.smtp_from || '')}" placeholder="bot@example.com" dir="ltr"></label>
+      </div>
+      <div class="sc-helper">Use a mail server you control. STARTTLS stays on.</div>`;
+  const hookBody=`
+      <div class="settings-form-grid">
+        <label>Phone webhook URL<input id="setWebhookUrl" type="text" value="${esc(saved.notify_webhook_url || '')}" placeholder="https://ntfy.sh/your-topic" dir="ltr"></label>
         <label>Webhook token<input id="setWebhookToken" type="password" autocomplete="off" placeholder="${(saved.notify_webhook_token && saved.notify_webhook_token.set) ? 'Saved — leave blank to keep' : 'optional'}"></label>
       </div>
-      <div class="settings-data-actions">
-        <button type="button" class="btn small" id="settingsSendTestBtn" onclick="sendTestNotification()">Send test notification</button>
+      <div class="sc-helper">Works with services like ntfy. Paste the topic URL and an optional access token.</div>`;
+  const affiliateBody=`
+      <div class="settings-form-grid">
+        <label>Hotel partner tag<input id="setAffiliateHotel" type="text" value="${esc(saved.affiliate_hotel_tag || '')}" placeholder="e.g. 1234567" autocomplete="off" dir="ltr"></label>
+        <label>Flight partner tag<input id="setAffiliateFlight" type="text" value="${esc(saved.affiliate_flight_tag || '')}" placeholder="optional campaign tag" autocomplete="off" dir="ltr"></label>
+        <label>Car partner tag<input id="setAffiliateCar" type="text" value="${esc(saved.affiliate_car_tag || '')}" placeholder="e.g. 1234567" autocomplete="off" dir="ltr"></label>
       </div>
-      <div id="settingsNotifyResult" class="muted settings-test-result" data-testid="settings-notify-result"></div>
-      <div class="settings-group-sub" id="settingsPush" style="margin-top:10px">
-        <div class="label" style="margin-bottom:4px"><strong>Browser push notifications</strong></div>
-        <div class="muted" style="font-size:12.5px">Get Trip Watch alerts on this device even when TripWise is closed. Uses standard Web Push; requires HTTPS or localhost and browser permission.</div>
-        <div id="settingsPushStatus" class="muted" data-testid="settings-push-status" style="font-size:12px;margin:4px 0">${esc(_st((S._pushUI && S._pushUI.statusText) || 'Checking this browser…'))}</div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSaveAffiliateBtn" onclick="saveAffiliateTags()">Save partner tags</button>
+      </div>
+      <div id="settingsAffiliateResult" class="muted settings-test-result" data-testid="settings-affiliate-result" role="status" aria-live="polite"></div>`;
+  const langChoices=[['en','English'],['ru','Русский'],['he','עברית'],['zh','简体中文']].map(([code,label])=>`<button type="button" class="sc-choice${_loc===code?' is-active':''}" role="radio" aria-checked="${_loc===code}" data-locale="${code}" onclick="settingsSetLocale('${code}')"><span>${label}</span><span class="sc-choice-code">${code.toUpperCase()}</span><span class="sc-choice-check" aria-hidden="true"></span></button>`).join('');
+  const accountDeleteHtml=ui.confirm==='delete-account' ? `
+      <div class="review-warning">${esc(_t('settings.deleteConfirm','Delete this account and its trips? This cannot be undone.'))}
+        <div class="settings-data-actions">
+          <button type="button" class="btn small" onclick="settingsCancelConfirm()">Cancel</button>
+          <button type="button" class="btn small quiet-danger" id="settingsDeleteAccountConfirmBtn" onclick="settingsDeleteAccount()">Delete account</button>
+        </div>
+      </div>` : '';
+
+  el.innerHTML=`
+    <section class="settings-pane" data-settings-pane="planning" ${active==='planning'?'':'hidden'}>
+      <div class="sc-card">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.planningMode","Planning mode"))}</h4><span class="sc-chip accent">${esc(modeName)}</span></div>
+        <div class="engine-grid" role="radiogroup" aria-label="${esc(_t("settings.planningMode","Planning mode"))}">
+          ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","JiuwenSwarm · slow, thorough, more tokens"),_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
+          ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","openJiuwen Native · fast, in-process, API key"),_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
+          ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Sample Trip · pre-built, no AI model"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
+        </div>
+        ${contextHtml}
+        <div id="settingsConnections">${_settingsDisclosure('ai', esc(_t("settings.aiConnection","AI connection")), aiSummary, aiBody, aiOpenDefault)}</div>
+      </div>
+      <div class="sc-card">
+        <div class="results-head">
+          <h4 class="sc-card-title">${esc(_t("settings.resultsPerStep","Results per step"))}</h4>
+          <span class="results-hint">${isSample
+            ? "Not used in Instant Preview · applies to AI planning"
+            : 'Options shown at each step · 1–10 · default 2'}</span>
+        </div>
+        <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}</div>
+      </div>
+    </section>
+
+    <section class="settings-pane" data-settings-pane="account" ${active==='account'?'':'hidden'}>
+      <div class="sc-card" id="settingsAccount">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.account','Account'))}</h4><span class="sc-chip ${acct.user?'ok':''}">${acct.user?esc(_t('settings.signedIn','Signed in')):esc(_t('settings.optional','Optional'))}</span></div>
+        ${accountHtml}
+        ${accountDeleteHtml}
+        <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result" role="status" aria-live="polite">${esc(_st(acct.message || ''))}</div>
+      </div>
+      <div class="sc-card" id="settingsSync">
+        <div class="sc-card-head"><h4 class="sc-card-title">Sync between devices</h4><span class="sc-chip ${syncUI.conflict?'warn':(acct.user?'ok':'')}">${syncUI.conflict?'Conflict':(pendingSync?'Waiting to upload':(acct.user?'Up to date':'Sign-in needed'))}</span></div>
+        ${syncBodyHtml}
+        <div id="settingsSyncResult" class="muted settings-test-result" data-testid="settings-sync-result" role="status" aria-live="polite">${esc(_st(syncUI.message || ''))}</div>
+      </div>
+    </section>
+
+    <section class="settings-pane" data-settings-pane="group" ${active==='group'?'':'hidden'}>
+      <div class="sc-card" id="settingsTripGroup">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.tripGroup","Trip group"))}</h4><span class="sc-chip">${esc(_t('settings.planTogether','Plan together'))}</span></div>
+        ${groupBodyHtml}
+        <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result" role="status" aria-live="polite">${esc(_st(grp.message || grp.error || ''))}</div>
+      </div>
+    </section>
+
+    <section class="settings-pane" data-settings-pane="region" ${active==='region'?'':'hidden'}>
+      <div class="sc-card" id="settingsLanguage">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.language.title','Language'))}</h4><span class="sc-chip">${_loc.toUpperCase()}</span></div>
+        <div class="sc-choice-grid" role="radiogroup" aria-label="${esc(_t('settings.language.title','Language'))}">${langChoices}</div>
+        <select id="settingsLanguageSelect" class="sc-native-fallback" data-testid="settings-language-select" tabindex="-1" aria-hidden="true" onchange="setLocale(this.value)">${typeof localeOptionsHtml === 'function' ? localeOptionsHtml(_loc) : ''}</select>
+        <div class="sc-helper">${esc(_t('settings.language.note','Changes the interface right away. Some trip details and AI answers may still be in English.'))}</div>
+        <div class="sc-preview" data-testid="locale-preview"><strong>${esc(_t('settings.language.preview','Date, number and currency format preview'))}:</strong> ${_previewHtml}</div>
+      </div>
+      <div class="sc-card" id="settingsUnits">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.units","Distance units"))}</h4><span class="sc-chip">${_units==='imperial'?'mi':'km'}</span></div>
+        <div class="sc-seg" role="radiogroup" aria-label="${esc(_t("settings.units","Distance units"))}">
+          <button type="button" class="sc-seg-btn${_units==='metric'?' is-active':''}" role="radio" aria-checked="${_units==='metric'}" data-unit="metric" onclick="settingsSetUnits('metric')">Kilometres</button>
+          <button type="button" class="sc-seg-btn${_units==='imperial'?' is-active':''}" role="radio" aria-checked="${_units==='imperial'}" data-unit="imperial" onclick="settingsSetUnits('imperial')">Miles</button>
+        </div>
+        <select id="settingsUnitSystem" class="sc-native-fallback" data-testid="settings-units-select" tabindex="-1" aria-hidden="true" onchange="setUnitSystem(this.value)">
+          <option value="metric" ${_units === 'metric' ? 'selected' : ''}>Metric (kilometres)</option>
+          <option value="imperial" ${_units === 'imperial' ? 'selected' : ''}>Imperial (miles)</option>
+        </select>
+        <div class="sc-helper" id="unitsPreview" data-testid="units-preview">Example: 10 km is shown as ${esc(_unitsExample)}</div>
+      </div>
+      <div class="sc-card" id="settingsFx">
+        <div class="sc-card-head"><h4 class="sc-card-title">Exchange rates</h4><span class="sc-chip ${String(typeof fxSnapshotLabel === 'function' ? fxSnapshotLabel() : '').includes('not live')?'warn':'ok'}">${String(typeof fxSnapshotLabel === 'function' ? fxSnapshotLabel() : '').includes('not live')?'Offline snapshot':'Live rates'}</span></div>
+        <div class="sc-helper" id="settingsFxSource" data-testid="settings-fx-source">Current: ${esc(typeof fxSnapshotLabel === 'function' ? fxSnapshotLabel() : 'Offline reference snapshot (not live FX rates)')}</div>
+        <div class="settings-data-actions">
+          <button type="button" class="btn small" id="settingsFxRefreshBtn" data-testid="settings-fx-refresh" onclick="refreshFxRates()">Refresh exchange rates</button>
+        </div>
+        <div id="settingsFxResult" class="muted settings-test-result" data-testid="settings-fx-result" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="settings-pane" data-settings-pane="notifications" ${active==='notifications'?'':'hidden'}>
+      <div class="sc-card">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.inApp','In the app'))}</h4><span class="sc-chip ok">Always on</span></div>
+        <div class="sc-helper">Trip Watch alerts are always logged in the app.</div>
+      </div>
+      <div class="sc-card" id="settingsPush">
+        <div class="sc-card-head"><h4 class="sc-card-title">Browser push</h4><span class="sc-chip">Web Push</span></div>
+        <div class="sc-helper">Get Trip Watch alerts on this device even when TripWise is closed. Requires HTTPS or localhost and browser permission.</div>
+        <div id="settingsPushStatus" class="muted sc-inline-note" data-testid="settings-push-status">${esc(_st((S._pushUI && S._pushUI.statusText) || 'Checking this browser?'))}</div>
         <div class="settings-data-actions">
           <button type="button" class="btn small" id="settingsPushEnableBtn" onclick="enableBrowserPush()">Enable browser push</button>
           <button type="button" class="btn small" id="settingsPushDisableBtn" onclick="disableBrowserPush()">Disable on this browser</button>
           <button type="button" class="btn small" id="settingsPushTestBtn" onclick="sendPushTest()">Send test push</button>
         </div>
-        <div id="settingsPushResult" class="muted settings-test-result" data-testid="settings-push-result">${esc(_st((S._pushUI && S._pushUI.message) || ''))}</div>
+        <div id="settingsPushResult" class="muted settings-test-result" data-testid="settings-push-result" role="status" aria-live="polite">${esc(_st((S._pushUI && S._pushUI.message) || ''))}</div>
       </div>
-    </div>
+      <div class="sc-card" id="settingsNotifications">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.emailPhone','Email & phone'))}</h4><span class="sc-chip ${notifyConfigured?'ok':''}">${notifyConfigured?'Configured':'Not set up'}</span></div>
+        <div class="sc-helper">Add email or a phone webhook to get Trip Watch alerts outside TripWise.</div>
+        <div class="settings-form-grid">
+          <label>Email to<input id="setNotifyEmail" type="email" value="${esc(saved.notify_email_to || '')}" placeholder="you@example.com"></label>
+        </div>
+        ${_settingsDisclosure('smtp','Mail server (SMTP)',`<span class="sc-chip ${smtpConfigured?'ok':''}">${smtpConfigured?'Set up':'Not set up'}</span>`,smtpBody,false)}
+        ${_settingsDisclosure('webhook','Phone webhook (optional)',`<span class="sc-chip ${webhookConfigured?'ok':''}">${webhookConfigured?'Set up':'Optional'}</span>`,hookBody,false)}
+        <div class="settings-data-actions">
+          <button type="button" class="btn small" id="settingsSaveNotifyBtn" onclick="saveNotificationSettings()">Save</button>
+          <button type="button" class="btn small primary" id="settingsSendTestBtn" onclick="settingsSaveAndTestNotifications()">Send test notification</button>
+        </div>
+        <div id="settingsNotifyResult" class="muted settings-test-result" data-testid="settings-notify-result" role="status" aria-live="polite"></div>
+      </div>
+    </section>
 
-    <div class="settings-group" id="settingsAffiliate">
-      <h3 class="settings-group-title">${esc(_t("settings.affiliate","Booking partner tags"))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>Optional partner/affiliate tags added to "Book with provider" links. Leave blank for plain provider links with no partner tracking tag. Provider links never collect card details inside TripWise.</span>
+    <section class="settings-pane" data-settings-pane="privacy" ${active==='privacy'?'':'hidden'}>
+      <div class="sc-card" id="settingsData">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.data','Privacy & data'))}</h4><span class="sc-chip ok">On this device</span></div>
+        <div class="sc-helper">All trips, revisions, documents and memories stay local on this machine (<code>data/tripwise.db</code>). Back up or restore everything below.</div>
+        <div class="settings-data-actions">
+          <button type="button" class="btn small primary" id="settingsBackupBtn" onclick="downloadTripWiseBackup()">Download backup</button>
+          <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
+          <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
+        </div>
       </div>
-      <div class="settings-form-grid">
-        <label>Hotel partner tag<input id="setAffiliateHotel" type="text" value="${esc(saved.affiliate_hotel_tag || '')}" placeholder="e.g. 1234567" autocomplete="off"></label>
-        <label>Flight partner tag<input id="setAffiliateFlight" type="text" value="${esc(saved.affiliate_flight_tag || '')}" placeholder="optional campaign tag" autocomplete="off"></label>
-        <label>Car partner tag<input id="setAffiliateCar" type="text" value="${esc(saved.affiliate_car_tag || '')}" placeholder="e.g. 1234567" autocomplete="off"></label>
+      <div class="sc-card" id="settingsAffiliate">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.affiliate","Booking partner tags"))}</h4><span class="sc-chip ${affiliateConfigured?'accent':''}">${affiliateConfigured?'Tags set':'No partner tags'}</span></div>
+        ${_settingsDisclosure('affiliate', esc(_t('settings.partnerTags','Partner tags')), `<span class="sc-chip">${affiliateConfigured?'Configured':'Optional'}</span>`, affiliateBody, affiliateConfigured)}
       </div>
-      <div class="settings-data-actions">
-        <button type="button" class="btn small" id="settingsSaveAffiliateBtn" onclick="saveAffiliateTags()">Save partner tags</button>
-      </div>
-      <div id="settingsAffiliateResult" class="muted settings-test-result" data-testid="settings-affiliate-result"></div>
-    </div>
-
-    <div class="settings-group">
-      <h3 class="settings-group-title">${esc(_t('settings.data','Data & privacy'))}</h3>
-      <div class="settings-subpanel context-panel">
-        ${_ICON_INFO}
-        <span>All trips, revisions, documents and memories stay local on this machine (<code>data/tripwise.db</code>). Back up or restore everything below.</span>
-      </div>
-      <div class="settings-data-actions">
-        <button type="button" class="btn small" id="settingsBackupBtn" onclick="downloadTripWiseBackup()">Download backup</button>
-        <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
-        <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
-      </div>
-    </div>`;
+    </section>`;
+  _settingsUpdateChrome();
   if(typeof translateDom==='function') translateDom(el);
 }
 
@@ -822,6 +1023,38 @@ async function saveConnectionSettings(){
     showToast('Connections saved');
     renderSettingsModal();
   }catch(e){ showToast(e.message||'Could not save connections','error'); }
+}
+
+function _collectNotifySettings(){
+  const val=id=>{ const el=document.getElementById(id); return el ? String(el.value||'').trim() : ''; };
+  const out={};
+  const fields={ setNotifyEmail:'notify_email_to', setSmtpHost:'smtp_host', setSmtpPort:'smtp_port',
+    setSmtpUser:'smtp_user', setSmtpFrom:'smtp_from', setWebhookUrl:'notify_webhook_url' };
+  Object.entries(fields).forEach(([id,key])=>{ const v=val(id); if(v) out[key]=v; });
+  const smtpPass=val('setSmtpPassword'); if(smtpPass) out.smtp_password=smtpPass;
+  const hookTok=val('setWebhookToken'); if(hookTok) out.notify_webhook_token=hookTok;
+  if(document.getElementById('setSmtpHost') && !out.smtp_starttls) out.smtp_starttls='true';
+  return out;
+}
+async function saveNotificationSettings(silent){
+  const el=document.getElementById('settingsNotifyResult');
+  if(el && !silent){ el.textContent=_st('Saving…'); el.dataset.state=''; }
+  try{
+    const payload=_collectNotifySettings();
+    const res=await window.TripLibrary.api('/settings',{method:'PUT',body:JSON.stringify({settings:payload})});
+    S._remoteSettings=(res && res.settings) || {};
+    if(el){ el.textContent=_st('Saved.'); el.dataset.state='ok'; }
+    if(!silent) showToast('Connections saved');
+    return true;
+  }catch(e){
+    if(el){ el.textContent='✗ '+_st(e.message||'Could not save notification settings'); el.dataset.state='error'; }
+    if(!silent) showToast(e.message||'Could not save notification settings','error');
+    return false;
+  }
+}
+async function settingsSaveAndTestNotifications(){
+  await saveNotificationSettings(true);
+  await sendTestNotification();
 }
 
 async function testConnectionStatus(){

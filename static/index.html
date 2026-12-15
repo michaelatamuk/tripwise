@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <link rel="stylesheet" href="/static/css/style.css?v=123">
+  <link rel="stylesheet" href="/static/css/style.css?v=124">
 </head>
 <body>
 <a class="skip-link" href="#mainContent" data-i18n="a11y.skip">Skip to main content</a>
@@ -209,16 +209,29 @@
     <div class="modal-scroll decision-modal" id="decisionContent"></div>
   </div>
 </div>
-<!-- Help center modal -->
+<!-- Help center modal (field guide) -->
 <div class="modal-overlay" id="helpModal" onclick="if(event.target===this)closeHelpModal()">
-  <div class="modal-box settings-shell" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-    <div class="modal-title">
-      <span id="helpTitle" class="modal-heading" data-i18n="help.title">Help center</span>
-      <button type="button" class="settings-close" onclick="closeHelpModal()" aria-label="Close help" title="Close (Esc)">
+  <div class="help-shell" id="helpShell" role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-help-view="home">
+    <div class="help-topbar">
+      <button type="button" class="help-back" id="helpBackBtn" onclick="helpBack()" aria-label="Back to all help topics" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+      </button>
+      <h2 class="help-title" id="helpTitle">Help center</h2>
+      <button type="button" class="settings-close help-close" onclick="closeHelpModal()" aria-label="Close help" title="Close (Esc)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
-    <div class="modal-scroll" id="helpContent" style="padding:14px 18px 18px"></div>
+    <div class="help-layout">
+      <aside class="help-side" aria-label="Help topics">
+        <div class="help-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="helpSearch" type="search" autocomplete="off" placeholder="Search help" aria-label="Search help" oninput="helpSearch(this.value)">
+        </div>
+        <nav class="help-nav" id="helpNav"></nav>
+        <div class="help-side-foot" id="helpSideFoot"></div>
+      </aside>
+      <main class="help-main" id="helpContent" data-testid="help-sections" tabindex="-1"></main>
+    </div>
   </div>
 </div>
 <!-- Multi-city plan modal -->
@@ -348,19 +361,43 @@
     </div>
   </div>
 </div>
-<!-- ── Settings Modal ── -->
+<!-- ── Settings Modal (Control Room) ── -->
 <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeSettingsModal()">
-  <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsSubtitle">
-    <div class="settings-head">
-      <div class="settings-head-text">
+  <div class="settings-modal" id="settingsShell" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsSubtitle" data-mobile-view="list" data-section="planning">
+    <button type="button" class="settings-close" onclick="closeSettingsModal()" aria-label="Close settings" title="Close (Esc)" data-autofocus>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <aside class="settings-rail" aria-label="Settings navigation">
+      <div class="settings-rail-head">
+        <span class="settings-rail-kicker">TripWise</span>
         <h2 class="settings-title" id="settingsTitle" data-i18n="settings.title">Settings</h2>
-        <p class="settings-subtitle" id="settingsSubtitle">Choose how TripWise plans your trip. Changes apply instantly.</p>
       </div>
-      <button type="button" class="settings-close" onclick="closeSettingsModal()" aria-label="Close settings" title="Close (Esc)" data-autofocus>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <div class="settings-body" id="settingsContent"></div>
+      <div class="settings-search">
+        <svg class="settings-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="settingsSearch" type="search" autocomplete="off" placeholder="Search settings" aria-label="Search settings" oninput="settingsSearchInput(this.value)">
+        <button type="button" class="settings-search-clear" id="settingsSearchClear" onclick="settingsClearSearch()" aria-label="Clear search" hidden>×</button>
+      </div>
+      <nav class="settings-nav" id="settingsNav"></nav>
+      <div class="settings-rail-foot">
+        <span class="settings-save-state" id="settingsSaveState"><span class="settings-save-dot" aria-hidden="true"></span><span data-i18n="settings.saved">All changes saved</span></span>
+        <div id="settingsNavFoot" class="settings-nav-foot"></div>
+      </div>
+    </aside>
+    <section class="settings-stage" aria-labelledby="settingsPaneTitle">
+      <div class="settings-stage-top">
+        <button type="button" class="settings-back" id="settingsBackBtn" onclick="settingsMobileBack()" aria-label="Back to settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+          <span data-i18n="settings.title">Settings</span>
+        </button>
+      </div>
+      <div class="settings-stage-head">
+        <div class="settings-stage-kicker" id="settingsPaneKicker"></div>
+        <h3 class="settings-pane-title" id="settingsPaneTitle" tabindex="-1"></h3>
+        <p class="settings-subtitle" id="settingsSubtitle"></p>
+      </div>
+      <div class="settings-body" id="settingsContent"></div>
+    </section>
+    <div id="settingsLive" class="sr-only" aria-live="polite"></div>
   </div>
 </div>
 <!-- ── Packing List Modal ── -->
@@ -381,67 +418,67 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="/static/js/icons.js?v=123"></script>
-<script src="/static/js/constants.js?v=123"></script>
-<script src="/static/js/state.js?v=123"></script>
-<script src="/static/js/helpers.js?v=123"></script>
-<script src="/static/js/i18n.js?v=123"></script>
-<script src="/static/js/i18n_toasts.js?v=123"></script>
-<script src="/static/js/ui.js?v=123"></script>
-<script src="/static/js/agent_timer.js?v=123"></script>
-<script src="/static/js/agent_status.js?v=123"></script>
-<script src="/static/js/weather_fetch.js?v=123"></script>
-<script src="/static/js/local_time_live_clock.js?v=123"></script>
-<script src="/static/js/confetti.js?v=123"></script>
-<script src="/static/js/share_trip_url.js?v=123"></script>
-<script src="/static/js/trip_store.js?v=123"></script>
-<script src="/static/js/trip_editing.js?v=123"></script>
-<script src="/static/js/replan_copilot.js?v=123"></script>
-<script src="/static/js/review_board.js?v=123"></script>
-<script src="/static/js/price_quotes.js?v=123"></script>
-<script src="/static/js/before_you_go.js?v=123"></script>
-<script src="/static/js/booking_links.js?v=123"></script>
-<script src="/static/js/feedback.js?v=123"></script>
-<script src="/static/js/optimizer.js?v=123"></script>
-<script src="/static/js/multicity.js?v=123"></script>
-<script src="/static/js/help.js?v=123"></script>
-<script src="/static/js/arena_panel.js?v=123"></script>
-<script src="/static/js/booking_inbox.js?v=123"></script>
-<script src="/static/js/live_trip.js?v=123"></script>
-<script src="/static/js/trip_tools.js?v=123"></script>
-<script src="/static/js/tradeoff_demo.js?v=123"></script>
-<script src="/static/js/insights.js?v=123"></script>
-<script src="/static/js/pwa.js?v=123"></script>
-<script src="/static/js/save_load_trips.js?v=123"></script>
-<script src="/static/js/copy_itinerary.js?v=123"></script>
-<script src="/static/js/departure_countdown.js?v=123"></script>
-<script src="/static/js/budget_donut_chart.js?v=123"></script>
-<script src="/static/js/whatsapp_email_share.js?v=123"></script>
-<script src="/static/js/currency_convert.js?v=123"></script>
-<script src="/static/js/voice_readout.js?v=123"></script>
-<script src="/static/js/packing_list.js?v=123"></script>
-<script src="/static/js/settings_modal.js?v=123"></script>
-<script src="/static/js/itinerary_timeline_view.js?v=123"></script>
-<script src="/static/js/api_call.js?v=123"></script>
-<script src="/static/js/navigation.js?v=123"></script>
-<script src="/static/js/task_launchers.js?v=123"></script>
-<script src="/static/js/render_helpers.js?v=123"></script>
-<script src="/static/js/phase_renderer_profile.js?v=123"></script>
-<script src="/static/js/phase_renderer_budget.js?v=123"></script>
-<script src="/static/js/phase_renderer_preferences.js?v=123"></script>
-<script src="/static/js/phase_renderer_destinations.js?v=123"></script>
-<script src="/static/js/phase_renderer_flights.js?v=123"></script>
-<script src="/static/js/phase_renderer_hotels.js?v=123"></script>
-<script src="/static/js/phase_renderer_cars.js?v=123"></script>
-<script src="/static/js/phase_renderer_attractions.js?v=123"></script>
-<script src="/static/js/phase_renderer_itinerary.js?v=123"></script>
-<script src="/static/js/local_phrases.js?v=123"></script>
-<script src="/static/js/dest_hero_image.js?v=123"></script>
-<script src="/static/js/trip_health_score.js?v=123"></script>
-<script src="/static/js/phase_renderer_summary.js?v=123"></script>
-<script src="/static/js/expandable_cards.js?v=123"></script>
-<script src="/static/js/context_bar.js?v=123"></script>
-<script src="/static/js/trip_map.js?v=123"></script>
-<script src="/static/js/main_renderer.js?v=123"></script>
+<script src="/static/js/icons.js?v=124"></script>
+<script src="/static/js/constants.js?v=124"></script>
+<script src="/static/js/state.js?v=124"></script>
+<script src="/static/js/helpers.js?v=124"></script>
+<script src="/static/js/i18n.js?v=124"></script>
+<script src="/static/js/i18n_toasts.js?v=124"></script>
+<script src="/static/js/ui.js?v=124"></script>
+<script src="/static/js/agent_timer.js?v=124"></script>
+<script src="/static/js/agent_status.js?v=124"></script>
+<script src="/static/js/weather_fetch.js?v=124"></script>
+<script src="/static/js/local_time_live_clock.js?v=124"></script>
+<script src="/static/js/confetti.js?v=124"></script>
+<script src="/static/js/share_trip_url.js?v=124"></script>
+<script src="/static/js/trip_store.js?v=124"></script>
+<script src="/static/js/trip_editing.js?v=124"></script>
+<script src="/static/js/replan_copilot.js?v=124"></script>
+<script src="/static/js/review_board.js?v=124"></script>
+<script src="/static/js/price_quotes.js?v=124"></script>
+<script src="/static/js/before_you_go.js?v=124"></script>
+<script src="/static/js/booking_links.js?v=124"></script>
+<script src="/static/js/feedback.js?v=124"></script>
+<script src="/static/js/optimizer.js?v=124"></script>
+<script src="/static/js/multicity.js?v=124"></script>
+<script src="/static/js/help.js?v=124"></script>
+<script src="/static/js/arena_panel.js?v=124"></script>
+<script src="/static/js/booking_inbox.js?v=124"></script>
+<script src="/static/js/live_trip.js?v=124"></script>
+<script src="/static/js/trip_tools.js?v=124"></script>
+<script src="/static/js/tradeoff_demo.js?v=124"></script>
+<script src="/static/js/insights.js?v=124"></script>
+<script src="/static/js/pwa.js?v=124"></script>
+<script src="/static/js/save_load_trips.js?v=124"></script>
+<script src="/static/js/copy_itinerary.js?v=124"></script>
+<script src="/static/js/departure_countdown.js?v=124"></script>
+<script src="/static/js/budget_donut_chart.js?v=124"></script>
+<script src="/static/js/whatsapp_email_share.js?v=124"></script>
+<script src="/static/js/currency_convert.js?v=124"></script>
+<script src="/static/js/voice_readout.js?v=124"></script>
+<script src="/static/js/packing_list.js?v=124"></script>
+<script src="/static/js/settings_modal.js?v=124"></script>
+<script src="/static/js/itinerary_timeline_view.js?v=124"></script>
+<script src="/static/js/api_call.js?v=124"></script>
+<script src="/static/js/navigation.js?v=124"></script>
+<script src="/static/js/task_launchers.js?v=124"></script>
+<script src="/static/js/render_helpers.js?v=124"></script>
+<script src="/static/js/phase_renderer_profile.js?v=124"></script>
+<script src="/static/js/phase_renderer_budget.js?v=124"></script>
+<script src="/static/js/phase_renderer_preferences.js?v=124"></script>
+<script src="/static/js/phase_renderer_destinations.js?v=124"></script>
+<script src="/static/js/phase_renderer_flights.js?v=124"></script>
+<script src="/static/js/phase_renderer_hotels.js?v=124"></script>
+<script src="/static/js/phase_renderer_cars.js?v=124"></script>
+<script src="/static/js/phase_renderer_attractions.js?v=124"></script>
+<script src="/static/js/phase_renderer_itinerary.js?v=124"></script>
+<script src="/static/js/local_phrases.js?v=124"></script>
+<script src="/static/js/dest_hero_image.js?v=124"></script>
+<script src="/static/js/trip_health_score.js?v=124"></script>
+<script src="/static/js/phase_renderer_summary.js?v=124"></script>
+<script src="/static/js/expandable_cards.js?v=124"></script>
+<script src="/static/js/context_bar.js?v=124"></script>
+<script src="/static/js/trip_map.js?v=124"></script>
+<script src="/static/js/main_renderer.js?v=124"></script>
 </body>
 </html>
