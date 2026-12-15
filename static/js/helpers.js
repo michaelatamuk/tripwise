@@ -87,6 +87,24 @@ function _convertCcy(amount, from, to) {
   if (f === t) return n;
   return Math.round(n * FX_SNAPSHOT.rates[f] / FX_SNAPSHOT.rates[t] * 100) / 100;
 }
+function applyFxSnapshot(snap){
+  if(!snap || typeof snap!=='object' || !snap.rates) return false;
+  const rates={};
+  for(const code of Object.keys(FX_SNAPSHOT.rates)){
+    const v=Number(snap.rates[code]);
+    if(!(v>0)) return false;
+    rates[code]=v;
+  }
+  rates.USD=1;
+  FX_SNAPSHOT.rates=rates;
+  if(snap.source) FX_SNAPSHOT.source=String(snap.source);
+  if(snap.asOf) FX_SNAPSHOT.asOf=String(snap.asOf);
+  FX_SNAPSHOT.live=!!snap.live;
+  return true;
+}
+function fxSnapshotLabel(){
+  return `${FX_SNAPSHOT.source} · ${FX_SNAPSHOT.asOf} · ${FX_SNAPSHOT.live?'live':'not live'}`;
+}
 function computeBudget(){
   const input=window.TripStore?TripStore.getInput():{budget:{dateFrom:S.budget.dateFrom,dateTo:S.budget.dateTo,total:S.budget.total}};
   const sel=window.TripStore?TripStore.getSelections():{flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};

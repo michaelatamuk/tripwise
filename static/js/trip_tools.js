@@ -241,32 +241,32 @@
     const s = u.summary;
     const rows = (u.list || []).map(e => `<div class="spend-row" data-expense-id="${_esc(e.id)}">
       <div class="spend-row-main"><strong>${_esc(e.note || e.category)}</strong><span class="muted"> ${_esc(e.category)} · ${_esc(e.currency)} ${_esc(e.amount)}${e.paidBy && (e.splitWith || []).length ? ` · paid by ${_esc(e.paidBy)} · split with ${e.splitWith.length}` : ''}</span></div>
-      <div class="spend-row-right"><span>$${Number(e.amountBase).toFixed(2)}</span><button type="button" class="lock-btn" aria-label="Delete expense" onclick="deleteSpend('${_esc(e.id)}')">${typeof _UNLOCK_SVG !== 'undefined' ? '' : '×'}</button></div>
+      <div class="spend-row-right"><span>${_esc(typeof fmtMoney==='function'?fmtMoney(e.amountBase,{decimals:2}):('$'+Number(e.amountBase).toFixed(2)))}</span><button type="button" class="lock-btn" aria-label="Delete expense" onclick="deleteSpend('${_esc(e.id)}')">${typeof _UNLOCK_SVG !== 'undefined' ? '' : '×'}</button></div>
     </div>`).join('');
     const sp = u.split || null;
     const spMembers = (sp && sp.members) || [];
     const splitHtml = `<div class="spend-shared" data-testid="spend-split">
-      <div class="spend-shared-head"><strong>Shared expenses — who owes whom</strong><span class="muted"> in USD</span></div>
+      <div class="spend-shared-head"><strong>Shared expenses — who owes whom</strong><span class="muted"> in ${_esc(sp && sp.currency ? sp.currency : (typeof _ccyCode==='function'?_ccyCode():'USD'))}</span></div>
       ${spMembers.length ? `
       <div class="spend-quick">
-        <input id="spendSharedAmount" type="number" min="0" step="0.01" placeholder="Amount ($)" aria-label="Shared expense amount">
+        <input id="spendSharedAmount" type="number" min="0" step="0.01" placeholder="Amount (${_esc(typeof _ccyCode==='function'?_ccyCode():'USD')})" aria-label="Shared expense amount">
         <input id="spendSharedNote" type="text" placeholder="What for (e.g. dinner)" aria-label="Shared expense note">
         <select id="spendSharedPayer" aria-label="Who paid">${spMembers.map(m => `<option value="${_esc(m)}">Paid by ${_esc(m)}</option>`).join('')}</select>
       </div>
       <div class="spend-split-people" style="display:flex;flex-wrap:wrap;gap:10px;margin:6px 0">${spMembers.map(m => `<label style="display:inline-flex;gap:4px;align-items:center;font-size:12.5px"><input type="checkbox" class="spend-split-person" value="${_esc(m)}" checked> ${_esc(m)}</label>`).join('')}</div>
       <div class="spend-toolbar"><button type="button" class="btn small primary" id="spendAddSharedBtn" onclick="addSharedSpend()">Add &amp; split</button></div>
-      ${(sp.balances || []).length ? `<div class="spend-split-balances" data-testid="spend-split-balances" style="margin-top:6px">${sp.balances.map(b => `<div class="spend-row"><span>${_esc(b.person)}</span><strong style="color:${b.balance >= 0 ? 'var(--accent2)' : 'var(--accent)'}">${b.balance >= 0 ? '+' : '-'}$${Math.abs(Number(b.balance)).toFixed(2)}</strong></div>`).join('')}</div>` : ''}
-      ${(sp.settlements || []).length ? `<div class="spend-settlements" data-testid="spend-settlements" style="margin-top:6px">${sp.settlements.map(s => `<div class="muted" style="font-size:12.5px">${_esc(s.from)} pays ${_esc(s.to)}: <strong>$${Number(s.amount).toFixed(2)}</strong></div>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;margin-top:6px">No shared costs yet — add one above and it will show who owes whom.</div>'}` : `<div class="muted" style="font-size:12.5px">Invite people in Settings → Trip group to split shared costs.</div>`}
+      ${(sp.balances || []).length ? `<div class="spend-split-balances" data-testid="spend-split-balances" style="margin-top:6px">${sp.balances.map(b => `<div class="spend-row"><span>${_esc(b.person)}</span><strong style="color:${b.balance >= 0 ? 'var(--accent2)' : 'var(--accent)'}">${b.balance >= 0 ? '+' : '-'}${_esc(typeof fmtMoney==='function'?fmtMoney(Math.abs(Number(b.balance)),{decimals:2}):('$'+Math.abs(Number(b.balance)).toFixed(2)))}</strong></div>`).join('')}</div>` : ''}
+      ${(sp.settlements || []).length ? `<div class="spend-settlements" data-testid="spend-settlements" style="margin-top:6px">${sp.settlements.map(s => `<div class="muted" style="font-size:12.5px">${_esc(s.from)} pays ${_esc(s.to)}: <strong>${_esc(typeof fmtMoney==='function'?fmtMoney(s.amount,{decimals:2}):('$'+Number(s.amount).toFixed(2)))}</strong></div>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;margin-top:6px">No shared costs yet — add one above and it will show who owes whom.</div>'}` : `<div class="muted" style="font-size:12.5px">Invite people in Settings → Trip group to split shared costs.</div>`}
     </div>`;
     return `<div class="spend-summary" data-testid="spend-summary">
-      <div class="arena-metric"><span>Budget total</span><strong>$${s ? Number(s.budgetTotal).toFixed(0) : '—'}</strong></div>
-      <div class="arena-metric"><span>Planned all-in</span><strong>$${s ? Number(s.plannedAllIn).toFixed(0) : '—'}</strong></div>
-      <div class="arena-metric"><span>Actual logged</span><strong>$${s ? Number(s.actual).toFixed(2) : '0.00'}</strong></div>
-      <div class="arena-metric"><span>Remaining</span><strong>$${s ? Number(s.remaining).toFixed(2) : '—'}</strong></div>
+      <div class="arena-metric"><span>Budget total</span><strong>${s ? _esc(fmtMoney(s.budgetTotal)) : '—'}</strong></div>
+      <div class="arena-metric"><span>Planned all-in</span><strong>${s ? _esc(fmtMoney(s.plannedAllIn)) : '—'}</strong></div>
+      <div class="arena-metric"><span>Actual logged</span><strong>${s ? _esc(fmtMoney(s.actual,{decimals:2})) : '0.00'}</strong></div>
+      <div class="arena-metric"><span>Remaining</span><strong>${s ? _esc(fmtMoney(s.remaining,{decimals:2})) : '—'}</strong></div>
     </div>
     <div class="spend-extra" data-testid="spend-extra">
-      <div class="arena-metric"><span>End-of-trip forecast</span><strong>$${s ? Number(s.forecast).toFixed(0) : '—'}</strong></div>
-      <div class="arena-metric"><span>Remaining / day${s && s.daysLeft ? ` (${s.daysLeft}d)` : ''}</span><strong>$${s ? Number(s.dailyAllowance).toFixed(2) : '—'}</strong></div>
+      <div class="arena-metric"><span>End-of-trip forecast</span><strong>${s ? _esc(fmtMoney(s.forecast)) : '—'}</strong></div>
+      <div class="arena-metric"><span>Remaining / day${s && s.daysLeft ? ` (${s.daysLeft}d)` : ''}</span><strong>${s ? _esc(fmtMoney(s.dailyAllowance,{decimals:2})) : '—'}</strong></div>
     </div>
     ${s && s.suggestion ? `<div class="review-warning spend-suggestion" data-testid="spend-suggestion"><span>${_esc(s.suggestion)}</span>${s.suggestionPatch ? `<button type="button" class="btn small primary" id="spendApplySuggestion" onclick="applySpendSuggestion()">Apply saving${s.suggestionDelta ? ` (−$${Math.abs(Number(s.suggestionDelta)).toFixed(0)})` : ''}</button>` : ''}</div>` : ''}
     ${(() => {
@@ -342,7 +342,7 @@
       const tripId = S._serverTripId || await window._tripEnsureBackend();
       await window.TripLibrary.api(`/trips/${tripId}/expenses`, {
         method: 'POST',
-        body: JSON.stringify({ amount, currency: 'USD', category: 'other', note: note || 'Shared expense', paidBy, splitWith }),
+        body: JSON.stringify({ amount, currency: (typeof _ccyCode==='function'?_ccyCode():'USD'), category: 'other', note: note || 'Shared expense', paidBy, splitWith }),
       });
       u.busy = false;
       showToast('Shared expense added');

@@ -69,7 +69,8 @@ function showSettingsModal(){
   if(typeof refreshPushStatus==='function') refreshPushStatus();
   loadAccountState();
   if(window.TripLibrary && window.TripLibrary.api){
-    window.TripLibrary.api('/settings').then(res=>{
+    window.TripLibrary.api('/currency/snapshot').then(s=>{ if(s && s.rates && typeof applyFxSnapshot==='function') applyFxSnapshot(s); }).catch(()=>{});
+  window.TripLibrary.api('/settings').then(res=>{
       S._remoteSettings = (res && res.settings) || {};
       const modal = document.getElementById('settingsModal');
       if(modal && modal.style.display !== 'none') renderSettingsModal();
@@ -556,6 +557,19 @@ function renderSettingsModal(){
       <div class="muted" id="unitsPreview" data-testid="units-preview" style="font-size:12px;margin-top:4px">Example: 10 km is shown as ${esc(_unitsExample)}</div>
     </div>
 
+    <div class="settings-group" id="settingsFx">
+      <h3 class="settings-group-title">Exchange rates</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Budget and expense conversions use an exchange-rate snapshot. Refresh to try the free reference feed; if it is unavailable, the saved or offline snapshot stays in use.</span>
+      </div>
+      <div class="muted" id="settingsFxSource" data-testid="settings-fx-source" style="font-size:12px;margin-top:4px">Current: ${esc(typeof fxSnapshotLabel === 'function' ? fxSnapshotLabel() : 'Offline reference snapshot (not live FX rates)')}</div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsFxRefreshBtn" data-testid="settings-fx-refresh" onclick="refreshFxRates()">Refresh exchange rates</button>
+      </div>
+      <div id="settingsFxResult" class="muted settings-test-result" data-testid="settings-fx-result"></div>
+    </div>
+
     <div class="settings-group" id="settingsAccount">
       <h3 class="settings-group-title">${esc(_t('settings.account','Account'))}</h3>
       ${accountHtml}
@@ -750,6 +764,29 @@ async function setUnitSystem(v){
     showToast(val === 'imperial' ? 'Distance units: miles' : 'Distance units: kilometres');
   }catch(e){ showToast(e.message || 'Could not save distance units', 'error'); }
   if(typeof render === 'function'){ try{ render(); }catch(_){} }
+}
+
+async function refreshFxRates(){
+  const el = document.getElementById('settingsFxResult');
+  if(el) el.textContent = 'Checking exchange rate feed…';
+  let msg = '';
+  try{
+    const res = await window.TripLibrary.api('/currency/refresh', { method: 'POST', body: JSON.stringify({}) });
+    if(res && res.snapshot && typeof applyFxSnapshot === 'function') applyFxSnapshot(res.snapshot);
+    if(res && res.ok){
+      msg = 'Exchange rates updated' + (res.snapshot && res.snapshot.asOf ? ' (' + res.snapshot.asOf + ').' : '.');
+      showToast('Exchange rates updated');
+    }else{
+      const src = res && res.snapshot && res.snapshot.live ? 'saved' : 'offline';
+      msg = 'Could not fetch live rates' + (res && res.error ? ' (' + res.error + ')' : '') + ' — keeping the ' + src + ' snapshot.';
+      showToast('Keeping saved/offline exchange rates');
+    }
+  }catch(e){
+    msg = 'Could not refresh exchange rates (' + ((e && e.message) || 'network error') + ') — keeping current rates.';
+  }
+  if(typeof render === 'function'){ try{ render(); }catch(_){} }
+  renderSettingsModal();
+  const el2 = document.getElementById('settingsFxResult'); if(el2) el2.textContent = msg;
 }
 
 async function saveAffiliateTags(){

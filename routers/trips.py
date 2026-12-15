@@ -1267,3 +1267,9 @@ def post_multicity_save(trip_id: str, body: dict[str, Any] = Body(default_factor
 def delete_multicity_plan(trip_id: str):
     from services import multicity_service
     return multicity_service.delete_plan(trip_id)
+
+
+@router.post("/currency/refresh")
+def post_currency_refresh():
+    from services import currency_service
+    return currency_service.refresh_rates()

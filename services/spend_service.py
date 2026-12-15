@@ -48,7 +48,7 @@ def parse_expenses_text(text: str, currency: str = "USD") -> list[dict[str, Any]
             raw_amt = m.group("a2"); cur = m.group("code")
         amount = float(raw_amt.replace(",", "."))
         code = {"$": "USD", "€": "EUR", "£": "GBP"}.get(cur, cur or "USD")
-        rate = FX_TO_USD.get(code, 1.0)
+        rate = currency_service.get_rates().get(code, 1.0)
         out.append({
             "note": part,
             "amount": round(amount, 2), "currency": code,
@@ -101,6 +101,12 @@ def list_expenses(trip_id: str) -> list[dict[str, Any]]:
         conn.close()
 
 
+def _trip_base_currency(trip_id: str) -> str:
+    state = store.get_trip_state(trip_id)
+    b = state.get("budget") or {}
+    return currency_service.normalize_code(b.get("currency") or state.get("currency") or "USD")
+
+
 def add_expense(trip_id: str, amount: float, currency: str = "USD", category: str = "other",
                 note: str = "", spent_at: str | None = None,
                 paid_by: str = "", split_with: list[str] | None = None) -> dict[str, Any]:
@@ -108,13 +114,12 @@ def add_expense(trip_id: str, amount: float, currency: str = "USD", category: st
     store.get_trip_state(trip_id)
     if amount < 0:
         raise TripWiseError("Expense amount must be >= 0", code="invalid_schema", status_code=422)
-    code = (currency or "USD").upper()
-    if code not in FX_TO_USD:
-        code = "USD"
+    base_code = _trip_base_currency(trip_id)
+    code = currency_service.normalize_code(currency or base_code, base_code)
     payer, people = _clean_split(paid_by, split_with if split_with is not None else [])
     if people and not payer:
         raise TripWiseError("Choose who paid for a shared expense", code="invalid_schema", status_code=422)
-    base = round(float(amount) * FX_TO_USD[code], 2)
+    base = currency_service.convert(float(amount), code, base_code)
     eid = uuid.uuid4().hex
     now = clock.iso()
     with store.tx() as conn:
@@ -147,10 +152,11 @@ def update_expense(trip_id: str, expense_id: str, fields: dict[str, Any]) -> dic
     finally:
         conn.close()
     amount = float(fields.get("amount", row["amount"]))
-    currency = str(fields.get("currency", row["currency"])).upper()
+    base_code = _trip_base_currency(trip_id)
+    currency = currency_service.normalize_code(fields.get("currency", row["currency"]), base_code)
     if amount < 0:
         raise TripWiseError("Expense amount must be >= 0", code="invalid_schema", status_code=422)
-    base = round(amount * FX_TO_USD.get(currency, 1.0), 2)
+    base = currency_service.convert(amount, currency, base_code)
     payer, people = _clean_split(fields.get("paidBy", row["paid_by"] if "paid_by" in set(row.keys()) else ""),
                                  fields.get("splitWith", _row_dict(row)["splitWith"]))
     if people and not payer:
@@ -166,9 +172,9 @@ def update_expense(trip_id: str, expense_id: str, fields: dict[str, Any]) -> dic
 
 
 def split_summary(trip_id: str) -> dict[str, Any]:
-    """Who paid how much and who owes whom, in the trip's base currency (USD)."""
+    """Who paid how much and who owes whom, in the trip's base currency."""
     store.init_db()
-    store.get_trip_state(trip_id)
+    base_code = _trip_base_currency(trip_id)
     expenses = list_expenses(trip_id)
     conn = store.connect()
     try:
@@ -215,7 +221,7 @@ def split_summary(trip_id: str) -> dict[str, Any]:
         if creditors[j][1] <= 0.005:
             j += 1
     return {
-        "currency": "USD",
+        "currency": base_code,
         "members": members,
         "balances": [{"person": p, "balance": round(v, 2)} for p, v in sorted(balances.items())],
         "settlements": settlements,
@@ -327,10 +333,10 @@ def budget_summary(trip_id: str) -> dict[str, Any]:
 
 
 def expenses_csv(trip_id: str) -> str:
-    store.get_trip_state(trip_id)
+    base_code = _trip_base_currency(trip_id)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["id", "spent_at", "category", "note", "amount", "currency", "amount_base_usd"])
+    w.writerow(["id", "spent_at", "category", "note", "amount", "currency", f"amount_base_{base_code.lower()}"])
     for e in list_expenses(trip_id):
         w.writerow([e["id"], e["spentAt"], e["category"], e["note"], f"{e['amount']:.2f}", e["currency"], f"{e['amountBase']:.2f}"])
     return buf.getvalue()
