@@ -1,5 +1,5 @@
 /* TripWise service worker — app shell offline shell (network-first, cache fallback). */
-const CACHE = 'tripwise-shell-v47';
+const CACHE = 'tripwise-shell-v48';
 const CORE = [
   '/',
   '/static/css/style.css',
@@ -28,6 +28,20 @@ const CORE = [
   '/static/js/trip_tools.js',
   '/static/js/tradeoff_demo.js',
   '/static/js/insights.js',
+  '/static/js/i18n.js',
+  '/static/js/price_quotes.js',
+  '/static/js/before_you_go.js',
+  '/static/js/booking_links.js',
+  '/static/js/feedback.js',
+  '/static/js/phase_renderer_profile.js',
+  '/static/js/phase_renderer_budget.js',
+  '/static/js/phase_renderer_preferences.js',
+  '/static/js/phase_renderer_destinations.js',
+  '/static/js/phase_renderer_flights.js',
+  '/static/js/phase_renderer_hotels.js',
+  '/static/js/phase_renderer_cars.js',
+  '/static/js/phase_renderer_attractions.js',
+  '/static/js/phase_renderer_itinerary.js',
   '/static/js/pwa.js',
   '/static/manifest.webmanifest',
   '/static/icons/icon-192.png',
@@ -50,8 +64,14 @@ self.addEventListener('install', (event) => {
         while ((m = re.exec(html)) !== null) urls.add(m[1]);
         await Promise.allSettled(Array.from(urls).map((u) => cache.add(u)));
       } catch (_) { /* install still succeeds with CORE */ }
-    })().then(() => self.skipWaiting())
+    })()
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
