@@ -19,9 +19,10 @@ function copyItinerary(){
   navigator.clipboard.writeText(t).then(()=>{
     const btn=document.getElementById('copyItinBtn');
     if(btn){
-      btn.innerHTML=`${icon("check")} Copied!`;
+      const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+      btn.innerHTML=`${icon("check")} ${esc(_t("trip.itineraryCopied","Itinerary copied!"))}`;
       btn.classList.add('success');
-      setTimeout(()=>{btn.innerHTML=`${icon("copy")} Copy`;btn.classList.remove('success');},2200);
+      setTimeout(()=>{btn.innerHTML=`${icon("copy")} ${esc(_t("trip.copyItinerary","Copy itinerary"))}`;btn.classList.remove('success');},2200);
     }
     showToast('Itinerary copied to clipboard');
   }).catch(()=>showToast('Clipboard access denied.','error'));

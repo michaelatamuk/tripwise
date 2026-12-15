@@ -295,8 +295,8 @@ function renderSummary(){
       <button type="button" id="tripModeWork" class="trip-mode-btn${isWork?" active":""}" aria-pressed="${isWork?"true":"false"}" onclick="setSummaryView('manage')">${icon("settings")} ${esc(t("trip.work","Work on trip"))}</button>
     </div>
   </div>`;
-  const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="region" aria-label="${esc(t("summary.overview","Overview"))}">
-    <nav class="summary-nav" aria-label="Trip overview sections">
+  const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="region" aria-label="${esc(t("summary.overview","Your trip"))}">
+    <nav class="summary-nav" aria-label="Your trip sections">
       <a class="summary-nav-link" href="#sm-map">${icon("map")} ${esc(t("summary.map","Map"))}</a>
       <a class="summary-nav-link" href="#sm-itinerary">${icon("calendar")} ${esc(t("summary.itinerary","Itinerary"))}</a>
       <a class="summary-nav-link" href="#sm-budget">${icon("wallet")} ${esc(t("summary.budget","Budget"))}</a>
@@ -329,14 +329,28 @@ function renderSummary(){
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
     <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
-    <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
-      ${editPanel(editTool,renderEditPanelHtml(editTool))}
+    <div class="work-layout" id="summaryTools" data-testid="edit-workspace">
+      ${renderWorkRail()}
+      <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
+        ${editPanel(editTool,renderEditPanelHtml(editTool))}
+      </div>
     </div>
   </section>`;
-  return `<div class="summary-dash${view === "manage" ? " is-manage" : ""}">
-  ${masthead}
-  ${view === "manage" ? manageHtml : renderSummaryHero()+overviewHtml}
-  ${renderSummaryFooter()}
+  if(view==="manage"){
+    return `<div class="summary-dash is-manage">
+  <div class="trip-masthead-band">${masthead}</div>
+  <div class="summary-body work-body">
+    ${manageHtml}
+    ${renderSummaryFooter()}
+  </div>
+</div>`;
+  }
+  return `<div class="summary-dash">
+  <div class="trip-masthead-band">${masthead}</div>
+  <div class="summary-body">
+    ${renderSummaryHero()+overviewHtml}
+    ${renderSummaryFooter()}
+  </div>
 </div>`;
 }
 
@@ -382,9 +396,7 @@ function renderWorkRail(){
       <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
     </button>`;
   };
-  const head=typeof renderNavRailHead==="function"?renderNavRailHead("settings","trip.work","Work on trip","wizard.railWork","Trip tools"):"";
-  return `<div class="work-rail" id="summaryTools" data-testid="edit-workspace">
-    ${head}
+  return `<div class="work-rail">
     <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
       <div class="edit-tool-group">
         <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
@@ -419,3 +431,42 @@ function renderWorkRail(){
   </div>`;
 }
 window.renderWorkRail=renderWorkRail;
+let _summaryRailObs=null;
+function renderSummaryRail(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const links=[
+    ["sm-map","map",t("summary.map","Map")],
+    ["sm-itinerary","calendar",t("summary.itinerary","Itinerary")],
+    ["sm-budget","wallet",t("summary.budget","Budget")],
+    ["sm-extras","info",t("summary.goodToKnow","Good to know")],
+    ["sm-bookings","book",t("summary.bookings","Bookings")]
+  ];
+  return `<nav class="trip-section-rail" aria-label="${esc(t("summary.sections","Your trip sections"))}">
+    ${links.map(([id,ico,label],i)=>`<a class="trip-section-link${i===0?" active":""}" href="#${id}" data-section="${id}"><span class="trip-section-ico" aria-hidden="true">${icon(ico)}</span><span>${esc(label)}</span></a>`).join("")}
+  </nav>`;
+}
+function initSummaryRailSpy(){
+  if(_summaryRailObs){ try{_summaryRailObs.disconnect();}catch(_){} _summaryRailObs=null; }
+  const links=Array.from(document.querySelectorAll(".trip-section-link"));
+  if(!links.length) return;
+  if(typeof IntersectionObserver==="undefined") return;
+  const map={};
+  links.forEach(a=>{
+    const id=a.getAttribute("data-section");
+    const el=document.getElementById(id);
+    if(el) map[id]=a;
+  });
+  try{
+    _summaryRailObs=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(!en.isIntersecting) return;
+        links.forEach(l=>l.classList.remove("active"));
+        const a=map[en.target.id];
+        if(a) a.classList.add("active");
+      });
+    },{rootMargin:"-18% 0px -62% 0px",threshold:0.01});
+    Object.keys(map).forEach(id=>{ const el=document.getElementById(id); if(el) _summaryRailObs.observe(el); });
+  }catch(_){}
+}
+window.renderSummaryRail=renderSummaryRail;
+window.initSummaryRailSpy=initSummaryRailSpy;

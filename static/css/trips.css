@@ -116,6 +116,19 @@ html[dir="rtl"] .trips-hero-cta .hero-arrow{display:inline-block;transform:scale
 .saved-dup-extra[hidden]{display:none!important;}
 .saved-dup-extra .saved-trip-item{border-top:1px solid var(--tr-hairline);}
 /* Empty / no results */
+.trips-draft{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:8px 0 4px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 120px),var(--tr-surface-2);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+.trips-draft-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;}
+.trips-draft-kicker{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tr-text-3);}
+html[dir="rtl"] .trips-draft-kicker{letter-spacing:0;text-transform:none;}
+.trips-draft-badge{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(239,203,116,.32);background:rgba(239,203,116,.12);color:var(--tr-gold-text);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;}
+.trips-draft-title{font-size:15px;font-weight:650;line-height:1.3;color:var(--tr-text);overflow-wrap:anywhere;}
+.trips-draft-meta{font-size:12.5px;line-height:1.4;color:var(--tr-text-3);}
+.trips-draft-save{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--tr-accent);color:var(--tr-ink);font:700 13.5px/1.2 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s ease,transform .1s ease;}
+.trips-draft-save:hover{background:var(--tr-accent-hover);}
+.trips-draft-save:active{transform:scale(.985);}
+.trips-draft-save:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+.trips-draft-save svg{width:16px;height:16px;flex:none;}
+
 .trips-empty{padding:40px 18px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;}
 .trips-empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid var(--tr-border);background:var(--tr-surface);color:var(--tr-text-2);margin-bottom:4px;}
 .trips-empty-icon svg{width:22px;height:22px;}
@@ -140,7 +153,9 @@ html[dir="rtl"] .trips-hero-cta .hero-arrow{display:inline-block;transform:scale
   .trips-title{font-size:26px;}
   .trips-close{top:12px;inset-inline-end:10px;width:44px;height:44px;}
   .trips-body{padding:0 16px 14px;}
-  .trips-hero{min-height:152px;padding:16px;flex-direction:column;align-items:flex-start;justify-content:space-between;}
+  .trips-draft{flex-direction:column;align-items:stretch;padding:13px 14px;}
+.trips-draft-save{width:100%;}
+.trips-hero{min-height:152px;padding:16px;flex-direction:column;align-items:flex-start;justify-content:space-between;}
   .trips-hero-title{font-size:25px;}
   .trips-hero-cta{min-height:44px;}
   .saved-trips-toolbar{flex-direction:column;align-items:stretch;}

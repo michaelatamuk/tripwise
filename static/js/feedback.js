@@ -18,7 +18,7 @@
       </div>
       <textarea id="feedbackMessage" rows="4" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="${_esc(_t("feedback.commentPh", "What worked or what should be better? (optional)"))}" aria-label="Feedback comment">${_esc(u.message || "")}</textarea>
       <div class="settings-data-actions" style="margin-top:8px">
-        <button type="button" class="btn small primary" id="feedbackSendBtn" data-testid="feedback-send" onclick="sendFeedback()" ${u.busy ? "disabled" : ""}>${_esc(_t("feedback.send", "Send feedback"))}</button>
+        <button type="button" class="btn small primary" id="feedbackSendBtn" data-testid="feedback-send" onclick="sendFeedback()" ${u.busy ? "disabled" : ""}>${_esc(_t("feedback.send", "Save feedback"))}</button>
       </div>
       <div id="feedbackResult" class="muted settings-test-result" data-testid="feedback-result">${_esc(u.error || u.result || "")}</div>
       <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:8px">${_esc(_t("feedback.note", "Feedback is stored locally on this device and is not sent anywhere."))}</div>`;

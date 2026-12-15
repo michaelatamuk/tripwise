@@ -17,7 +17,7 @@ function renderCurrent(){
 }
 function localizeStaticChrome(){
   if(typeof translateDom!=="function") return;
-  ["eventsPane","sampleNote"].forEach(id=>{const el=document.getElementById(id); if(el) translateDom(el);});
+  ["eventsPane","sampleNote","contextBar"].forEach(id=>{const el=document.getElementById(id); if(el) translateDom(el);});
   [".app-header","header",".app-footer"].forEach(sel=>{const el=document.querySelector(sel); if(el) translateDom(el);});
 }
 function render(){
@@ -31,10 +31,12 @@ function render(){
   const inPlan=S.phase>=3&&S.phase<=8;
   const onSummary=PHASES[S.phase].id==="summary";
   const onManage=!!(S.phase===9&&S._summaryView==="manage");
-  const showNav=inBrief||inPlan||onManage;
-  const showSide=!onSummary||onManage;
+  const isTripView=onSummary&&!onManage;
+  const showNav=inBrief||inPlan;
+  const showSide=S.phase<=8;
   document.body.classList.toggle("work-mode", onManage);
   document.body.classList.toggle("workspace-three-pane", showNav&&showSide);
+  document.body.classList.toggle("workspace-trip-siblings", onSummary);
   app.classList.toggle("brief-stage", inBrief);
   app.classList.toggle("wizard-stage", S.phase<=8);
   app.classList.toggle("plan-stage", inPlan);
@@ -48,11 +50,9 @@ function render(){
   const navInner=document.getElementById("navRailInner");
   let navHtml="";
   if(inBrief&&typeof renderBriefSubtabs==="function"){
-    navHtml=(typeof renderNavRailHead==="function"?renderNavRailHead("edit","stage.brief","Trip details"):"")+renderBriefSubtabs();
+    navHtml=renderBriefSubtabs();
   }else if(inPlan&&typeof renderPlanSubtabs==="function"){
-    navHtml=(typeof renderNavRailHead==="function"?renderNavRailHead("sparkles","stage.plan","Choose options"):"")+renderPlanSubtabs();
-  }else if(onManage&&typeof renderWorkRail==="function"){
-    navHtml=renderWorkRail();
+    navHtml=renderPlanSubtabs();
   }
   if(navRail){ navRail.hidden=!navHtml; if(navInner){ navInner.innerHTML=navHtml; if(navHtml&&typeof translateDom==="function") translateDom(navInner); } }
   const sideCol=document.getElementById("sideCol");
@@ -61,18 +61,21 @@ function render(){
   if(container){ container.classList.toggle("summary-full",onSummary&&!onManage); container.classList.toggle("wizard-full",S.phase<=8); container.classList.toggle("work-full",onManage); }
   const contentEl=document.querySelector(".content");
   if(contentEl){
-    contentEl.classList.toggle("summary-mode",onSummary&&!onManage);
-    contentEl.classList.toggle("overview-shell",onSummary&&!onManage);
+    contentEl.classList.toggle("summary-mode",isTripView);
+    contentEl.classList.toggle("overview-shell",isTripView);
     contentEl.classList.toggle("planning-shell",S.phase<=8);
     contentEl.classList.toggle("work-shell",onManage);
     contentEl.classList.toggle("has-nav",showNav);
     contentEl.classList.toggle("has-context",showSide);
+    contentEl.classList.toggle("no-context",!showSide);
+    contentEl.classList.toggle("has-side",showSide);
   }
   applyEventsOpenState();
   if(showSide) renderEvents();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
   if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
+
   if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
 }
 if(typeof window!=="undefined"){

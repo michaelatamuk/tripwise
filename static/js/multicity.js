@@ -67,16 +67,28 @@
     const el = document.getElementById("multicityInlineContent") || document.getElementById("multicityContent");
     if (!el) return;
     const u = _ui(); if (!u) return;
-    const segRows = (u.segments || []).map((s, i) => `<div class="mc-seg-row" data-mc-seg="${i}">
-      <label>${_esc(_t("mc.city","City"))}<input data-mc-city type="text" value="${_esc(s.city || "")}" placeholder="e.g. Barcelona"></label>
-      <label>${_esc(_t("mc.from","From"))}<input data-mc-from type="date" value="${_esc(s.dateFrom || "")}"></label>
-      <label>${_esc(_t("mc.to","To"))}<input data-mc-to type="date" value="${_esc(s.dateTo || "")}"></label>
-      ${(u.segments.length > 2) ? `<button type="button" class="btn small" onclick="mcRemoveSegment(${i})" aria-label="Remove stay ${i + 1}">${_esc(_t("mc.remove","Remove"))}</button>` : ""}
+    const _inp=(window.TripStore?TripStore.getInput():null)||{};
+    const _sel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
+    const _res=window.TripStore?TripStore.getResults():{destinations:S.destinations};
+    const _curDest=(_res.destinations&&_res.destinations[_sel.destination])||(S.destinations&&S.destinations[S.selectedDest]);
+    const tripName=_curDest&&_curDest.name?`${_curDest.name}${_curDest.country?", "+_curDest.country:""}`:_t("mc.thisTrip","this trip");
+    const segCount = (u.segments || []).length;
+    const segRows = (u.segments || []).map((s, i) => `<div class="mc-stay" data-mc-seg="${i}">
+      <div class="mc-stay-head">
+        <span class="mc-stay-num" aria-hidden="true">${i + 1}</span>
+        <span class="mc-stay-title">${_esc(_t("mc.stay","Stay"))} ${i + 1}</span>
+        ${(segCount > 2) ? `<button type="button" class="mc-remove" onclick="mcRemoveSegment(${i})" aria-label="${_esc(_t("mc.removeStay","Remove stay"))} ${i + 1}" title="${_esc(_t("mc.remove","Remove"))}">${typeof icon === "function" ? icon("trash") : "&times;"}</button>` : ""}
+      </div>
+      <div class="mc-stay-fields">
+        <label class="mc-field mc-field-city"><span>${_esc(_t("mc.city","City"))}</span><input data-mc-city type="text" value="${_esc(s.city || "")}" placeholder="e.g. Barcelona" autocomplete="off"></label>
+        <label class="mc-field"><span>${_esc(_t("mc.from","From"))}</span><input data-mc-from type="date" value="${_esc(s.dateFrom || "")}"></label>
+        <label class="mc-field"><span>${_esc(_t("mc.to","To"))}</span><input data-mc-to type="date" value="${_esc(s.dateTo || "")}"></label>
+      </div>
     </div>`).join("");
     let resultHtml = "";
     const p = u.plan;
     if (u.issues && u.issues.length) {
-      resultHtml = `<div class="review-warning" data-testid="mc-issues"><strong>${_esc(_t("mc.notFeasible","Not feasible yet"))}:</strong><ul style="margin:4px 0 0 16px;padding:0">${u.issues.map(x => `<li>${_esc(x.message || x.code)}</li>`).join("")}</ul></div>`;
+      resultHtml = `<div class="review-warning mc-alert" data-testid="mc-issues"><strong>${_esc(_t("mc.notFeasible","Not feasible yet"))}:</strong><ul style="margin:4px 0 0 16px;padding:0">${u.issues.map(x => `<li>${_esc(x.message || x.code)}</li>`).join("")}</ul></div>`;
     }
     if (p) {
       const legs = (p.transportLegs || []).map(l => `<div class="mc-leg" data-testid="mc-leg">
@@ -95,31 +107,57 @@
           <div class="mc-est-card" data-testid="mc-est-crowds"><div><strong>${_esc(_t("mc.crowds","Crowds"))}</strong> <span class="today-alert-badge">${_esc(cr.label || "Estimate")}</span></div><div>${_esc(cr.level || "")}</div><div class="muted mc-note">${_esc(cr.note || "")}</div></div>
           <div class="mc-est-card" data-testid="mc-est-carbon"><div><strong>${_esc(_t("mc.carbon","Carbon footprint"))}</strong> <span class="today-alert-badge">${_esc(car.label || "Estimate")}</span></div><div>≈ ${_esc(car.totalKg || 0)} kg CO₂ total · ${_esc(car.perTravelerKg || 0)} kg per traveler</div><div class="muted mc-note">${_esc(car.note || "")}</div></div>
         </div>
-        <div class="settings-data-actions" style="margin-top:8px">
-          <button type="button" class="btn small primary" id="mcSaveBtn" data-testid="mc-save" onclick="mcSavePlan()" ${u.busy || !p.feasible ? "disabled" : ""}>${_esc(_t("mc.save","Save plan to trip"))}</button>
-          <button type="button" class="btn small primary" id="mcCreateBtn" data-testid="mc-create-trip" onclick="mcCreateTrip()" ${u.busy || !p.feasible ? "disabled" : ""}>Create trip from this plan</button>
+        <div class="settings-data-actions mc-result-actions" style="margin-top:10px">
+          <button type="button" class="btn small primary" id="mcSaveBtn" data-testid="mc-save" onclick="mcSavePlan()" ${u.busy || !p.feasible ? "disabled" : ""}>${_esc(_t("mc.save","Save route to this trip"))}</button>
+          <button type="button" class="btn small secondary" id="mcCreateBtn" data-testid="mc-create-trip" onclick="mcCreateTrip()" ${u.busy || !p.feasible ? "disabled" : ""}>${_esc(_t("mc.create","Create a separate new trip"))}</button>
         </div>
+        <p class="mc-result-hint">${_esc(_t("mc.resultHint","Saving stores the route in this trip. Creating adds a new trip to My Trips and leaves this one unchanged."))}</p>
       </div>`;
     }
-    el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">${_esc(_t("mc.intro","Sketch a multi-city, open-jaw or one-way route. TripWise checks dates and city order, then shows transport legs and rough seasonality, crowds and carbon estimates. All estimates are clearly labelled — check official sources and timetables before booking."))}</p>
-      <div class="mc-top">
-        <label>${_esc(_t("mc.origin","Starting city"))}<input id="mcOrigin" type="text" value="${_esc(u.origin || "")}" placeholder="e.g. Paris"></label>
-        <label>${_esc(_t("mc.tripType","Trip type"))}<select id="mcTripType" onchange="mcTypeChanged(this.value)">
-          <option value="round_trip" ${u.tripType === "round_trip" ? "selected" : ""}>${_esc(_t("mc.round","Round trip"))}</option>
-          <option value="open_jaw" ${u.tripType === "open_jaw" ? "selected" : ""}>${_esc(_t("mc.openJaw","Open-jaw (different return city)"))}</option>
-          <option value="one_way" ${u.tripType === "one_way" ? "selected" : ""}>${_esc(_t("mc.oneWay","One-way"))}</option>
-        </select></label>
-        <label>${_esc(_t("mc.returnCity","Return city"))}<input id="mcReturnCity" type="text" value="${_esc(u.returnCity || "")}" placeholder="e.g. Rome" ${u.tripType === "one_way" ? "disabled" : ""}></label>
+    el.innerHTML = `<div class="mc-builder">
+      <div class="mc-scope">
+        <span class="mc-scope-badge" aria-hidden="true">${typeof icon === "function" ? icon("compass") : ""}</span>
+        <div class="mc-scope-text">
+          <strong>${_esc(_t("mc.scopeTitle","Planning for this trip"))}: ${_esc(tripName)}</strong>
+          <span>${_esc(_t("mc.scopeNote","This builder is linked to your current trip. Try routes freely — nothing changes until you save. Saving stores this route in this trip; creating starts a separate new trip."))}</span>
+        </div>
       </div>
-      <div class="mc-segs">${segRows}</div>
-      <div class="settings-data-actions" style="margin-top:6px">
-        <button type="button" class="btn small" id="mcAddSegBtn" onclick="mcAddSegment()" ${(u.segments || []).length >= 8 ? "disabled" : ""}>${_esc(_t("mc.addStay","Add city stay"))}</button>
-        <button type="button" class="btn small primary" id="mcCheckBtn" data-testid="mc-check" onclick="mcCheckPlan()" ${u.busy ? "disabled" : ""}>${_esc(_t("mc.check","Check plan"))}</button>
-      </div>
-      ${u.error ? `<div class="review-warning" data-testid="mc-error">${_esc(u.error)}</div>` : ""}
-      ${u.result ? `<div class="muted settings-test-result" data-testid="mc-saved">${_esc(u.result)}</div>` : ""}
+      <section class="mc-block">
+        <h4 class="mc-block-title">${_esc(_t("mc.setup","Route setup"))}</h4>
+        <div class="mc-setup">
+          <label class="mc-field"><span>${_esc(_t("mc.origin","Starting city"))}</span><input id="mcOrigin" type="text" value="${_esc(u.origin || "")}" placeholder="e.g. Paris" autocomplete="off"></label>
+          <label class="mc-field"><span>${_esc(_t("mc.tripType","Trip type"))}</span><select id="mcTripType" onchange="mcTypeChanged(this.value)">
+            <option value="round_trip" ${u.tripType === "round_trip" ? "selected" : ""}>${_esc(_t("mc.round","Round trip"))}</option>
+            <option value="open_jaw" ${u.tripType === "open_jaw" ? "selected" : ""}>${_esc(_t("mc.openJaw","Open-jaw (different return city)"))}</option>
+            <option value="one_way" ${u.tripType === "one_way" ? "selected" : ""}>${_esc(_t("mc.oneWay","One-way"))}</option>
+          </select></label>
+          <label class="mc-field"><span>${_esc(_t("mc.returnCity","Return city"))}</span><input id="mcReturnCity" type="text" value="${_esc(u.returnCity || "")}" placeholder="e.g. Rome" autocomplete="off" ${u.tripType === "one_way" ? "disabled" : ""}></label>
+        </div>
+      </section>
+      <section class="mc-block">
+        <div class="mc-block-head">
+          <div>
+            <h4 class="mc-block-title">${_esc(_t("mc.stays","City stays"))}</h4>
+            <p class="mc-block-sub">${_esc(_t("mc.staysHelp","Each stay is one city and the dates you are there."))}</p>
+          </div>
+        </div>
+        <div class="mc-segs">${segRows}</div>
+        <div class="mc-actions">
+          <div class="mc-action">
+            <button type="button" class="btn small mc-add-btn" id="mcAddSegBtn" onclick="mcAddSegment()" ${segCount >= 8 ? "disabled" : ""} aria-describedby="mcAddHint"><span aria-hidden="true">+</span> ${_esc(_t("mc.addStay","Add another stay"))}</button>
+            <span class="mc-action-hint" id="mcAddHint">${_esc(_t("mc.addStayHint","Adds one more city stop to your route."))}</span>
+          </div>
+          <div class="mc-action mc-action-primary">
+            <button type="button" class="btn primary mc-check-btn" id="mcCheckBtn" data-testid="mc-check" onclick="mcCheckPlan()" ${u.busy ? "disabled" : ""} aria-describedby="mcCheckHint">${_esc(u.busy ? _t("mc.checking","Checking…") : _t("mc.check","Check route & estimates"))}</button>
+            <span class="mc-action-hint" id="mcCheckHint">${_esc(_t("mc.checkHint","Checks dates and city order, then shows transport, season, crowds and CO₂ estimates. Doesn't book or change your trip."))}</span>
+          </div>
+        </div>
+      </section>
+      ${u.error ? `<div class="review-warning mc-alert" data-testid="mc-error">${_esc(u.error)}</div>` : ""}
+      ${u.result ? `<div class="mc-saved" data-testid="mc-saved">${_esc(u.result)}</div>` : ""}
       ${resultHtml}
-      <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:8px">Seasonality, crowds and CO₂ are rough estimates from month and straight-line distance with average emission factors — not live prices, official visitor forecasts or a booked itinerary.</div>`;
+      <p class="mc-disclaimer">${_esc(_t("mc.estimateNote","Seasonality, crowds and CO₂ are rough estimates from month and straight-line distance — not live prices, visitor forecasts or a booked itinerary."))}</p>
+    </div>`;
     const rc = document.getElementById("mcReturnCity");
     if (rc) {
       const ro = u.tripType === "one_way";
@@ -127,6 +165,7 @@
       if (u.tripType === "open_jaw" && (!rc.value || rc.value === u.origin)) rc.value = "";
     }
   }
+
   async function _loadSaved() {
     const u = _ui(); if (!u) return;
     try {

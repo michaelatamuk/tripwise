@@ -67,9 +67,9 @@ function _restoreSettingsFocus(selector){
 /* ── Control Room shell: panes, nav, search, disclosures ── */
 const _SETTINGS_NAV=[
   {group:'navPlan', id:'planning', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg>', titleKey:'settings.pane.planning', titleDef:'Planning & AI', descKey:'settings.pane.planningDesc', descDef:'Choose how TripWise plans your trip.'},
+  {group:'navPlan', id:'memory', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-.7c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/></svg>', titleKey:'settings.pane.memory', titleDef:'Travel memory', descKey:'settings.pane.memoryDesc', descDef:'Preferences TripWise remembers for future plans.'},
   {group:'navTrip', id:'account', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 19.2c.9-3 3.4-4.6 6.8-4.6s5.9 1.6 6.8 4.6"/></svg>', titleKey:'settings.pane.account', titleDef:'Account & sync', descKey:'settings.pane.accountDesc', descDef:'Sign in to sync trips across devices and plan together.'},
-  {group:'navTrip', id:'group', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="2.8"/><circle cx="17" cy="10" r="2.2"/><path d="M3.8 19c.7-2.7 2.6-4.1 5.2-4.1s4.5 1.4 5.2 4.1M15.2 15.3c2.2.1 3.8 1.3 4.6 3.7"/></svg>', titleKey:'settings.tripGroup', titleDef:'Trip group', descKey:'settings.pane.groupDesc', descDef:'Invite people, discuss changes and vote on options.'},
-  {group:'navApp', id:'region', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.4 3.4 5.2 3.4 8.2s-1.1 5.8-3.4 8.2c-2.3-2.4-3.4-5.2-3.4-8.2S9.7 6.2 12 3.8z"/></svg>', titleKey:'settings.pane.region', titleDef:'Language & region', descKey:'settings.pane.regionDesc', descDef:'Language, distance units and exchange rates.'},
+  {group:'navApp', id:'region', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.4 3.4 5.2 3.4 8.2s-1.1 5.8-3.4 8.2c-2.3-2.4-3.4-5.2-3.4-8.2S9.7 6.2 12 3.8z"/></svg>', titleKey:'settings.pane.region', titleDef:'Language & format', descKey:'settings.pane.regionDesc', descDef:'Language, date & number format, distance units and exchange rates.'},
   {group:'navApp', id:'notifications', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 16.4V11a5.8 5.8 0 0 1 11.6 0v5.4l1.5 1.6H4.7z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></svg>', titleKey:'settings.notifications', titleDef:'Notifications', descKey:'settings.pane.notificationsDesc', descDef:'Choose where Trip Watch alerts reach you.'},
   {group:'navApp', id:'privacy', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 19 6v5.4c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6z"/><path d="m9.2 12 2 2 3.7-4"/></svg>', titleKey:'settings.data', titleDef:'Privacy & data', descKey:'settings.pane.privacyDesc', descDef:'Your trips stay on this device. Back them up or take them with you.'}
 ];
@@ -77,9 +77,9 @@ const _SETTINGS_SEARCH_INDEX=[
   {section:'planning', title:'Planning mode', keywords:'deep quick instant preview engine planning mode', target:''},
   {section:'planning', title:'Results per step', keywords:'destinations flights hotels car rentals attractions counts results', target:'.counts-strip'},
   {section:'planning', title:'AI connection', keywords:'api key model base url openjiuwen quick planning', target:'#setOpenjiuwenKey'},
+  {section:'memory', title:'Travel memory', keywords:'memory preferences travel style interests budget pace hotels', target:'#settingsMemory'},
   {section:'account', title:'Sign in', keywords:'account email magic link sign in code login', target:'#settingsAccountEmail'},
   {section:'account', title:'Sync between devices', keywords:'sync devices version conflict upload', target:'#settingsSyncNowBtn'},
-  {section:'group', title:'Trip group', keywords:'invite members comments votes forwarding email confirmations', target:'#settingsInviteEmail'},
   {section:'region', title:'Language', keywords:'language english русский עברית 中文 locale region', target:'#settingsLanguage'},
   {section:'region', title:'Distance units', keywords:'units metric imperial kilometres miles km mi', target:'#settingsUnits'},
   {section:'region', title:'Exchange rates', keywords:'currency fx rates refresh snapshot exchange', target:'#settingsFxRefreshBtn'},
@@ -102,7 +102,6 @@ function _settingsNavSummary(id){
   const mode=S.serverMode;
   if(id==='planning') return mode==='jiuwenswarm'?'Deep Planning':(mode==='openjiuwen'?'Quick Planning':'Instant Preview');
   if(id==='account'){ const a=_accountState(); return a.user?String(a.user.email||''):_settingsT('settings.optional','Optional'); }
-  if(id==='group'){ const a=_accountState(), g=_groupState(); return a.user && g.members && g.members.length ? String(g.members.length) : ''; }
   if(id==='region'){ const loc=typeof getLocale==='function'?getLocale():'en'; const u=typeof unitSystem==='function'?unitSystem():'metric'; return loc.toUpperCase()+' · '+(u==='imperial'?'mi':'km'); }
   if(id==='notifications') return '';
   if(id==='privacy') return _settingsT('settings.onDevice','On device');
@@ -126,7 +125,7 @@ function _settingsNavHtml(u){
     }
     const active=u.section===n.id;
     const sub=_settingsNavSummary(n.id);
-    html+=`<button type="button" class="settings-nav-item${active?' active':''}" data-settings-nav="${n.id}" ${active?'aria-current="page"':''} onclick="settingsSelectPane('${n.id}')">${n.icon}<span>${esc(_settingsT(n.titleKey,n.titleDef))}</span>${sub?`<span class="sc-nav-sub">${esc(sub)}</span>`:''}</button>`;
+    html+=`<button type="button" class="settings-nav-item${active?' active':''}" data-settings-nav="${n.id}" ${active?'aria-current="page"':''} onclick="settingsSelectPane('${n.id}')">${n.icon}<span class="sc-nav-text"><span class="sc-nav-label">${esc(_settingsT(n.titleKey,n.titleDef))}</span>${sub?`<span class="sc-nav-sub" title="${esc(sub)}">${esc(sub)}</span>`:''}</span></button>`;
   }
   return html;
 }
@@ -148,12 +147,6 @@ function _settingsUpdateChrome(){
   if(search && search.value!==(u.query||'')) search.value=u.query||'';
   const clear=document.getElementById('settingsSearchClear');
   if(clear) clear.hidden=!(u.query||'').trim();
-  const foot=document.getElementById('settingsNavFoot');
-  if(foot){
-    const loc=typeof getLocale==='function'?getLocale():'en';
-    const label=(window.LOCALES&&window.LOCALES[loc]&&window.LOCALES[loc].label)||(loc==='ru'?'Русский':loc==='he'?'עברית':loc==='zh'?'简体中文':'English');
-    foot.innerHTML=`<span>${esc(_settingsT('settings.interfaceLanguage','Interface language'))}: ${esc(label)} · </span><button type="button" onclick="settingsOpenLanguagePane()">${esc(_settingsT('settings.changeInSettings','Change in Settings'))}</button>`;
-  }
 }
 function settingsSelectPane(key, target){
   const u=_settingsUI();
@@ -179,6 +172,7 @@ function settingsSelectPane(key, target){
   const title=document.getElementById('settingsPaneTitle');
   if(title) setTimeout(()=>{ try{ title.focus({preventScroll:true}); }catch(_){} }, 20);
   if(_settingsIsMobile()){ const back=document.getElementById('settingsBackBtn'); if(back) setTimeout(()=>{ try{ back.focus({preventScroll:true}); }catch(_){} }, 20); }
+  if(key==='memory' && typeof window.loadMemories==='function') setTimeout(()=>{ try{ window.loadMemories(); }catch(_){} }, 0);
 }
 function settingsMobileBack(){
   const u=_settingsUI(); u.mobileView='list'; u.query='';
@@ -304,42 +298,42 @@ async function settingsRotateInbound(){
     const res = await window.TripLibrary.api(`/trips/${tripId}/inbound-token/rotate`, { method:'POST', body: JSON.stringify({}) });
     g.inboundToken = res.token; g.inboundPath = res.path;
     g.inboundMessage = 'New forwarding code created — the old one no longer works.';
-    renderSettingsModal();
-  }catch(e){ g.inboundMessage = e.message || 'Could not create a new forwarding code'; renderSettingsModal(); }
+    _refreshGroupUI();
+  }catch(e){ g.inboundMessage = e.message || 'Could not create a new forwarding code'; _refreshGroupUI(); }
 }
 async function settingsImportForwardedEmail(){
   const g = _groupState();
   const el = document.getElementById('settingsInboundText');
   const text = el ? String(el.value || '').trim() : '';
-  if(!text){ g.inboundMessage = 'Paste the confirmation email text first.'; renderSettingsModal(); return; }
-  if(!g.inboundToken){ g.inboundMessage = 'Forwarding code is not ready yet.'; renderSettingsModal(); return; }
-  g.inboundMessage = 'Reading forwarded email…'; renderSettingsModal();
+  if(!text){ g.inboundMessage = 'Paste the confirmation email text first.'; _refreshGroupUI(); return; }
+  if(!g.inboundToken){ g.inboundMessage = 'Forwarding code is not ready yet.'; _refreshGroupUI(); return; }
+  g.inboundMessage = 'Reading forwarded email…'; _refreshGroupUI();
   try{
     const res = await window.TripLibrary.api(`/inbound/email/${g.inboundToken}`, { method:'POST', body: JSON.stringify({ text }) });
     const b = (res && res.bookings && res.bookings[0]) || {};
     g.inboundMessage = `Parsed ${b.type || 'booking'} confirmation: ${b.provider || 'provider'} ${b.confirmation || ''} · total ${b.currency || 'USD'} ${b.price || 0}. It is saved in Booking Inbox documents; open Booking Inbox to review and apply it.`;
-    renderSettingsModal();
+    _refreshGroupUI();
     if(typeof showToast === 'function') showToast('Forwarded email parsed');
-  }catch(e){ g.inboundMessage = e.message || 'Could not read a booking confirmation in this email'; renderSettingsModal(); }
+  }catch(e){ g.inboundMessage = e.message || 'Could not read a booking confirmation in this email'; _refreshGroupUI(); }
 }
 async function settingsAddComment(){
   const g = _groupState();
   const tripId = S._serverTripId || '';
   const el = document.getElementById('settingsCommentInput');
   const body = el ? String(el.value || '').trim() : '';
-  if(!body){ g.message = 'Write a comment first.'; renderSettingsModal(); return; }
+  if(!body){ g.message = 'Write a comment first.'; _refreshGroupUI(); return; }
   try{
     await window.TripLibrary.api(`/trips/${tripId}/comments`, { method:'POST', body: JSON.stringify({ body }) });
-    g.message = 'Comment posted.'; await loadTripGroupState(); renderSettingsModal();
-  }catch(e){ g.message = e.message || 'Could not post comment'; renderSettingsModal(); }
+    g.message = 'Comment posted.'; await loadTripGroupState(); _refreshGroupUI();
+  }catch(e){ g.message = e.message || 'Could not post comment'; _refreshGroupUI(); }
 }
 async function settingsDeleteComment(id){
   const g = _groupState();
   const tripId = S._serverTripId || '';
   try{
     await window.TripLibrary.api(`/trips/${tripId}/comments/${id}`, { method:'DELETE' });
-    await loadTripGroupState(); renderSettingsModal();
-  }catch(e){ g.message = e.message || 'Could not delete comment'; renderSettingsModal(); }
+    await loadTripGroupState(); _refreshGroupUI();
+  }catch(e){ g.message = e.message || 'Could not delete comment'; _refreshGroupUI(); }
 }
 function _syncState(){
   if(!S._syncUI) S._syncUI = { busy: false, message: '', conflict: null };
@@ -347,9 +341,9 @@ function _syncState(){
 }
 async function settingsSyncNow(){
   const u = _syncState(); const a = _accountState();
-  if(!a.user){ u.message = 'Sign in above first.'; renderSettingsModal(); return; }
-  if(!S._serverTripId){ u.message = 'Open or save a trip first.'; renderSettingsModal(); return; }
-  u.busy = true; u.message = 'Syncing…'; u.conflict = null; renderSettingsModal();
+  if(!a.user){ u.message = 'Sign in above first.'; _refreshGroupUI(); return; }
+  if(!S._serverTripId){ u.message = 'Open or save a trip first.'; _refreshGroupUI(); return; }
+  u.busy = true; u.message = 'Syncing…'; u.conflict = null; _refreshGroupUI();
   try{
     const res = await window.TripStore.pushSync('Synced from this device');
     u.busy = false;
@@ -359,13 +353,13 @@ async function settingsSyncNow(){
       u.conflict = res;
       u.message = 'Another device changed this trip first. Load the latest version, then make your changes again.';
     }
-    renderSettingsModal();
-  }catch(e){ u.busy = false; u.message = e.message || 'Could not sync this trip'; renderSettingsModal(); }
+    _refreshGroupUI();
+  }catch(e){ u.busy = false; u.message = e.message || 'Could not sync this trip'; _refreshGroupUI(); }
 }
 async function settingsLoadLatestVersion(){
   const u = _syncState();
   const conflict = u.conflict;
-  if(!conflict || !conflict.serverState){ u.message = 'No newer version to load.'; renderSettingsModal(); return; }
+  if(!conflict || !conflict.serverState){ u.message = 'No newer version to load.'; _refreshGroupUI(); return; }
   try{
     const ok = await window.TripLibrary.restoreLegacyFromServer(conflict.serverState);
     S._serverRevisionSeq = conflict.serverRevisionSeq || S._serverRevisionSeq;
@@ -373,15 +367,15 @@ async function settingsLoadLatestVersion(){
     u.conflict = null;
     u.message = ok ? `Loaded the latest version (version ${S._serverRevisionSeq}).` : 'Could not load the latest version on this screen.';
     if(typeof render === 'function') render();
-    renderSettingsModal(); showToast('Loaded latest version');
-  }catch(e){ u.message = e.message || 'Could not load latest version'; renderSettingsModal(); }
+    _refreshGroupUI(); showToast('Loaded latest version');
+  }catch(e){ u.message = e.message || 'Could not load latest version'; _refreshGroupUI(); }
 }
 async function settingsApplyVoteWinner(topicRef, choice){
   const g = _groupState();
   const tripId = S._serverTripId || '';
   const key = String(choice || '').trim().toLowerCase();
   const variantId = (key === 'value' || key === 'balanced' || key === 'experience') ? key : '';
-  if(!tripId || !variantId){ g.message = 'Only plan choices Value / Balanced / Experience can be applied automatically.'; renderSettingsModal(); return; }
+  if(!tripId || !variantId){ g.message = 'Only plan choices Value / Balanced / Experience can be applied automatically.'; _refreshGroupUI(); return; }
   try{
     const res = await window.TripLibrary.api(`/trips/${tripId}/scenarios/choose`, {
       method:'POST', body: JSON.stringify({ variantId, baseRevisionSeq: S._serverRevisionSeq }),
@@ -391,10 +385,10 @@ async function settingsApplyVoteWinner(topicRef, choice){
     if(window._refreshRichLegacyView) await window._refreshRichLegacyView();
     if(window.TripLibrary && res && res.trip && S._richDemo === false){ try{ await window.TripLibrary.restoreLegacyFromServer(res.trip); }catch(_){} }
     g.message = `Applied winning plan choice: ${variantId}.`;
-    await loadTripGroupState(); renderSettingsModal();
+    await loadTripGroupState(); _refreshGroupUI();
     if(typeof render === 'function') render();
     showToast(`Plan updated: ${variantId}`);
-  }catch(e){ g.message = e.message || 'Could not apply plan choice'; renderSettingsModal(); }
+  }catch(e){ g.message = e.message || 'Could not apply plan choice'; _refreshGroupUI(); }
 }
 async function settingsCastVote(){
   const g = _groupState();
@@ -403,11 +397,11 @@ async function settingsCastVote(){
   const choiceEl = document.getElementById('settingsVoteChoice');
   const optionRef = topicEl ? String(topicEl.value || '').trim() : '';
   const choice = choiceEl ? String(choiceEl.value || '').trim() : '';
-  if(!optionRef || !choice){ g.message = 'Enter a vote topic and your choice.'; renderSettingsModal(); return; }
+  if(!optionRef || !choice){ g.message = 'Enter a vote topic and your choice.'; _refreshGroupUI(); return; }
   try{
     await window.TripLibrary.api(`/trips/${tripId}/votes`, { method:'POST', body: JSON.stringify({ optionRef, choice }) });
-    g.message = 'Vote saved.'; await loadTripGroupState(); renderSettingsModal();
-  }catch(e){ g.message = e.message || 'Could not save vote'; renderSettingsModal(); }
+    g.message = 'Vote saved.'; await loadTripGroupState(); _refreshGroupUI();
+  }catch(e){ g.message = e.message || 'Could not save vote'; _refreshGroupUI(); }
 }
 async function loadAccountState(){
   const a = _accountState();
@@ -420,17 +414,19 @@ async function loadAccountState(){
   await loadTripGroupState();
   const modal = document.getElementById('settingsModal');
   if(modal && modal.style.display !== 'none') renderSettingsModal();
+  const tg = document.getElementById('tripGroupModal');
+  if(tg && tg.style.display !== 'none') renderTripGroupModal();
 }
 async function settingsInviteMember(){
   const g = _groupState(); const a = _accountState();
   const tripId = S._serverTripId || '';
-  if(!a.user || !tripId){ g.message = 'Sign in and open a trip first.'; renderSettingsModal(); return; }
+  if(!a.user || !tripId){ g.message = 'Sign in and open a trip first.'; _refreshGroupUI(); return; }
   const emailEl = document.getElementById('settingsInviteEmail');
   const roleEl = document.getElementById('settingsInviteRole');
   const email = emailEl ? String(emailEl.value||'').trim() : '';
   const role = roleEl ? roleEl.value : 'editor';
-  if(!email){ g.message = 'Enter an email to invite.'; renderSettingsModal(); return; }
-  g.busy = true; renderSettingsModal();
+  if(!email){ g.message = 'Enter an email to invite.'; _refreshGroupUI(); return; }
+  g.busy = true; _refreshGroupUI();
   try{
     const res = await window.TripLibrary.api(`/trips/${tripId}/invites`, { method:'POST', body: JSON.stringify({ email, role }) });
     const inv = res && res.invite;
@@ -441,35 +437,35 @@ async function settingsInviteMember(){
       g.message = `Invitation sent to ${email}.`;
     }
     g.pending = []; await loadTripGroupState();
-    renderSettingsModal(); showToast('Invitation created');
-  }catch(e){ g.busy = false; g.message = e.message || 'Could not invite this person'; renderSettingsModal(); }
+    _refreshGroupUI(); showToast('Invitation created');
+  }catch(e){ g.busy = false; g.message = e.message || 'Could not invite this person'; _refreshGroupUI(); }
 }
 async function settingsAcceptInvite(){
   const g = _groupState(); const a = _accountState();
-  if(!a.user){ g.message = 'Sign in first, then enter the invite code.'; renderSettingsModal(); return; }
+  if(!a.user){ g.message = 'Sign in first, then enter the invite code.'; _refreshGroupUI(); return; }
   const codeEl = document.getElementById('settingsInviteCode');
   const token = codeEl ? String(codeEl.value||'').trim() : '';
-  if(!token){ g.message = 'Enter the invite code.'; renderSettingsModal(); return; }
-  g.busy = true; renderSettingsModal();
+  if(!token){ g.message = 'Enter the invite code.'; _refreshGroupUI(); return; }
+  g.busy = true; _refreshGroupUI();
   try{
     const res = await window.TripLibrary.api('/invites/accept', { method:'POST', body: JSON.stringify({ token }) });
     g.busy = false; g.message = `You joined the trip as ${res && res.role ? res.role : 'member'}.`;
-    await loadTripGroupState(); renderSettingsModal(); showToast('Invite accepted');
-  }catch(e){ g.busy = false; g.message = e.message || 'Could not accept invite'; renderSettingsModal(); }
+    await loadTripGroupState(); _refreshGroupUI(); showToast('Invite accepted');
+  }catch(e){ g.busy = false; g.message = e.message || 'Could not accept invite'; _refreshGroupUI(); }
 }
 async function settingsChangeMemberRole(userId, role){
   const g = _groupState(); const tripId = S._serverTripId || '';
   try{
     await window.TripLibrary.api(`/trips/${tripId}/members/${userId}`, { method:'PATCH', body: JSON.stringify({ role }) });
-    g.message = 'Role updated.'; await loadTripGroupState(); renderSettingsModal();
-  }catch(e){ g.message = e.message || 'Could not change role'; renderSettingsModal(); }
+    g.message = 'Role updated.'; await loadTripGroupState(); _refreshGroupUI();
+  }catch(e){ g.message = e.message || 'Could not change role'; _refreshGroupUI(); }
 }
 async function settingsRemoveMember(userId){
   const g = _groupState(); const tripId = S._serverTripId || '';
   try{
     await window.TripLibrary.api(`/trips/${tripId}/members/${userId}`, { method:'DELETE' });
-    g.message = 'Member removed.'; await loadTripGroupState(); renderSettingsModal();
-  }catch(e){ g.message = e.message || 'Could not remove member'; renderSettingsModal(); }
+    g.message = 'Member removed.'; await loadTripGroupState(); _refreshGroupUI();
+  }catch(e){ g.message = e.message || 'Could not remove member'; _refreshGroupUI(); }
 }
 async function settingsSendMagicLink(){
   const a = _accountState();
@@ -532,8 +528,7 @@ function closeSettingsModal(){
 function settingsOpenUtility(kind){
   closeSettingsModal();
   setTimeout(() => {
-    if (kind === 'memory' && typeof openMemoryModal === 'function') openMemoryModal();
-    else if (kind === 'debrief' && typeof openDebriefModal === 'function') openDebriefModal();
+    if (kind === 'debrief' && typeof openDebriefModal === 'function') openDebriefModal();
     else if (kind === 'feedback' && typeof openFeedbackModal === 'function') openFeedbackModal();
   }, 90);
 }
@@ -556,6 +551,268 @@ function setJiuwenSwarmMode(mode){
   _saveSettings();
   renderSettingsModal();
   _restoreSettingsFocus(`[data-chat-mode="${mode}"]`);
+}
+
+function _tripGroupUI(){
+  if(!S._tripGroupUI) S._tripGroupUI = { tab:'people', drafts:{}, inviteCode:null, confirmRemove:'', confirmRotate:false, message:'', messageKind:'', messageTab:'', inboundKind:'', focusAfter:'' };
+  if(!S._tripGroupUI.drafts) S._tripGroupUI.drafts = {};
+  return S._tripGroupUI;
+}
+function _tgT(k,d){ return typeof i18nT==='function' ? i18nT(k,d) : d; }
+function _tgTitle(s){ s=String(s||''); return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function _tgShortTime(iso){
+  if(!iso) return '';
+  const d=new Date(iso); if(isNaN(d.getTime())) return '';
+  const diff=d.getTime()-Date.now(), abs=Math.abs(diff), loc=typeof getLocale==='function'?getLocale():'en';
+  const intl=loc==='ru'?'ru-RU':loc==='he'?'he-IL':loc==='zh'?'zh-CN':'en-US';
+  try{
+    if(abs<60000) return _tgT('group.justNow','just now');
+    if(abs<3600000) return new Intl.RelativeTimeFormat(intl,{numeric:'auto',style:'narrow'}).format(Math.round(diff/60000),'minute');
+    if(abs<86400000) return new Intl.RelativeTimeFormat(intl,{numeric:'auto',style:'narrow'}).format(Math.round(diff/3600000),'hour');
+    if(abs<7*86400000) return new Intl.RelativeTimeFormat(intl,{numeric:'auto',style:'narrow'}).format(Math.round(diff/86400000),'day');
+    return new Intl.DateTimeFormat(intl,{day:'numeric',month:'short'}).format(d);
+  }catch(_){ return d.toLocaleDateString(); }
+}
+function _tgAvatar(email,i){
+  const initial=esc(String(email||'?').trim().slice(0,1).toUpperCase()||'?');
+  const tone=['accent','teal','gold','slate'][i%4];
+  return `<span class="tg-avatar tone-${tone}" aria-hidden="true">${initial}</span>`;
+}
+function _tgDraft(field,val){ _tripGroupUI().drafts[field]=val; }
+function _tgNoticeHtml(kind,text,idAttr){
+  if(!text) return '';
+  const k=kind||'info';
+  const role=k==='error'?'alert':'status';
+  return `<div class="tg-notice is-${k}" ${idAttr||''} role="${role}">${esc(text)}</div>`;
+}
+function _tgCopy(text,msg){
+  try{ navigator.clipboard.writeText(text).then(()=>{ if(typeof showToast==='function') showToast(msg); }).catch(()=>{}); }catch(_){}
+}
+function tripGroupCopyCode(){ const c=_tripGroupUI().inviteCode; if(c&&c.code){ const ui=_tripGroupUI(); ui.message='Invite code copied.'; ui.messageKind='ok'; ui.messageTab='people'; _tgCopy(c.code,_tgT('group.codeCopied','Invite code copied')); renderTripGroupModal(); } }
+function tripGroupCopyAddress(){
+  const grp=_groupState(); if(!grp.inboundPath) return;
+  _tgCopy(location.origin+grp.inboundPath, _tgT('group.addressCopied','Address copied'));
+  _tripGroupUI().inboundKind='ok';
+  renderTripGroupModal();
+}
+function tripGroupOpenInbox(){ closeTripGroupModal(); if(typeof openBookingInbox==='function') openBookingInbox(); }
+function tripGroupGoToAccount(){ closeTripGroupModal(); if(typeof showSettingsModal==='function'){ showSettingsModal(); if(typeof settingsSelectPane==='function') settingsSelectPane('account'); } }
+function tripGroupSave(){ closeTripGroupModal(); if(typeof saveTrip==='function') saveTrip(); }
+async function tripGroupRetry(){ const g=_groupState(); g.error=''; g.loading=true; renderTripGroupModal(); await loadTripGroupState(); renderTripGroupModal(); }
+function _tgPanelMessageHtml(grp,tab){
+  const ui=_tripGroupUI();
+  const msg=ui.message || grp.message || grp.error || '';
+  if(msg){
+    const kind=ui.messageKind || (grp.error?'error':(grp.messageKind||'info'));
+    return _tgNoticeHtml(kind, msg, 'id="tripGroupResult" data-testid="trip-group-result"');
+  }
+  return `<div id="tripGroupResult" class="sr-only" data-testid="trip-group-result" role="status" aria-live="polite"></div>`;
+}
+function tripGroupSelectTab(key){
+  const tabs=['people','discussion','votes','confirmations'];
+  const ui=_tripGroupUI(); ui.tab=tabs.includes(key)?key:'people'; ui.message=''; ui.messageKind=''; ui.messageTab='';
+  const g=_groupState(); g.message='';
+  renderTripGroupModal();
+  setTimeout(()=>{ const el=document.getElementById('tripGroupTab-'+ui.tab); if(el) el.focus({preventScroll:true}); },30);
+}
+function tripGroupTabKeydown(e){
+  const keys=['people','discussion','votes','confirmations'];
+  let i=keys.indexOf(_tripGroupUI().tab);
+  if(e.key==='ArrowRight') i=(i+1)%keys.length;
+  else if(e.key==='ArrowLeft') i=(i+keys.length-1)%keys.length;
+  else if(e.key==='Home') i=0;
+  else if(e.key==='End') i=keys.length-1;
+  else return;
+  e.preventDefault(); tripGroupSelectTab(keys[i]);
+}
+function tripGroupAskRemove(id){ const ui=_tripGroupUI(); ui.confirmRemove=id; renderTripGroupModal(); }
+function tripGroupCancelRemove(){ const ui=_tripGroupUI(); ui.confirmRemove=''; renderTripGroupModal(); }
+function tripGroupAskRotate(){ const ui=_tripGroupUI(); ui.confirmRotate=true; renderTripGroupModal(); }
+function tripGroupCancelRotate(){ const ui=_tripGroupUI(); ui.confirmRotate=false; renderTripGroupModal(); }
+function _tripGroupTabsHtml(grp,tab){
+  const items=[['people',_tgT('group.tabPeople','People'),(grp.members||[]).length],['discussion',_tgT('group.tabDiscussion','Discussion'),(grp.comments||[]).length],['votes',_tgT('group.tabVotes','Votes'),(grp.voteTopics||[]).length],['confirmations',_tgT('group.tabConfirmations','Confirmations'),0]];
+  return items.map(([id,label,count])=>{
+    const on=tab===id;
+    return `<button type="button" class="tg-tab${on?' is-active':''}" id="tripGroupTab-${id}" role="tab" aria-selected="${on?'true':'false'}" aria-controls="tripGroupContent" tabindex="${on?'0':'-1'}" data-tg-tab="${id}" onclick="tripGroupSelectTab('${id}')" onkeydown="tripGroupTabKeydown(event)">${esc(label)}${count>0?` <span class="tg-tab-count">${count}</span>`:''}</button>`;
+  }).join('');
+}
+function _tgPeoplePanelHtml(grp,acct,myMember,isOwner,canInvite){
+  const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
+  const members=grp.members||[], pending=grp.pending||[];
+  const rowFor=(m,i)=>{
+    const mine=myMember && (m.userId===myMember.userId || (m.email||'').toLowerCase()===(myMember.email||'').toLowerCase());
+    const roleChip=m.role==='owner'?`<span class="tg-chip is-owner">${esc(mine?_t('group.youOwner','You · Owner'):_t('group.owner','Owner'))}</span>`:'';
+    const roleLabel=m.role==='editor'?_t('group.canEdit','Can edit'):_t('group.canView','Can view');
+    let actions='';
+    if(ui.confirmRemove && ui.confirmRemove===m.userId){
+      actions=`<div class="tg-confirm"><span>${esc(_t('group.removeConfirm','Remove this person from the trip?'))}</span><div class="tg-confirm-btns"><button type="button" class="tg-btn ghost" onclick="tripGroupCancelRemove()">${esc(_t('group.cancel','Cancel'))}</button><button type="button" class="tg-btn danger" onclick="settingsRemoveMember('${esc(m.userId)}')">${esc(_t('group.remove','Remove'))}</button></div></div>`;
+    }else if(isOwner && m.role!=='owner' && !mine){
+      actions=`<select class="tg-member-select" data-member-role="${esc(m.userId)}" onchange="settingsChangeMemberRole('${esc(m.userId)}', this.value)" aria-label="${esc(_t('group.roleFor','Role for'))} ${esc(m.email)}"><option value="editor" ${m.role==='editor'?'selected':''}>${esc(_t('group.canEdit','Can edit'))}</option><option value="viewer" ${m.role==='viewer'?'selected':''}>${esc(_t('group.canView','Can view'))}</option></select><button type="button" class="tg-icon-danger" onclick="tripGroupAskRemove('${esc(m.userId)}')" aria-label="${esc(_t('group.remove','Remove'))} ${esc(m.email)}" title="${esc(_t('group.remove','Remove'))}">${icon('trash')}</button>`;
+    }else{
+      actions=`<span class="tg-chip">${esc(roleLabel)}</span>`;
+    }
+    return `<div class="tg-member" data-member-email="${esc(m.email)}">
+      ${_tgAvatar(m.email,i)}
+      <div class="tg-member-main"><strong class="tg-member-email" dir="ltr">${esc(m.email)}</strong><div class="tg-member-tags">${roleChip}</div></div>
+      <div class="tg-member-actions">${actions}</div>
+    </div>`;
+  };
+  const memberHtml=members.length?members.map(rowFor).join(''):`<div class="tg-empty"><div class="tg-empty-title">${esc(_t('group.noMembersTitle',"No one's in this group yet"))}</div><div class="tg-empty-text">${esc(_t('group.noMembersText',"Send the first invite to start the group — you'll become its owner."))}</div></div>`;
+  const pendingHtml=pending.length?`<div class="tg-subhead">${esc(_t('group.invited','Invited'))}</div>${pending.map(p=>`<div class="tg-pending-row"><span dir="ltr">${esc(p.email)}</span><span class="tg-chip is-pending">${esc(_t('group.pending','Pending'))}</span></div>`).join('')}`:'';
+  let inviteCard;
+  if(canInvite){
+    const busy=grp.busyKey==='invite'||grp.busy;
+    const codeHtml=ui.inviteCode?`<div class="tg-invite-code"><div class="tg-helper">${esc(_t('group.inviteCodeFor','Invite code for'))} <strong dir="ltr">${esc(ui.inviteCode.email)}</strong></div><div class="tg-code-row"><code class="tg-code" dir="ltr">${esc(ui.inviteCode.code)}</code><button type="button" class="tg-btn secondary" onclick="tripGroupCopyCode()">${esc(_t('group.copyCode','Copy code'))}</button></div><div class="tg-helper">${esc(_t('group.localCodeNote',"Email delivery isn't set up in local mode. Share this code with them yourself. It expires in 7 days."))}</div></div>`:'';
+    inviteCard=`<section class="tg-card" id="tgInviteCard">
+      <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.inviteTitle','Invite by email'))}</h3></div>
+      <p class="tg-helper">${esc(_t('group.inviteHelp','Choose what they can do, then send an invite.'))}</p>
+      <label class="tg-field"><span>${esc(_t('group.emailLabel','Email address'))}</span><input id="settingsInviteEmail" type="email" autocomplete="email" dir="ltr" placeholder="friend@example.com" value="${esc(drafts.inviteEmail||'')}" oninput="_tgDraft('inviteEmail',this.value)"></label>
+      <label class="tg-field"><span>${esc(_t('group.roleLabel','Role'))}</span><select id="settingsInviteRole" onchange="_tgDraft('inviteRole',this.value)"><option value="editor" ${(drafts.inviteRole||'editor')==='editor'?'selected':''}>${esc(_t('group.canEdit','Can edit'))}</option><option value="viewer" ${drafts.inviteRole==='viewer'?'selected':''}>${esc(_t('group.canView','Can view'))}</option></select></label>
+      <button type="button" class="tg-btn primary tg-block" id="settingsInviteBtn" onclick="settingsInviteMember()" ${busy?'disabled':''}>${esc(busy?_t('group.inviting','Inviting…'):_t('group.inviteBtn','Invite to this trip'))}</button>
+      ${codeHtml}
+    </section>`;
+  }else{
+    inviteCard=`<section class="tg-card"><div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.inviteTitle','Invite by email'))}</h3></div><p class="tg-helper">${esc(_t('group.ownerOnly',"Only the trip owner can send new invites. Ask them to add someone to this trip."))}</p></section>`;
+  }
+  const joinBusy=grp.busyKey==='accept'||grp.busy;
+  return `<div class="tg-panel" data-tg-panel="people">
+    ${_tgPanelMessageHtml(grp,'people')}
+    <div class="tg-grid-2">
+      <section class="tg-card" id="tgMembersCard">
+        <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.inThisGroup','In this group'))}</h3><span class="tg-meta">${members.length} ${esc(members.length===1?_t('group.person','person'):_t('group.people','people'))}</span></div>
+        <div class="tg-member-list">${memberHtml}</div>
+        ${pendingHtml}
+      </section>
+      <div class="tg-stack">
+        ${inviteCard}
+        <section class="tg-card">
+          <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.joinTitle','Join with a code'))}</h3></div>
+          <p class="tg-helper">${esc(_t('group.joinHelp','Have an invite code from someone else? Paste it here to join.'))}</p>
+          <label class="tg-field"><span>${esc(_t('group.codeLabel','Invite code'))}</span><input id="settingsInviteCode" type="text" dir="ltr" placeholder="${esc(_t('group.codePh','Paste invite code'))}" value="${esc(drafts.inviteCode||'')}" oninput="_tgDraft('inviteCode',this.value)"></label>
+          <button type="button" class="tg-btn secondary tg-block" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()" ${joinBusy?'disabled':''}>${esc(joinBusy?_t('group.joining','Joining…'):_t('group.joinBtn','Join trip'))}</button>
+        </section>
+      </div>
+    </div>
+  </div>`;
+}
+function _tgDiscussionPanelHtml(grp,myMember,isOwner){
+  const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
+  const comments=grp.comments||[];
+  const list=comments.length?comments.map((c,i)=>{
+    const who=c.mine?_t('group.you','You'):c.email;
+    const canDel=c.mine||isOwner;
+    return `<div class="tg-comment" data-comment-id="${esc(c.id)}">
+      ${_tgAvatar(c.email||'?',i)}
+      <div class="tg-comment-main"><div class="tg-comment-meta"><strong>${esc(who)}</strong>${c.createdAt?` · <span>${esc(_tgShortTime(c.createdAt))}</span>`:''}</div><div class="tg-comment-body" dir="auto">${esc(c.body)}</div></div>
+      ${canDel?`<button type="button" class="tg-icon-danger" onclick="settingsDeleteComment('${esc(c.id)}')" aria-label="${esc(_t('group.deleteComment','Delete comment'))}" title="${esc(_t('group.deleteComment','Delete comment'))}">${icon('trash')}</button>`:''}
+    </div>`;
+  }).join(''):`<div class="tg-empty"><div class="tg-empty-title">${esc(_t('group.noCommentsTitle','No comments yet'))}</div><div class="tg-empty-text">${esc(_t('group.noCommentsText','Leave a note or ask a question for the group.'))}</div></div>`;
+  const busy=grp.busyKey==='comment';
+  return `<div class="tg-panel" data-tg-panel="discussion">
+    ${_tgPanelMessageHtml(grp,'discussion')}
+    <section class="tg-card">
+      <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.commentsTitle','Comments'))}</h3><span class="tg-meta">${comments.length}</span></div>
+      <div class="tg-composer">
+        <input id="settingsCommentInput" type="text" maxlength="1000" placeholder="${esc(_t('group.commentPh','Write a comment for the group'))}" aria-label="${esc(_t('group.commentPh','Write a comment for the group'))}" value="${esc(drafts.comment||'')}" oninput="_tgDraft('comment',this.value)">
+        <button type="button" class="tg-btn primary" id="settingsCommentPostBtn" onclick="settingsAddComment()" ${busy?'disabled':''}>${esc(busy?_t('group.posting','Posting…'):_t('group.postBtn','Post comment'))}</button>
+      </div>
+      <div class="tg-comment-list" id="settingsCommentList">${list}</div>
+    </section>
+  </div>`;
+}
+function _tgVotesPanelHtml(grp,myMember,isOwner){
+  const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
+  const topics=grp.voteTopics||[];
+  const cards=topics.map(t=>{
+    const counts=Array.isArray(t.counts)?t.counts:[];
+    const total=counts.reduce((a,c)=>a+(Number(c.count)||0),0)||Number(t.totalVotes||0);
+    const rows=counts.map(c=>{
+      const count=Number(c.count)||0; const pct=total>0?Math.round(count/total*100):0;
+      const lead=t.winner&&String(c.choice).toLowerCase()===String(t.winner).toLowerCase();
+      return `<div class="tg-choice-row"><div class="tg-choice-head"><span>${esc(_tgTitle(c.choice))}</span><span>${count} ${esc(count===1?_t('group.vote','vote'):_t('group.votes','votes'))} · ${pct}%</span></div><div class="tg-bar" role="img" aria-label="${esc(_tgTitle(c.choice))}: ${count} / ${total}"><div class="tg-bar-fill${lead?' is-lead':''}${t.tie?' is-tie':''}" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+    const status=t.tie?`<span class="tg-chip is-warn">${esc(_t('group.tied','Tied'))}</span>`:(t.winner?`<span class="tg-chip is-owner">${esc(_t('group.leading','Leading'))}: ${esc(_tgTitle(t.winner))}</span>`:'');
+    const isPlanTopic=['plan','scenario','scenario compare','which plan'].includes(String(t.optionRef||'').trim().toLowerCase());
+    const canApply=isPlanTopic && !t.tie && t.winner && myMember && (myMember.role==='owner'||myMember.role==='editor') && ['value','balanced','experience'].includes(String(t.winner||'').trim().toLowerCase());
+    const applyBtn=canApply?`<div class="tg-vote-actions"><button type="button" class="tg-btn primary" id="settingsApplyVoteBtn" onclick="settingsApplyVoteWinner('${esc(t.optionRef)}','${esc(t.winner)}')">${esc(_t('group.applyPlan','Apply winning plan'))}: ${esc(_tgTitle(t.winner))}</button></div>`:'';
+    return `<section class="tg-card tg-vote" data-vote-topic="${esc(t.optionRef)}"><div class="tg-card-head"><h3 class="tg-card-title">${esc(_tgTitle(t.optionRef))}</h3><div class="tg-vote-tags">${status}<span class="tg-meta">${total} ${esc(total===1?_t('group.vote','vote'):_t('group.votes','votes'))}</span></div></div><div class="tg-choice-list">${rows||`<span class="tg-helper">${esc(_t('group.noVotesYet','No votes yet.'))}</span>`}</div>${applyBtn}</section>`;
+  }).join('');
+  const empty=!topics.length?`<div class="tg-empty"><div class="tg-empty-title">${esc(_t('group.noVotesTitle','No votes yet'))}</div><div class="tg-empty-text">${esc(_t('group.noVotesText','Start a vote below with a topic like plan or hotel.'))}</div></div>`:'';
+  const busy=grp.busyKey==='vote';
+  return `<div class="tg-panel" data-tg-panel="votes">
+    ${_tgPanelMessageHtml(grp,'votes')}
+    <div class="tg-stack">${empty}${cards}
+      <section class="tg-card">
+        <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.addVote','Add a vote'))}</h3></div>
+        <p class="tg-helper">${esc(_t('group.addVoteHelp','Use the same topic name as the group — for example plan or hotel — so your votes are counted together.'))}</p>
+        <div class="tg-form-row">
+          <label class="tg-field"><span>${esc(_t('group.voteTopic','Vote topic'))}</span><input id="settingsVoteTopic" type="text" placeholder="${esc(_t('group.voteTopicPh','e.g. hotel or plan'))}" value="${esc(drafts.voteTopic||'')}" oninput="_tgDraft('voteTopic',this.value)"></label>
+          <label class="tg-field"><span>${esc(_t('group.yourChoice','Your choice'))}</span><input id="settingsVoteChoice" type="text" placeholder="${esc(_t('group.yourChoicePh','e.g. Hotel Arts or Balanced'))}" value="${esc(drafts.voteChoice||'')}" oninput="_tgDraft('voteChoice',this.value)"></label>
+        </div>
+        <div class="tg-form-actions"><button type="button" class="tg-btn accent" id="settingsVoteBtn" onclick="settingsCastVote()" ${busy?'disabled':''}>${esc(busy?_t('group.saving','Saving…'):_t('group.saveVote','Save vote'))}</button></div>
+      </section>
+    </div>
+  </div>`;
+}
+function _tgConfirmationsPanelHtml(grp){
+  const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
+  const addr=grp.inboundPath?(location.origin+grp.inboundPath):'';
+  const rotateHtml=ui.confirmRotate?`<div class="tg-confirm"><span>${esc(_t('group.resetConfirm','Reset the forwarding address? The current one will stop working immediately.'))}</span><div class="tg-confirm-btns"><button type="button" class="tg-btn ghost" onclick="tripGroupCancelRotate()">${esc(_t('group.cancel','Cancel'))}</button><button type="button" class="tg-btn danger" onclick="settingsRotateInbound()">${esc(_t('group.resetShort','Reset address'))}</button></div></div>`:`<button type="button" class="tg-btn ghost tg-danger-text" id="settingsRotateInboundBtn" onclick="tripGroupAskRotate()">${esc(_t('group.resetAddress','Reset forwarding address'))}</button>`;
+  const importBusy=grp.busyKey==='import';
+  const inboundMsg=grp.inboundMessage||'';
+  const inboundHtml=inboundMsg?`<div id="settingsInboundResult" class="tg-notice is-${esc(grp.inboundKind||'info')}" data-testid="settings-inbound-result" role="status">${esc(inboundMsg)}${grp.inboundKind==='ok'?` <button type="button" class="tg-link-btn" onclick="tripGroupOpenInbox()">${esc(_t('group.openInbox','Open Booking Inbox'))}</button>`:''}</div>`:`<div id="settingsInboundResult" class="sr-only" data-testid="settings-inbound-result" role="status" aria-live="polite"></div>`;
+  return `<div class="tg-panel" data-tg-panel="confirmations">
+    <div class="tg-stack">
+      <section class="tg-card">
+        <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.forwardTitle','Forwarding address'))}</h3></div>
+        <p class="tg-helper">${esc(_t('group.forwardHelp',"Forward booking confirmation emails to this private address. TripWise reads them and saves the booking to this trip's Booking Inbox."))}</p>
+        ${addr?`<div class="tg-address-row"><code class="tg-address" dir="ltr">${esc(addr)}</code><button type="button" class="tg-btn secondary" onclick="tripGroupCopyAddress()">${esc(_t('group.copyAddress','Copy address'))}</button></div>`:`<div class="tg-notice is-warn">${esc(_t('group.noAddress',"Forwarding address isn't ready yet. Reopen the group to try again."))}</div>`}
+        ${rotateHtml}
+      </section>
+      <section class="tg-card">
+        <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.pasteTitle','Paste a confirmation'))}</h3></div>
+        <p class="tg-helper">${esc(_t('group.pasteHelp','Or paste the text of a booking confirmation and TripWise will pull out the confirmation code, dates and total.'))}</p>
+        <label class="tg-field"><span>${esc(_t('group.emailTextLabel','Confirmation email text'))}</span><textarea id="settingsInboundText" rows="4" dir="auto" placeholder="${esc(_t('group.pastePh','Paste the confirmation email — include the confirmation code, dates and total.'))}" oninput="_tgDraft('inboundText',this.value)">${esc(drafts.inboundText||'')}</textarea></label>
+        <div class="tg-form-actions"><button type="button" class="tg-btn accent" id="settingsInboundImportBtn" onclick="settingsImportForwardedEmail()" ${importBusy?'disabled':''}>${esc(importBusy?_t('group.reading','Reading…'):_t('group.importBtn','Import confirmation'))}</button></div>
+        ${inboundHtml}
+      </section>
+    </div>
+  </div>`;
+}
+function _tripGroupGateHtml(acct,grp){
+  const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
+  const tripId=S._serverTripId||'';
+  if(!acct.user){
+    return `<div class="tg-gate" data-gate="signed-out"><div class="tg-gate-ico">${icon('users')}</div><h3 class="tg-gate-title">${esc(_t('group.gateSignedOutTitle','Plan this trip together'))}</h3><p class="tg-gate-text">${esc(_t('group.gateSignedOutText','Sign in to invite people, discuss changes and vote on this trip. Solo planning stays account-free.'))}</p><button type="button" class="tg-btn primary" onclick="tripGroupGoToAccount()">${esc(_t('group.openAccount','Open Account & sync'))}</button><p class="tg-gate-foot">${esc(_t('group.gateSignedOutFoot','Your trip stays on this device until you choose to share it.'))}</p></div>`;
+  }
+  if(!tripId){
+    return `<div class="tg-gate" data-gate="unsaved"><div class="tg-gate-ico">${icon('save')}</div><h3 class="tg-gate-title">${esc(_t('group.gateUnsavedTitle','Save this trip first'))}</h3><p class="tg-gate-text">${esc(_t('group.gateUnsavedText','Groups belong to a saved trip. Save this trip, then reopen Plan together to invite people.'))}</p><button type="button" class="tg-btn primary" onclick="tripGroupSave()">${esc(_t('group.saveTrip','Save trip'))}</button></div>`;
+  }
+  if(grp.error && grp.loadedFor===tripId){
+    return `<div class="tg-gate" data-gate="error"><div class="tg-gate-ico">${icon('warning')}</div><h3 class="tg-gate-title">${esc(_t('group.gateErrorTitle',"Couldn't load this trip group"))}</h3><p class="tg-gate-text">${esc(_t('group.gateErrorText','Your trip is safe on this device. Check your connection and try again.'))}</p><p class="tg-helper">${esc(grp.error)}</p><button type="button" class="tg-btn primary" onclick="tripGroupRetry()">${esc(_t('group.tryAgain','Try again'))}</button></div>`;
+  }
+  const myEmail=(acct.user && acct.user.email||'').toLowerCase();
+  const myMember=(grp.members||[]).find(m=>(m.email||'').toLowerCase()===myEmail || (acct.user && m.userId===acct.user.id));
+  if(grp.loadedFor===tripId && (grp.members||[]).length && !myMember){
+    return `<div class="tg-gate" data-gate="non-member"><div class="tg-gate-ico">${icon('users')}</div><h3 class="tg-gate-title">${esc(_t('group.gateNonMemberTitle','This trip already has a group'))}</h3><p class="tg-gate-text">${esc(_t('group.gateNonMemberText','Ask the owner for an invite code, then enter it here to join.'))}</p><label class="tg-field"><span>${esc(_t('group.codeLabel','Invite code'))}</span><input id="settingsInviteCode" type="text" dir="ltr" value="${esc(drafts.inviteCode||'')}" oninput="_tgDraft('inviteCode',this.value)"></label><button type="button" class="tg-btn primary" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()">${esc(_t('group.joinBtn','Join trip'))}</button></div>`;
+  }
+  return null;
+}
+function _tripGroupBodyHtml(acct){
+  const g=_groupState();
+  const gate=_tripGroupGateHtml(acct,g);
+  if(gate){ return {html:gate, state:'gate'}; }
+  const ui=_tripGroupUI(); const tab=ui.tab||'people';
+  const myEmail=(acct.user && acct.user.email||'').toLowerCase();
+  const myMember=(g.members||[]).find(m=>(m.email||'').toLowerCase()===myEmail || (acct.user && m.userId===acct.user.id));
+  const isOwner=!!(myMember && myMember.role==='owner');
+  const canInvite=isOwner || !(g.members||[]).length;
+  let panel='';
+  if(tab==='discussion') panel=_tgDiscussionPanelHtml(g,myMember,isOwner);
+  else if(tab==='votes') panel=_tgVotesPanelHtml(g,myMember,isOwner);
+  else if(tab==='confirmations') panel=_tgConfirmationsPanelHtml(g);
+  else panel=_tgPeoplePanelHtml(g,acct,myMember,isOwner,canInvite);
+  return {html:panel, state:'room'};
 }
 
 function renderSettingsModal(){
@@ -610,72 +867,6 @@ function renderSettingsModal(){
         </div>
       </div>`).join('');
 
-  const grp=_groupState();
-  const myEmail=(acct.user && acct.user.email || '').toLowerCase();
-  const myMember=grp.members.find(m => (m.email||'').toLowerCase() === myEmail);
-  const isOwner=!!(myMember && myMember.role === 'owner');
-  let groupBodyHtml='';
-  if(!acct.user){
-    groupBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Sign in above to invite people to your trip and see who is joining.</span></div>`;
-  }else if(!S._serverTripId){
-    groupBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Open or save a trip first — then you can invite people into it here.</span></div>`;
-  }else{
-    const memberRows=(grp.members||[]).map(m=>{
-      const canManage=isOwner && m.role !== 'owner';
-      return `<div class="settings-member-row" data-member-email="${esc(m.email)}" style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
-        <span><strong>${esc(m.email)}</strong></span>
-        ${canManage
-          ? `<span style="display:flex;gap:6px;align-items:center"><select data-member-role="${esc(m.userId)}" onchange="settingsChangeMemberRole('${esc(m.userId)}', this.value)" aria-label="Role for ${esc(m.email)}"><option value="editor" ${m.role==='editor'?'selected':''}>Can edit</option><option value="viewer" ${m.role==='viewer'?'selected':''}>Can view</option></select><button type="button" class="btn small" onclick="settingsRemoveMember('${esc(m.userId)}')">Remove</button></span>`
-          : `<span class="chip">${m.role==='owner'?'Owner':(m.role==='editor'?'Can edit':'Can view')}</span>`}
-      </div>`;
-    }).join('');
-    const pendingHtml=(grp.pending||[]).length ? `<div class="muted" style="font-size:12.5px;margin-top:6px">Waiting for: ${grp.pending.map(p=>esc(p.email)+' ('+(p.role==='editor'?'Can edit':'Can view')+')').join(', ')}</div>` : '';
-    groupBodyHtml=`
-      <div class="settings-subpanel context-panel">${_ICON_INFO}<span>This trip: <strong>${(grp.members||[]).length}</strong> member(s). Invite by email; you can choose Can edit or Can view. You can also paste an invite code from someone else.</span></div>
-      <div style="margin:8px 0">${memberRows || '<span class="muted">No members yet — inviting someone will make you the owner.</span>'}${pendingHtml}</div>
-      <div class="settings-form-grid">
-        <label>Invite email<input id="settingsInviteEmail" type="email" placeholder="friend@example.com"></label>
-        <label>Role<select id="settingsInviteRole"><option value="editor">Can edit</option><option value="viewer">Can view</option></select></label>
-      </div>
-      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsInviteBtn" onclick="settingsInviteMember()" ${grp.busy?'disabled':''}>Invite to this trip</button></div>
-      <div class="settings-form-grid">
-        <label>Invite code<input id="settingsInviteCode" type="text" placeholder="Paste invite code from email"></label>
-      </div>
-      <div class="settings-data-actions"><button type="button" class="btn small" id="settingsAcceptInviteBtn" onclick="settingsAcceptInvite()" ${grp.busy?'disabled':''}>Accept invite</button></div>
-      <div class="settings-group-sub" id="settingsGroupComments" style="margin-top:10px">
-        <div class="label" style="margin-bottom:4px"><strong>Comments</strong></div>
-        <div id="settingsCommentList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
-          ${(grp.comments||[]).length ? grp.comments.map(c=>`<div class="spend-row" data-comment-id="${esc(c.id)}"><span><strong>${esc(c.email)}</strong>: ${esc(c.body)}</span>${c.mine||isOwner?`<button type="button" class="btn small" onclick="settingsDeleteComment('${esc(c.id)}')">Delete</button>`:''}</div>`).join('') : '<span class="muted" style="font-size:12.5px">No comments yet.</span>'}
-        </div>
-        <div class="spend-quick">
-          <input id="settingsCommentInput" type="text" placeholder="Write a comment for the group" aria-label="Group comment">
-          <button type="button" class="btn small" id="settingsCommentPostBtn" onclick="settingsAddComment()">Post comment</button>
-        </div>
-      </div>
-      <div class="settings-group-sub" id="settingsGroupVotes" style="margin-top:10px">
-        <div class="label" style="margin-bottom:4px"><strong>Group vote</strong></div>
-        <div id="settingsVoteList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
-          ${(grp.voteTopics||[]).length ? grp.voteTopics.map(t=>{
-            const isPlanTopic = ['plan','scenario','scenario compare','which plan'].includes(String(t.optionRef||'').trim().toLowerCase());
-            const canApply = isPlanTopic && !t.tie && t.winner && myMember && (myMember.role === 'owner' || myMember.role === 'editor') && ['value','balanced','experience'].includes(String(t.winner||'').trim().toLowerCase());
-            return `<div class="muted" style="font-size:12.5px" data-vote-topic="${esc(t.optionRef)}"><strong>${esc(t.optionRef)}</strong>: ${(t.counts||[]).map(c=>esc(c.choice)+' ('+c.count+')').join(', ')}${t.tie?' — tie':(t.winner?' — leading: '+esc(t.winner):'')}${canApply?` <button type="button" class="btn small" id="settingsApplyVoteBtn" onclick="settingsApplyVoteWinner('${esc(t.optionRef)}','${esc(t.winner)}')">Apply winning plan: ${esc(t.winner)}</button>`:''}</div>`;
-          }).join('') : '<span class="muted" style="font-size:12.5px">No votes yet.</span>'}
-        </div>
-        <div class="settings-form-grid">
-          <label>Vote topic<input id="settingsVoteTopic" type="text" placeholder="e.g. hotel or plan"></label>
-          <label>Your choice<input id="settingsVoteChoice" type="text" placeholder="e.g. Hotel Arts or Balanced"></label>
-        </div>
-        <div class="settings-data-actions"><button type="button" class="btn small" id="settingsVoteBtn" onclick="settingsCastVote()">Save vote</button></div>
-      </div>
-      <div class="settings-group-sub" id="settingsInbound" style="margin-top:10px">
-        <div class="label" style="margin-bottom:4px"><strong>Forward booking confirmations</strong></div>
-        <div class="muted" style="font-size:12.5px">Your email service can POST forwarded confirmation emails to this trip's private address. Locally, paste the confirmation email text here and press Import.</div>
-        ${grp.inboundPath ? `<div class="muted" style="font-size:12px;margin:4px 0;word-break:break-all"><code>${esc(window.location.origin + grp.inboundPath)}</code></div><div class="settings-data-actions"><button type="button" class="btn small" id="settingsRotateInboundBtn" onclick="settingsRotateInbound()">New forwarding code</button></div>` : '<div class="muted" style="font-size:12.5px">Forwarding code is not ready.</div>'}
-        <textarea id="settingsInboundText" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Paste confirmation email text (confirmation code, dates, total)"></textarea>
-        <div class="settings-data-actions"><button type="button" class="btn small" id="settingsInboundImportBtn" onclick="settingsImportForwardedEmail()">Import forwarded email</button></div>
-        <div id="settingsInboundResult" class="muted settings-test-result" data-testid="settings-inbound-result">${esc(_st(grp.inboundMessage || ''))}</div>
-      </div>`;
-  }
   const syncUI=_syncState();
   const pendingSync = S._serverTripId && window.TripStore && TripStore.getPendingSync ? TripStore.getPendingSync(S._serverTripId) : null;
   let syncBodyHtml='';
@@ -767,7 +958,7 @@ function renderSettingsModal(){
         <button type="button" class="btn small" id="settingsSaveAffiliateBtn" onclick="saveAffiliateTags()">Save partner tags</button>
       </div>
       <div id="settingsAffiliateResult" class="muted settings-test-result" data-testid="settings-affiliate-result" role="status" aria-live="polite"></div>`;
-  const langChoices=[['en','English'],['ru','Русский'],['he','עברית'],['zh','简体中文']].map(([code,label])=>`<button type="button" class="sc-choice${_loc===code?' is-active':''}" role="radio" aria-checked="${_loc===code}" data-locale="${code}" onclick="settingsSetLocale('${code}')"><span>${label}</span><span class="sc-choice-code">${code.toUpperCase()}</span><span class="sc-choice-check" aria-hidden="true"></span></button>`).join('');
+  const langChoices=[['en','English'],['zh','简体中文'],['ru','Русский'],['he','עברית']].map(([code,label])=>`<button type="button" class="sc-choice${_loc===code?' is-active':''}" role="radio" aria-checked="${_loc===code}" data-locale="${code}" onclick="settingsSetLocale('${code}')"><span>${label}</span><span class="sc-choice-code">${code.toUpperCase()}</span><span class="sc-choice-check" aria-hidden="true"></span></button>`).join('');
   const accountDeleteHtml=ui.confirm==='delete-account' ? `
       <div class="review-warning">${esc(_t('settings.deleteConfirm','Delete this account and its trips? This cannot be undone.'))}
         <div class="settings-data-actions">
@@ -799,6 +990,15 @@ function renderSettingsModal(){
       </div>
     </section>
 
+    <section class="settings-pane" data-settings-pane="memory" ${active==='memory'?'':'hidden'}>
+      <div class="sc-card" id="settingsMemory">
+        <div class="sc-helper">${esc(_t('settings.memoryNote','Preferences and notes TripWise uses to personalize future plans. Stored with your data on this device only.'))}</div>
+        <div id="memoryContent" class="memory-modal memory-inline" data-testid="memory-inline">
+          <div class="muted memory-inline-loading">${esc(_t('settings.memoryLoading','Loading memories…'))}</div>
+        </div>
+      </div>
+    </section>
+
     <section class="settings-pane" data-settings-pane="account" ${active==='account'?'':'hidden'}>
       <div class="sc-card" id="settingsAccount">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.account','Account'))}</h4><span class="sc-chip ${acct.user?'ok':''}">${acct.user?esc(_t('settings.signedIn','Signed in')):esc(_t('settings.optional','Optional'))}</span></div>
@@ -813,20 +1013,13 @@ function renderSettingsModal(){
       </div>
     </section>
 
-    <section class="settings-pane" data-settings-pane="group" ${active==='group'?'':'hidden'}>
-      <div class="sc-card" id="settingsTripGroup">
-        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.tripGroup","Trip group"))}</h4><span class="sc-chip">${esc(_t('settings.planTogether','Plan together'))}</span></div>
-        ${groupBodyHtml}
-        <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result" role="status" aria-live="polite">${esc(_st(grp.message || grp.error || ''))}</div>
-      </div>
-    </section>
-
     <section class="settings-pane" data-settings-pane="region" ${active==='region'?'':'hidden'}>
       <div class="sc-card" id="settingsLanguage">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.language.title','Language'))}</h4><span class="sc-chip">${_loc.toUpperCase()}</span></div>
         <div class="sc-choice-grid" role="radiogroup" aria-label="${esc(_t('settings.language.title','Language'))}">${langChoices}</div>
         <select id="settingsLanguageSelect" class="sc-native-fallback" data-testid="settings-language-select" tabindex="-1" aria-hidden="true" onchange="setLocale(this.value)">${typeof localeOptionsHtml === 'function' ? localeOptionsHtml(_loc) : ''}</select>
         <div class="sc-helper">${esc(_t('settings.language.note','Changes the interface right away. Some trip details and AI answers may still be in English.'))}</div>
+        <div class="sc-helper">${esc(_t('settings.language.formatNote','Date, number and currency formatting follows the selected language.'))}</div>
         <div class="sc-preview" data-testid="locale-preview"><strong>${esc(_t('settings.language.preview','Date, number and currency format preview'))}:</strong> ${_previewHtml}</div>
       </div>
       <div class="sc-card" id="settingsUnits">
@@ -893,15 +1086,6 @@ function renderSettingsModal(){
           <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
         </div>
       </div>
-      <div class="sc-card" id="settingsUtilities">
-        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("tools.groupMemory","Memory & feedback"))}</h4><span class="sc-chip">Travel preferences</span></div>
-        <div class="sc-helper">${esc(_t("settings.utilitiesNote","Travel preferences used in future plans and feedback about TripWise — kept with your data only."))}</div>
-        <div class="settings-data-actions">
-          <button type="button" class="btn small" id="memoryOpenBtn" onclick="settingsOpenUtility('memory')">${esc(_t("tools.memory","For You — Memory"))}</button>
-          <button type="button" class="btn small" id="debriefOpenBtn" onclick="settingsOpenUtility('debrief')">${esc(_t("tools.saveMemory","Save a memory"))}</button>
-          <button type="button" class="btn small" id="feedbackOpenBtn" onclick="settingsOpenUtility('feedback')">${esc(_t("feedback.button","Send feedback"))}</button>
-        </div>
-      </div>
       <div class="sc-card" id="settingsAffiliate">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.affiliate","Booking partner tags"))}</h4><span class="sc-chip ${affiliateConfigured?'accent':''}">${affiliateConfigured?'Tags set':'No partner tags'}</span></div>
         ${_settingsDisclosure('affiliate', esc(_t('settings.partnerTags','Partner tags')), `<span class="sc-chip">${affiliateConfigured?'Configured':'Optional'}</span>`, affiliateBody, affiliateConfigured)}
@@ -909,6 +1093,7 @@ function renderSettingsModal(){
     </section>`;
   _settingsUpdateChrome();
   if(typeof translateDom==='function') translateDom(el);
+  if(active==='memory' && typeof window.loadMemories==='function') setTimeout(()=>{ try{ window.loadMemories(); }catch(_){} }, 0);
 }
 
 function _downloadJsonFile(obj, filename){
@@ -1199,3 +1384,57 @@ async function sendTestNotification(){
 
 // Restore saved settings on page load
 _loadSettings();
+
+function _refreshGroupUI(){
+  const sm = document.getElementById('settingsModal');
+  if(sm && sm.style.display !== 'none'){ renderSettingsModal(); return; }
+  const tg = document.getElementById('tripGroupModal');
+  if(tg && tg.style.display !== 'none') renderTripGroupModal();
+}
+function renderTripGroupModal(){
+  const shell = document.getElementById('tripGroupShell');
+  const el = document.getElementById('tripGroupContent');
+  const tabs = document.getElementById('tripGroupTabs');
+  const live = document.getElementById('tripGroupLive');
+  if(!el) return;
+  const grp = _groupState(); const acct = _accountState(); const ui = _tripGroupUI();
+  const res = _tripGroupBodyHtml(acct);
+  if(shell){ shell.dataset.state = res.state; shell.dataset.tab = ui.tab || 'people'; }
+  el.innerHTML = res.html;
+  if(tabs){
+    if(res.state === 'room'){ tabs.hidden = false; tabs.innerHTML = _tripGroupTabsHtml(grp, ui.tab || 'people'); }
+    else { tabs.hidden = true; tabs.innerHTML = ''; }
+  }
+  if(res.state === 'room'){
+    el.setAttribute('role','tabpanel'); el.setAttribute('aria-labelledby','tripGroupTab-'+(ui.tab||'people')); el.removeAttribute('aria-label');
+  }else{
+    const groupTitle = typeof _t==='function' ? _t("settings.tripGroup") : _tgT('settings.tripGroup','Trip group');
+    el.removeAttribute('role'); el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', groupTitle);
+  }
+  if(live){ const msg = ui.message || grp.message || grp.error || ''; if(msg && !ui.messageTab) ui.messageTab = ui.tab || 'people'; live.textContent = _st(grp.message || msg || ''); }
+  if(typeof translateDom === 'function') translateDom(el);
+  const focusId = ui.focusAfter; ui.focusAfter = '';
+  if(focusId){ setTimeout(()=>{ const f=document.getElementById(focusId); if(f && typeof f.focus==='function') f.focus({preventScroll:true}); },30); }
+}
+async function openTripGroupModal(){
+  const ui = _tripGroupUI(); ui.tab='people'; ui.confirmRemove=''; ui.confirmRotate=false; ui.message=''; ui.messageKind=''; ui.messageTab=''; ui.focusAfter='';
+  const g = _groupState(); g.loading=true; g.error='';
+  openModal('tripGroupModal');
+  const shell = document.getElementById('tripGroupShell'); if(shell) shell.dataset.state='loading';
+  const el = document.getElementById('tripGroupContent');
+  if(el) el.innerHTML = `<div class="tg-gate" data-gate="loading" aria-busy="true"><div class="tg-spinner" aria-hidden="true"></div><p class="tg-gate-text">${esc(_tgT('group.loading','Opening your trip room...'))}</p></div>`;
+  try{
+    if(typeof loadAccountState === 'function') await loadAccountState();
+    else await loadTripGroupState();
+  }catch(_){}
+  g.loading=false;
+  renderTripGroupModal();
+  setTimeout(()=>{ if(shell && typeof shell.focus==='function') shell.focus({preventScroll:true}); },30);
+}
+function closeTripGroupModal(){
+  const ui = _tripGroupUI(); ui.confirmRemove=''; ui.confirmRotate=false; ui.inviteCode=null;
+  closeModal('tripGroupModal');
+}
+window.openTripGroupModal = openTripGroupModal;
+window.closeTripGroupModal = closeTripGroupModal;
+window.renderTripGroupModal = renderTripGroupModal;

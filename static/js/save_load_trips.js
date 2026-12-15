@@ -5,52 +5,127 @@ function getSavedTrips() {
   try { return JSON.parse(localStorage.getItem(_SAVE_KEY) || '[]'); } catch { return []; }
 }
 
-function saveTrip() {
+function _newTripLocalId() {
+  return 'local_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+function _ensureTripEntryLocalId(idx) {
+  const saves = getSavedTrips();
+  if (!saves[idx]) return null;
+  if (!saves[idx].localId) {
+    saves[idx].localId = _newTripLocalId();
+    try { localStorage.setItem(_SAVE_KEY, JSON.stringify(saves)); } catch (_) {}
+  }
+  return saves[idx].localId;
+}
+async function saveTrip() {
   if (S._richDemo) {
     showToast('Demo trip is already saved in My Trips');
     return;
   }
-  const dest = S.selectedDest != null ? S.destinations[S.selectedDest] : null;
-  const name = dest ? `${dest.name}, ${dest.country}` : 'My Trip';
-  const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : { ...S };
-  const saves = getSavedTrips();
-  const now = new Date();
-  const entry = {
-    name,
-    date: `${fmtDate(S.budget.dateFrom)} — ${fmtDate(S.budget.dateTo)}`,
-    tripDateFrom: S.budget.dateFrom,
-    tripDateTo: S.budget.dateTo,
-    savedAt: now.toLocaleString(),
-    savedAtIso: now.toISOString(),
-    mode: ['jiuwenswarm', 'openjiuwen', 'sample'].includes(S.serverMode) ? S.serverMode : '',
-    state: snap,
-    serverId: S._serverTripId || null,
-    revisionSeq: S._serverRevisionSeq || null,
-  };
-  saves.unshift(entry);
-  if (saves.length > 12) saves.pop();
+  if (S._tripSaving) return;
+  S._tripSaving = true;
+  const _u = s => typeof uiText === "function" ? uiText(s) : s;
+  const btn = document.getElementById('saveTripBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = `${icon("save")} ${_u("Saving…")}`;
+  }
   try {
+    const dest = S.selectedDest != null ? S.destinations[S.selectedDest] : null;
+    const name = dest ? `${dest.name}, ${dest.country}` : 'My Trip';
+    const snap = typeof _compactSnapshot === "function" ? _compactSnapshot() : { ...S };
+    const saves = getSavedTrips();
+    const now = new Date();
+    const mode = ['jiuwenswarm', 'openjiuwen', 'sample'].includes(S.serverMode) ? S.serverMode : '';
+    let idx = -1;
+    if (S._savedEntryId) idx = saves.findIndex(s => s && s.localId === S._savedEntryId);
+    if (idx < 0 && S._serverTripId) idx = saves.findIndex(s => s && s.serverId === S._serverTripId);
+    const base = idx >= 0 ? saves[idx] : {};
+    const localId = base.localId || S._savedEntryId || _newTripLocalId();
+    const entry = {
+      ...base,
+      localId,
+      name,
+      date: `${fmtDate(S.budget.dateFrom)} — ${fmtDate(S.budget.dateTo)}`,
+      tripDateFrom: S.budget.dateFrom,
+      tripDateTo: S.budget.dateTo,
+      savedAt: now.toLocaleString(),
+      savedAtIso: now.toISOString(),
+      mode,
+      state: snap,
+      serverId: S._serverTripId || base.serverId || null,
+      revisionSeq: S._serverRevisionSeq || base.revisionSeq || null,
+    };
+    if (idx >= 0) saves[idx] = entry;
+    else { saves.unshift(entry); idx = 0; }
+    if (saves.length > 12) saves.length = 12;
     localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
-    const btn = document.getElementById('saveTripBtn');
+    S._savedEntryId = localId;
     if (btn) {
-      const _u=s=>typeof uiText==="function"?uiText(s):s;
       btn.innerHTML = `${icon("check")} ${_u("Saved!")}`;
       btn.classList.add('success');
-      setTimeout(() => { btn.innerHTML = `${icon("save")} ${_u("Save Trip")}`; btn.classList.remove('success'); }, 2200);
+      setTimeout(() => { if (btn) { btn.innerHTML = `${icon("save")} ${_u("Save Trip")}`; btn.classList.remove('success'); } }, 2200);
     }
     showToast('Trip saved to My Trips');
     // Mirror to the local SQLite Trip Library in the background (fallback stays local).
     if (window.TripLibrary) {
-      window.TripLibrary.saveLegacyTripToBackend(entry, 0).then(trip => {
-        if (trip) {
-          S._serverTripId = trip.id;
-          S._serverRevisionSeq = trip.revisionSeq || 1;
-        }
-      });
+      const saveIndex = idx;
+      const trip = await window.TripLibrary.saveLegacyTripToBackend(entry, saveIndex);
+      if (trip) {
+        S._serverTripId = trip.id;
+        S._serverRevisionSeq = trip.revisionSeq || 1;
+      }
     }
   } catch (e) {
     showToast('Could not save — storage is full.', 'error');
+  } finally {
+    S._tripSaving = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
   }
+}
+async function saveTripFromMyTrips() {
+  if (S._tripSaving) return;
+  const p = saveTrip();
+  renderSavedTripsList();
+  await p;
+  if (document.getElementById('savedTripsModal') && document.getElementById('savedTripsModal').style.display !== 'none') renderSavedTripsList();
+}
+function _currentTripIsSaved() {
+  if (S._richDemo) return true;
+  const saves = getSavedTrips();
+  if (S._savedEntryId && saves.some(s => s && s.localId === S._savedEntryId)) return true;
+  if (S._serverTripId) {
+    if (saves.some(s => s && s.serverId === S._serverTripId)) return true;
+    if ((S._serverTrips || []).some(t => t && t.id === S._serverTripId)) return true;
+    if (S._loadedFromSavedLibrary) return true;
+  }
+  return false;
+}
+function _currentTripDraft() {
+  if (_currentTripIsSaved()) return null;
+  const hasDest = S.selectedDest != null && S.destinations && S.destinations[S.selectedDest];
+  const hasItin = S.itinerary && typeof S.itinerary === 'object' && Object.keys(S.itinerary).length > 0;
+  const hasDates = Number(S.phase) >= 2 && S.budget && S.budget.dateFrom && S.budget.dateTo;
+  if (!hasDest && !hasItin && !hasDates) return null;
+  const dest = hasDest ? S.destinations[S.selectedDest] : null;
+  const name = dest ? `${dest.name}${dest.country ? ', ' + dest.country : ''}` : _tr('Untitled trip');
+  const dateText = (S.budget && S.budget.dateFrom && S.budget.dateTo) ? `${fmtDate(S.budget.dateFrom)} — ${fmtDate(S.budget.dateTo)}` : '';
+  return { name, dateText };
+}
+function _tripDraftCardHtml(d) {
+  const meta = d.dateText || _tr('Draft');
+  return `<section class="trips-draft" data-testid="trips-draft-card">
+    <div class="trips-draft-copy">
+      <div class="trips-draft-kicker">${esc(_tr('Current trip'))} <span class="trips-draft-badge">${esc(_tr('Not saved yet'))}</span></div>
+      <strong class="trips-draft-title">${esc(d.name)}</strong>
+      <span class="trips-draft-meta">${esc(meta)}</span>
+    </div>
+    <button type="button" class="trips-draft-save" id="draftSaveBtn" onclick="saveTripFromMyTrips()" ${S._tripSaving ? 'disabled' : ''}>${icon('save')} ${esc(_tr('Save to My Trips'))}</button>
+  </section>`;
 }
 
 function _tripSortTime(iso, fallback) {
@@ -86,6 +161,11 @@ const _TRIPS_STR = {
   'Drafts': ['Drafts', 'Черновики', 'טיוטות', '草稿'],
   'Past': ['Past', 'Прошедшие', 'שעברו', '过往'],
   'No trips saved yet': ['No trips saved yet', 'Сохранённых поездок пока нет', 'אין עדיין טיולים שמורים', '还没有保存的旅行'],
+  'Untitled trip': ['Untitled trip', 'Поездка без названия', 'טיול ללא שם', '未命名旅行'],
+  'Current trip': ['Current trip', 'Текущая поездка', 'הטיול הנוכחי', '当前旅行'],
+  'Not saved yet': ['Not saved yet', 'Ещё не сохранено', 'עדיין לא נשמר', '尚未保存'],
+  'Save to My Trips': ['Save to My Trips', 'Сохранить в «Мои поездки»', 'שמירה ב"הטיולים שלי"', '保存到「我的旅行」'],
+  'Saving…': ['Saving…', 'Сохраняем…', 'שומר…', '保存中…'],
   'Plan a trip, then choose Save Trip to keep it here.': ['Plan a trip, then choose Save Trip to keep it here.', 'Спланируйте поездку и нажмите «Сохранить поездку», чтобы она появилась здесь.', 'תכננו טיול ובחרו "שמירת הטיול" כדי לשמור אותו כאן.', '规划一段旅行后点击“保存旅行”，就会出现在这里。'],
   'No trips match “{q}”': ['No trips match “{q}”', 'По запросу «{q}» ничего не найдено', 'אין טיולים שתואמים ל־"{q}"', '没有与“{q}”匹配的旅行'],
   'Clear search': ['Clear search', 'Очистить поиск', 'ניקוי החיפוש', '清除搜索'],
@@ -434,14 +514,17 @@ function renderSavedTripsList() {
     const n = f === 'all' ? all.length : groupsAll[f].length;
     if (cnt) { cnt.textContent = String(n); btn.hidden = f !== 'all' && n === 0; }
   });
+  const draft = (typeof _currentTripDraft === 'function') ? _currentTripDraft() : null;
+  const showDraft = !!(draft && !ql && (filter === 'all' || filter === 'drafts'));
+  const draftHtml = showDraft ? _tripDraftCardHtml(draft) : '';
   if (!all.length) {
     if (heroEl) heroEl.innerHTML = '';
-    if (el) el.innerHTML = `<div class="trips-empty"><div class="trips-empty-icon">${icon('folder')}</div><h3 class="trips-empty-title">${esc(_tr('No saved trips yet'))}</h3><p class="trips-empty-desc">${esc(_tr('Plan a trip, then choose Save Trip to keep it here.'))}</p></div>`;
+    if (el) el.innerHTML = draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('folder')}</div><h3 class="trips-empty-title">${esc(_tr('No saved trips yet'))}</h3><p class="trips-empty-desc">${esc(_tr('Plan a trip, then choose Save Trip to keep it here.'))}</p></div>`;
     return;
   }
   if (!items.length) {
     if (heroEl) heroEl.innerHTML = '';
-    if (el) el.innerHTML = `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`;
+    if (el) el.innerHTML = draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`;
     return;
   }
   const heroTrip = (!filtered) ? groupsAll.upcoming[0] || null : null;
@@ -453,7 +536,7 @@ function renderSavedTripsList() {
   }
   const showGroups = filter === 'all' ? ['upcoming', 'drafts', 'past'] : [filter];
   const allHiddenKeys = new Set(listItems.map(t => t && t._key));
-  let html = '';
+  let html = draftHtml;
   const renderedKeys = new Set();
   showGroups.forEach(g => {
     const arr = (filter === 'all' ? groupsAll[g] : items.filter(t => _tripGroupOf(t) === g));
@@ -493,7 +576,10 @@ function _openRestoredLegacy(restored) {
 function loadSavedTrip(idx) {
   const saves = getSavedTrips(); if (!saves[idx]) return;
   const restored = typeof _restoreSnapshot === "function" ? _restoreSnapshot(saves[idx].state) : saves[idx].state;
+  S._savedEntryId = _ensureTripEntryLocalId(idx);
+  S._loadedFromSavedLibrary = true;
   if (saves[idx].serverId) { S._serverTripId = saves[idx].serverId; S._serverRevisionSeq = saves[idx].revisionSeq || null; }
+  else { S._serverTripId = null; S._serverRevisionSeq = null; }
   _openRestoredLegacy(restored);
 }
 
@@ -520,6 +606,8 @@ async function loadRichDemoTrip() {
     if (!ok) throw new Error('Rich demo snapshot unavailable');
     S._summaryToolsOpen = false;
     S._summaryView = 'overview';
+    S._savedEntryId = null;
+    S._loadedFromSavedLibrary = false;
     closeSavedTripsModal();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -537,6 +625,8 @@ async function loadServerTrip(id) {
     const trip = await window.TripLibrary.fetchServerTrip(id);
     const ok = await window.TripLibrary.restoreLegacyFromServer(trip);
     if (!ok) { showToast('This saved trip could not be opened in the trip screen.', 'error'); return; }
+    S._savedEntryId = null;
+    S._loadedFromSavedLibrary = true;
     closeSavedTripsModal();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -583,6 +673,7 @@ function saveActiveTripSnapshot() {
     if (!S.itinerary) return;
     const payload = {
       state: _compactSnapshot(),
+      localId: S._savedEntryId || null,
       serverId: S._serverTripId || null,
       revisionSeq: S._serverRevisionSeq || null,
       savedAtIso: new Date().toISOString(),
@@ -600,6 +691,8 @@ function restoreActiveTripOffline() {
     if (!payload || !payload.state) return false;
     const restored = typeof _restoreSnapshot === 'function' ? _restoreSnapshot(payload.state) : payload.state;
     Object.assign(S, restored);
+    S._savedEntryId = payload.localId || null;
+    S._loadedFromSavedLibrary = false;
     if (payload.serverId) S._serverTripId = payload.serverId;
     if (payload.revisionSeq) S._serverRevisionSeq = payload.revisionSeq;
     S.phase = 9;

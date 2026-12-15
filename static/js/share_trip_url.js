@@ -81,6 +81,11 @@ function _afterTripRestore(){
   S.agentEventLog=[]; S.agentStatus=""; S.loading=false; S.error=""; S.info="";
   S.editingFromSummary=false; S.lastFailedTask=null; S._confirmDeleteTrip=null;
   S.agentLogOpen=false; S.techLogOpen=false; S.ctxOpen=false;
+  if(window.TripStore){
+    if(typeof TripStore.syncInputFromLegacy==="function") TripStore.syncInputFromLegacy();
+    if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+    if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
+  }
   S.destImages=S.destImages||{}; S.destHeroImage=null;
   S.hotelImages=S.hotelImages||{}; S.carImages=S.carImages||{}; S.flightImages=S.flightImages||{}; S.attractionImages=S.attractionImages||{};
   S.weather=null; S.weatherStatus="loading"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
@@ -138,9 +143,10 @@ async function shareTrip(){
     await navigator.clipboard.writeText(url);
     const btn=document.getElementById('shareTripBtn');
     if(btn){
-      btn.innerHTML=`${icon("check")} Link Copied!`;
+      const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+      btn.innerHTML=`${icon("check")} ${esc(_t("trip.linkCopied","Link copied!"))}`;
       btn.classList.add('success');
-      setTimeout(()=>{btn.innerHTML=`${icon("share")} Share Link`;btn.classList.remove('success');},2500);
+      setTimeout(()=>{btn.innerHTML=`${icon("share")} ${esc(_t("trip.shareLink","Share trip link"))}`;btn.classList.remove('success');},2500);
     }
     showToast(`Share link copied · ${url.length.toLocaleString()} characters`);
   }catch(e){
@@ -165,6 +171,7 @@ async function _loadFromHash(){
     }
     const state=_restoreSnapshot(JSON.parse(json));
     Object.assign(S,state);
+    S._savedEntryId=null; S._loadedFromSavedLibrary=false; S._serverTripId=null; S._serverRevisionSeq=null;
     history.replaceState(null,'',location.pathname);
     _afterTripRestore();
     if(PHASES[S.phase]?.id==="summary"){ setTimeout(()=>{ fireConfetti(); startLocalTime(); startCountdown(); initTripMap(); },80); }

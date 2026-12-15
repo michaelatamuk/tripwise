@@ -62,8 +62,6 @@ function applyEventsOpenState(){
 function renderStepper(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const reachable=Math.max(S.maxPhase||0,S.phase);
-  const onManage=!!(S.phase===9 && S._summaryView==="manage");
-  const canManage=reachable>=9 || !!S.itinerary;
   const activeStage=S.phase<=2?"brief":(S.phase<=8?"plan":"trip");
   const stageDefs=[
     {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip details"), target:0, can:true},
@@ -72,7 +70,7 @@ function renderStepper(){
   ];
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const stages=stageDefs.map((st,idx)=>{
-    const active=activeStage===st.id && !onManage;
+    const active=activeStage===st.id;
     const canGo=st.can && !active;
     const done=!active && ((st.id==="brief"&&reachable>=3)||(st.id==="plan"&&reachable>=9));
     const cls="step step-stage stage-"+st.id+(active?" active":"")+(done?" done":"")+(!active&&!st.can?" disabled":"");
@@ -288,8 +286,8 @@ function editingBanner(){
   if(!S.editingFromSummary || !S.itinerary) return "";
   const _u=s=>typeof uiText==="function"?uiText(s):s;
   return `<div class="edit-banner" role="status">
-    <span class="edit-banner-text">${icon("info")} ${esc(_u("Editing your trip - changes update the overview."))}</span>
-    <button type="button" class="btn small" onclick="setPhase(9)">${esc(_u("← Back to overview"))}</button>
+    <span class="edit-banner-text">${icon("info")} ${esc(_u("Editing your trip — changes appear in your trip."))}</span>
+    <button type="button" class="btn small" onclick="setPhase(9)">${esc(_u("← Back to your trip"))}</button>
   </div>`;
 }
 const LOADING_TITLES={

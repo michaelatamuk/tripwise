@@ -1,3 +1,26 @@
+/* Travel memory inline pane */
+#settingsMemory .memory-inline{margin-top:12px;gap:12px}
+#settingsMemory .memory-inline-loading{padding:8px 2px;font-size:13px}
+#settingsMemory .memory-list{gap:8px}
+#settingsMemory .memory-row{background:var(--sc-card2);border:1px solid var(--sc-line);border-radius:14px;padding:11px 13px;gap:10px}
+#settingsMemory .memory-row-main strong{font-size:14px;line-height:1.4;color:var(--sc-text);font-weight:600}
+#settingsMemory .memory-row-main .muted{font-size:12px;line-height:1.4;color:var(--sc-text3);margin-top:2px}
+#settingsMemory .memory-row-actions .btn.small{min-height:40px}
+#settingsMemory .memory-add{margin-top:4px;gap:8px}
+#settingsMemory .memory-add input{min-height:44px;border-radius:12px;border:1px solid var(--sc-line2);background:var(--sc-inset);color:var(--sc-text);font:500 14px/1.3 'DM Sans','Segoe UI',system-ui,sans-serif;padding:0 12px;flex:1;min-width:180px}
+#settingsMemory .memory-add input::placeholder{color:var(--sc-text3)}
+#settingsMemory .memory-add input:focus{outline:none;border-color:rgba(240,122,94,.7);box-shadow:0 0 0 3px rgba(240,122,94,.16)}
+#settingsMemory .memory-add .btn.small{min-height:44px}
+#settingsMemory .memory-applied{border-color:var(--sc-line);background:rgba(52,179,162,.07);border-radius:14px;padding:10px 12px}
+#settingsMemory .memory-applied-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-text3)}
+html[dir="rtl"] #settingsMemory .memory-applied-label{letter-spacing:0;text-transform:none}
+@media (max-width:640px){
+  #settingsMemory .memory-row{flex-wrap:wrap}
+  #settingsMemory .memory-row-actions{width:100%;justify-content:flex-start}
+  #settingsMemory .memory-add .btn.small{width:100%}
+  #settingsMemory .memory-add input{font-size:16px}
+}
+
 /* TripWise Settings — Control Room (2026 two-pane sheet) */
 .settings-modal{
   --sc-rail:#10131B; --sc-stage:#191C26; --sc-card:#222634; --sc-card2:#292E3D; --sc-inset:#0F121A;
@@ -35,11 +58,11 @@ html[dir="rtl"] .settings-rail-kicker{letter-spacing:0;text-transform:none;}
 .settings-search-clear{position:absolute;inset-inline-end:5px;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--sc-text3);font-size:18px;cursor:pointer;}
 .settings-search-clear:hover{background:rgba(255,255,255,.06);color:var(--sc-text);}
 .settings-search-clear[hidden]{display:none!important;}
-.settings-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;padding:2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent;}
+.settings-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;padding:2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent;}
 .settings-nav-group{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--sc-text3);padding:12px 10px 5px;}
 html[dir="rtl"] .settings-nav-group{letter-spacing:0;text-transform:none;}
 .settings-nav-item{
-  position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;
+  position:relative;display:flex;align-items:center;gap:10px;width:100%;min-width:0;box-sizing:border-box;min-height:40px;padding:8px 10px;
   border:0;border-radius:10px;background:transparent;color:var(--sc-text3);cursor:pointer;text-align:start;
   font:600 13.5px/1.3 'DM Sans','Segoe UI',system-ui,sans-serif;
 }
@@ -49,17 +72,14 @@ html[dir="rtl"] .settings-nav-group{letter-spacing:0;text-transform:none;}
 .settings-nav-item.active::before{content:"";position:absolute;inset-inline-start:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--sc-accent);}
 .settings-nav-item.active svg{color:var(--sc-accent-soft);opacity:1;}
 .settings-nav-item:focus-visible,.settings-back:focus-visible,.sc-disclosure:focus-visible,.sc-choice:focus-visible,.sc-seg-btn:focus-visible,.count-step:focus-visible{outline:2px solid var(--sc-accent-soft);outline-offset:2px;}
-.settings-nav-item .sc-nav-sub{margin-inline-start:auto;font-size:11.5px;font-weight:500;color:var(--sc-text3);white-space:nowrap;}
+.settings-nav-item .sc-nav-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;text-align:start;}
+.settings-nav-item .sc-nav-label{font-size:13.5px;font-weight:600;line-height:1.3;color:inherit;}
+.settings-nav-item .sc-nav-sub{font-size:11.5px;font-weight:500;line-height:1.35;color:var(--sc-text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;unicode-bidi:plaintext;}
 .settings-nav-results{display:flex;flex-direction:column;gap:4px;}
 .settings-nav-result{display:flex;flex-direction:column;gap:1px;padding:9px 10px;border:1px solid var(--sc-line);border-radius:10px;background:rgba(255,255,255,.025);color:var(--sc-text2);text-align:start;cursor:pointer;font:600 13px/1.35 'DM Sans','Segoe UI',system-ui,sans-serif;}
 .settings-nav-result:hover{border-color:var(--sc-line2);background:rgba(255,255,255,.05);}
 .settings-nav-result small{font-size:11px;font-weight:500;color:var(--sc-text3);}
 .settings-nav-empty{padding:16px 10px;font-size:13px;color:var(--sc-text3);line-height:1.5;}
-.settings-rail-foot{border-top:1px solid var(--sc-line);padding:11px 8px 0;display:flex;flex-direction:column;gap:7px;}
-.settings-save-state{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--sc-teal-text);}
-.settings-save-dot{width:7px;height:7px;border-radius:50%;background:var(--sc-teal);flex:none;}
-.settings-nav-foot{font-size:11.5px;color:var(--sc-text3);line-height:1.45;}
-.settings-nav-foot button{border:0;background:transparent;color:var(--sc-accent-soft);font:600 11.5px 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;padding:4px 0;min-height:28px;}
 .settings-stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(90% 45% at 80% 0%,rgba(240,122,94,.055),transparent 65%),var(--sc-stage);}
 #settingsModal .settings-close{position:absolute;inset-inline-end:14px;top:14px;z-index:6;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--sc-line);background:rgba(255,255,255,.04);color:var(--sc-text3);cursor:pointer;}
 #settingsModal .settings-close:hover{background:rgba(255,255,255,.09);border-color:var(--sc-line2);color:var(--sc-text);}

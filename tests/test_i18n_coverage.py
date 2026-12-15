@@ -45,7 +45,7 @@ def test_core_ui_files_use_translation_helper():
     opt = _read("static/js/optimizer.js")
     assert '_t("optimizer.intro"' in opt and '_t("optimizer.checkRoute"' in opt and '_t("optimizer.apply"' in opt
     mc = _read("static/js/multicity.js")
-    assert '_t("mc.intro"' in mc and '_t("mc.feasible"' in mc and '_t("mc.season"' in mc
+    assert '_t("mc.scopeNote"' in mc and '_t("mc.feasible"' in mc and '_t("mc.season"' in mc and '_t("mc.checkHint"' in mc
     booking = _read("static/js/booking_links.js")
     assert '_t("handoff.title"' in booking and '_t("handoff.cta"' in booking
     quotes = _read("static/js/price_quotes.js")

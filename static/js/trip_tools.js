@@ -65,7 +65,7 @@
         <div class="tool-group">
           <div class="tool-group-title">${_esc(T("tools.groupMemory","Memory & feedback"))}</div>
           <div class="tool-grid">
-            ${tile("memoryOpenBtn","heart","tools.memory","For You — Memory","tools.memoryDesc","Travel preferences used to prefill future plans.","openMemoryModal()")}
+            ${tile("memoryToolBtn","heart","tools.memory","For You — Memory","tools.memoryDesc","Travel preferences used to prefill future plans.","openMemoryModal()")}
             ${tile("debriefOpenBtn","star","tools.saveMemory","Save a memory","tools.debriefDesc","Remember what worked well for next time.","openDebriefModal()")}
             ${tile("feedbackOpenBtn","chat","feedback.button","Send feedback","tools.feedbackDesc","Tell us what to improve — stored with your data only.","openFeedbackModal()")}
           </div>
@@ -560,8 +560,16 @@
   }
 
   // ── Travel Memory ────────────────────────────────────────────────
-  function openMemoryModal() { openModal('memoryModal'); loadMemories(); }
-  function closeMemoryModal() { closeModal('memoryModal'); }
+  // Travel memory now renders inline in Settings → Travel memory.
+  function openMemoryModal() {
+    if (typeof showSettingsModal === 'function' && typeof settingsSelectPane === 'function') {
+      showSettingsModal();
+      settingsSelectPane('memory');
+    } else if (typeof loadMemories === 'function') {
+      loadMemories();
+    }
+  }
+  function closeMemoryModal() { if (typeof closeSettingsModal === 'function') closeSettingsModal(); }
 
   function _memHtml() {
     const u = memUI();
@@ -579,14 +587,13 @@
     }).join('');
     const applied = (u.appliedKeys || []).filter(k => MEM_LABEL[k]);
     const appliedHtml = applied.length
-      ? `<div class="memory-applied" data-testid="memory-applied"><div class="muted memory-applied-label">Applied to new plans</div><div class="memory-applied-chips">${applied.map(k => `<span class="chip">${_esc(MEM_LABEL[k])}</span>`).join('')}</div></div>`
+      ? `<div class="memory-applied" data-testid="memory-applied"><div class="muted memory-applied-label">${_esc(_u('Applied to new plans'))}</div><div class="memory-applied-chips">${applied.map(k => `<span class="chip">${_esc(_u(MEM_LABEL[k]))}</span>`).join('')}</div></div>`
       : '';
-    return `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Local, editable, opt-in preferences. Disabled or deleted memories are not applied to new trips.</p>
-      ${appliedHtml}
-      <div class="memory-list" data-testid="memory-list">${rows || '<div class="muted">No saved memories yet.</div>'}</div>
+    return `${appliedHtml}
+      <div class="memory-list" data-testid="memory-list">${rows || `<div class="muted">${_esc(_u('No saved memories yet.'))}</div>`}</div>
       <div class="memory-add">
-        <input id="memoryNewValue" type="text" placeholder="Add a preference (e.g. Prefer quiet hotels)" aria-label="New memory">
-        <button type="button" class="btn small primary" id="memoryAddBtn" onclick="addMemoryItem()">Add memory</button>
+        <input id="memoryNewValue" type="text" placeholder="${_esc(_u('Add a preference (e.g. Prefer quiet hotels)'))}" aria-label="${_esc(_u('New memory'))}">
+        <button type="button" class="btn small primary" id="memoryAddBtn" onclick="addMemoryItem()">${_esc(_u('Add memory'))}</button>
       </div>`;
   }
 
@@ -623,7 +630,8 @@
 
   async function loadMemories() {
     const el = document.getElementById('memoryContent');
-    if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading memories…</div>';
+    const loadingText = typeof uiText === 'function' ? uiText('Loading memories…') : 'Loading memories…';
+    if (el) el.innerHTML = `<div class="muted memory-inline-loading">${_esc(loadingText)}</div>`;
     try {
       const res = await window.TripLibrary.api('/memories');
       await loadMemoryDefaults(false);
@@ -691,6 +699,7 @@
   window.applySpendSuggestion = applySpendSuggestion;
   window.openMemoryModal = openMemoryModal;
   window.closeMemoryModal = closeMemoryModal;
+  window.loadMemories = loadMemories;
   window.openDebriefModal = openDebriefModal;
   window.closeDebriefModal = closeDebriefModal;
   window.saveDebriefMemory = saveDebriefMemory;

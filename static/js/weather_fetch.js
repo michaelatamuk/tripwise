@@ -178,7 +178,7 @@ function renderWeatherCard(){
       <span class="info-card-title">${icon("sun")} ${esc(_wu("Forecast"))} · ${esc(dest.name)}</span>
       ${ltHtml}
     </div>
-    <div class="weather-widget">${daysHtml||`<span class="muted" style="font-size:13px">${esc(_wu("No data available."))}</span>`}</div>
+    <div class="weather-widget" tabindex="0" role="group" aria-label="${esc(_wu("Forecast"))} · ${esc(dest.name)}">${daysHtml||`<span class="muted" style="font-size:13px">${esc(_wu("No data available."))}</span>`}</div>
   </div>`;
 }
 
@@ -187,20 +187,47 @@ function renderTripActions(){
   const voiceLabel=_wu(S.voicePlaying?'Stop':'Read Aloud');
   return `<div class="trip-actions" id="tripActions">
     <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} ${esc(_wu("Save Trip"))}</button>
-    <button type="button" id="shareTripBtn" class="trip-btn primary-action" onclick="shareTrip()">${icon("share")} ${esc(_wu("Share Link"))}</button>
-    <button type="button" class="trip-btn action-extra" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
-    <button type="button" class="trip-btn action-extra" onclick="shareEmail()">${icon("mail")} ${esc(_wu("Email"))}</button>
-    <button type="button" id="copyItinBtn" class="trip-btn action-extra" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(_wu("Copy"))}</button>
-    <button type="button" class="trip-btn action-extra" onclick="showPackingModal()">${icon("luggage")} ${esc(_wu("Packing List"))}</button>
-    <button type="button" id="voiceBtn" class="trip-btn action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${esc(voiceLabel)}</button>
-    <button type="button" class="trip-btn action-extra" onclick="window.print()">${icon("printer")} ${esc(_wu("Print / PDF"))}</button>
-    <button type="button" class="trip-btn action-extra" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
-    <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripActions" onclick="toggleMoreActions(this)">${icon("more")} ${esc(_wu("More"))}</button>
+    <span class="action-divider" aria-hidden="true"></span>
+    <button type="button" id="shareTripBtn" class="trip-btn action-secondary" onclick="shareTrip()">${icon("share")} ${esc(typeof i18nT==="function"?i18nT("trip.shareLink","Share trip link"):"Share trip link")}</button>
+    <button type="button" class="trip-btn action-secondary action-extra" id="tripGroupOpenBtn" onclick="openTripGroupModal()">${icon("users")} ${esc(typeof i18nT==="function"?i18nT("trip.groupAction","Plan together"):"Plan together")}</button>
+    <button type="button" class="trip-btn action-quiet action-extra" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
+    <button type="button" class="trip-btn action-quiet action-extra" onclick="shareEmail()">${icon("mail")} ${esc(_wu("Email"))}</button>
+    <span class="action-divider" aria-hidden="true"></span>
+    <button type="button" class="trip-btn action-quiet action-extra" onclick="showPackingModal()">${icon("luggage")} ${esc(_wu("Packing List"))}</button>
+    <button type="button" id="voiceBtn" class="trip-btn action-quiet action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${esc(voiceLabel)}</button>
+    <button type="button" class="trip-btn action-quiet action-extra" onclick="window.print()">${icon("printer")} ${esc(_wu("Print / PDF"))}</button>
+    <div class="trip-more-wrap">
+      <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripMoreMenu" aria-haspopup="true" onclick="toggleMoreActions(this)">${icon("more")} ${esc(_wu("More"))}</button>
+      <div class="trip-more-menu" id="tripMoreMenu" role="menu" hidden>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="debriefOpenBtn" onclick="openDebriefModal()">${icon("star")} ${esc(typeof i18nT==="function"?i18nT("trip.debriefAction","Trip debrief"):"Trip debrief")}</button>
+        <button type="button" role="menuitem" id="copyItinBtn" class="trip-btn action-extra action-more" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(typeof i18nT==="function"?i18nT("trip.copyItinerary","Copy itinerary"):"Copy itinerary")}</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
+      </div>
+    </div>
   </div>`;
+}
+function closeMoreActions(){
+  const bar=document.getElementById('tripActions');
+  if(!bar) return;
+  bar.classList.remove('expanded');
+  const btn=bar.querySelector('.more-toggle');
+  if(btn) btn.setAttribute('aria-expanded','false');
+  const menu=document.getElementById('tripMoreMenu');
+  if(menu) menu.hidden=true;
 }
 function toggleMoreActions(btn){
   const bar=document.getElementById('tripActions');
   if(!bar) return;
-  const open=bar.classList.toggle('expanded');
+  const open=!bar.classList.contains('expanded');
+  bar.classList.toggle('expanded', open);
   btn.setAttribute('aria-expanded', open?'true':'false');
+  const menu=document.getElementById('tripMoreMenu');
+  if(menu) menu.hidden=!open;
 }
+document.addEventListener('click', function(e){
+  const bar=document.getElementById('tripActions');
+  if(!bar || !bar.classList.contains('expanded')) return;
+  if(e.target.closest('.more-toggle') || e.target.closest('#tripMoreMenu')) return;
+  closeMoreActions();
+});
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeMoreActions(); });

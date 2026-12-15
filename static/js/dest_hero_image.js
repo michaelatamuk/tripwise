@@ -2,7 +2,8 @@
 async function fetchDestHeroImage(){
   const hsel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const hres=window.TripStore?TripStore.getResults():{destinations:S.destinations};
-  const dest=hres.destinations[hsel.destination]; if(!dest) return;
+  const dest=(hres.destinations&&hres.destinations[hsel.destination])||(S.destinations&&S.destinations[S.selectedDest]);
+  if(!dest||!dest.name) return;
   S.destHeroImage=null;
   const query=encodeURIComponent(dest.name);
   try{
@@ -16,13 +17,16 @@ async function fetchDestHeroImage(){
     if(img){ S.destHeroImage=img; if(PHASES[S.phase]?.id==="summary") render(); }
   }catch(_){}
 }
+function _summaryHeroImg(dest){
+  return S.destHeroImage || (dest&&S.destImages&&S.destImages[dest.name]) || "";
+}
 
 function renderSummaryHero(){
   const hsl=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const hrs=window.TripStore?TripStore.getResults():{destinations:S.destinations};
   const hin=window.TripStore?TripStore.getInput():{origin:S.profile.origin,budget:S.budget};
-  const dest=hrs.destinations[hsl.destination];
-  const img=S.destHeroImage;
+  const dest=hrs.destinations[hsl.destination] || (S.destinations && S.destinations[S.selectedDest]);
+  const img=_summaryHeroImg(dest);
   const b=computeBudget();
   const _u=s=>typeof uiText==="function"?uiText(s):s;
   const origin=hin.origin||_u("Home");
@@ -33,7 +37,7 @@ function renderSummaryHero(){
   // Keep the destination hero clean and viewer-focused for every planning mode —
   // engine/mode details live in Settings / Agent Activity, not over the trip cover.
   const countdown=_countdownText();
-  return `<section class="summary-hero ${img?"":"summary-hero-fallback"}" id="sm-overview" aria-label="Trip overview">
+  return `<section class="summary-hero ${img?"":"summary-hero-fallback"}" id="sm-overview" aria-label="Your trip">
     ${img?`<img src="${esc(img)}" class="summary-hero-img" alt="${esc(dest?.name||"")}" onerror="this.remove();this.parentElement.classList.add('summary-hero-fallback')">`:""}
     ${img?"":`<span class="hero-initial" aria-hidden="true">${initial}</span>`}
     <div class="summary-hero-shade"></div>

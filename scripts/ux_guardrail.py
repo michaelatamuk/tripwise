@@ -272,7 +272,7 @@ def run_desktop_flow(browser):
     page.locator("#stagePlan").click()
     page.wait_for_timeout(600)
     check(page.evaluate("S.phase") == 3, "Plan stage navigates back to Destinations")
-    check(page.locator(".edit-banner").is_visible() and "Back to overview" in page.locator(".edit-banner").inner_text(), "editing banner with Back to overview is shown")
+    check(page.locator(".edit-banner").is_visible() and "Back to your trip" in page.locator(".edit-banner").inner_text(), "editing banner with Back to your trip is shown")
     page.locator(".edit-banner button").click()
     page.wait_for_timeout(700)
     check(page.evaluate("S.phase") == 9, "Back to Summary returns in one click")
@@ -290,17 +290,24 @@ def run_desktop_flow(browser):
     check(share["roundtrip"], "share snapshot compresses and restores losslessly", share)
     page.locator("#shareTripBtn").click()
     page.wait_for_timeout(500)
-    check(page.locator("#shareTripBtn").inner_text().strip().endswith("Link Copied!") or "Link Copied" in page.locator("#shareTripBtn").inner_text(), "Share Link gives inline copied feedback")
+    check("Link copied" in page.locator("#shareTripBtn").inner_text(), "Share trip link gives inline copied feedback")
     page.wait_for_timeout(200)
 
     # save trip + saved trips modal
+    page.locator("button.header-btn:has-text('My Trips')").click()
+    page.wait_for_timeout(350)
+    check(page.locator("#savedTripsModal").is_visible(), "My Trips modal opens before saving")
+    check(page.locator("[data-testid=trips-draft-card]").is_visible() and "Not saved yet" in page.locator("[data-testid=trips-draft-card]").inner_text(), "My Trips shows the current unsaved trip as an explicit draft")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
     page.locator("#saveTripBtn").click()
-    page.wait_for_timeout(450)
+    page.wait_for_function("!S._tripSaving", timeout=10000)
     check("Saved" in page.locator("#saveTripBtn").inner_text(), "Save Trip gives inline feedback")
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(350)
     check(page.locator("#savedTripsModal").is_visible(), "My Trips modal opens")
     check(page.locator("#savedTripsContent .saved-trip-item").count() >= 1, "saved trip appears in My Trips")
+    check(page.locator("#savedTripsContent [data-testid=trips-draft-card]").count() == 0, "saved trip is no longer shown as an unsaved draft")
     shot(page, "desktop_09_saved_trips_modal")
     # delete confirm two-step (then cancel)
     page.locator("#savedTripsContent .saved-trip-del").first.click()
@@ -314,18 +321,26 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(200)
     check(not page.locator("#savedTripsModal").is_visible(), "Escape closes My Trips modal")
     check(page.evaluate("document.activeElement.classList.contains('header-btn') && document.activeElement.innerText.includes('My Trips')"), "focus returns to My Trips trigger after close")
+    dedupe = page.evaluate("""async () => {
+      const before = getSavedTrips().length;
+      await saveTrip();
+      return {before, after: getSavedTrips().length};
+    }""")
+    check(dedupe["after"] == dedupe["before"], "saving the same trip again updates its My Trips entry instead of duplicating it", dedupe)
 
     # settings modal focus trap + escape
     page.locator("button.header-btn:has-text('Settings')").click()
     page.wait_for_timeout(350)
     check(page.locator("#settingsModal").is_visible() and page.locator(".engine-card").count() == 3, "Settings modal opens with 3 mode cards")
-    check(page.locator("#settingsModal .settings-rail").is_visible() and page.locator(".settings-nav-item").count() == 6, "Settings control room shows grouped navigation")
+    check(page.locator("#settingsModal .settings-rail").is_visible() and page.locator(".settings-nav-item").count() == 6 and page.locator('[data-settings-nav="group"]').count() == 0 and page.locator('[data-settings-nav="memory"]').count() == 1, "Settings control room shows grouped navigation (Travel memory pane, no per-trip group)")
     page.locator('[data-settings-nav="account"]').click()
     page.wait_for_timeout(200)
     check(page.locator("#settingsAccount").is_visible() and page.locator("#settingsAccountEmail").is_visible(), "Settings shows optional email account sign-in")
-    page.locator('[data-settings-nav="group"]').click()
+    page.locator('[data-settings-nav="region"]').click()
     page.wait_for_timeout(200)
-    check(page.locator("#settingsTripGroup").is_visible(), "Settings shows trip group section")
+    lang_order = page.locator(".sc-choice[data-locale]").evaluate_all("els => els.map(e => e.dataset.locale)")
+    check(lang_order == ["en", "zh", "ru", "he"], "Language picker order is English, Chinese, Russian, Hebrew", lang_order)
+    check("Language & format" in page.locator("#settingsPaneTitle").inner_text(), "Region pane is named Language & format (no fake region selector)")
     page.locator('[data-settings-nav="planning"]').click()
     page.wait_for_timeout(200)
     names = page.locator(".engine-card .engine-name").all_inner_texts()
@@ -363,8 +378,10 @@ def run_desktop_flow(browser):
       return S.selectedAttractions.length;
     }""")
     page.wait_for_timeout(400)
-    page.locator(".booking-card:has-text('Attractions') .expand-toggle").click()
-    page.wait_for_timeout(500)
+    attr_toggle = page.locator(".booking-card:has-text('Attractions') .expand-toggle")
+    if attr_toggle.get_attribute("aria-expanded") != "true":
+        attr_toggle.click()
+        page.wait_for_timeout(500)
     clip_res = page.evaluate("""() => {
       const card=document.querySelectorAll('.booking-card')[3];
       const rows=card.querySelectorAll('.attr-detail-row');
@@ -568,7 +585,7 @@ def run_mobile_flow(browser):
     widths = page.evaluate("[...document.querySelectorAll('.summary-info-grid > *')].map(e=>Math.round(e.getBoundingClientRect().width))")
     check(len(set(widths)) == 1 and widths[0] <= 366, f"summary info cards stack in one column ({widths})", widths)
     map_w = page.evaluate("""() => { const card=document.querySelector('.map-card').getBoundingClientRect();
-      const map=document.getElementById('tripMap').getBoundingClientRect(); const content=document.querySelector('.main-content');
+      const map=document.getElementById('tripMap').getBoundingClientRect(); const content=document.querySelector('.summary-body') || document.querySelector('.main-content');
       const cr=content.getBoundingClientRect(); const cs=getComputedStyle(content);
       return {card:Math.round(card.width), map:Math.round(map.width),
               content:Math.round(cr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))}; }""")
@@ -694,12 +711,33 @@ def run_v2_tools_flow(browser):
     check(page.locator("#summaryTabManage").count() == 0 and page.locator("#summaryManageEntry").count() == 0 and page.evaluate("S._summaryView === 'overview'"), "no Manage tab/card inside Overview; Overview is the default view")
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#replanBar").count() == 0, "Overview is clean: no management tools or panels")
     check(page.locator("#sm-map").is_visible(), "map visible on clean Overview")
+    check(not page.locator("#navRail").is_visible() and not page.locator(".summary-nav").is_visible() and not page.locator("#sideCol").is_visible(),
+          "View trip stays airy and full-width on desktop: no sidebar menu, no desktop section bar and no Agent Activity column")
+    check(not page.locator("#contextBar").is_visible(), "View trip does not repeat the trip context bar on top (route/dates/budget are in the trip view)")
+    page.locator("#tripGroupOpenBtn").click()
+    page.wait_for_selector("#tripGroupModal", state="visible", timeout=5000)
+    page.wait_for_timeout(250)
+    check(page.locator("#tripGroupModal").is_visible() and len(page.locator("#tripGroupContent").inner_text().strip()) > 20, "Plan together (per-trip group) opens from the trip hero, not from global Settings")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    view_mast = page.locator("#tripMasthead").bounding_box()
+    view_body = page.locator(".summary-body").bounding_box()
     page.locator("#tripModeWork").click()
     page.wait_for_selector("#summaryToolsStrip", timeout=5000)
     page.wait_for_timeout(300)
     check(page.locator("#summaryManage").is_visible() and page.locator("#replanBar").is_visible(), "Manage trip view shows management tools")
     check(page.locator("#summaryTools").is_visible(), "Trip tools panel visible in Manage trip")
-    check(page.locator("#contextBar").is_visible() and page.locator(".stepper-bar").is_visible() and "Barcelona" in page.locator("#contextBar").inner_text(), "Work on trip keeps shared request bar, stepper and trip context bar")
+    check(page.locator("#summaryToolsStrip").is_visible() and not page.locator("#navRail").is_visible() and not page.locator("#sideCol").is_visible(),
+          "Work on trip uses its internal tools rail inside the shared trip sheet (no outer sidebar, no Agent Activity column)")
+    check(not page.locator("#contextBar").is_visible() and page.locator(".stepper-bar").is_visible() and page.locator("#tripMasthead").is_visible(),
+          "Work on trip keeps the shared stepper/masthead and does not repeat the trip context strip")
+    work_mast = page.locator("#tripMasthead").bounding_box()
+    work_body = page.locator(".summary-body").bounding_box()
+    check(view_mast and work_mast and abs(view_mast["x"] - work_mast["x"]) <= 1 and abs(view_mast["y"] - work_mast["y"]) <= 2 and abs(view_mast["width"] - work_mast["width"]) <= 1
+          and view_body and work_body and abs(view_body["x"] - work_body["x"]) <= 1 and abs(view_body["width"] - work_body["width"]) <= 1,
+          "Work on trip is a sibling of View trip: identical trip sheet, masthead band position/width and body alignment", (view_mast, work_mast, view_body, work_body))
+    stepper_state = page.evaluate("() => { const a=document.querySelector('#stepper .step.active'); const p=document.querySelector('#stagePlan'); return {active:a?a.dataset.stage:null, plan:p?p.className:''}; }")
+    check(stepper_state["active"] == "trip" and "done" in stepper_state["plan"], "Work on trip highlights Your trip as the current stage (Choose options is Done, not current)", stepper_state)
     check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
     required_tools = ["Change trip", "Check trip", "Compare ways to plan", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Offline & calendar", "Facts & what-ifs"]
@@ -741,23 +779,24 @@ def run_v2_tools_flow(browser):
         page.locator("#icsBtn").click()
     check(dl2.value.suggested_filename.endswith(".ics"), "Calendar .ics downloads", dl2.value.suggested_filename)
 
-    # Travel memory now lives in Settings -> Privacy & data
+    # Travel memory lives in its own Settings pane (personalization, not privacy/data)
     page.locator("button.header-btn", has_text="Settings").click()
     page.wait_for_selector(".engine-card", timeout=6000)
-    page.locator('[data-settings-nav="privacy"]').click()
+    page.locator('[data-settings-nav="memory"]').click()
     page.wait_for_timeout(250)
-    page.locator("#memoryOpenBtn").click()
-    page.wait_for_function("document.querySelectorAll('#memoryContent .memory-row').length >= 4", timeout=10000)
-    check(page.locator("#memoryContent .memory-row").count() >= 4, "Travel Memory lists seed memories")
-    check(page.locator("#memoryContent [data-testid=memory-applied]").count() == 1, "Travel Memory shows applied-to-new-plans chips")
-    page.locator("#memoryContent .memory-toggle").first.click()
+    check(page.locator('[data-settings-pane="memory"] #memoryContent').count() == 1 and page.locator('#memoryOpenBtn').count() == 0 and page.locator('#memoryModal').count() == 0 and page.locator('#settingsUtilities').count() == 0, "Travel memory renders inline in its own Settings pane (no button, no popup, separate from Privacy & data)")
+    page.wait_for_function("document.querySelectorAll('#settingsMemory #memoryContent .memory-row').length >= 4", timeout=10000)
+    check(page.locator("#settingsMemory #memoryContent .memory-row").count() >= 4, "Travel Memory lists seed memories inline")
+    check(page.locator("#settingsMemory #memoryContent [data-testid=memory-applied]").count() == 1, "Travel Memory shows applied-to-new-plans chips")
+    page.locator("#settingsMemory #memoryContent .memory-toggle").first.click()
     page.wait_for_timeout(500)
-    check(page.locator("#memoryContent .memory-row").count() >= 4, "memory toggle keeps list intact")
-    page.locator("#memoryContent .memory-toggle").first.click()
+    check(page.locator("#settingsMemory #memoryContent .memory-row").count() >= 4, "memory toggle keeps list intact")
+    page.locator("#settingsMemory #memoryContent .memory-toggle").first.click()
     page.wait_for_timeout(500)
+    check(page.locator("#memoryModal").count() == 0 and page.locator("#settingsMemory").is_visible(), "Memory toggles inline without opening a popup")
     page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
-    check(not page.locator("#memoryModal").is_visible(), "Memory modal closes with Escape")
+    page.wait_for_timeout(250)
+    check(not page.locator("#settingsModal").is_visible(), "Escape closes Settings after managing memory")
 
     # Tradeoffs was removed as a separate card; locked conflicts/choices stay contextual in Change trip.
 
@@ -834,7 +873,7 @@ def run_rich_demo_flow(browser):
     page.locator("#tripModeView").click()
     page.wait_for_timeout(450)
     check("Hotel Arts Barcelona" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "Overview reflects the undone hotel")
-    check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#sm-map").is_visible(), "Back to overview hides management tools and restores map")
+    check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#sm-map").is_visible(), "Back to your trip hides management tools and restores map")
     assert_no_overflow(page, "rich demo summary")
     check(len(errors) == 0, "rich demo flow has zero console/page errors", errors[:5])
     page.evaluate("""async () => {

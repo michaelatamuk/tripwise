@@ -22,7 +22,7 @@ def env(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_currency_snapshot_and_normalization():
+def test_currency_snapshot_and_normalization(env):
     snap = currency_service.snapshot()
     assert snap["base"] == "USD" and snap["live"] is False and snap["asOf"]
     assert "not live FX" in snap["source"]

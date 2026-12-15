@@ -13,25 +13,25 @@
       ['during','Use Today while traveling','See what is now and next, handle disruptions and re-plan the day.'],
       ['tools','Find the right tool','View trip, Work on trip and where every tool lives.'],
       ['privacy','Your data & privacy','What stays on this machine and how to back it up.']
-    ], popular:'Popular questions', footerLang:'Interface language', change:'Change in Settings', noResults:'No guides match your search.', results:'Guides found', related:'Open guide' },
+    ], popular:'Popular questions', footerLang:'Interface language', change:'Change in Settings', feedback:'Feedback', noResults:'No guides match your search.', results:'Guides found', related:'Open guide' },
     ru: { title:'Справка', search:'Поиск по справке', home:'Начало', homeTitle:'Чем помочь?', homeSub:'Короткие практические инструкции: как спланировать поездку, пользоваться ей в дороге и сохранить свои данные.', back:'Ко всем темам справки', tiles:[
       ['plan','Спланировать первую поездку','Выберите режим, пройдите три шага и получите готовый план.'],
       ['during','«Сегодня» в дороге','Что сейчас и дальше, как справиться с изменениями и перестроить день.'],
       ['tools','Найти нужный инструмент','«Смотреть поездку», «Заниматься поездкой» и где что находится.'],
       ['privacy','Данные и приватность','Что хранится на этом устройстве и как сделать резервную копию.']
-    ], popular:'Частые вопросы', footerLang:'Язык интерфейса', change:'Изменить в настройках', noResults:'Ничего не найдено.', results:'Найдено материалов', related:'Открыть руководство' },
+    ], popular:'Частые вопросы', footerLang:'Язык интерфейса', change:'Изменить в настройках', feedback:'Отзыв', noResults:'Ничего не найдено.', results:'Найдено материалов', related:'Открыть руководство' },
     he: { title:'מרכז עזרה', search:'חיפוש בעזרה', home:'התחלה', homeTitle:'איך נוכל לעזור?', homeSub:'מדריכים קצרים ומעשיים: לתכנן טיול, להשתמש בו בדרך ולשמור על הנתונים שלכם.', back:'לכל נושאי העזרה', tiles:[
       ['plan','לתכנן את הטיול הראשון','בחרו מצב, ענו על שלושה שלבים וקבלו טיול מלא.'],
       ['during','שימוש ב«היום» בדרך','מה קורה עכשיו והבא בתור, איך מתמודדים עם שינויים ומתכננים מחדש את היום.'],
       ['tools','למצוא את הכלי הנכון','צפייה בטיול, טיפול בטיול ואיפה כל כלי נמצא.'],
       ['privacy','נתונים ופרטיות','מה נשמר במכשיר הזה ואיך ליצור גיבוי.']
-    ], popular:'שאלות נפוצות', footerLang:'שפת הממשק', change:'שינוי בהגדרות', noResults:'לא נמצאו מדריכים.', results:'מדריכים נמצאו', related:'פתיחת מדריך' },
+    ], popular:'שאלות נפוצות', footerLang:'שפת הממשק', change:'שינוי בהגדרות', feedback:'משוב', noResults:'לא נמצאו מדריכים.', results:'מדריכים נמצאו', related:'פתיחת מדריך' },
     zh: { title:'帮助中心', search:'搜索帮助', home:'开始', homeTitle:'需要什么帮助？', homeSub:'简短实用的指南：如何规划旅行、在旅途中使用，以及保护你的数据。', back:'返回全部帮助主题', tiles:[
       ['plan','规划第一次旅行','选择模式，完成三个简单步骤，获得完整行程。'],
       ['during','旅途中使用“今日”','查看现在和下一站，处理变化并重新安排当天。'],
       ['tools','找到合适的工具','“查看行程”“打理行程”以及各工具的位置。'],
       ['privacy','数据与隐私','哪些数据保存在本设备上，以及如何备份。']
-    ], popular:'常见问题', footerLang:'界面语言', change:'在设置中更改', noResults:'没有找到匹配的指南。', results:'找到指南', related:'打开指南' }
+    ], popular:'常见问题', footerLang:'界面语言', change:'在设置中更改', feedback:'反馈', noResults:'没有找到匹配的指南。', results:'找到指南', related:'打开指南' }
   };
   const ARTICLES = [
     { id:'plan', cat:'plan', title:{en:'Plan your first trip',ru:'Спланировать первую поездку',he:'לתכנן את הטיול הראשון',zh:'规划第一次旅行'},
@@ -179,10 +179,10 @@
     if (backBtn) backBtn.setAttribute('aria-label', c.back);
     const search = document.getElementById('helpSearch');
     if (search) { search.placeholder = c.search; search.setAttribute('aria-label', c.search); if (search.value !== helpState.query) search.value = helpState.query; }
-    const sideFoot = document.getElementById('helpSideFoot');
-    if (sideFoot) {
-      const label = loc === 'ru' ? 'Русский' : loc === 'he' ? 'עברית' : loc === 'zh' ? '简体中文' : 'English';
-      sideFoot.innerHTML = `<span>${_esc(c.footerLang)}: <strong>${_esc(label)}</strong></span><button type="button" onclick="helpOpenLanguageSettings()">${_esc(c.change)}</button>`;
+    const feedbackBtn = document.getElementById('helpFeedbackBtn');
+    if (feedbackBtn) {
+      feedbackBtn.textContent = c.feedback || 'Feedback';
+      feedbackBtn.setAttribute('aria-label', c.feedback || 'Feedback');
     }
     if (helpState.view === 'article' && helpState.topic) {
       const a = _articleById(helpState.topic);
@@ -235,6 +235,10 @@
       }, 80);
     }
   }
+  function helpOpenFeedback() {
+    closeHelpModal();
+    setTimeout(() => { if (typeof openFeedbackModal === 'function') openFeedbackModal(); }, 60);
+  }
   window.HELP_CONTENT = ARTICLES;
   window.renderHelpModal = renderHelpModal;
   window.openHelpModal = openHelpModal;
@@ -245,4 +249,5 @@
   window.helpBack = helpBack;
   window.helpSearch = helpSearch;
   window.helpOpenLanguageSettings = helpOpenLanguageSettings;
+  window.helpOpenFeedback = helpOpenFeedback;
 })();
