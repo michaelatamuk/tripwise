@@ -1,0 +1,280 @@
+"""Verified agent proposal lifecycle (TW 4.0 M1.7 start)."""
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import timedelta
+from typing import Any
+
+from services import clock, patch_engine, store
+from services.errors import NotFoundError, TripWiseError
+from services.agent import evidence as evidence_service
+from services.agent import verifier
+
+SCHEMA_VERSION = "1.0"
+KINDS = ("plan_edit", "day_reflow", "price_swap", "booking_fix", "calendar_update", "memory_proposal", "group_choice")
+DEFAULT_TTL_SECONDS = 86400
+
+
+def _invalid(message: str, code: str = "invalid_proposal", status: int = 422) -> TripWiseError:
+    return TripWiseError(message, code=code, status_code=status)
+
+
+def _row_to_proposal(row: Any) -> dict[str, Any]:
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "id": row["id"],
+        "tripId": row["trip_id"],
+        "missionId": row["mission_id"],
+        "runId": row["run_id"],
+        "status": row["status"],
+        "kind": row["kind"],
+        "title": row["title"],
+        "summary": row["summary"],
+        "why": row["why"],
+        "confidence": row["confidence"],
+        "evidenceIds": json.loads(row["evidence_ids_json"] or "[]"),
+        "patch": json.loads(row["patch_json"] or "{}"),
+        "impact": json.loads(row["impacts_json"] or "{}"),
+        "diff": json.loads(row["diff_json"] or "{}"),
+        "modelNarrative": row["model_narrative"],
+        "previewHash": row["preview_hash"],
+        "baseRevisionSeq": int(row["base_revision_seq"]),
+        "policyVersion": row["policy_version"],
+        "expiresAt": row["expires_at"],
+        "createdAt": row["created_at"],
+        "resolvedAt": row["resolved_at"],
+        "resolvedBy": row["resolved_by"],
+        "appliedRevisionId": row["applied_revision_id"],
+        "rejectReason": row["reject_reason"],
+    }
+
+
+def _get_row(proposal_id: str):
+    store.init_db()
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        raise NotFoundError("Proposal not found")
+    return row
+
+
+def _expire_if_needed(row) -> Any:
+    if row["status"] == "pending" and row["expires_at"]:
+        try:
+            if clock.parse_iso(row["expires_at"]) <= clock.now():
+                now = clock.iso()
+                with store.tx() as conn:
+                    conn.execute(
+                        "UPDATE agent_proposals SET status='expired', resolved_at=? WHERE id=? AND status='pending'",
+                        (now, row["id"]),
+                    )
+                    row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (row["id"],)).fetchone()
+        except Exception:
+            pass
+    return row
+
+
+def _deterministic_copy(*, kind: str, patch: dict[str, Any], evidence: list[dict[str, Any]],
+                        impacts: dict[str, Any], confidence: str, title: str | None,
+                        summary: str | None) -> tuple[str, str, str]:
+    first_op = (patch.get("ops") or [{}])[0]
+    default_title = (patch.get("label") or patch.get("summary") or f"Proposed {kind.replace('_', ' ')}").strip()
+    if len(default_title) > 160:
+        default_title = default_title[:157].rstrip() + "…"
+    t = (title or default_title).strip()[:160] or "Proposed change"
+    s = (summary or patch.get("summary") or f"Verified change: {len(patch.get('ops') or [])} operation(s), "
+         f"money delta {impacts.get('moneyDelta', 0):g}.").strip()[:2000]
+    if evidence:
+        why_bits = []
+        for e in evidence[:4]:
+            why_bits.append(f"{e.get('label')}: {e.get('value')} ({e.get('sourceType')}, {e.get('fetchedAt', '')[:16]}Z)")
+        why = "; ".join(why_bits)[:2000]
+    else:
+        why = "Checked deterministically against the current trip and its locks; no external evidence attached."
+    return t, s, why
+
+
+def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[str] | None = None,
+                    kind: str = "plan_edit", base_revision_seq: int | None = None,
+                    expires_in_seconds: int = DEFAULT_TTL_SECONDS,
+                    title: str | None = None, summary: str | None = None,
+                    mission_id: str | None = None, run_id: str | None = None,
+                    actor: str | None = None, auth_mode: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    if kind not in KINDS:
+        raise _invalid("Unknown proposal kind")
+    if not isinstance(expires_in_seconds, int) or not (60 <= expires_in_seconds <= 7 * 86400):
+        raise _invalid("expires_in_seconds must be between 60 and 604800")
+    result = verifier.verify_patch(trip_id, patch, base_revision_seq=base_revision_seq, evidence_ids=evidence_ids or [])
+    evidence = result["evidence"]
+    t, s, why = _deterministic_copy(kind=kind, patch=result["patch"], evidence=evidence,
+                                    impacts=result["impacts"], confidence=result["confidence"],
+                                    title=title, summary=summary)
+    preview_hash = verifier.compute_preview_hash(
+        proposal_kind=kind,
+        base_revision_seq=result["baseRevisionSeq"],
+        patch=result["patchForHash"],
+        evidence_ids=evidence_ids or [],
+        impacts=result["impacts"],
+    )
+    now = clock.iso()
+    expires = clock.iso(clock.now() + timedelta(seconds=expires_in_seconds))
+    # Idempotent dedupe for an identical pending proposal.
+    conn = store.connect()
+    try:
+        existing = conn.execute(
+            "SELECT * FROM agent_proposals WHERE trip_id=? AND status='pending' AND preview_hash=? ORDER BY created_at DESC LIMIT 1",
+            (trip_id, preview_hash),
+        ).fetchone()
+    finally:
+        conn.close()
+    if existing:
+        out = _row_to_proposal(existing)
+        out["deduped"] = True
+        return out
+    proposal_id = "prp_" + uuid.uuid4().hex[:20]
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO agent_proposals(id, trip_id, mission_id, run_id, status, kind, title, summary, why, confidence, "
+            "evidence_ids_json, patch_json, impacts_json, diff_json, preview_hash, base_revision_seq, policy_version, "
+            "expires_at, created_by, created_auth_mode, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                proposal_id, trip_id, mission_id, run_id, "pending", kind, t, s, why,
+                result["confidence"], json.dumps(evidence_ids or [], ensure_ascii=False),
+                json.dumps(result["patch"], ensure_ascii=False),
+                json.dumps(result["impacts"], ensure_ascii=False),
+                json.dumps(result["preview"], ensure_ascii=False),
+                preview_hash, result["baseRevisionSeq"], result["policyVersion"], expires,
+                actor, auth_mode, now,
+            ),
+        )
+        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    out = _row_to_proposal(row)
+    out["deduped"] = False
+    return out
+
+
+def list_proposals(trip_id: str, status: str | None = None) -> list[dict[str, Any]]:
+    store.init_db()
+    conn = store.connect()
+    try:
+        if status:
+            rows = conn.execute(
+                "SELECT * FROM agent_proposals WHERE trip_id=? AND status=? ORDER BY created_at DESC",
+                (trip_id, status),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM agent_proposals WHERE trip_id=? ORDER BY created_at DESC", (trip_id,)
+            ).fetchall()
+    finally:
+        conn.close()
+    out = []
+    for row in rows:
+        row = _expire_if_needed(row)
+        out.append(_row_to_proposal(row))
+    return out
+
+
+def get_proposal(proposal_id: str) -> dict[str, Any]:
+    row = _expire_if_needed(_get_row(proposal_id))
+    return _row_to_proposal(row)
+
+
+def approve_proposal(proposal_id: str, *, preview_hash: str | None = None,
+                     base_revision_seq: int | None = None,
+                     idempotency_key: str | None = None,
+                     actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _expire_if_needed(_get_row(proposal_id))
+    if row["status"] == "approved":
+        # Idempotent duplicate approval returns the same applied revision.
+        proposal = _row_to_proposal(row)
+        return {"status": "approved", "alreadyApplied": True, "proposal": proposal,
+                "revisionId": row["applied_revision_id"]}
+    if row["status"] != "pending":
+        raise TripWiseError("This proposal is no longer pending", code="invalid_state", status_code=409)
+    if not preview_hash or str(preview_hash) != row["preview_hash"]:
+        raise _invalid("This proposal changed; review the updated version.", code="preview_mismatch", status=409)
+    if base_revision_seq is None or int(base_revision_seq) != int(row["base_revision_seq"]):
+        raise _invalid("Base revision does not match this proposal", code="stale_proposal", status=409)
+    patch = json.loads(row["patch_json"] or "{}")
+    evidence_ids = json.loads(row["evidence_ids_json"] or "[]")
+    # Re-verify against the current trip right before applying.
+    try:
+        verified = verifier.verify_patch(row["trip_id"], patch, base_revision_seq=int(row["base_revision_seq"]),
+                                         evidence_ids=evidence_ids)
+    except TripWiseError as exc:
+        if exc.code == "stale_proposal":
+            with store.tx() as conn:
+                conn.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
+                             (clock.iso(), proposal_id))
+        raise
+    recomputed = verifier.compute_preview_hash(
+        proposal_kind=row["kind"], base_revision_seq=verified["baseRevisionSeq"],
+        patch=verified["patchForHash"], evidence_ids=evidence_ids, impacts=verified["impacts"],
+    )
+    if recomputed != row["preview_hash"]:
+        raise _invalid("Proposal content changed during verification", code="preview_mismatch", status=409)
+    patch_to_apply = dict(verified["patch"])
+    patch_to_apply["source"] = "agent"
+    applied = patch_engine.apply_patch(row["trip_id"], patch_to_apply,
+                                       base_revision_seq=int(row["base_revision_seq"]))
+    now = clock.iso()
+    with store.tx() as conn:
+        conn.execute(
+            "UPDATE agent_proposals SET status='approved', resolved_at=?, resolved_by=?, applied_revision_id=? WHERE id=?",
+            (now, actor, applied["revisionId"], proposal_id),
+        )
+        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
+            "revisionId": applied["revisionId"], "revisionSeq": applied["revisionSeq"],
+            "trip": applied["trip"], "diff": applied["diff"]}
+
+
+def reject_proposal(proposal_id: str, *, reason: str | None = None, actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _get_row(proposal_id)
+    if row["status"] != "pending":
+        raise TripWiseError("Only pending proposals can be dismissed", code="invalid_state", status_code=409)
+    with store.tx() as conn:
+        conn.execute(
+            "UPDATE agent_proposals SET status='rejected', resolved_at=?, resolved_by=?, reject_reason=? WHERE id=?",
+            (clock.iso(), actor, (reason or "")[:500], proposal_id),
+        )
+        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    return {"status": "rejected", "proposal": _row_to_proposal(row)}
+
+
+def undo_proposal(proposal_id: str, *, idempotency_key: str | None = None, actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _get_row(proposal_id)
+    if row["status"] != "approved" or not row["applied_revision_id"]:
+        raise TripWiseError("Only applied proposals can be undone", code="invalid_state", status_code=409)
+    trip_id = row["trip_id"]
+    conn = store.connect()
+    try:
+        applied_rev = conn.execute(
+            "SELECT id, seq FROM trip_revisions WHERE id=? AND trip_id=?",
+            (row["applied_revision_id"], trip_id),
+        ).fetchone()
+        current = store.get_trip_state(trip_id)
+        prev = conn.execute(
+            "SELECT id FROM trip_revisions WHERE trip_id=? AND seq=?",
+            (trip_id, int(row["base_revision_seq"])),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not applied_rev or not prev:
+        raise TripWiseError("History for this proposal is incomplete", code="undo_conflict", status_code=409)
+    current_seq = int(current.get("revisionSeq") or 0)
+    if current_seq != int(applied_rev["seq"]):
+        raise TripWiseError("Trip changed after this proposal was applied", code="undo_conflict", status_code=409,
+                            details={"currentRevisionSeq": current_seq, "appliedRevisionSeq": int(applied_rev["seq"])})
+    restored = store.restore_revision(trip_id, prev["id"], base_revision_seq=current_seq)
+    return {"status": "undone", "proposal": _row_to_proposal(row), "revisionSeq": restored["revision"]["seq"],
+            "trip": restored["trip"]}
