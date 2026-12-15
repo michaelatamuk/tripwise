@@ -32,6 +32,8 @@ def main(argv=None) -> int:
     ap.add_argument("--max-impact", default="moderate", choices=["critical", "serious", "moderate", "minor"])
     args = ap.parse_args(argv)
     py = sys.executable
+    # Browser scripts need Playwright + Chromium; allow a separate interpreter locally.
+    browser_py = os.environ.get("TRIPWISE_BROWSER_PYTHON", "").strip() or py
     results = []
     results.append(_run("Tests", [py, "-m", "pytest", "-q"]))
     results.append(_run("Offline benchmark gate",
@@ -39,10 +41,10 @@ def main(argv=None) -> int:
                          "--baseline", str(ROOT / "docs" / "EVAL-BASELINE.json")]))
     if args.browser:
         results.append(_run("Accessibility audit (axe-core)",
-                            [py, str(ROOT / "scripts" / "a11y_audit.py"), "--url", args.url,
+                            [browser_py, str(ROOT / "scripts" / "a11y_audit.py"), "--url", args.url,
                              "--max-impact", args.max_impact]))
-        results.append(_run("Two-user end-to-end", [py, str(ROOT / "scripts" / "e2e_two_users.py"), "--url", args.url]))
-        results.append(_run("Load sanity", [py, str(ROOT / "scripts" / "load_sanity.py"), "--url", args.url]))
+        results.append(_run("Two-user end-to-end", [browser_py, str(ROOT / "scripts" / "e2e_two_users.py"), "--url", args.url]))
+        results.append(_run("Load sanity", [browser_py, str(ROOT / "scripts" / "load_sanity.py"), "--url", args.url]))
     ok = all(results)
     print("\nRELEASE CHECK:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
