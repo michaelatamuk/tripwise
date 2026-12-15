@@ -173,7 +173,7 @@ function renderSummary(){
     );
 
   /* ── Info cards ── */
-  const infoCards=[renderDualClock(),renderWeatherCard(),renderCurrencyCard()].filter(Boolean);
+  const infoCards=[renderDualClock(),renderWeatherCard(),renderCurrencyCard(),typeof renderBeforeYouGoCard==="function"?renderBeforeYouGoCard():""].filter(Boolean);
   const infoGrid=infoCards.length?`<div class="summary-info-grid">${infoCards.join("")}</div>`:"";
 
   /* ── Sample conversion CTA / planned card ── */

@@ -183,6 +183,15 @@ def generate_offline_pack(trip_id: str) -> str:
     </section>
   </div>
   <section class="card"><h2>Offline route schematic</h2>{_schematic_svg(state)}<div class="muted">Schematic pin plot from saved coordinates — not live map tiles. <a href="https://www.openstreetmap.org/?mlat={_esc(next((it.get("lat") for d in days for it in d.get("items", []) if it.get("lat") is not None), 0))}&mlon={_esc(next((it.get("lng") for d in days for it in d.get("items", []) if it.get("lng") is not None), 0))}">Open in maps when online</a></div></section>
+  <section class="card"><h2>Before you go</h2>
+    <div class="muted">General checklist — confirm with official government, airline and hotel sources before you travel.</div>
+    <ul>
+      <li><strong>Passport &amp; visa:</strong> check expiry, blank pages and entry rules for your nationality — <a href="https://www.iatatravelcentre.com/">IATA Travel Centre</a> when online.</li>
+      <li><strong>Travel advisories:</strong> check your government's current advice — <a href="https://www.gov.uk/foreign-travel-advice">UK Foreign travel advice</a> when online.</li>
+      <li><strong>Health:</strong> check official health and vaccination guidance — <a href="https://wwwnc.cdc.gov/travel">CDC Travelers' Health</a> when online.</li>
+      <li><strong>Insurance &amp; emergency:</strong> save your policy number and local embassy contact; in the EU/UK call <strong>112</strong> in an emergency.</li>
+    </ul>
+  </section>
   <section class="card"><h2>Confirmations</h2>{booking_html}</section>
   <section class="card"><h2>Useful phrases{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or '<div class="muted">Phrase pack not available for this destination yet.</div>'}</section>
   <div class="grid">
