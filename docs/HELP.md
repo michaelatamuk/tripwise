@@ -4,9 +4,8 @@ Short guide to planning a trip, using it offline and keeping your data private.
 
 ## 1. Start in one click
 
-On the first screen press **Preview a finished trip** to open the 5-day
-Barcelona & Costa Brava example. **My Trips → Load demo** opens the same trip
-again. You can also fill in travelers, budget and preferences to plan a new trip.
+Fill in travelers, budget and preferences to plan a new trip. Want to see a
+ready example first? Open **My Trips → Load 5-day demo** (Barcelona & Costa Brava).
 
 ## 2. Open Today while traveling
 

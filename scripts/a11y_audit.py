@@ -72,8 +72,10 @@ def main(argv=None):
             screens.append({"screen": name, "violations": res.get("violations", [])})
 
         audit("welcome")
-        # Open the rich demo (single visible demo).
-        pg.locator("button:has-text('Preview a finished trip')").click()
+        # Open the rich demo from My Trips (the wizard stays focused on planning).
+        pg.locator("button.header-btn", has_text="My Trips").click()
+        pg.wait_for_selector("#richDemoLoadBtn", timeout=6000)
+        pg.locator("#richDemoLoadBtn").click()
         pg.wait_for_function("S._richDemo === true && S.phase === 9", timeout=20000)
         pg.wait_for_timeout(900)
         audit("demo-overview")

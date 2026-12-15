@@ -127,7 +127,7 @@ def test_main_ui_chrome_uses_ui_text_and_dom_localizer():
     assert "_mapCaption" in tm and "mapped stops" in tm
     assert "_u(\"Daily itinerary\")" in _read("static/js/phase_renderer_summary.js")
     tools = _read("static/js/trip_tools.js")
-    assert "Prefilled from Travel Memory" in tools and "uiText" in tools
+    assert "Saved travel preferences are applied automatically" in tools and "uiText" in tools
 
 
 def test_summary_sections_and_before_you_go_translated():

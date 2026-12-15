@@ -102,7 +102,7 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(900)
 
     check("Who's traveling?" in page.locator(".title").inner_text(), "landing loads on Travelers step")
-    check(page.locator("button:has-text('Preview a finished trip')").is_visible(), "landing shows one-click Preview CTA")
+    check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#profileContinueBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
     page.locator('[data-bind="profile.adults"]').fill("3")
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
     check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
