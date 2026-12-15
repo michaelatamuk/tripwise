@@ -66,6 +66,7 @@ function _restoreSettingsFocus(selector){
 function showSettingsModal(){
   openModal('settingsModal');
   renderSettingsModal();
+  loadAccountState();
   if(window.TripLibrary && window.TripLibrary.api){
     window.TripLibrary.api('/settings').then(res=>{
       S._remoteSettings = (res && res.settings) || {};
@@ -73,6 +74,76 @@ function showSettingsModal(){
       if(modal && modal.style.display !== 'none') renderSettingsModal();
     }).catch(()=>{});
   }
+}
+
+function _accountState(){
+  if(!S._account) S._account = { user: null, loaded: false, busy: false, message: '', devToken: '' };
+  return S._account;
+}
+async function loadAccountState(){
+  const a = _accountState();
+  if(!window.TripLibrary || !window.TripLibrary.api) return;
+  try{
+    const res = await window.TripLibrary.api('/auth/me');
+    a.user = (res && res.user) || null;
+    a.loaded = true;
+    const modal = document.getElementById('settingsModal');
+    if(modal && modal.style.display !== 'none') renderSettingsModal();
+  }catch(_){ a.loaded = true; }
+}
+async function settingsSendMagicLink(){
+  const a = _accountState();
+  const el = document.getElementById('settingsAccountEmail');
+  const email = el ? String(el.value||'').trim() : '';
+  if(!email){ a.message = 'Enter your email first.'; renderSettingsModal(); return; }
+  a.pendingEmail = email;
+  a.busy = true; a.message = ''; a.devToken = '';
+  renderSettingsModal();
+  try{
+    const res = await window.TripLibrary.api('/auth/magic-link', { method:'POST', body: JSON.stringify({ email }) });
+    a.busy = false;
+    if(res && res.devToken){
+      a.devToken = res.devToken;
+      a.message = 'Local mode: no email is configured, so here is your one-time sign-in code: ' + res.devToken;
+    } else {
+      a.message = 'Check your email for the sign-in link/code, then enter it below.';
+    }
+    renderSettingsModal();
+  }catch(e){
+    a.busy = false; a.message = e.message || 'Could not send the sign-in link'; renderSettingsModal();
+  }
+}
+async function settingsVerifyCode(tokenOverride){
+  const a = _accountState();
+  const input = document.getElementById('settingsAccountCode');
+  const token = tokenOverride || (input ? String(input.value||'').trim() : '') || a.devToken || '';
+  if(!token){ a.message = 'Enter the sign-in code from your email.'; renderSettingsModal(); return; }
+  a.busy = true; renderSettingsModal();
+  try{
+    const res = await window.TripLibrary.api('/auth/verify', { method:'POST', body: JSON.stringify({ token }) });
+    a.user = (res && res.user) || null;
+    a.busy = false; a.devToken = '';
+    a.message = a.user ? `Signed in as ${a.user.email}.` : '';
+    renderSettingsModal();
+    showToast(a.user ? 'Signed in' : 'Signed in');
+  }catch(e){
+    a.busy = false; a.message = e.message || 'Could not sign in'; renderSettingsModal();
+  }
+}
+async function settingsLogout(){
+  const a = _accountState();
+  try{
+    await window.TripLibrary.api('/auth/logout', { method:'POST', body: JSON.stringify({}) });
+    a.user = null; a.message = 'Signed out.'; renderSettingsModal(); showToast('Signed out');
+  }catch(e){ a.message = e.message || 'Could not sign out'; renderSettingsModal(); }
+}
+async function settingsDeleteAccount(){
+  const a = _accountState();
+  if(!a.user) return;
+  try{
+    await window.TripLibrary.api('/auth/account', { method:'DELETE' });
+    a.user = null; a.message = 'Account deleted.'; renderSettingsModal(); showToast('Account deleted');
+  }catch(e){ a.message = e.message || 'Could not delete account'; renderSettingsModal(); }
 }
 function closeSettingsModal(){
   closeModal('settingsModal');
@@ -104,6 +175,7 @@ function renderSettingsModal(){
   const saved=(S._remoteSettings && typeof S._remoteSettings==='object') ? S._remoteSettings : {};
   const mode=S.serverMode;
   const isSample=mode==='sample';
+  const acct=_accountState();
 
   const engineCard=(id,name,desc,iconHtml,title)=>{
     const active=mode===id;
@@ -149,7 +221,34 @@ function renderSettingsModal(){
           onchange="var v=Math.max(1,Math.min(10,parseInt(this.value)||2));S.${key}=v;this.value=v;_saveSettings()">
       </label>`).join('');
 
+  const accountHtml = acct.user ? `
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>You are signed in as <strong>${esc(acct.user.email)}</strong>. Signing in is optional for local use; later it lets you sync trips and plan together with other people.</span>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsLogoutBtn" onclick="settingsLogout()">Sign out</button>
+        <button type="button" class="btn small" id="settingsDeleteAccountBtn" onclick="settingsDeleteAccount()">Delete account</button>
+      </div>` : `
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Optional: sign in with your email. We send a one-time sign-in link/code. In local mode without email settings, the code is shown here so you can sign in right away.</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>Email<input id="settingsAccountEmail" type="email" placeholder="you@example.com" value="${esc(acct.pendingEmail || '')}" autocomplete="email"></label>
+        <label>Sign-in code<input id="settingsAccountCode" type="text" placeholder="Paste the code from the email" value="${esc(acct.devToken || '')}" autocomplete="one-time-code"></label>
+      </div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSendLinkBtn" onclick="settingsSendMagicLink()" ${acct.busy ? 'disabled' : ''}>Send sign-in link</button>
+        <button type="button" class="btn small" id="settingsSignInBtn" onclick="settingsVerifyCode()" ${acct.busy ? 'disabled' : ''}>Sign in</button>
+      </div>`;
   el.innerHTML=`
+    <div class="settings-group" id="settingsAccount">
+      <h3 class="settings-group-title">Account</h3>
+      ${accountHtml}
+      <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(acct.message || '')}</div>
+    </div>
+
     <div class="settings-group">
       <h3 class="settings-group-title">Planning mode</h3>
       <div class="engine-grid" role="radiogroup" aria-label="Planning mode">
