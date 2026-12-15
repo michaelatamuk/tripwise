@@ -48,7 +48,6 @@ async function fetchAttractionImages(){
 function renderAttractions(){
   const d=S.destinations[S.selectedDest];
   const selAttractions=window.TripStore?TripStore.getSelections().attractions:S.selectedAttractions;
-  const canContinueItin=!!S.itinerary;
 
   if(S.attractionsSkipped && !S.loading){
     return `<div class="column">
@@ -56,36 +55,25 @@ function renderAttractions(){
     <div class="empty-icon">${icon("ticket")}</div>
     <h2 class="title" style="margin:0">Skipping specific attractions</h2>
     <p class="desc" style="max-width:440px;margin:0">The itinerary will be built with general activities instead. Change your mind? Browse attractions anytime.</p>
-    <button type="button" class="btn primary" onclick="findAttractions()">${icon("search")} Browse Attractions</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(6)">← Back</button>
-    <button type="button" class="btn primary" onclick="${canContinueItin?"setPhase(8)":"generateItinerary()"}">${canContinueItin?"Continue to Itinerary →":"Generate Itinerary →"}</button>
+    <button type="button" class="btn secondary" onclick="findAttractions()">${icon("search")} Browse Attractions Anyway</button>
   </div>
 </div>`;}
 
   if(!S.attractions.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("ticket")} ${esc(typeof i18nT==="function"?i18nT("phase.attractions","Attractions"):"Attractions")}</div>
     <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
     <p class="desc">Pick the experiences you'd like to include — or skip and let the planner choose.</p>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("ticket")}</div>
     <div class="empty-title">No attractions loaded yet</div>
-    <div class="muted">Discover things to do in ${esc(d?.name||"your destination")}.</div>
-    <button type="button" class="btn primary" onclick="findAttractions()">${icon("search")} Discover Attractions</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(6)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipAttractions()">Skip attractions</button>
+    <div class="muted">Discover things to do in ${esc(d?.name||"your destination")}. Select Next below to search, or skip attractions and let the planner choose.</div>
   </div>
 </div>`;}
 
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("ticket")} ${esc(typeof i18nT==="function"?i18nT("phase.attractions","Attractions"):"Attractions")}</div>
     <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
     <p class="desc">Select the ones you'd like to include in your itinerary. Or skip to let us choose.</p>
   </div>
@@ -115,10 +103,5 @@ function renderAttractions(){
         <span class="price-md">${a.estimatedCost===0?"Free":fmtMoney(a.estimatedCost)}</span>
       </div>
     </div>`;}).join("")}
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(6)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipAttractions()">Skip attractions</button>
-    <button type="button" class="btn primary" onclick="${canContinueItin?"setPhase(8)":"generateItinerary()"}" ${selAttractions.length===0?"disabled":""}>${canContinueItin?"Continue to Itinerary →":"Generate Itinerary →"}</button>
   </div>
 </div>`;}

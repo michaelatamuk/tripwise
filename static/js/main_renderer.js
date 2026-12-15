@@ -2,9 +2,9 @@
 function renderCurrent(){
   if(S.loading) return loader();
   switch(PHASES[S.phase].id){
-    case "profile":       return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("profile") : "") + renderProfile();
-    case "budget":        return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("budget") : "") + renderBudget();
-    case "preferences":   return (typeof renderWizardMemoryHint === "function" ? renderWizardMemoryHint("preferences") : "") + renderPreferences();
+    case "profile":       return renderProfile();
+    case "budget":        return renderBudget();
+    case "preferences":   return renderPreferences();
     case "destinations":  return renderDestinations();
     case "flights":       return renderFlights();
     case "accommodation": return renderHotels();
@@ -45,6 +45,7 @@ function render(){
   }
   app.innerHTML=msgs()+banner+bodyHtml;
   bindInputs();
+  if(typeof injectWizardActions==="function") injectWizardActions(app);
   const onSummary=PHASES[S.phase].id==="summary";
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const sideCol=document.getElementById("sideCol");

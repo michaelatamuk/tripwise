@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <link rel="stylesheet" href="/static/css/style.css?v=131">
+  <link rel="stylesheet" href="/static/css/style.css?v=132">
 </head>
 <body>
 <a class="skip-link" href="#mainContent" data-i18n="a11y.skip">Skip to main content</a>
@@ -29,19 +29,24 @@
       <div class="brand-sub" data-i18n="brand.sub">AI Trip Planner</div>
     </div>
   </div>
-  <div class="header-mid">
-    <span class="powered-chip">Powered by <img class="oj-logo" src="/static/pics/OpenJiuwenBlack.png" alt="openJiuwen"></span>
-  </div>
+  <div class="header-mid" aria-hidden="true"></div>
   <div class="header-right">
     <button type="button" class="trip-btn header-btn" id="pwaInstallBtn" onclick="installTripWiseApp()" title="Install TripWise as an app" hidden>Install app</button>
-    <button type="button" class="trip-btn header-btn" id="helpOpenBtn" onclick="openHelpModal()" title="Help center" data-i18n-title="help.title"><span data-i18n="help.button">Help</span></button>
     <button type="button" class="trip-btn header-btn" onclick="showSavedTripsModal()" title="My saved trips" data-i18n-title="header.myTripsTitle">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v7.3A2.5 2.5 0 0 1 18 19.5H6a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
       <span data-i18n="header.myTrips">My Trips</span>
     </button>
+    <button type="button" class="trip-btn header-btn" id="helpOpenBtn" onclick="openHelpModal()" title="Help center" data-i18n-title="help.title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.3a2.4 2.4 0 1 1 3.6 2.1c-.9.5-1.3 1-1.3 2.1"/><path d="M12 16.6h.01"/></svg>
+      <span data-i18n="help.button">Help</span>
+    </button>
     <button type="button" class="trip-btn header-btn" onclick="showSettingsModal()" title="Planning mode settings" data-i18n-title="header.settingsTitle">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.3 3h-3.6l-.4 2.4A7.6 7.6 0 0 0 7.7 6.9l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h3.6l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/></svg>
       <span data-i18n="header.settings">Settings</span>
+    </button>
+    <button type="button" class="trip-btn header-btn" id="aboutOpenBtn" onclick="openAboutModal()" title="About, estimates and credits" data-i18n-title="about.button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v4.8M12 7.9h.01"/></svg>
+      <span data-i18n="header.about">About</span>
     </button>
   </div>
 </header>
@@ -119,46 +124,86 @@
     </div>
   </div>
 </div>
-<footer class="app-footer">
-  <span class="app-footer-brand">Powered by <a href="https://openjiuwen.com/en/" target="_blank" rel="noopener noreferrer">openJiuwen</a> · <a href="https://github.com/openJiuwen-ai" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://gitcode.com/openJiuwen" target="_blank" rel="noopener noreferrer">GitCode</a></span>
-  <span class="app-footer-meta">Prices are estimates · Photos via Wikimedia · Map © OpenStreetMap</span>
-</footer>
 </div>
 
-<!-- ── Saved Trips Modal (My Trips) ── -->
+<!-- ── About / Estimates & Credits Modal ── -->
+<div class="modal-overlay" id="aboutModal" onclick="if(event.target===this)closeAboutModal()">
+  <div class="about-shell" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="about-head">
+      <div>
+        <span class="about-kicker">TripWise</span>
+        <h2 class="about-title" id="aboutTitle" data-i18n="about.title">About TripWise</h2>
+        <p class="about-sub" data-i18n="about.sub">How estimates, photos, maps and the technology work.</p>
+      </div>
+      <button type="button" class="about-close" onclick="closeAboutModal()" aria-label="Close about" title="Close (Esc)" data-i18n-aria-label="about.close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="about-body">
+      <section class="about-card">
+        <h3 data-i18n="about.estimatesTitle">Prices are estimates</h3>
+        <p data-i18n="about.estimatesText">Planning prices are estimates until a live price provider is connected. Book with provider opens the provider's site so you can check the real price and terms. TripWise never collects card details.</p>
+      </section>
+      <section class="about-card">
+        <h3 data-i18n="about.creditsTitle">Photos & maps</h3>
+        <p><span data-i18n="about.photos">Photos via Wikimedia Commons.</span><br><span data-i18n="about.map">Map data © OpenStreetMap contributors.</span></p>
+      </section>
+      <section class="about-card">
+        <h3 data-i18n="about.builtTitle">Built with open source</h3>
+        <p data-i18n="about.powered">Powered by openJiuwen.</p>
+        <div class="about-links">
+          <a href="https://github.com/michaelatamuk/tripwise" target="_blank" rel="noopener noreferrer" data-i18n="about.tripwiseGithub">TripWise on GitHub ↗</a>
+          <a href="https://openjiuwen.com/en/" target="_blank" rel="noopener noreferrer">openJiuwen ↗</a>
+          <a href="https://github.com/openJiuwen-ai" target="_blank" rel="noopener noreferrer" data-i18n="about.ojGithub">openJiuwen on GitHub ↗</a>
+          <a href="https://gitcode.com/openJiuwen" target="_blank" rel="noopener noreferrer" data-i18n="about.ojGitcode">openJiuwen on GitCode ↗</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- -- Saved Trips Modal (My Trips) -- -->
 <div class="modal-overlay" id="savedTripsModal" onclick="if(event.target===this)closeSavedTripsModal()">
   <div class="trips-shell" id="tripsShell" role="dialog" aria-modal="true" aria-labelledby="savedTripsTitle">
     <div class="trips-head">
-      <span class="trips-head-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v7.3A2.5 2.5 0 0 1 18 19.5H6a2.5 2.5 0 0 1-2.5-2.5z"/></svg>
-      </span>
-      <div class="trips-head-text">
-        <h2 class="trips-title" id="savedTripsTitle">My Saved Trips</h2>
-        <p class="trips-subtitle">Trips saved on this device and in your local Trip Library.</p>
+      <div class="trips-head-line">
+        <h2 class="trips-title" id="savedTripsTitle">My trips</h2>
+        <span class="trips-count" id="savedTripsCount" aria-live="polite" aria-atomic="true"></span>
       </div>
       <button type="button" class="trips-close" id="savedTripsCloseBtn" onclick="closeSavedTripsModal()" aria-label="Close saved trips" title="Close (Esc)" data-autofocus>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="trips-body" id="savedTripsContent">
+      <div id="savedTripsHero" class="trips-hero-host"></div>
       <div class="saved-trips-toolbar">
-        <span class="trips-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
-        <input id="savedTripsSearch" type="search" placeholder="Search trips by destination or date…" aria-label="Search saved trips" oninput="S._savedSearch=this.value; renderSavedTripsList();">
-        <span class="saved-trips-count" id="savedTripsCount"></span>
+        <div class="trips-search-wrap">
+          <span class="trips-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+          <input id="savedTripsSearch" type="search" placeholder="Search trips..." aria-label="Search saved trips" oninput="S._savedSearch=this.value; renderSavedTripsList();">
+          <button type="button" class="trips-search-clear" id="savedTripsClear" onclick="clearSavedTripsSearch()" aria-label="Clear search" hidden>&times;</button>
+        </div>
+        <div class="trips-filters" role="group" aria-label="Filter trips">
+          <button type="button" class="trips-filter is-active" data-saved-filter="all" aria-pressed="true" onclick="setSavedTripsFilter('all')"><span class="trips-filter-label">All</span> <span class="trips-filter-count"></span></button>
+          <button type="button" class="trips-filter" data-saved-filter="upcoming" aria-pressed="false" onclick="setSavedTripsFilter('upcoming')"><span class="trips-filter-label">Upcoming</span> <span class="trips-filter-count"></span></button>
+          <button type="button" class="trips-filter" data-saved-filter="drafts" aria-pressed="false" onclick="setSavedTripsFilter('drafts')"><span class="trips-filter-label">Drafts</span> <span class="trips-filter-count"></span></button>
+          <button type="button" class="trips-filter" data-saved-filter="past" aria-pressed="false" onclick="setSavedTripsFilter('past')"><span class="trips-filter-label">Past</span> <span class="trips-filter-count"></span></button>
+        </div>
       </div>
+      <div id="savedTripsList"></div>
+    </div>
+    <div class="trips-demo-footer">
       <div class="rich-demo-card" id="richDemoCard" data-testid="rich-demo-card">
         <span class="rich-demo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg></span>
         <div class="rich-demo-text">
-          <div class="rich-demo-title">5-day Barcelona &amp; Costa Brava demo</div>
-          <div class="rich-demo-sub">Full demo dataset: $3,580 all-in vs $3,400 budget, Trip check findings &amp; fixes, Booking Inbox, Plan Arena and Today &amp; Watch.</div>
+          <div class="rich-demo-title" id="richDemoTitle">Try a sample trip</div>
+          <div class="rich-demo-sub" id="richDemoSub">Barcelona &amp; Costa Brava &middot; 5 days</div>
         </div>
-        <button type="button" class="btn small primary" id="richDemoLoadBtn" onclick="loadRichDemoTrip()">Load 5-day demo</button>
+        <button type="button" class="btn small rich-demo-btn" id="richDemoLoadBtn" onclick="loadRichDemoTrip()">Open sample</button>
       </div>
-      <div class="trips-list-label">Your trips</div>
-      <div id="savedTripsList"></div>
     </div>
   </div>
 </div>
+
 <!-- ── Today / Trip Watch Modal ── -->
 <div class="modal-overlay" id="todayModal" onclick="if(event.target===this)closeTodayModal()">
   <div class="modal-box settings-shell today-modal-shell" role="dialog" aria-modal="true" aria-labelledby="todayTitle">
@@ -424,67 +469,67 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="/static/js/icons.js?v=131"></script>
-<script src="/static/js/constants.js?v=131"></script>
-<script src="/static/js/state.js?v=131"></script>
-<script src="/static/js/helpers.js?v=131"></script>
-<script src="/static/js/i18n.js?v=131"></script>
-<script src="/static/js/i18n_toasts.js?v=131"></script>
-<script src="/static/js/ui.js?v=131"></script>
-<script src="/static/js/agent_timer.js?v=131"></script>
-<script src="/static/js/agent_status.js?v=131"></script>
-<script src="/static/js/weather_fetch.js?v=131"></script>
-<script src="/static/js/local_time_live_clock.js?v=131"></script>
-<script src="/static/js/confetti.js?v=131"></script>
-<script src="/static/js/share_trip_url.js?v=131"></script>
-<script src="/static/js/trip_store.js?v=131"></script>
-<script src="/static/js/trip_editing.js?v=131"></script>
-<script src="/static/js/replan_copilot.js?v=131"></script>
-<script src="/static/js/review_board.js?v=131"></script>
-<script src="/static/js/price_quotes.js?v=131"></script>
-<script src="/static/js/before_you_go.js?v=131"></script>
-<script src="/static/js/booking_links.js?v=131"></script>
-<script src="/static/js/feedback.js?v=131"></script>
-<script src="/static/js/optimizer.js?v=131"></script>
-<script src="/static/js/multicity.js?v=131"></script>
-<script src="/static/js/help.js?v=131"></script>
-<script src="/static/js/arena_panel.js?v=131"></script>
-<script src="/static/js/booking_inbox.js?v=131"></script>
-<script src="/static/js/live_trip.js?v=131"></script>
-<script src="/static/js/trip_tools.js?v=131"></script>
-<script src="/static/js/tradeoff_demo.js?v=131"></script>
-<script src="/static/js/insights.js?v=131"></script>
-<script src="/static/js/pwa.js?v=131"></script>
-<script src="/static/js/save_load_trips.js?v=131"></script>
-<script src="/static/js/copy_itinerary.js?v=131"></script>
-<script src="/static/js/departure_countdown.js?v=131"></script>
-<script src="/static/js/budget_donut_chart.js?v=131"></script>
-<script src="/static/js/whatsapp_email_share.js?v=131"></script>
-<script src="/static/js/currency_convert.js?v=131"></script>
-<script src="/static/js/voice_readout.js?v=131"></script>
-<script src="/static/js/packing_list.js?v=131"></script>
-<script src="/static/js/settings_modal.js?v=131"></script>
-<script src="/static/js/itinerary_timeline_view.js?v=131"></script>
-<script src="/static/js/api_call.js?v=131"></script>
-<script src="/static/js/navigation.js?v=131"></script>
-<script src="/static/js/task_launchers.js?v=131"></script>
-<script src="/static/js/render_helpers.js?v=131"></script>
-<script src="/static/js/phase_renderer_profile.js?v=131"></script>
-<script src="/static/js/phase_renderer_budget.js?v=131"></script>
-<script src="/static/js/phase_renderer_preferences.js?v=131"></script>
-<script src="/static/js/phase_renderer_destinations.js?v=131"></script>
-<script src="/static/js/phase_renderer_flights.js?v=131"></script>
-<script src="/static/js/phase_renderer_hotels.js?v=131"></script>
-<script src="/static/js/phase_renderer_cars.js?v=131"></script>
-<script src="/static/js/phase_renderer_attractions.js?v=131"></script>
-<script src="/static/js/phase_renderer_itinerary.js?v=131"></script>
-<script src="/static/js/local_phrases.js?v=131"></script>
-<script src="/static/js/dest_hero_image.js?v=131"></script>
-<script src="/static/js/trip_health_score.js?v=131"></script>
-<script src="/static/js/phase_renderer_summary.js?v=131"></script>
-<script src="/static/js/expandable_cards.js?v=131"></script>
-<script src="/static/js/context_bar.js?v=131"></script>
-<script src="/static/js/trip_map.js?v=131"></script>
-<script src="/static/js/main_renderer.js?v=131"></script>
+<script src="/static/js/icons.js?v=132"></script>
+<script src="/static/js/constants.js?v=132"></script>
+<script src="/static/js/state.js?v=132"></script>
+<script src="/static/js/helpers.js?v=132"></script>
+<script src="/static/js/i18n.js?v=132"></script>
+<script src="/static/js/i18n_toasts.js?v=132"></script>
+<script src="/static/js/ui.js?v=132"></script>
+<script src="/static/js/agent_timer.js?v=132"></script>
+<script src="/static/js/agent_status.js?v=132"></script>
+<script src="/static/js/weather_fetch.js?v=132"></script>
+<script src="/static/js/local_time_live_clock.js?v=132"></script>
+<script src="/static/js/confetti.js?v=132"></script>
+<script src="/static/js/share_trip_url.js?v=132"></script>
+<script src="/static/js/trip_store.js?v=132"></script>
+<script src="/static/js/trip_editing.js?v=132"></script>
+<script src="/static/js/replan_copilot.js?v=132"></script>
+<script src="/static/js/review_board.js?v=132"></script>
+<script src="/static/js/price_quotes.js?v=132"></script>
+<script src="/static/js/before_you_go.js?v=132"></script>
+<script src="/static/js/booking_links.js?v=132"></script>
+<script src="/static/js/feedback.js?v=132"></script>
+<script src="/static/js/optimizer.js?v=132"></script>
+<script src="/static/js/multicity.js?v=132"></script>
+<script src="/static/js/help.js?v=132"></script>
+<script src="/static/js/arena_panel.js?v=132"></script>
+<script src="/static/js/booking_inbox.js?v=132"></script>
+<script src="/static/js/live_trip.js?v=132"></script>
+<script src="/static/js/trip_tools.js?v=132"></script>
+<script src="/static/js/tradeoff_demo.js?v=132"></script>
+<script src="/static/js/insights.js?v=132"></script>
+<script src="/static/js/pwa.js?v=132"></script>
+<script src="/static/js/save_load_trips.js?v=132"></script>
+<script src="/static/js/copy_itinerary.js?v=132"></script>
+<script src="/static/js/departure_countdown.js?v=132"></script>
+<script src="/static/js/budget_donut_chart.js?v=132"></script>
+<script src="/static/js/whatsapp_email_share.js?v=132"></script>
+<script src="/static/js/currency_convert.js?v=132"></script>
+<script src="/static/js/voice_readout.js?v=132"></script>
+<script src="/static/js/packing_list.js?v=132"></script>
+<script src="/static/js/settings_modal.js?v=132"></script>
+<script src="/static/js/itinerary_timeline_view.js?v=132"></script>
+<script src="/static/js/api_call.js?v=132"></script>
+<script src="/static/js/navigation.js?v=132"></script>
+<script src="/static/js/task_launchers.js?v=132"></script>
+<script src="/static/js/render_helpers.js?v=132"></script>
+<script src="/static/js/phase_renderer_profile.js?v=132"></script>
+<script src="/static/js/phase_renderer_budget.js?v=132"></script>
+<script src="/static/js/phase_renderer_preferences.js?v=132"></script>
+<script src="/static/js/phase_renderer_destinations.js?v=132"></script>
+<script src="/static/js/phase_renderer_flights.js?v=132"></script>
+<script src="/static/js/phase_renderer_hotels.js?v=132"></script>
+<script src="/static/js/phase_renderer_cars.js?v=132"></script>
+<script src="/static/js/phase_renderer_attractions.js?v=132"></script>
+<script src="/static/js/phase_renderer_itinerary.js?v=132"></script>
+<script src="/static/js/local_phrases.js?v=132"></script>
+<script src="/static/js/dest_hero_image.js?v=132"></script>
+<script src="/static/js/trip_health_score.js?v=132"></script>
+<script src="/static/js/phase_renderer_summary.js?v=132"></script>
+<script src="/static/js/expandable_cards.js?v=132"></script>
+<script src="/static/js/context_bar.js?v=132"></script>
+<script src="/static/js/trip_map.js?v=132"></script>
+<script src="/static/js/main_renderer.js?v=132"></script>
 </body>
 </html>

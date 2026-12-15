@@ -41,6 +41,8 @@ function openModal(id){
     _modalObserver.observe(modal,{childList:true,subtree:true,characterData:true});
   }
 }
+function openAboutModal(){ openModal('aboutModal'); }
+function closeAboutModal(){ closeModal('aboutModal'); }
 function closeModal(id){
   const modal=document.getElementById(id);
   if(!modal) return;

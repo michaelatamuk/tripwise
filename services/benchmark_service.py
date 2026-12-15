@@ -108,7 +108,7 @@ def _case_offline_pack_self_contained() -> tuple[bool, str]:
 
 def _case_i18n_locales() -> tuple[bool, str]:
     text = I18N_PATH.read_text(encoding="utf-8") if I18N_PATH.exists() else ""
-    needed = ["Кто едет?", "מי נוסע?", "谁在旅行？", "profile.title", "profile.preview", "rtl"]
+    needed = ["Кто едет и откуда?", "מי נוסע ומאיפה?", "谁在旅行，从哪里出发？", "profile.title", "profile.preview", "rtl"]
     missing = [x for x in needed if x not in text]
     return not missing, f"missing={missing}" if missing else "ru/he/zh + rtl present"
 

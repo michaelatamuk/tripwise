@@ -7,7 +7,6 @@ function renderProfile(){
   const cls=`input${ro?" input-ro":""}`;
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("users")} ${esc(T("profile.eyebrow","Who & from where"))}</div>
     <h2 class="title">${esc(T("profile.title","Who's traveling & from where?"))}</h2>
     <p class="desc">${esc(T("profile.desc","Tell us about your group and departure city so we can tailor the trip."))}</p>
   </div>
@@ -18,7 +17,4 @@ function renderProfile(){
   ${Number(inp.travelers.children)>0?`<label class="label">${esc(T("profile.childAges","Children's Ages (comma separated)"))}<input class="${cls}" data-bind="profile.childAges" value="${esc(inp.childAges)}" placeholder="${esc(T("profile.childAgesPh","e.g. 4, 8, 12"))}" ${roAttrs}/></label>`:""}
   <label class="label">${esc(T("profile.origin","Departing From (City)"))}<input class="${cls}" data-bind="profile.origin" value="${esc(inp.origin)}" placeholder="${esc(T("profile.originPh","e.g. Paris, New York"))}" ${roAttrs}/></label>
   <label class="label">${esc(T("profile.specialNeeds","Special Needs"))}<input class="${cls}" data-bind="profile.specialNeeds" value="${esc(inp.specialNeeds)}" placeholder="${esc(T("profile.specialNeedsPh","e.g. wheelchair access, vegetarian"))}" ${roAttrs}/></label>
-  <div class="btn-row step-cta">
-    <button type="button" id="profileContinueBtn" class="btn primary" onclick="setPhase(1)" ${!String(inp.origin||"").trim()?"disabled":""}>${esc(T("profile.continue","Continue →"))}</button>
-  </div>
 </div>`;}

@@ -529,6 +529,14 @@ async function settingsDeleteAccount(){
 function closeSettingsModal(){
   closeModal('settingsModal');
 }
+function settingsOpenUtility(kind){
+  closeSettingsModal();
+  setTimeout(() => {
+    if (kind === 'memory' && typeof openMemoryModal === 'function') openMemoryModal();
+    else if (kind === 'debrief' && typeof openDebriefModal === 'function') openDebriefModal();
+    else if (kind === 'feedback' && typeof openFeedbackModal === 'function') openFeedbackModal();
+  }, 90);
+}
 
 function setServerMode(mode){
   S.serverMode=mode;
@@ -883,6 +891,15 @@ function renderSettingsModal(){
           <button type="button" class="btn small primary" id="settingsBackupBtn" onclick="downloadTripWiseBackup()">Download backup</button>
           <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
           <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
+        </div>
+      </div>
+      <div class="sc-card" id="settingsUtilities">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("tools.groupMemory","Memory & feedback"))}</h4><span class="sc-chip">Travel preferences</span></div>
+        <div class="sc-helper">${esc(_t("settings.utilitiesNote","Travel preferences used in future plans and feedback about TripWise — kept with your data only."))}</div>
+        <div class="settings-data-actions">
+          <button type="button" class="btn small" id="memoryOpenBtn" onclick="settingsOpenUtility('memory')">${esc(_t("tools.memory","For You — Memory"))}</button>
+          <button type="button" class="btn small" id="debriefOpenBtn" onclick="settingsOpenUtility('debrief')">${esc(_t("tools.saveMemory","Save a memory"))}</button>
+          <button type="button" class="btn small" id="feedbackOpenBtn" onclick="settingsOpenUtility('feedback')">${esc(_t("feedback.button","Send feedback"))}</button>
         </div>
       </div>
       <div class="sc-card" id="settingsAffiliate">

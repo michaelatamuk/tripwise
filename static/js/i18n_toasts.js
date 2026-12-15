@@ -1846,6 +1846,7 @@
     for (const node of nodes) {
       const parent = node.parentElement;
       if (parent && skip[parent.tagName]) continue;
+      if (parent && parent.closest && parent.closest('[translate="no"],[data-i18n-skip]')) continue;
       const raw = node.nodeValue || "";
       const trimmed = raw.trim();
       if (!trimmed) continue;
@@ -1854,6 +1855,7 @@
     }
     if (root.querySelectorAll) {
       root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+        if (el.closest && el.closest('[translate="no"],[data-i18n-skip]')) return;
         ["placeholder", "title", "aria-label"].forEach(attr => {
           const v = el.getAttribute(attr);
           if (!v) return;

@@ -10,7 +10,6 @@ function renderBudget(){
   const ccyOptions=["USD ($)","EUR (€)","GBP (£)","ILS (₪)","JPY (¥)","CNY (¥)","INR (₹)","KRW (₩)","SGD (S$)",'AED (د.إ)'];
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("calendar")} ${esc(T("budget.eyebrow","Dates & budget"))}</div>
     <h2 class="title">${esc(T("budget.title","When are you going, and what's your budget?"))}</h2>
     <p class="desc">${esc(T("budget.desc","Pick your dates first, then set how much you want to spend."))}</p>
   </div>
@@ -37,10 +36,6 @@ function renderBudget(){
       <div class="muted" style="font-size:12px;line-height:1.45" data-testid="currency-fx-note">${esc(T("budget.fxNote","Prices from providers in other currencies are converted to your trip currency using an offline reference snapshot (not live FX)."))}</div>
     </div>
   </div>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(0)">${esc(T("budget.back","Back"))}</button>
-    <button type="button" id="budgetContinueBtn" class="btn primary" onclick="setPhase(2)" ${(!inp.total||!inp.dateFrom||!inp.dateTo||dateRangeError())?"disabled":""}>${esc(T("budget.continue","Continue →"))}</button>
   </div>
 </div>`;}
 function dateRangeError(){

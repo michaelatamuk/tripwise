@@ -64,7 +64,7 @@
     };
   }
   function _render() {
-    const el = document.getElementById("multicityContent");
+    const el = document.getElementById("multicityInlineContent") || document.getElementById("multicityContent");
     if (!el) return;
     const u = _ui(); if (!u) return;
     const segRows = (u.segments || []).map((s, i) => `<div class="mc-seg-row" data-mc-seg="${i}">
@@ -147,6 +147,15 @@
     _render();
     _loadSaved();
   }
+  function ensureMulticityInline() {
+    if (!document.getElementById("multicityInlineContent")) return;
+    if (!S._mcUI) S._mcUI = _defaultState();
+    _render();
+    if (!S._mcUI._inlineLoaded) {
+      S._mcUI._inlineLoaded = true;
+      _loadSaved();
+    }
+  }
   function closeMulticityModal() { closeModal("multicityModal"); }
   function mcTypeChanged(v) {
     const u = _ui(); if (!u) return;
@@ -215,6 +224,7 @@
       u.busy = false;
       if (!trip || !trip.id) throw new Error("Trip was not created");
       if (typeof showToast === "function") showToast("Trip created from multi-city plan");
+      if (S._mcUI) S._mcUI._inlineLoaded = false;
       closeMulticityModal();
       if (typeof loadServerTrip === "function") { await loadServerTrip(trip.id); }
       else if (window.TripLibrary && window.TripLibrary.restoreLegacyFromServer) { await window.TripLibrary.restoreLegacyFromServer(trip); render(); }
@@ -224,6 +234,7 @@
     }
   }
   window.openMulticityModal = openMulticityModal;
+  window.ensureMulticityInline = ensureMulticityInline;
   window.closeMulticityModal = closeMulticityModal;
   window.mcTypeChanged = mcTypeChanged;
   window.mcAddSegment = mcAddSegment;

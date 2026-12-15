@@ -18,41 +18,29 @@ async function fetchCarImages(){
 
 /* ── phase renderer cars ──────────────────────────────────────────────── */
 function renderCars(){
-  const hasAttractions=S.attractions.length>0&&!S.attractionsSkipped;
   if(S.carSkipped && !S.loading){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("car")}</div>
     <h2 class="title" style="margin:0">Getting around without a rental car</h2>
     <p class="desc" style="max-width:440px;margin:0">Car rental is marked as not included — you're using public transport, taxis or other means. Change your mind? Search here anytime.</p>
-    <button type="button" class="btn primary" onclick="findCarRentals()">${icon("search")} Find Car Rentals Anyway</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(5)">← Back</button>
-    <button type="button" class="btn primary" onclick="${hasAttractions?"setPhase(7)":"findAttractions()"}">${hasAttractions?"Continue to Attractions →":"Discover Attractions →"}</button>
+    <button type="button" class="btn secondary" onclick="findCarRentals()">${icon("search")} Find Car Rentals Anyway</button>
   </div>
 </div>`;}
   if(!S.carRentals.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("car")} ${esc(typeof i18nT==="function"?i18nT("phase.carrental","Car Rental"):"Car Rental")}</div>
     <h2 class="title">Car Rental Options</h2>
     <p class="desc">Get around on your own terms — or skip and use public transport.</p>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("car")}</div>
     <div class="empty-title">No car rentals loaded yet</div>
-    <div class="muted">Check rental options for your destination.</div>
-    <button type="button" class="btn primary" onclick="findCarRentals()">${icon("search")} Find Car Rentals</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(5)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipCarRental()">Skip car rental</button>
+    <div class="muted">Check rental options for your destination. Select Next below to search, or skip car rental to use public transport.</div>
   </div>
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("car")} ${esc(typeof i18nT==="function"?i18nT("phase.carrental","Car Rental"):"Car Rental")}</div>
     <h2 class="title">Car Rental Options</h2>
     <p class="desc">Get around on your own terms.</p>
   </div>
@@ -78,10 +66,5 @@ function renderCars(){
         <span class="price-lg">${fmtMoney(c.pricePerDay)}<span class="price-unit">/day</span></span>
       </div>
     </div>`;}).join("");})()}
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(5)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipCarRental()" title="Skip car rental — use public transport or taxis">Skip car rental</button>
-    <button type="button" class="btn primary" onclick="${hasAttractions?"setPhase(7)":"findAttractions()"}" ${(window.TripStore?TripStore.getSelections().car:S.selectedCar)==null?"disabled":""}>${hasAttractions?"Continue to Attractions →":"Discover Attractions →"}</button>
   </div>
 </div>`;}

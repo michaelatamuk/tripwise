@@ -10,6 +10,27 @@
     vegetarian_friendly_dining: 'Vegetarian-friendly dining',
   };
 
+  function renderOfflineCalendarPanel() {
+    const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
+    const tile=(id,ico,labelKey,labelDef,descKey,descDef,onclick)=>`<button type="button" class="tool-tile" id="${id}" onclick="${onclick}">
+        <span class="tool-tile-ico" aria-hidden="true">${icon(ico)}</span>
+        <span class="tool-tile-text"><span class="tool-tile-title">${_esc(T(labelKey,labelDef))}</span><span class="tool-tile-desc">${_esc(T(descKey,descDef))}</span></span>
+      </button>`;
+    return `<div class="card edit-inline-card" id="offlineCalendarPanel" data-testid="offline-calendar-panel">
+      <div class="review-head">
+        <div class="review-head-text">
+          <div class="review-title">${icon("save")} ${_esc(T("summary.offlineCalendar","Offline & calendar"))}</div>
+          <div class="muted review-sub">${_esc(T("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}</div>
+        </div>
+      </div>
+      <div class="tool-grid tool-grid-3">
+        ${tile("offlinePackBtn","save","tools.offlinePack","Download Offline Pack","tools.offlinePackDesc","One HTML file with your plan, bookings, phrases and checklist.","downloadOfflinePack()")}
+        ${tile("icsBtn","calendar","tools.addCalendar","Add to Calendar (.ics)","tools.icsDesc","Add the itinerary to any calendar app.","downloadTripIcs()")}
+        ${tile("calendarSyncBtn","refresh","tools.calendarSync","Calendar sync","tools.calendarSyncDesc","Match calendar events with bookings — only apply after preview.","openCalendarSync()")}
+      </div>
+    </div>`;
+  }
+
   function renderTripToolsCard() {
     const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
     const labelOfflinePack=T("tools.offlinePack","Download Offline Pack");
@@ -343,6 +364,11 @@
   }
 
   // ── Spend Tracker ────────────────────────────────────────────────
+  function _spendHost() { return document.getElementById('spendInlineContent') || document.getElementById('spendContent'); }
+  function renderSpendInlineBody() {
+    if (!S._spendUI || !S._spendUI.summary) return '<div class="muted" style="padding:16px 2px">Loading spend…</div>';
+    return _spendHtml();
+  }
   function openSpendModal() {
     openModal('spendModal');
     loadSpendData();
@@ -398,13 +424,13 @@
   }
 
   function _renderSpend() {
-    const el = document.getElementById('spendContent');
+    const el = _spendHost();
     if (el) el.innerHTML = _spendHtml();
   }
 
   async function loadSpendData() {
-    const el = document.getElementById('spendContent');
-    if (el) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading spend…</div>';
+    const el = _spendHost();
+    if (el && !(S._spendUI && S._spendUI.summary)) el.innerHTML = '<div class="muted" style="padding:16px 2px">Loading spend…</div>';
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();
       const [res, split] = await Promise.all([
@@ -593,20 +619,7 @@
     } catch (_) { return null; }
   }
 
-  function renderWizardMemoryHint(phaseId) {
-    if (S.serverMode === 'sample') return '';
-    if (!['profile', 'budget', 'preferences'].includes(phaseId)) return '';
-    const keys = (S._memoryAppliedKeys || []).filter(k => MEM_LABEL[k]);
-    if (!keys.length) return '';
-    const _u=s=>typeof uiText==="function"?uiText(s):s;
-    return `<div class="memory-wizard-hint memory-wizard-hint-quiet" data-testid="wizard-memory-hint">
-      <span class="memory-wizard-note">${typeof icon === "function" ? icon("sparkles") : ""} ${_esc(_u("Saved travel preferences are applied automatically — nothing for you to do."))}</span>
-      <button type="button" class="memory-wizard-manage" onclick="openMemoryModal()">${_esc(_u("Edit preferences"))}</button>
-    </div>`;
-  }
-
   window.loadMemoryDefaults = loadMemoryDefaults;
-  window.renderWizardMemoryHint = renderWizardMemoryHint;
 
   async function loadMemories() {
     const el = document.getElementById('memoryContent');
@@ -653,6 +666,9 @@
   }
 
   window.renderTripToolsCard = renderTripToolsCard;
+  window.renderOfflineCalendarPanel = renderOfflineCalendarPanel;
+  window.renderSpendInlineBody = renderSpendInlineBody;
+  window.loadSpendData = loadSpendData;
   window.downloadOfflinePack = downloadOfflinePack;
   window.downloadTripIcs = downloadTripIcs;
   window.openCalendarSync = openCalendarSync;

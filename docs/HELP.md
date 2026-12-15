@@ -4,26 +4,26 @@ Short, practical guides for planning a trip, using it on the road and keeping yo
 
 ## 1. Plan your first trip
 
-Open **Settings → Planning mode** and choose how TripWise plans: **Deep Planning** (most thorough, needs a local JiuwenSwarm gateway), **Quick Planning** (fast, needs a model API key) or **Instant Preview** (fixed Paris → Barcelona sample, no key or server). Fill in **Trip details**, then pick options in **Choose options** or skip a section, and open **Your trip**. To explore a finished trip first, open **My Trips → Load 5-day demo** (Barcelona & Costa Brava). Planning prices are estimates, not live quotes.
+Open **Settings → Planning mode** and choose how TripWise plans: **Deep Planning** (most thorough, needs a local JiuwenSwarm gateway), **Quick Planning** (fast, needs a model API key) or **Instant Preview** (fixed Paris → Barcelona sample, no key or server). Fill in **Trip details**, then pick options in **Choose options** or skip a section, and open **Your trip**. To explore a finished trip first, open **My Trips → Open sample** (Barcelona & Costa Brava). Planning prices are estimates, not live quotes.
 
 ## 2. Use Today while traveling
 
-Go to **Work on trip → On the day → Today & Watch → Open Today**. Pick a day to see what is happening Now and Next. Travel legs marked **Estimate** use straight-line distance from saved coordinates; **Live** appears only when a live route source is connected. Flight status is your own note, not a live airline feed. Choose Rain, Flight delay, Skip walking or Cut today's cost, review the preview, then **Apply day change** or **Discard**; Undo restores the day. Trip Watch alerts are set up in **Settings → Notifications**.
+Go to **Work on trip → On the day → Today & alerts**. Pick a day to see what is happening Now and Next. Travel legs marked **Estimate** use straight-line distance from saved coordinates; **Live** appears only when a live route source is connected. Flight status is your own note, not a live airline feed. Choose Rain, Flight delay, Skip walking or Cut today's cost, review the preview, then **Apply day change** or **Discard**; Undo restores the day. Trip Watch alerts are set up in **Settings → Notifications**.
 
 ## 3. Take it offline
 
-Go to **Work on trip → On the day → Offline & Spend → Download Offline Pack**. Save the HTML file on your phone or laptop. It contains your itinerary, confirmations, budget, spend log, phrases, checklist, notes and a schematic route. Maps, weather, photos, live prices and rate refreshes still need a connection. The Offline Pack is generated in English for now.
+Go to **Work on trip → On the day → Offline & calendar → Download Offline Pack**. Save the HTML file on your phone or laptop. It contains your itinerary, confirmations, budget, spend log, phrases, checklist, notes and a schematic route. Maps, weather, photos, live prices and rate refreshes still need a connection. The Offline Pack is generated in English for now.
 
 ## 4. Find the right tool
 
 Once a trip exists, the trip bar switches between **View trip** (map, itinerary, budget, bookings, packing, sharing) and **Work on trip**. In **Work on trip**:
 
-- **Change the plan:** Change trip, Plan Arena
-- **Check & book:** Check trip, Booking Inbox
-- **On the day:** Today & Watch, Offline & Spend
-- **Understand your trip:** Insights
+- **Plan:** Change trip, Check trip, Compare ways to plan, Multi-city plan
+- **Book:** Bookings & prices
+- **On the day:** Today & alerts, Spending, Offline & calendar
+- **Understand your trip:** Facts & what-ifs
 
-**Change trip** previews every edit and offers alternatives when something is locked. **Plan Arena** runs Quick and Deep live for this trip without changing it. **Offline & Spend** also holds Download Offline Pack, Add to Calendar (.ics), Calendar sync, Spend Tracker, Optimize plan, Multi-city plan, For You — Memory and Send feedback.
+**Change trip** previews every edit, includes **Optimize plan**, and offers alternatives when something is locked. **Compare ways to plan** runs Quick and Deep live for this trip without changing it. **Offline & calendar** holds Download Offline Pack, Add to Calendar (.ics) and Calendar sync; **Spending** tracks real spending. Memory, Debrief and Feedback live in **Settings → Privacy & data**.
 
 ## 5. Your data & privacy
 
@@ -31,9 +31,9 @@ TripWise works locally without an account. On your own computer, trips, revision
 
 ## 6. Quick answers
 
-- **Instant Preview vs 5-day demo?** Instant Preview is the fixed 2-day Paris → Barcelona sample inside planning. The 5-day demo in My Trips is a richer Barcelona & Costa Brava trip for trying tools.
+- **Instant Preview vs 5-day sample?** Instant Preview is the fixed 2-day Paris → Barcelona sample inside planning. The 5-day sample in My Trips is a richer Barcelona & Costa Brava trip for trying tools.
 - **Why do some parts stay in English?** Core screens are translated into English, Русский, עברית and 简体中文. Some generated trip details, AI answers, deep tool text and the Offline Pack may still be in English. Change the interface in **Settings → Language & region**.
-- **Why will Deep Planning not start?** It needs a local JiuwenSwarm gateway. Use Quick Planning with a model API key or Instant Preview, or check the real engine status in Plan Arena.
+- **Why will Deep Planning not start?** It needs a local JiuwenSwarm gateway. Use Quick Planning with a model API key or Instant Preview, or check the real engine status in Compare ways to plan.
 - **Can I undo a change?** Many changes can be undone right after applying, or restore an earlier version from History in the trip actions.
 - **Help language:** Help follows the interface language. Change it in **Settings → Language & region**.
 

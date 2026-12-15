@@ -51,19 +51,16 @@ function _destMedia(d){
 
 /* ── phase renderer destinations ──────────────────────────────────────────────── */
 function renderDestinations(){
-  const hasFlights=S.flights.length>0&&!S.flightsSkipped;
   const selDest=window.TripStore?TripStore.getSelections().destination:S.selectedDest;
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("globe")} ${esc(typeof i18nT==="function"?i18nT("phase.destinations","Destinations"):"Destinations")}</div>
     <h2 class="title">Your Top Destinations</h2>
     <p class="desc">Matches based on your profile, budget, and preferences. Pick one to build your trip around.</p>
   </div>
   ${!S.destinations.length && !S.loading ? `<div class="card empty-state">
     <div class="empty-icon">${icon("globe")}</div>
     <div class="empty-title">No destinations yet</div>
-    <div class="muted">Run the destination search to see matches for your trip.</div>
-    <button type="button" class="btn primary" onclick="findDestinations()">${icon("search")} Find Destinations</button>
+    <div class="muted">Select Next below to find matches for your trip.</div>
   </div>` : ""}
   <div class="grid-2">${S.destinations.map((d,i)=>`
     <div class="card selectable ${selDest===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selDest===i?"true":"false"}" onclick="selectDestination(${i})" onkeydown="cardKey(event)">
@@ -75,9 +72,5 @@ function renderDestinations(){
       <div>${(d.highlights||[]).map(h=>`<span class="chip">${esc(h)}</span>`).join("")}</div>
       <div class="card-meta">${icon("plane")} ~${fmtMoney(d.estFlightCost)} · ${icon("bed")} ~${fmtMoney(d.estHotelPerNight)}/night</div>
     </div>`).join("")}
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(2)">← Back</button>
-    <button type="button" class="btn primary" onclick="${hasFlights?"setPhase(4)":"findFlights()"}" ${selDest==null?"disabled":""}>${hasFlights?"Continue to Flights →":"Find Flights →"}</button>
   </div>
 </div>`;}

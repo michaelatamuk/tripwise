@@ -34,11 +34,37 @@ function renderInsightsPanelHtml(){
   return `<div class="card edit-inline-card" id="insightsPanel" data-testid="insights-panel">
     <div class="review-head">
       <div class="review-head-text">
-        <div class="review-title">${icon("compass")} ${esc(_u(t("summary.insights","Insights")))}</div>
-        <div class="muted review-sub">${esc(_u("Claims, alternative scenarios and the trip simulator."))}</div>
+        <div class="review-title">${icon("lightning")} ${esc(_u(t("summary.insights","Facts & what-ifs")))}</div>
+        <div class="muted review-sub">${esc(_u("Check the facts, test a day and compare options."))}</div>
       </div>
     </div>
     <div id="insightsInlineContent" class="insights-inline insights-modal" data-testid="insights-inline">${typeof window.renderInsightsInlineBody==="function"?window.renderInsightsInlineBody():""}</div>
+  </div>`;
+}
+function renderSpendingPanelHtml(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  setTimeout(()=>{ if(document.getElementById('spendInlineContent') && typeof window.loadSpendData==="function") window.loadSpendData(); }, 0);
+  return `<div class="card edit-inline-card" id="spendingPanel" data-testid="spending-panel">
+    <div class="review-head">
+      <div class="review-head-text">
+        <div class="review-title">${icon("wallet")} ${esc(t("summary.spending","Spending"))}</div>
+        <div class="muted review-sub">${esc(t("tools.spendDesc","Log real costs and see what is left for the trip."))}</div>
+      </div>
+    </div>
+    <div id="spendInlineContent" class="spend-inline" data-testid="spend-inline">${typeof window.renderSpendInlineBody==="function"?window.renderSpendInlineBody():""}</div>
+  </div>`;
+}
+function renderMulticityPanelHtml(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  setTimeout(()=>{ if(typeof window.ensureMulticityInline==="function") window.ensureMulticityInline(); }, 0);
+  return `<div class="card edit-inline-card" id="multicityPanel" data-testid="multicity-panel">
+    <div class="review-head">
+      <div class="review-head-text">
+        <div class="review-title">${icon("compass")} ${esc(t("summary.multicity","Multi-city plan"))}</div>
+        <div class="muted review-sub">${esc(t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}</div>
+      </div>
+    </div>
+    <div id="multicityInlineContent" class="multicity-inline" data-testid="multicity-inline"></div>
   </div>`;
 }
 function renderEditPanelHtml(tool){
@@ -46,6 +72,7 @@ function renderEditPanelHtml(tool){
     case "change": return typeof renderReplanBar === "function" ? renderReplanBar() : "";
     case "check": return typeof renderReviewBoard === "function" ? renderReviewBoard() : "";
     case "arena": return typeof renderArenaPanel === "function" ? renderArenaPanel() : "";
+    case "multicity": return renderMulticityPanelHtml();
     case "bookings":
       return [
         typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : "",
@@ -53,8 +80,9 @@ function renderEditPanelHtml(tool){
         typeof renderBookingHandoffsPanel === "function" ? renderBookingHandoffsPanel() : ""
       ].filter(Boolean).join("");
     case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
+    case "spending": return renderSpendingPanelHtml();
+    case "offline": return typeof renderOfflineCalendarPanel === "function" ? renderOfflineCalendarPanel() : "";
     case "insights": return renderInsightsPanelHtml();
-    case "offline": return typeof renderTripToolsCard === "function" ? renderTripToolsCard() : "";
     default: return "";
   }
 }
@@ -247,7 +275,7 @@ function renderSummary(){
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
   const _eu=s=>typeof uiText==="function"?uiText(s):s;
-  const editToolIds=["change","check","arena","bookings","today","insights","offline"];
+  const editToolIds=["change","check","arena","multicity","bookings","today","spending","offline","insights"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const editToolBtn=(id,ico,label,desc)=>{
     const on=editTool===id;
@@ -311,30 +339,32 @@ function renderSummary(){
     <div class="edit-workspace" id="summaryTools" data-testid="edit-workspace">
       <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
         <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupPlan","Change the plan"))}</div>
+          <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
           <div class="edit-tool-group-btns">
-            ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),_eu("Change plans, hotel or flight with a preview before anything is applied."))}
-            ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),t("arena.cardDesc","Compare Quick and Deep live on this trip."))}
+            ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
+            ${editToolBtn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems and apply safe fixes."))}
+            ${editToolBtn("arena","sparkles",t("summary.planArena","Compare ways to plan"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
+            ${editToolBtn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}
           </div>
         </div>
         <div class="edit-tool-group">
-          <div class="edit-tool-group-title">${esc(t("work.groupCheckBook","Check & book"))}</div>
+          <div class="edit-tool-group-title">${esc(t("work.groupBook","Book"))}</div>
           <div class="edit-tool-group-btns">
-            ${editToolBtn("check","check",t("summary.checkTrip","Check trip"),_eu("Check the trip for problems and apply safe fixes."))}
-            ${editToolBtn("bookings","ticket",t("summary.bookingInbox","Booking Inbox"),_eu("Booking Inbox, live prices and provider booking links."))}
+            ${editToolBtn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}
           </div>
         </div>
         <div class="edit-tool-group">
           <div class="edit-tool-group-title">${esc(t("work.groupDay","On the day"))}</div>
           <div class="edit-tool-group-btns">
-            ${editToolBtn("today","clock",t("summary.todayWatch","Today & Watch"),_eu("Today view, live forecast and Trip Watch."))}
-            ${editToolBtn("offline","save",t("summary.offlineSpend","Offline & Spend"),_eu("Offline pack, calendar, expenses, memory, optimizer and multi-city."))}
+            ${editToolBtn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, the forecast and Trip Watch alerts."))}
+            ${editToolBtn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
+            ${editToolBtn("offline","save",t("summary.offlineCalendar","Offline & calendar"),t("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}
           </div>
         </div>
         <div class="edit-tool-group">
           <div class="edit-tool-group-title">${esc(t("work.groupUnderstand","Understand your trip"))}</div>
           <div class="edit-tool-group-btns">
-            ${editToolBtn("insights","compass",t("summary.insights","Insights"),_eu("Claims, alternative scenarios and the trip simulator."))}
+            ${editToolBtn("insights","lightning",t("summary.insights","Facts & what-ifs"),t("work.desc.insights","Check the facts, test a day and compare options."))}
           </div>
         </div>
       </div>
@@ -377,7 +407,7 @@ function renderSummaryFooter(){
     <div class="footer-credit">
       ${isSample
         ? `<span>${icon("sparkles")} <strong>Instant Preview</strong> — this is a pre-built sample trip; no AI model was used.</span>`
-        : `<span>${icon("bot")} Planned with AI agents — powered by <strong>openJiuwen</strong> · ${esc(modeDisplay(S.serverMode))}</span>`}
+        : `<span>${icon("bot")} Planned with AI agents · ${esc(modeDisplay(S.serverMode))}</span>`}
     </div>
   </footer>`;
 }

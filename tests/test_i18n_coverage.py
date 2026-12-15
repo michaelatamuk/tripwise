@@ -68,8 +68,10 @@ def test_wizard_budget_preferences_translated_and_ai_language_supported():
         assert js.count(f'"{key}"') >= 3, f"stage/budget key missing translations: {key}"
     budget = _read("static/js/phase_renderer_budget.js")
     prefs = _read("static/js/phase_renderer_preferences.js")
-    assert 'T("budget.title"' in budget and 'T("budget.fxNote"' in budget and 'T("budget.continue"' in budget
-    assert 'T("prefs.title"' in prefs and 'T("prefs.discover"' in prefs and 'T("prefs.showSample"' in prefs
+    helpers = _read("static/js/render_helpers.js")
+    assert 'T("budget.title"' in budget and 'T("budget.fxNote"' in budget
+    assert 'T("prefs.title"' in prefs and 'T("prefs.style"' in prefs
+    assert 'function renderWizardActions' in helpers and 'wizard.next' in helpers and 'wizard.back' in helpers
     ru = build_system_prompt("destinations", language="ru")
     he = build_system_prompt("hotels", language="he")
     zh = build_system_prompt("itinerary", language="zh")
@@ -130,7 +132,9 @@ def test_main_ui_chrome_uses_ui_text_and_dom_localizer():
     assert "_mapCaption" in tm and "mapped stops" in tm
     assert "_u(\"Daily itinerary\")" in _read("static/js/phase_renderer_summary.js")
     tools = _read("static/js/trip_tools.js")
-    assert "Saved travel preferences are applied automatically" in tools and "uiText" in tools
+    assert "openMemoryModal" in tools and "uiText" in tools
+    main_renderer = _read("static/js/main_renderer.js")
+    assert "renderWizardMemoryHint" not in main_renderer
 
 
 def test_summary_sections_and_before_you_go_translated():
@@ -141,7 +145,7 @@ def test_summary_sections_and_before_you_go_translated():
         assert js.count(f'"{key}"') >= 3, f"summary key missing translations: {key}"
     summary = _read("static/js/phase_renderer_summary.js")
     assert 't("summary.changeTrip"' in summary and 't("summary.goodToKnow"' in summary and 't("summary.bookings"' in summary
-    assert 't("summary.yourBookings"' in summary and 't("summary.offlineSpend"' in summary
+    assert 't("summary.yourBookings"' in summary and 't("summary.offlineCalendar"' in summary and 't("summary.spending"' in summary
     assert 't("summary.tripMap"' in _read("static/js/trip_map.js")
     assert 't("summary.budgetBreakdown"' in _read("static/js/budget_donut_chart.js")
     assert 't("summary.tripHealth"' in _read("static/js/trip_health_score.js")

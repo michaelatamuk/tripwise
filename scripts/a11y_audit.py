@@ -88,43 +88,40 @@ def main(argv=None):
         pg.locator("#tripModeWork").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
-        # Today & Watch inline panel
-        pg.locator(".summary-tool-btn", has_text="Today & Watch").click()
+        # Today & alerts inline panel
+        pg.locator(".summary-tool-btn", has_text="Today & alerts").click()
         pg.wait_for_selector("#todayInlineContent [data-testid=today-legs]", timeout=12000)
         pg.wait_for_timeout(300)
         audit("today-panel")
-        # Offline & Spend tab panel then its modals
-        pg.locator(".summary-tool-btn", has_text="Offline & Spend").click()
+        # Spending inline panel
+        pg.locator(".summary-tool-btn", has_text="Spending").click()
+        pg.wait_for_selector("#spendInlineContent [data-testid=spend-summary]", timeout=10000)
         pg.wait_for_timeout(300)
-        # Calendar sync modal
+        audit("spending-panel")
+        # Offline & calendar panel + Calendar sync modal
+        pg.locator(".summary-tool-btn", has_text="Offline & calendar").click()
+        pg.wait_for_timeout(300)
         pg.locator("#calendarSyncBtn").click()
         pg.wait_for_selector("#calPaste", timeout=8000)
         pg.wait_for_timeout(300)
         audit("calendar-sync-modal")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(250)
-        # Feedback modal
-        pg.locator("#feedbackOpenBtn").click()
-        pg.wait_for_selector("#feedbackMessage", timeout=6000)
-        pg.wait_for_timeout(250)
-        audit("feedback-modal")
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(250)
-        # Optimizer modal
+        # Change trip + Optimizer modal
+        pg.locator(".summary-tool-btn", has_text="Change trip").click()
+        pg.wait_for_timeout(350)
         pg.locator("#optimizerOpenBtn").click()
         pg.wait_for_selector("#optimizerDaySelect", timeout=6000)
         pg.wait_for_timeout(250)
         audit("optimizer-modal")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(250)
-        # Multi-city modal
-        pg.locator("#multicityOpenBtn").click()
-        pg.wait_for_selector("#mcCheckBtn", timeout=6000)
-        pg.wait_for_timeout(250)
-        audit("multicity-modal")
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(250)
-        # Settings modal
+        # Multi-city inline panel
+        pg.locator(".summary-tool-btn", has_text="Multi-city plan").click()
+        pg.wait_for_selector("#multicityInlineContent #mcCheckBtn", timeout=8000)
+        pg.wait_for_timeout(300)
+        audit("multicity-panel")
+        # Settings modal + utilities
         pg.locator("button.header-btn", has_text="Settings").click()
         pg.wait_for_selector(".engine-card", timeout=6000)
         pg.wait_for_timeout(300)
@@ -132,6 +129,13 @@ def main(argv=None):
         pg.locator('[data-settings-nav="notifications"]').click()
         pg.wait_for_timeout(250)
         audit("settings-notifications")
+        pg.locator('[data-settings-nav="privacy"]').click()
+        pg.wait_for_timeout(250)
+        audit("settings-privacy")
+        pg.locator("#feedbackOpenBtn").click()
+        pg.wait_for_selector("#feedbackMessage", timeout=6000)
+        pg.wait_for_timeout(250)
+        audit("feedback-modal")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(250)
         # Help center modal

@@ -96,8 +96,8 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
-const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'insights', 'offline'];
-const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', offline: 'offlinePackBtn' };
+const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'multicity', 'bookings', 'today', 'spending', 'offline', 'insights'];
+const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', multicity: 'mcOrigin', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', spending: 'spendQuickInput', offline: 'offlinePackBtn' };
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
   const next = _editToolId(tool);
@@ -170,7 +170,7 @@ function openManageTrip() {
   }, 60);
 }
 function openSummaryTools(tool) {
-  const map = { replan: 'change', review: 'check', arena: 'arena', tools: 'offline', bookings: 'bookings', today: 'today' };
+  const map = { replan: 'change', review: 'check', arena: 'arena', tools: 'offline', bookings: 'bookings', today: 'today', spending: 'spending', spend: 'spending', multicity: 'multicity', offline: 'offline' };
   const next = map[tool] || 'change';
   S._summaryView = 'manage';
   S._summaryToolsOpen = true;

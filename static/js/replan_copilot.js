@@ -37,7 +37,7 @@
       : _t("replan.placeholder", "Ask TripWise to change this trip.");
     return `<div class="card replan-bar" id="replanBar" data-testid="replan-bar">
       <div class="replan-head">
-        <div class="replan-title">${esc(_t("replan.title", "Change My Trip"))}</div>
+        <div class="replan-title">${esc(_t("replan.title", "Change trip"))}</div>
         <div class="muted replan-sub">${esc(sub)}</div>
       </div>
       <div class="replan-input-row">
@@ -48,6 +48,10 @@
       </div>
       <div class="replan-chips" role="group" aria-label="Suggested changes">
         ${chips.map(([label, text]) => `<button type="button" class="pill replan-chip" data-replan-chip="${esc(label)}" onclick="runReplan(${JSON.stringify(text).replace(/"/g, '&quot;')})" ${u.running ? 'disabled' : ''}>${esc(label)}</button>`).join('')}
+      </div>
+      <div class="replan-extra-row">
+        <span class="muted replan-extra-text">${esc(_t("tools.optimizerDesc", "Preview a better stop order or optional trims."))}</span>
+        <button type="button" class="btn small" id="optimizerOpenBtn" onclick="openOptimizerModal()">${esc(_t("tools.optimize", "Optimize plan"))}</button>
       </div>
       <div id="replanStatus" aria-live="polite">${_replanStatusHtml()}</div>
     </div>`;

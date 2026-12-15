@@ -35,7 +35,7 @@ const S = {
   packingChecked:{}, packingTab:'list', itineraryView:'list', voicePlaying:false,
   phrasesOpen:true, ctxOpen:false, mapDayFilter:'all',
   attractionImages:{}, hotelImages:{}, carImages:{}, flightImages:{}, destImages:{}, destHeroImage:null,
-  _confirmDeleteTrip:null,
+  _confirmDeleteTrip:null, _savedSearch:'', _savedFilter:'all', _savedDupOpen:{}, _serverTrips:[],
   // user-configurable result counts (saved/loaded by settings_modal.js)
   numDestinations:2, numFlights:2, numHotels:2, numCarRentals:2, numAttractions:2,
 };

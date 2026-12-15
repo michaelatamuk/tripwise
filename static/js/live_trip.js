@@ -18,7 +18,7 @@
     return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">${_esc(_t("today.cardTitle","Today & Trip Watch"))}</div>
+          <div class="review-title">${_esc(_t("today.cardTitle","Today & alerts"))}</div>
           <div class="muted review-sub">${_esc(_t("today.cardSub","Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control."))}</div>
         </div>
         <button type="button" class="btn small" id="todayOpenBtn" onclick="openTodayInline(true)">${_esc(_t("today.refresh","Refresh Today"))}</button>

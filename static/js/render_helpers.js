@@ -137,11 +137,95 @@ function _centerActiveStep(){
   if(Math.abs(sc.scrollLeft-target)>4) sc.scrollTo({left:Math.max(0,target),behavior:"smooth"});
 }
 
+function wizardDockModel(){
+  const phase=S.phase;
+  const inp=window.TripStore?TripStore.getInput():null;
+  const sel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
+  if(phase===0){
+    const origin=inp?inp.origin:S.profile.origin;
+    return {next:{onclick:"setPhase(1)",disabled:!!S.loading||!String(origin||"").trim()},skip:null};
+  }
+  if(phase===1){
+    const b=inp?inp.budget:S.budget;
+    return {next:{onclick:"setPhase(2)",disabled:!!S.loading||!b.total||!b.dateFrom||!b.dateTo||!!dateRangeError()},skip:null};
+  }
+  if(phase===2){
+    const p=inp?inp.preferences:S.prefs;
+    return {next:{onclick:"findDestinations()",disabled:!!S.loading||!p.interests||!p.interests.length||!p.style},skip:null};
+  }
+  if(phase===3){
+    const selDest=window.TripStore?TripStore.getSelections().destination:S.selectedDest;
+    const hasFlights=S.flights.length>0&&!S.flightsSkipped;
+    return {next:{onclick:hasFlights?"setPhase(4)":"findFlights()",disabled:!!S.loading||selDest==null},skip:null};
+  }
+  if(phase===4){
+    const hasHotels=S.hotels.length>0&&!S.hotelsSkipped;
+    const act=hasHotels?"setPhase(5)":"findHotels()";
+    if(S.flightsSkipped) return {next:{onclick:act,disabled:!!S.loading},skip:null};
+    const loaded=S.flights.length>0;
+    return {next:{onclick:loaded?act:"findFlights()",disabled:!!S.loading||(loaded&&sel.flight==null)},skip:{onclick:"skipFlights()",labelKey:"wizard.skipFlights",label:"Skip flights"}};
+  }
+  if(phase===5){
+    const hasCars=S.carRentals.length>0&&!S.carSkipped;
+    const act=hasCars?"setPhase(6)":"findCarRentals()";
+    if(S.hotelsSkipped) return {next:{onclick:act,disabled:!!S.loading},skip:null};
+    const loaded=S.hotels.length>0;
+    return {next:{onclick:loaded?act:"findHotels()",disabled:!!S.loading||(loaded&&sel.hotel==null)},skip:{onclick:"skipHotels()",labelKey:"wizard.skipHotels",label:"Skip hotels"}};
+  }
+  if(phase===6){
+    const hasAttractions=S.attractions.length>0&&!S.attractionsSkipped;
+    const act=hasAttractions?"setPhase(7)":"findAttractions()";
+    if(S.carSkipped) return {next:{onclick:act,disabled:!!S.loading},skip:null};
+    const loaded=S.carRentals.length>0;
+    return {next:{onclick:loaded?act:"findCarRentals()",disabled:!!S.loading||(loaded&&sel.car==null)},skip:{onclick:"skipCarRental()",labelKey:"wizard.skipCarRental",label:"Skip car rental"}};
+  }
+  if(phase===7){
+    const canContinue=!!S.itinerary;
+    const act=canContinue?"setPhase(8)":"generateItinerary()";
+    if(S.attractionsSkipped) return {next:{onclick:act,disabled:!!S.loading},skip:null};
+    const loaded=S.attractions.length>0;
+    const selAtt=Array.isArray(sel.attractions)?sel.attractions:[];
+    return {next:{onclick:loaded?act:"findAttractions()",disabled:!!S.loading||(loaded&&selAtt.length===0)},skip:{onclick:"skipAttractions()",labelKey:"wizard.skipAttractions",label:"Skip attractions"}};
+  }
+  if(phase===8){
+    return {next:{onclick:"setPhase(9)",disabled:!!S.loading},skip:null};
+  }
+  return {next:{onclick:"",disabled:true},skip:null};
+}
+function renderWizardActions(){
+  if(S.phase>8) return "";
+  const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const m=wizardDockModel();
+  const skip=m.skip?`<button type="button" class="btn secondary wizard-action-skip" id="wizardSkipBtn" onclick="${m.skip.onclick}" title="${esc(T(m.skip.labelKey,m.skip.label))}">${esc(T(m.skip.labelKey,m.skip.label))}</button>`:"";
+  const back=S.phase>0?`<button type="button" class="btn wizard-action-back" id="wizardBackBtn" onclick="setPhase(${S.phase-1})" aria-label="${esc(T("wizard.back","Back"))}" title="${esc(T("wizard.back","Back"))}"><span class="wizard-arrow wizard-arrow-back" aria-hidden="true">←</span></button>`:"";
+  return `<div class="wizard-actions" role="group" aria-label="${esc(T("wizard.nav","Trip planner steps"))}" data-wizard-phase="${S.phase}">
+    ${skip}${back}<button type="button" class="btn primary wizard-action-next" id="wizardNextBtn" onclick="${m.next.onclick}" ${m.next.disabled?"disabled":""}><span>${esc(T("wizard.next","Next"))}</span><span class="wizard-arrow" aria-hidden="true">→</span></button>
+  </div>`;
+}
+function injectWizardActions(root){
+  if(!root || S.phase>8) return;
+  const html=renderWizardActions();
+  const head=root.querySelector('.step-head');
+  if(head){
+    const main=document.createElement('div');
+    main.className='step-head-main';
+    while(head.firstChild) main.appendChild(head.firstChild);
+    head.appendChild(main);
+    head.classList.add('has-wizard-actions');
+    head.insertAdjacentHTML('beforeend', html);
+    return;
+  }
+  const col=root.querySelector('.plan-stage-content .column') || root.querySelector('.column');
+  if(col) col.insertAdjacentHTML('afterbegin', `<div class="wizard-actions-standalone">${html}</div>`);
+}
+function syncWizardDock(){
+  const btn=document.getElementById("wizardNextBtn");
+  if(!btn) return;
+  const m=wizardDockModel();
+  btn.disabled=!!m.next.disabled;
+}
 function _syncLiveInputs(){
-  const originBtn=document.getElementById("profileContinueBtn");
-  if(originBtn) originBtn.disabled=!String(S.profile.origin||"").trim();
-  const budgetBtn=document.getElementById("budgetContinueBtn");
-  if(budgetBtn) budgetBtn.disabled=!S.budget.total||!S.budget.dateFrom||!S.budget.dateTo||!!dateRangeError();
+  syncWizardDock();
   const errEl=document.getElementById("dateRangeErr");
   if(errEl){
     const msg=dateRangeError();

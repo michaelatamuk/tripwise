@@ -91,8 +91,9 @@ def select_first_card(page):
     page.wait_for_timeout(150)
 
 
-def click_primary(page, text):
-    page.locator(f"#app .btn.primary:has-text('{text}')").first.click()
+def click_primary(page, text=None):
+    """Advance via the single consistent wizard Next control."""
+    page.locator("#wizardNextBtn").click()
 
 
 def run_desktop_flow(browser):
@@ -102,7 +103,7 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(900)
 
     check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
-    check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#profileContinueBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
+    check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
     page.locator('[data-bind="profile.adults"]').fill("3")
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
     check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
@@ -382,16 +383,16 @@ def run_skip_flow(browser):
     select_first_card(page)
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
-    page.locator("#app .btn:has-text('Skip flights')").click()
+    page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
     check(page.evaluate("S.flightsSkipped===true && S.phase===5"), "Skip flights advances to Hotels and marks flights skipped")
-    page.locator("#app .btn:has-text('Skip hotels')").click()
+    page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
     check(page.evaluate("S.hotelsSkipped===true && S.phase===6"), "Skip hotels advances to Car Rental")
-    page.locator("#app .btn:has-text('Skip car rental')").click()
+    page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===7 && S.attractions.length>0", timeout=20000)
     check(page.evaluate("S.carSkipped===true && S.phase===7"), "Skip car rental advances to Attractions")
-    page.locator("#app .btn:has-text('Skip attractions')").click()
+    page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===8 && !!S.itinerary", timeout=20000)
     check(page.evaluate("S.attractionsSkipped===true"), "Skip attractions generates itinerary")
     click_primary(page, "View Trip Overview")
@@ -425,7 +426,7 @@ def run_settings_flow(browser):
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
     check(page.evaluate("S.phase") == 2, "Continue moves to Preferences")
-    check(page.locator("#app .btn-row .btn.primary").inner_text().strip().find("Discover Destinations") >= 0, "AI mode Preferences CTA is Discover Destinations")
+    check("Next" in page.locator("#wizardNextBtn").inner_text(), "AI mode Preferences uses the consistent Next CTA")
 
     page.locator("button.header-btn:has-text('Settings')").click()
     page.wait_for_timeout(350)
@@ -434,8 +435,8 @@ def run_settings_flow(browser):
     check(page.evaluate("S.serverMode==='sample' && S.profile.adults==='2' && S.profile.children==='0'"), "switching to Instant Preview applies canonical sample state")
     page.keyboard.press("Escape")
     page.wait_for_timeout(350)
-    cta = page.locator("#app .btn-row .btn.primary").inner_text()
-    check("Show sample trip" in cta, "switching mode re-renders current screen (CTA now Show sample trip)", cta)
+    cta = page.locator("#wizardNextBtn").inner_text()
+    check("Next" in cta, "switching mode keeps the same Next dock on the current screen", cta)
     pills_disabled = page.evaluate("[...document.querySelectorAll('#app .pill')].every(p=>p.getAttribute('aria-disabled')==='true')")
     check(page.locator("#app .notice-info").count() == 0 and pills_disabled, "sample Preferences stay fixed without a mode-upsell banner")
 
@@ -445,8 +446,8 @@ def run_settings_flow(browser):
     page.wait_for_timeout(450)
     page.keyboard.press("Escape")
     page.wait_for_timeout(350)
-    cta2 = page.locator("#app .btn-row .btn.primary").inner_text()
-    check("Discover Destinations" in cta2, "switching back to Deep Planning restores AI CTA", cta2)
+    cta2 = page.locator("#wizardNextBtn").inner_text()
+    check("Next" in cta2, "switching back to Deep Planning keeps the consistent Next CTA", cta2)
     check(page.locator("#app .notice-info").count() == 0, "no sample banner after leaving Instant Preview")
 
     # sample read-only landing; no mode-upsell banner or switch CTA
@@ -690,13 +691,15 @@ def run_v2_tools_flow(browser):
     check(page.locator("#contextBar").is_visible() and page.locator(".stepper-bar").is_visible() and "Barcelona" in page.locator("#contextBar").inner_text(), "Work on trip keeps shared request bar, stepper and trip context bar")
     check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
-    required_tools = ["Change trip", "Check trip", "Plan Arena", "Booking Inbox", "Today & Watch", "Insights", "Offline & Spend"]
-    check(all(any(label in b for b in btns) for label in required_tools), "all edit tool buttons present", btns)
+    required_tools = ["Change trip", "Check trip", "Compare ways to plan", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Offline & calendar", "Facts & what-ifs"]
+    check(all(any(label in b for b in btns) for label in required_tools), "all 9 work tools present in flat rail", btns)
+    check(page.locator(".summary-tool-btn").count() == 9 and page.locator("#tripToolsBar").count() == 0, "Work rail has 9 peer jobs and no nested Trip Tools drawer")
     check(page.locator(".summary-tool-btn[data-edit-tool=tradeoffs]").count() == 0, "Tradeoffs demo card is not a separate work tool")
     page.locator(".summary-tool-btn", has_text="Change trip").click()
     page.wait_for_timeout(400)
     check(page.locator("#replanBar").is_visible(), "Change trip jumps to copilot in Manage trip")
     check(page.evaluate("document.activeElement && document.activeElement.id") == "replanInput", "copilot input focused")
+    check(page.locator("#optimizerOpenBtn").is_visible(), "Optimize plan is an action inside Change trip")
     page.locator("#tripModeView").click()
     page.wait_for_timeout(350)
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#tripModeView").is_visible(), "View trip hides work tools again")
@@ -704,23 +707,21 @@ def run_v2_tools_flow(browser):
     page.wait_for_selector("#summaryToolsStrip", timeout=5000)
     page.wait_for_timeout(300)
 
-    # Spend tracker
-    page.locator(".summary-tool-btn", has_text="Offline & Spend").click()
-    page.wait_for_timeout(350)
-    check(page.locator("#offlinePackBtn").is_visible(), "Offline Pack button visible in tools panel")
-    page.locator("#spendOpenBtn").click()
-    page.wait_for_function("document.querySelector('#spendContent .spend-summary')", timeout=10000)
+    # Spending inline panel
+    page.locator(".summary-tool-btn", has_text="Spending").click()
+    page.wait_for_function("document.querySelector('#spendInlineContent .spend-summary')", timeout=10000)
+    check(page.locator("#spendInlineContent").is_visible() and not page.locator("#spendModal").is_visible(), "Spending is an inline work panel, not a popup")
     page.locator("#spendQuickInput").fill("Dinner €48 for two, taxi €14")
     page.locator("#spendQuickAdd").click()
-    page.wait_for_selector(".spend-row", timeout=8000)
-    check(page.locator(".spend-row").count() >= 2, "quick-add creates 2 categorized expenses")
-    check(page.locator("[data-testid=spend-extra]").count() == 1, "Spend tracker shows forecast and daily allowance")
-    check(page.locator("[data-testid=spend-categories] .spend-cat-row").count() >= 2, "Spend tracker shows category bars")
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
-    check(not page.locator("#spendModal").is_visible(), "Spend modal closes with Escape")
+    page.wait_for_selector("#spendInlineContent .spend-row", timeout=8000)
+    check(page.locator("#spendInlineContent .spend-row").count() >= 2, "quick-add creates 2 categorized expenses")
+    check(page.locator("#spendInlineContent [data-testid=spend-extra]").count() == 1, "Spend tracker shows forecast and daily allowance")
+    check(page.locator("#spendInlineContent [data-testid=spend-categories] .spend-cat-row").count() >= 2, "Spend tracker shows category bars")
 
-    # Downloads
+    # Offline & calendar panel actions
+    page.locator(".summary-tool-btn", has_text="Offline & calendar").click()
+    page.wait_for_timeout(350)
+    check(page.locator("#offlinePackBtn").is_visible() and page.locator("#icsBtn").is_visible() and page.locator("#calendarSyncBtn").is_visible(), "Offline & calendar shows its 3 actions")
     with page.expect_download(timeout=15000) as dl:
         page.locator("#offlinePackBtn").click()
     fname = dl.value.suggested_filename
@@ -729,7 +730,11 @@ def run_v2_tools_flow(browser):
         page.locator("#icsBtn").click()
     check(dl2.value.suggested_filename.endswith(".ics"), "Calendar .ics downloads", dl2.value.suggested_filename)
 
-    # Travel memory
+    # Travel memory now lives in Settings -> Privacy & data
+    page.locator("button.header-btn", has_text="Settings").click()
+    page.wait_for_selector(".engine-card", timeout=6000)
+    page.locator('[data-settings-nav="privacy"]').click()
+    page.wait_for_timeout(250)
     page.locator("#memoryOpenBtn").click()
     page.wait_for_function("document.querySelectorAll('#memoryContent .memory-row').length >= 4", timeout=10000)
     check(page.locator("#memoryContent .memory-row").count() >= 4, "Travel Memory lists seed memories")
@@ -745,8 +750,8 @@ def run_v2_tools_flow(browser):
 
     # Tradeoffs was removed as a separate card; locked conflicts/choices stay contextual in Change trip.
 
-    # Insights
-    page.locator(".summary-tool-btn", has_text="Insights").click()
+    # Facts & what-ifs (was Insights)
+    page.locator(".summary-tool-btn", has_text="Facts & what-ifs").click()
     page.wait_for_function("!!document.querySelector('[data-testid=claim-ledger]')", timeout=15000)
     check(not page.locator("#insightsModal").is_visible() and page.locator("[data-edit-panel=insights]").is_visible(), "Insights opens inline in the work panel, not a popup")
     check(page.locator(".insight-tab").count() == 4 and page.locator(".insight-tab-panel:not([hidden])").count() == 1, "Insights uses 4 focused tabs with one panel visible")

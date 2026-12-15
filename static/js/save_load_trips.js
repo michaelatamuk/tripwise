@@ -65,61 +65,270 @@ function _tripSortTime(iso, fallback) {
   return 0;
 }
 
+function _tripsLocale() {
+  const l = typeof getLocale === 'function' ? getLocale() : 'en';
+  return l === 'ru' ? 'ru-RU' : l === 'he' ? 'he-IL' : l === 'zh' ? 'zh-CN' : 'en-US';
+}
+const _TRIPS_STR = {
+  'My trips': ['My trips', 'Мои поездки', 'הטיולים שלי', '我的旅行'],
+  'Close saved trips': ['Close saved trips', 'Закрыть мои поездки', 'סגירת הטיולים שלי', '关闭我的旅行'],
+  'Try a sample trip': ['Try a sample trip', 'Попробовать пример', 'נסו טיול לדוגמה', '试试示例旅行'],
+  'Barcelona & Costa Brava · 5 days': ['Barcelona & Costa Brava · 5 days', 'Барселона и Коста-Брава · 5 дней', 'ברצלונה וקוסטה בראווה · 5 ימים', '巴塞罗那与布拉瓦海岸 · 5 天'],
+  'Open sample': ['Open sample', 'Открыть пример', 'פתח דוגמה', '打开示例'],
+  'Next trip': ['Next trip', 'Следующая поездка', 'הטיול הבא', '下一趟旅行'],
+  'Happening now': ['Happening now', 'Идёт сейчас', 'מתרחש עכשיו', '正在进行'],
+  'Open trip': ['Open trip', 'Открыть поездку', 'פתח טיול', '打开旅行'],
+  'Search trips...': ['Search trips...', 'Поиск поездок…', 'חיפוש טיולים…', '搜索旅行…'],
+  'Search trips': ['Search trips', 'Поиск поездок', 'חיפוש טיולים', '搜索旅行'],
+  'Filter trips': ['Filter trips', 'Фильтр поездок', 'סינון טיולים', '筛选旅行'],
+  'All': ['All', 'Все', 'הכול', '全部'],
+  'Upcoming': ['Upcoming', 'Предстоящие', 'בקרוב', '即将出行'],
+  'Drafts': ['Drafts', 'Черновики', 'טיוטות', '草稿'],
+  'Past': ['Past', 'Прошедшие', 'שעברו', '过往'],
+  'No trips saved yet': ['No trips saved yet', 'Сохранённых поездок пока нет', 'אין עדיין טיולים שמורים', '还没有保存的旅行'],
+  'Plan a trip, then choose Save Trip to keep it here.': ['Plan a trip, then choose Save Trip to keep it here.', 'Спланируйте поездку и нажмите «Сохранить поездку», чтобы она появилась здесь.', 'תכננו טיול ובחרו "שמירת הטיול" כדי לשמור אותו כאן.', '规划一段旅行后点击“保存旅行”，就会出现在这里。'],
+  'No trips match “{q}”': ['No trips match “{q}”', 'По запросу «{q}» ничего не найдено', 'אין טיולים שתואמים ל־"{q}"', '没有与“{q}”匹配的旅行'],
+  'Clear search': ['Clear search', 'Очистить поиск', 'ניקוי החיפוש', '清除搜索'],
+  'Delete this trip?': ['Delete this trip?', 'Удалить эту поездку?', 'למחוק את הטיול הזה?', '删除这趟旅行？'],
+  'Removed from this device and Trip Library.': ['Removed from this device and Trip Library.', 'Исчезнет с этого устройства и из Trip Library.', 'יימחק מהמכשיר ומספריית הטיולים.', '它将从此设备和旅行库中移除。'],
+  'Keep': ['Keep', 'Оставить', 'השאר', '保留'],
+  'Delete': ['Delete', 'Удалить', 'מחק', '删除'],
+  'Draft': ['Draft', 'Черновик', 'טיוטה', '草稿'],
+  'Edited': ['Edited', 'Изменено', 'נערך', '编辑于'],
+  'Saved': ['Saved', 'Сохранено', 'נשמר', '保存于'],
+  'just now': ['just now', 'только что', 'עכשיו', '刚刚'],
+  'minute': ['minute', 'минуту', 'דקה', '分钟'],
+  'hour': ['hour', 'час', 'שעה', '小时'],
+  'day': ['day', 'день', 'יום', '天'],
+  'days': ['days', 'дней', 'ימים', '天'],
+  'in': ['in', 'через', 'בעוד', '后'],
+  '1 more like this': ['1 more like this', 'Ещё 1 похожий', 'עוד 1 דומה', '另有 1 个相似行程'],
+  '{n} more like these': ['{n} more like these', 'Ещё {n} похожих', 'עוד {n} דומים', '另有 {n} 个相似行程'],
+  'Show': ['Show', 'Показать', 'הצג', '显示'],
+  'Hide': ['Hide', 'Скрыть', 'הסתר', '收起'],
+  'Also saved in Trip Library': ['Also saved in Trip Library', 'Также сохранено в Trip Library', 'נשמר גם בספריית הטיולים', '也保存在旅行库中'],
+  'Mode not saved': ['Mode not saved', 'Режим не сохранён', 'מצב התכנון לא נשמר', '未记录规划模式'],
+  'Deep Planning': ['Deep Planning', 'Глубокое планирование', 'תכנון מעמיק', '深度规划'],
+  'Quick Planning': ['Quick Planning', 'Быстрое планирование', 'תכנון מהיר', '快速规划'],
+  'Instant Preview': ['Instant Preview', 'Готовый пример', 'תצוגה מיידית', '即时预览'],
+};
+function _tr(s, vars) {
+  const l = typeof getLocale === 'function' ? getLocale() : 'en';
+  const idx = l === 'ru' ? 1 : l === 'he' ? 2 : l === 'zh' ? 3 : 0;
+  const row = _TRIPS_STR[s];
+  let out = row ? row[idx] : (typeof translateToast === 'function' ? translateToast(String(s)) : String(s));
+  if (vars) for (const k in vars) out = out.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+  return out;
+}
+function _tripNightsText(n) {
+  if (!n) return '';
+  const l = typeof getLocale === 'function' ? getLocale() : 'en';
+  if (l === 'ru') {
+    const m10 = n % 10, m100 = n % 100;
+    const w = (m10 === 1 && m100 !== 11) ? 'ночь' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'ночи' : 'ночей';
+    return `${n} ${w}`;
+  }
+  if (l === 'he') return n === 1 ? 'לילה אחד' : `${n} לילות`;
+  if (l === 'zh') return `${n} 晚`;
+  return `${n} ${n === 1 ? 'night' : 'nights'}`;
+}
+function _tripYmd(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return null;
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+function _tripDateObj(iso) {
+  const p = _tripYmd(iso); if (!p) return null;
+  return new Date(p.y, p.m - 1, p.d, 12, 0, 0);
+}
+function _tripRange(from, to) {
+  const a = _tripDateObj(from), b = _tripDateObj(to);
+  try {
+    if (a && b) {
+      const loc = _tripsLocale();
+      const sameYear = a.getFullYear() === b.getFullYear();
+      const sameMonth = sameYear && a.getMonth() === b.getMonth();
+      const f = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' });
+      if (sameMonth && a.getDate() === b.getDate()) return f.format(a);
+      if (typeof Intl.DateTimeFormat.prototype.formatRange === 'function') return f.formatRange(a, b);
+      return f.format(a) + ' – ' + f.format(b);
+    }
+    if (a) return new Intl.DateTimeFormat(_tripsLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(a);
+  } catch (_) {}
+  return '';
+}
+function _tripNights(from, to) {
+  const a = _tripDateObj(from), b = _tripDateObj(to);
+  if (!a || !b) return 0;
+  return Math.max(0, Math.round((b - a) / 86400000));
+}
+function _tripRelative(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  const diff = d.getTime() - Date.now();
+  const abs = Math.abs(diff);
+  const loc = _tripsLocale();
+  let val, unit;
+  if (abs < 60000) return _tr('just now');
+  if (abs < 3600000) { val = Math.round(diff / 60000); unit = 'minute'; }
+  else if (abs < 86400000) { val = Math.round(diff / 3600000); unit = 'hour'; }
+  else if (abs < 7 * 86400000) { val = Math.round(diff / 86400000); unit = 'day'; }
+  else {
+    try { return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }).format(d); } catch (_) { return d.toLocaleDateString(); }
+  }
+  try { return new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'narrow' }).format(val, unit); } catch (_) { return String(val) + unit[0]; }
+}
+function _tripModeMeta(mode) {
+  if (mode === 'jiuwenswarm') return { cls: 'deep', label: 'Deep Planning', tipKey: 'mode.deepTip', tip: 'Most thorough — checks more options.' };
+  if (mode === 'openjiuwen') return { cls: 'quick', label: 'Quick Planning', tipKey: 'mode.quickTip', tip: 'Faster plan from your model.' };
+  if (mode === 'sample') return { cls: 'instant', label: 'Instant Preview', tipKey: 'mode.instantTip', tip: 'Ready-made sample — no AI needed.' };
+  return { cls: 'unknown', label: 'Mode not saved', tipKey: '', tip: 'Mode not saved' };
+}
 function _savedTripEntries() {
   const saves = getSavedTrips();
   const localServerIds = new Set(saves.map(s => s.serverId).filter(Boolean));
   const items = saves.map((t, i) => ({
-    kind: 'local', idx: i, name: t.name, date: t.date, savedAt: t.savedAt,
-    mode: t.mode || (t.state && (t.state.sm || t.state.serverMode)) || '',
-    serverId: t.serverId || null,
+    kind: 'local', idx: i, name: t.name || 'My Trip',
+    dateFrom: t.tripDateFrom || '', dateTo: t.tripDateTo || '', date: t.date || '',
+    savedAt: t.savedAt || '', updatedAtIso: t.savedAtIso || '',
     sortAt: _tripSortTime(t.savedAtIso, t.savedAt),
+    mode: t.mode || (t.state && (t.state.sm || t.state.serverMode)) || '',
+    status: t.status || '', synced: !!t.serverId, serverId: t.serverId || null,
   }));
   const server = Array.isArray(S._serverTrips) ? S._serverTrips : [];
   server.forEach(t => {
     if (localServerIds.has(t.id)) return;
     items.push({
       kind: 'server', id: t.id, name: t.title || 'Trip',
+      dateFrom: t.dateFrom || '', dateTo: t.dateTo || '',
       date: t.dateFrom ? `${fmtDate(t.dateFrom)} — ${fmtDate(t.dateTo)}` : '',
       savedAt: t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '',
+      updatedAtIso: t.updatedAt || '',
       sortAt: _tripSortTime(t.updatedAt, null),
-      status: t.status || '',
+      status: t.status || '', synced: true,
       mode: t.planningMode || (t.legacySnapshot && (t.legacySnapshot.sm || t.legacySnapshot.serverMode)) || '',
     });
   });
   items.sort((a, b) => (b.sortAt || 0) - (a.sortAt || 0) || String(a.name).localeCompare(String(b.name)));
   return items;
 }
-
-function _refocusSavedModal() {
+function _tripTodayIso() {
+  const d = new Date(); const m = String(d.getMonth() + 1).padStart(2, '0'); const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+function _tripGroupOf(t) {
+  if (t.status === 'draft') return 'drafts';
+  if (!t.dateTo || !t.dateFrom) return 'drafts';
+  if (String(t.dateTo) < _tripTodayIso()) return 'past';
+  return 'upcoming';
+}
+function _tripCountText(shown, total, filtered) {
+  const one = (n) => n === 1;
+  const loc = typeof getLocale === 'function' ? getLocale() : 'en';
+  if (!total) return _tr('No trips saved yet');
+  const word = (n) => {
+    if (loc === 'ru') {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return '\u043f\u043e\u0435\u0437\u0434\u043a\u0430';
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return '\u043f\u043e\u0435\u0437\u0434\u043a\u0438';
+      return '\u043f\u043e\u0435\u0437\u0434\u043e\u043a';
+    }
+    if (loc === 'he') return '\u05d8\u05d9\u05d5\u05dc\u05d9\u05dd';
+    if (loc === 'zh') return '\u4e2a\u65c5\u884c';
+    return n === 1 ? 'trip' : 'trips';
+  };
+  if (loc === 'zh') return filtered ? `${total} \u4e2a\u65c5\u884c\u4e2d\u7684 ${shown} \u4e2a` : `${total} \u4e2a\u65c5\u884c`;
+  if (loc === 'he') return filtered ? `${shown} \u05de\u05ea\u05d5\u05da ${total} ${word(total)}` : `${total} ${word(total)}`;
+  if (loc === 'ru') return filtered ? `${shown} \u0438\u0437 ${total} ${word(total)}` : `${total} ${word(total)}`;
+  return filtered ? `${shown} of ${total} ${word(total)}` : `${total} ${word(total)}`;
+}
+function _tripOpenCall(t) {
+  return t.kind === 'local' ? `loadSavedTrip(${t.idx})` : `loadServerTrip('${esc(t.id)}')`;
+}
+function _tripDupSig(t) {
+  return `${String(t.name || '').trim().toLowerCase()}|${t.dateFrom || ''}|${t.dateTo || ''}`;
+}
+function _tripRowHtml(t, opts) {
+  const o = opts || {};
+  const key = `${t.kind}:${t.kind === 'local' ? t.idx : t.id}`;
+  const confirming = S._confirmDeleteTrip === key;
+  const mode = _tripModeMeta(t.mode);
+  const g = _tripGroupOf(t);
+  const dateObj = _tripDateObj(t.dateFrom || t.dateTo);
+  const month = dateObj ? new Intl.DateTimeFormat(_tripsLocale(), { month: 'short' }).format(dateObj) : '';
+  const day = dateObj ? String(dateObj.getDate()) : '';
+  const tile = dateObj
+    ? `<span class="saved-trip-date${g === 'upcoming' ? ' tone-upcoming' : ''}" aria-hidden="true"><span class="d-month">${esc(month)}</span><span class="d-day">${esc(day)}</span></span>`
+    : `<span class="saved-trip-date" aria-hidden="true"><span class="d-icon">${icon('edit')}</span></span>`;
+  const range = _tripRange(t.dateFrom, t.dateTo) || t.date || '';
+  const nights = _tripNights(t.dateFrom, t.dateTo);
+  const nightTxt = nights > 0 ? ` · ${_tripNightsText(nights)}` : '';
+  const metaBits = [];
+  if (g === 'drafts' && t.status === 'draft') {
+    const rel = _tripRelative(t.updatedAtIso);
+    metaBits.push(_tr('Draft') + (rel ? ` · ${_tr('Edited')} ${rel}` : ''));
+  } else {
+    if (range) metaBits.push(range + nightTxt);
+    if (o.showSaved && t.updatedAtIso) metaBits.push(`${_tr('Saved')} ${_tripRelative(t.updatedAtIso)}`);
+  }
+  if (g === 'drafts' && t.status !== 'draft') metaBits.push(_tr('Draft'));
+  const syncIcon = t.synced && t.kind === 'local' ? `<span class="saved-trip-synced" title="${esc(_tr('Also saved in Trip Library'))}" aria-label="${esc(_tr('Also saved in Trip Library'))}">${icon('check')}</span>` : '';
+  const openCall = _tripOpenCall(t);
+  const delCall = `deleteTripEntry('${t.kind}', ${t.kind === 'local' ? t.idx : `'${esc(t.id)}'`}, event)`;
+  if (confirming) {
+    return `<article class="saved-trip-item is-confirming" data-trip-key="${esc(key)}">
+      <div class="saved-trip-confirm">
+        <div class="saved-trip-confirm-text"><strong>${esc(_tr('Delete this trip?'))}</strong><span>${esc(_tr('Removed from this device and Trip Library.'))}</span></div>
+        <div class="saved-trip-confirm-btns">
+          <button type="button" class="saved-trip-cancel" onclick="cancelDeleteTrip(event)" aria-label="${esc(_tr('Keep'))}">${esc(_tr('Keep'))}</button>
+          <button type="button" class="saved-trip-del confirm" onclick="${delCall}" aria-label="${esc(_tr('Delete'))} ${esc(t.name)}">${esc(_tr('Delete'))}</button>
+        </div>
+      </div>
+    </article>`;
+  }
+  return `<article class="saved-trip-item" data-trip-key="${esc(key)}">
+    <button type="button" class="saved-trip-open-btn" data-open-trip="${esc(key)}" onclick="${openCall}">
+      ${tile}
+      <span class="saved-trip-body">
+        <span class="saved-trip-name" translate="no">${esc(t.name)}</span>
+        <span class="saved-trip-meta">${esc(metaBits.filter(Boolean).join(' · '))} ${syncIcon}</span>
+      </span>
+      <span class="mode-badge mode-${mode.cls}" title="${esc(mode.tipKey && typeof i18nT==="function" ? i18nT(mode.tipKey, mode.tip) : mode.tip)}"><span class="mode-dot" aria-hidden="true"></span>${esc(_tr(mode.label))}</span>
+    </button>
+    <div class="saved-trip-actions"><button type="button" class="saved-trip-del" data-del-key="${esc(key)}" onclick="${delCall}" aria-label="${esc(_tr('Delete'))} ${esc(t.name)}" title="${esc(_tr('Delete'))}">${icon('trash')}</button></div>
+  </article>`;
+}
+function _focusSaved(key, selector) {
   const root = document.getElementById('savedTripsModal');
   if (!root) return;
-  const target = root.querySelector('.saved-trip-item') || root.querySelector('.settings-close');
-  if (target) target.focus({ preventScroll: true });
+  let el = null;
+  if (key) el = root.querySelector(`[data-trip-key="${key}"] ${selector || 'button'}`);
+  if (!el) el = root.querySelector('.saved-trip-cancel') || root.querySelector('.saved-trip-open-btn') || document.getElementById('savedTripsCloseBtn');
+  if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
 }
-
+function _refocusSavedModal(preferKey, selector) { _focusSaved(preferKey, selector); }
 function cancelDeleteTrip(ev) {
-  ev.stopPropagation();
+  if (ev) ev.stopPropagation();
+  const key = S._confirmDeleteTrip;
   S._confirmDeleteTrip = null;
   renderSavedTripsModal();
-  _refocusSavedModal();
+  _refocusSavedModal(key, '.saved-trip-del');
 }
-
 function deleteTripEntry(kind, ref, ev) {
-  ev.stopPropagation();
+  if (ev) ev.stopPropagation();
   const key = `${kind}:${ref}`;
   if (S._confirmDeleteTrip !== key) {
     S._confirmDeleteTrip = key;
     renderSavedTripsModal();
-    const btn = document.querySelector('#savedTripsContent .saved-trip-del.confirm');
-    if (btn) btn.focus({ preventScroll: true });
+    const modal = document.getElementById('savedTripsModal');
+    const keep = modal ? modal.querySelector('.saved-trip-cancel') : null;
+    if (keep) keep.focus({ preventScroll: true });
     return;
   }
   if (kind === 'local') {
     const saves = getSavedTrips();
     const entry = saves[ref];
-    if (entry && entry.serverId && window.TripLibrary) {
-      window.TripLibrary.deleteServerTrip(entry.serverId);
-    }
+    if (entry && entry.serverId && window.TripLibrary) window.TripLibrary.deleteServerTrip(entry.serverId);
     saves.splice(ref, 1);
     localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
   } else if (kind === 'server') {
@@ -128,12 +337,149 @@ function deleteTripEntry(kind, ref, ev) {
   }
   S._confirmDeleteTrip = null;
   renderSavedTripsModal();
-  _refocusSavedModal();
+  const modal = document.getElementById('savedTripsModal');
+  const nextOpen = modal ? modal.querySelector('.saved-trip-open-btn') : null;
+  if (nextOpen) nextOpen.focus({ preventScroll: true });
+  else { const close = document.getElementById('savedTripsCloseBtn'); if (close) close.focus({ preventScroll: true }); }
   showToast('Saved trip deleted');
 }
-
 function deleteSavedTrip(idx, ev) { return deleteTripEntry('local', idx, ev); }
-
+function toggleSavedDup(sig) {
+  if (!S._savedDupOpen) S._savedDupOpen = {};
+  S._savedDupOpen[sig] = !S._savedDupOpen[sig];
+  renderSavedTripsList();
+}
+function setSavedTripsFilter(filter) {
+  S._savedFilter = ['all', 'upcoming', 'drafts', 'past'].includes(filter) ? filter : 'all';
+  S._confirmDeleteTrip = null;
+  renderSavedTripsList();
+}
+function clearSavedTripsSearch() {
+  S._savedSearch = '';
+  const input = document.getElementById('savedTripsSearch');
+  if (input) { input.value = ''; input.focus(); }
+  renderSavedTripsList();
+}
+function _savedHeroHtml(t) {
+  if (!t) return '';
+  const mode = _tripModeMeta(t.mode);
+  const today = _tripTodayIso();
+  let eyebrow = _tr('Next trip');
+  if (t.dateFrom && t.dateTo) {
+    if (today >= t.dateFrom && today <= t.dateTo) eyebrow += ' · ' + _tr('Happening now');
+    else if (t.dateFrom > today) {
+      const a = _tripDateObj(today), b = _tripDateObj(t.dateFrom);
+      const days = Math.max(1, Math.round((b - a) / 86400000));
+      if (days <= 45) {
+        try { eyebrow += ' · ' + new Intl.RelativeTimeFormat(_tripsLocale(), { numeric: 'always', style: 'long' }).format(days, 'day'); }
+        catch (_) { eyebrow += ` · ${_tr('in')} ${days} ${_tr(days === 1 ? 'day' : 'days')}`; }
+      }
+    }
+  }
+  const range = _tripRange(t.dateFrom, t.dateTo);
+  const nights = _tripNights(t.dateFrom, t.dateTo);
+  const meta = [range, nights > 0 ? _tripNightsText(nights) : ''].filter(Boolean).join(' · ');
+  const initial = String(t.name || '?').trim().slice(0, 1).toUpperCase();
+  const openCall = _tripOpenCall(t);
+  return `<div class="trips-hero" data-initial="${esc(initial)}">
+    <div class="trips-hero-copy">
+      <div class="trips-hero-eyebrow">${esc(eyebrow)}</div>
+      <h3 class="trips-hero-title" translate="no">${esc(t.name)}</h3>
+      <div class="trips-hero-meta">${esc(meta)}${meta ? ' · ' : ''}<span class="mode-marker"><span class="mode-dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px;background:${mode.cls==='deep'?'var(--tr-accent)':mode.cls==='quick'?'var(--tr-teal)':mode.cls==='instant'?'var(--tr-gold)':'var(--tr-text-3)'}"></span>${esc(_tr(mode.label))}</span></div>
+    </div>
+    <button type="button" class="trips-hero-cta" onclick="${openCall}">${esc(_tr('Open trip'))} <span class="hero-arrow" aria-hidden="true">→</span></button>
+  </div>`;
+}
+function renderSavedTripsList() {
+  const all = _savedTripEntries();
+  const q = String(S._savedSearch || '').trim();
+  const ql = q.toLowerCase();
+  const filter = ['all', 'upcoming', 'drafts', 'past'].includes(S._savedFilter) ? S._savedFilter : 'all';
+  const groupsAll = { upcoming: [], drafts: [], past: [] };
+  all.forEach(t => groupsAll[_tripGroupOf(t)].push(t));
+  groupsAll.upcoming.sort((a, b) => String(a.dateFrom).localeCompare(String(b.dateFrom)) || (b.sortAt || 0) - (a.sortAt || 0));
+  groupsAll.drafts.sort((a, b) => (b.sortAt || 0) - (a.sortAt || 0));
+  groupsAll.past.sort((a, b) => String(b.dateTo).localeCompare(String(a.dateTo)) || (b.sortAt || 0) - (a.sortAt || 0));
+  const base = filter === 'all' ? all : groupsAll[filter];
+  const items = ql ? base.filter(t => `${t.name || ''} ${_tripRange(t.dateFrom, t.dateTo)} ${t.date || ''} ${t.savedAt || ''} ${_tripModeMeta(t.mode).label} ${_tripGroupOf(t)} ${_tr('Draft')}`.toLowerCase().includes(ql)) : base;
+  const el = document.getElementById('savedTripsList');
+  const heroEl = document.getElementById('savedTripsHero');
+  const countEl = document.getElementById('savedTripsCount');
+  const clearBtn = document.getElementById('savedTripsClear');
+  const searchEl = document.getElementById('savedTripsSearch');
+  if (searchEl) { searchEl.placeholder = _tr('Search trips...'); searchEl.setAttribute('aria-label', _tr('Search trips')); if (searchEl.value !== q) searchEl.value = q; }
+  const titleEl = document.getElementById('savedTripsTitle');
+  if (titleEl) titleEl.textContent = _tr('My trips');
+  const closeBtn = document.getElementById('savedTripsCloseBtn');
+  if (closeBtn) closeBtn.setAttribute('aria-label', _tr('Close saved trips'));
+  const filtersEl = document.querySelector('#savedTripsModal .trips-filters');
+  if (filtersEl) filtersEl.setAttribute('aria-label', _tr('Filter trips'));
+  const demoTitle = document.getElementById('richDemoTitle');
+  if (demoTitle) demoTitle.textContent = _tr('Try a sample trip');
+  const demoSub = document.getElementById('richDemoSub');
+  if (demoSub) demoSub.textContent = _tr('Barcelona & Costa Brava · 5 days');
+  const demoBtn = document.getElementById('richDemoLoadBtn');
+  if (demoBtn) demoBtn.textContent = _tr('Open sample');
+  if (clearBtn) { clearBtn.hidden = !ql; clearBtn.setAttribute('aria-label', _tr('Clear search')); }
+  const filtered = !!(ql || filter !== 'all');
+  if (countEl) countEl.textContent = _tripCountText(items.length, all.length, filtered);
+  document.querySelectorAll('.trips-filter').forEach(btn => {
+    const f = btn.getAttribute('data-saved-filter');
+    const on = f === filter;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const lbl = btn.querySelector('.trips-filter-label');
+    const cnt = btn.querySelector('.trips-filter-count');
+    if (lbl) lbl.textContent = _tr(f === 'all' ? 'All' : f === 'upcoming' ? 'Upcoming' : f === 'drafts' ? 'Drafts' : 'Past');
+    const n = f === 'all' ? all.length : groupsAll[f].length;
+    if (cnt) { cnt.textContent = String(n); btn.hidden = f !== 'all' && n === 0; }
+  });
+  if (!all.length) {
+    if (heroEl) heroEl.innerHTML = '';
+    if (el) el.innerHTML = `<div class="trips-empty"><div class="trips-empty-icon">${icon('folder')}</div><h3 class="trips-empty-title">${esc(_tr('No saved trips yet'))}</h3><p class="trips-empty-desc">${esc(_tr('Plan a trip, then choose Save Trip to keep it here.'))}</p></div>`;
+    return;
+  }
+  if (!items.length) {
+    if (heroEl) heroEl.innerHTML = '';
+    if (el) el.innerHTML = `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`;
+    return;
+  }
+  const heroTrip = (!filtered) ? groupsAll.upcoming[0] || null : null;
+  if (heroEl) heroEl.innerHTML = heroTrip ? _savedHeroHtml(heroTrip) : '';
+  const listItems = heroTrip ? items.filter(t => !(t === heroTrip || (t.kind === heroTrip.kind && (t.idx === heroTrip.idx) && t.id === heroTrip.id))) : items;
+  if (ql) {
+    if (el) el.innerHTML = listItems.map(t => _tripRowHtml(t)).join('');
+    return;
+  }
+  const showGroups = filter === 'all' ? ['upcoming', 'drafts', 'past'] : [filter];
+  const allHiddenKeys = new Set(listItems.map(t => t && t._key));
+  let html = '';
+  const renderedKeys = new Set();
+  showGroups.forEach(g => {
+    const arr = (filter === 'all' ? groupsAll[g] : items.filter(t => _tripGroupOf(t) === g));
+    const visible = arr.filter(t => !(heroTrip && t.kind === heroTrip.kind && t.idx === heroTrip.idx && t.id === heroTrip.id));
+    if (!visible.length) return;
+    html += `<section class="saved-group" data-saved-group="${g}"><div class="saved-group-head">${esc(_tr(g === 'upcoming' ? 'Upcoming' : g === 'drafts' ? 'Drafts' : 'Past'))}<span class="saved-group-count">· ${visible.length}</span></div>`;
+    const bySig = new Map();
+    visible.forEach(t => {
+      const sig = _tripDupSig(t);
+      if (!bySig.has(sig)) bySig.set(sig, []);
+      bySig.get(sig).push(t);
+    });
+    bySig.forEach((cluster, sig) => {
+      const newest = cluster[0];
+      const extra = cluster.slice(1);
+      html += _tripRowHtml(newest, { showSaved: extra.length > 0 });
+      if (extra.length) {
+        const open = !!(S._savedDupOpen && S._savedDupOpen[sig]);
+        html += `<button type="button" class="saved-dup-toggle" onclick="toggleSavedDup(decodeURIComponent('${encodeURIComponent(sig).replace(/'/g, '%27')}'))" aria-expanded="${open ? 'true' : 'false'}">${open ? '▾' : '▸'} ${esc(extra.length === 1 ? _tr('1 more like this') : _tr('{n} more like these', { n: extra.length }))} · ${esc(_tr(open ? 'Hide' : 'Show'))}</button>`;
+        html += `<div class="saved-dup-extra" ${open ? '' : 'hidden'}>${extra.map(t => _tripRowHtml(t, { showSaved: true })).join('')}</div>`;
+      }
+    });
+    html += '</section>';
+  });
+  if (el) el.innerHTML = html;
+}
 function _openRestoredLegacy(restored) {
   Object.assign(S, restored);
   if (typeof _afterTripRestore === "function") _afterTripRestore();
@@ -156,7 +502,13 @@ async function loadRichDemoTrip() {
   try {
     // Always reload a pristine copy of the 5-day demo trip (previous demos may
     // have been edited by Review fixes / scenarios / bookings during a walkthrough).
-    try { await window.TripLibrary.api('/trips/sample_bca_5d', { method: 'DELETE' }); } catch (_) {}
+    // Only delete when it exists so a fresh server does not emit a 404.
+    try {
+      const existing = await window.TripLibrary.listServerTrips();
+      if (Array.isArray(existing) && existing.some(t => t.id === 'sample_bca_5d')) {
+        await window.TripLibrary.api('/trips/sample_bca_5d', { method: 'DELETE' });
+      }
+    } catch (_) {}
     const res = await window.TripLibrary.api('/trips/sample', { method: 'POST', body: JSON.stringify({}) });
     const trip = res && res.trip;
     if (!trip) throw new Error('Could not load demo trip');
@@ -195,6 +547,7 @@ async function loadServerTrip(id) {
 }
 
 function showSavedTripsModal() {
+  S._confirmDeleteTrip = null;
   const search = document.getElementById('savedTripsSearch');
   if (search) search.value = S._savedSearch || '';
   openModal('savedTripsModal');
@@ -210,65 +563,16 @@ function showSavedTripsModal() {
   }
 }
 
-function closeSavedTripsModal() { closeModal('savedTripsModal'); }
+function closeSavedTripsModal() { S._confirmDeleteTrip = null; closeModal('savedTripsModal'); }
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Escape' || !S._confirmDeleteTrip) return;
+  const modal = document.getElementById('savedTripsModal');
+  if (!modal || modal.style.display === 'none') return;
+  e.preventDefault(); e.stopPropagation();
+  cancelDeleteTrip();
+}, true);
 
 function renderSavedTripsModal() { renderSavedTripsList(); }
-
-function _tripModeMeta(mode) {
-  if (mode === 'jiuwenswarm') return { cls: 'deep', label: 'Deep Planning' };
-  if (mode === 'openjiuwen') return { cls: 'quick', label: 'Quick Planning' };
-  if (mode === 'sample') return { cls: 'instant', label: 'Instant Preview' };
-  return { cls: 'unknown', label: 'Mode not recorded' };
-}
-
-function renderSavedTripsList() {
-  const all = _savedTripEntries();
-  const q = String(S._savedSearch || '').trim().toLowerCase();
-  const items = q ? all.filter(t => `${t.name || ''} ${t.date || ''} ${t.savedAt || ''} ${_tripModeMeta(t.mode).label}`.toLowerCase().includes(q)) : all;
-  const el = document.getElementById('savedTripsList') || document.getElementById('savedTripsContent');
-  if (!el) return;
-  const countEl = document.getElementById('savedTripsCount');
-  if (countEl) {
-    countEl.textContent = all.length
-      ? `${items.length} of ${all.length} trip${all.length === 1 ? '' : 's'} · newest first`
-      : 'No trips yet';
-  }
-  if (!all.length) {
-    el.innerHTML = `<div class="empty-state" style="padding:32px 16px">
-      <div class="empty-icon">${icon("folder")}</div>
-      <div class="empty-title">${esc(typeof uiText==="function"?uiText("No saved trips yet"):"No saved trips yet")}</div>
-      <div class="muted" style="font-size:13px">${esc(typeof uiText==="function"?uiText("Finish planning a trip and choose Save Trip on the summary to keep it here."):"Finish planning a trip and choose Save Trip on the summary to keep it here.")}</div>
-    </div>`;
-    return;
-  }
-  if (!items.length) {
-    el.innerHTML = `<div class="empty-state" style="padding:28px 16px">
-      <div class="empty-icon">${icon("search")}</div>
-      <div class="empty-title">No trips match “${esc(q)}”</div>
-      <div class="muted" style="font-size:13px">Try a destination name or date, or clear the search.</div>
-    </div>`;
-    return;
-  }
-  el.innerHTML = items.map((t) => {
-    const key = `${t.kind}:${t.kind === 'local' ? t.idx : t.id}`;
-    const confirming = S._confirmDeleteTrip === key;
-    const openCall = t.kind === 'local' ? `loadSavedTrip(${t.idx})` : `loadServerTrip('${esc(t.id)}')`;
-    const delCall = `deleteTripEntry('${t.kind}', ${t.kind === 'local' ? t.idx : `'${esc(t.id)}'`}, event)`;
-    return `<div class="saved-trip-item" role="button" tabindex="0" onclick="${openCall}" onkeydown="cardKey(event)">
-      <span class="saved-trip-ico" aria-hidden="true">${icon("map")}</span>
-      <div style="flex:1;min-width:0">
-        <div class="saved-trip-name">${esc(t.name)}<span class="mode-badge mode-${_tripModeMeta(t.mode).cls}"><span class="mode-dot" aria-hidden="true"></span>${esc(_tripModeMeta(t.mode).label)}</span>${t.kind === 'local' && t.serverId ? ' <span class="badge" title="Synced to local Trip Library">Sync</span>' : ''}${t.status === 'draft' ? ' <span class="badge">Draft</span>' : ''}</div>
-        <div class="saved-trip-meta">${icon("calendar")} ${esc(t.date)} · saved ${esc(t.savedAt)}</div>
-      </div>
-      <div class="saved-trip-actions">
-      ${confirming
-        ? `<button type="button" class="saved-trip-del confirm" onclick="${delCall}" aria-label="Confirm delete ${esc(t.name)}">Delete?</button>
-           <button type="button" class="saved-trip-cancel" onclick="cancelDeleteTrip(event)" aria-label="Cancel delete">Cancel</button>`
-        : `<span class="saved-trip-open">Open</span><button type="button" class="saved-trip-del" onclick="${delCall}" aria-label="Delete saved trip ${esc(t.name)}" title="Delete trip">${icon("trash")}</button>`}
-      </div>
-    </div>`;
-  }).join('');
-}
 
 /* ── Active trip snapshot for offline PWA fallback ─────────────────── */
 const _ACTIVE_TRIP_KEY = 'tripwise_active_trip';

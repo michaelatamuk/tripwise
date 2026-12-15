@@ -57,41 +57,29 @@ async function fetchFlightImages(){
 function renderHotels(){
   const d=S.destinations[S.selectedDest];
   const selHotel=window.TripStore?TripStore.getSelections().hotel:S.selectedHotel;
-  const hasCars=S.carRentals.length>0&&!S.carSkipped;
   if(S.hotelsSkipped && !S.loading){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("bed")}</div>
     <h2 class="title" style="margin:0">Staying in ${esc(d?.name||'')} on your own terms</h2>
     <p class="desc" style="max-width:440px;margin:0">Hotels are marked as not included — you're arranging accommodation independently. Change your mind? Search here anytime.</p>
-    <button type="button" class="btn primary" onclick="findHotels()">${icon("search")} Find Hotels Anyway</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(4)">← Back</button>
-    <button type="button" class="btn primary" onclick="${hasCars?"setPhase(6)":"findCarRentals()"}">${hasCars?"Continue to Car Rental →":"Find Car Rentals →"}</button>
+    <button type="button" class="btn secondary" onclick="findHotels()">${icon("search")} Find Hotels Anyway</button>
   </div>
 </div>`;}
   if(!S.hotels.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("bed")} ${esc(typeof i18nT==="function"?i18nT("phase.accommodation","Hotels"):"Hotels")}</div>
     <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
     <p class="desc">Stays matched to your style and budget — or skip and book on your own.</p>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("bed")}</div>
     <div class="empty-title">No stays loaded yet</div>
-    <div class="muted">Find hotel options for ${esc(d?.name||"your destination")}.</div>
-    <button type="button" class="btn primary" onclick="findHotels()">${icon("search")} Find Hotels</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(4)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipHotels()">Skip hotels</button>
+    <div class="muted">Find hotel options for ${esc(d?.name||"your destination")}. Select Next below to search, or skip hotels to book on your own.</div>
   </div>
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <div class="eyebrow">${icon("bed")} ${esc(typeof i18nT==="function"?i18nT("phase.accommodation","Hotels"):"Hotels")}</div>
     <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
     <p class="desc">Stays matched to your style and budget.</p>
   </div>
@@ -122,10 +110,5 @@ function renderHotels(){
         <span class="price-lg">${fmtMoney(h.pricePerNight)}<span class="price-unit">/night</span></span>
       </div>
     </div>`;}).join("")}
-  </div>
-  <div class="btn-row">
-    <button type="button" class="btn" onclick="setPhase(4)">← Back</button>
-    <button type="button" class="btn secondary" onclick="skipHotels()" title="Skip hotel search — arrange accommodation yourself">Skip hotels</button>
-    <button type="button" class="btn primary" onclick="${hasCars?"setPhase(6)":"findCarRentals()"}" ${selHotel==null?"disabled":""}>${hasCars?"Continue to Car Rental →":"Find Car Rentals →"}</button>
   </div>
 </div>`;}
