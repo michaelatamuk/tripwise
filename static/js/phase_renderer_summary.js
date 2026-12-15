@@ -265,6 +265,7 @@ function renderSummary(){
       </div>
       ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
       ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
+      ${typeof renderQuotePanel === "function" ? renderQuotePanel() : ""}
       ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
       ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
       ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
