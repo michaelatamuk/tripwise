@@ -245,14 +245,17 @@ function renderSavedTripsList() {
     const openCall = t.kind === 'local' ? `loadSavedTrip(${t.idx})` : `loadServerTrip('${esc(t.id)}')`;
     const delCall = `deleteTripEntry('${t.kind}', ${t.kind === 'local' ? t.idx : `'${esc(t.id)}'`}, event)`;
     return `<div class="saved-trip-item" role="button" tabindex="0" onclick="${openCall}" onkeydown="cardKey(event)">
+      <span class="saved-trip-ico" aria-hidden="true">${icon("map")}</span>
       <div style="flex:1;min-width:0">
         <div class="saved-trip-name">${esc(t.name)}${t.kind === 'local' && t.serverId ? ' <span class="badge" title="Synced to local Trip Library">Sync</span>' : ''}${t.status === 'draft' ? ' <span class="badge">Draft</span>' : ''}</div>
         <div class="saved-trip-meta">${icon("calendar")} ${esc(t.date)} · saved ${esc(t.savedAt)}</div>
       </div>
+      <div class="saved-trip-actions">
       ${confirming
         ? `<button type="button" class="saved-trip-del confirm" onclick="${delCall}" aria-label="Confirm delete ${esc(t.name)}">Delete?</button>
            <button type="button" class="saved-trip-cancel" onclick="cancelDeleteTrip(event)" aria-label="Cancel delete">Cancel</button>`
-        : `<button type="button" class="saved-trip-del" onclick="${delCall}" aria-label="Delete saved trip ${esc(t.name)}" title="Delete trip">${icon("trash")}</button>`}
+        : `<span class="saved-trip-open">Open</span><button type="button" class="saved-trip-del" onclick="${delCall}" aria-label="Delete saved trip ${esc(t.name)}" title="Delete trip">${icon("trash")}</button>`}
+      </div>
     </div>`;
   }).join('');
 }
