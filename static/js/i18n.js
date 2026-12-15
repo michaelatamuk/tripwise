@@ -395,6 +395,11 @@
     try { localStorage.setItem(LOCALE_KEY, loc); } catch (_) {}
     if (typeof S !== "undefined" && S) S.locale = loc;
     applyStaticI18n();
+    try{
+      let live=document.getElementById('srLive');
+      if(!live && document.body){ live=document.createElement('div'); live.id='srLive'; live.className='sr-only'; live.setAttribute('aria-live','polite'); document.body.appendChild(live); }
+      if(live) live.textContent='Language: ' + ((LOCALES[loc]||LOCALES.en).label);
+    }catch(_){}
     if (typeof renderSettingsModal === "function") {
       const modal = document.getElementById("settingsModal");
       if (modal && modal.style.display !== "none") renderSettingsModal();

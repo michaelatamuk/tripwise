@@ -1,0 +1,52 @@
+"""Local pre-release quality check: tests + offline benchmark gate (+ optional browser checks).
+
+Usage:
+    python scripts/release_check.py                 # pytest + eval benchmark gate
+    python scripts/release_check.py --browser       # + axe accessibility, 2-user e2e, load sanity (server on :3025)
+    python scripts/release_check.py --browser --url http://localhost:3025
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run(label: str, cmd: list[str]) -> bool:
+    print(f"\n== {label} ==")
+    print(" ".join(cmd))
+    proc = subprocess.run(cmd, cwd=str(ROOT))
+    ok = proc.returncode == 0
+    print(f"-- {label}: {'PASS' if ok else 'FAIL'} (exit {proc.returncode})")
+    return ok
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--browser", action="store_true", help="also run Playwright axe / 2-user e2e / load checks")
+    ap.add_argument("--url", default=os.environ.get("TRIPWISE_URL", "http://localhost:3025"))
+    ap.add_argument("--max-impact", default="moderate", choices=["critical", "serious", "moderate", "minor"])
+    args = ap.parse_args(argv)
+    py = sys.executable
+    results = []
+    results.append(_run("Tests", [py, "-m", "pytest", "-q"]))
+    results.append(_run("Offline benchmark gate",
+                        [py, str(ROOT / "scripts" / "eval_benchmark.py"),
+                         "--baseline", str(ROOT / "docs" / "EVAL-BASELINE.json")]))
+    if args.browser:
+        results.append(_run("Accessibility audit (axe-core)",
+                            [py, str(ROOT / "scripts" / "a11y_audit.py"), "--url", args.url,
+                             "--max-impact", args.max_impact]))
+        results.append(_run("Two-user end-to-end", [py, str(ROOT / "scripts" / "e2e_two_users.py"), "--url", args.url]))
+        results.append(_run("Load sanity", [py, str(ROOT / "scripts" / "load_sanity.py"), "--url", args.url]))
+    ok = all(results)
+    print("\nRELEASE CHECK:", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

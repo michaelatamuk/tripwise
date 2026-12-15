@@ -1,9 +1,9 @@
-@import "theme.css?v=85";
-@import "app-shell.css?v=85";
-@import "components.css?v=85";
-@import "events.css?v=85";
-@import "itinerary.css?v=85";
-@import "responsive.css?v=85";
+@import "theme.css?v=86";
+@import "app-shell.css?v=86";
+@import "components.css?v=86";
+@import "events.css?v=86";
+@import "itinerary.css?v=86";
+@import "responsive.css?v=86";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -18,3 +18,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Screen-reader only live region */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

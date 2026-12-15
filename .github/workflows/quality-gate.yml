@@ -1,0 +1,55 @@
+name: Quality gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests-benchmark-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+      - name: Install project dependencies
+        run: uv sync --frozen
+      - name: Unit and integration tests
+        run: uv run pytest -q
+      - name: Offline evaluation benchmark + baseline gate
+        run: uv run python scripts/eval_benchmark.py --baseline docs/EVAL-BASELINE.json --json eval-report.json --csv eval-report.csv
+      - name: Install Playwright Chromium
+        run: |
+          uv pip install playwright
+          uv run playwright install --with-deps chromium
+      - name: Start local TripWise server
+        run: |
+          TRIPWISE_DISABLE_WATCH_POLLER=1 uv run uvicorn main:app --host 127.0.0.1 --port 3025 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3025/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3025/health
+      - name: Automated accessibility audit (axe-core, WCAG 2.1 A/AA)
+        run: uv run python scripts/a11y_audit.py --max-impact moderate --json a11y-report.json
+      - name: Two-user end-to-end flow
+        run: uv run python scripts/e2e_two_users.py
+      - name: Load sanity check
+        run: uv run python scripts/load_sanity.py
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            eval-report.json
+            eval-report.csv
+            a11y-report.json
+          if-no-files-found: ignore
