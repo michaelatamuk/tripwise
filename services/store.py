@@ -695,8 +695,11 @@ def list_trips(status: Optional[str] = None) -> list[dict[str, Any]]:
         out = []
         for row in rows:
             state = json.loads(row["state_json"])
+            legacy = state.get("legacySnapshot") if isinstance(state.get("legacySnapshot"), dict) else {}
+            planning_mode = state.get("planningMode") or legacy.get("serverMode") or legacy.get("sm") or ("sample" if (state.get("demoVariant") or row["id"] == "sample_bca_5d") else "")
             out.append({
                 "id": row["id"], "title": row["title"], "status": row["status"],
+                "planningMode": planning_mode,
                 "origin": row["origin"], "destination": row["destination"],
                 "dateFrom": row["date_from"], "dateTo": row["date_to"],
                 "currency": state.get("currency", "USD"),

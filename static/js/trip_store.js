@@ -146,6 +146,7 @@
       id: serverId || "",
       title,
       status: S.phase === 9 ? "upcoming" : "draft",
+      planningMode: ['jiuwenswarm', 'openjiuwen', 'sample'].includes(S.serverMode) ? S.serverMode : "",
       origin: profileSrc.origin || "",
       destination: dest ? (dest.name || "") : "",
       dateFrom, dateTo,

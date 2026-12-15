@@ -22,6 +22,7 @@ function saveTrip() {
     tripDateTo: S.budget.dateTo,
     savedAt: now.toLocaleString(),
     savedAtIso: now.toISOString(),
+    mode: ['jiuwenswarm', 'openjiuwen', 'sample'].includes(S.serverMode) ? S.serverMode : '',
     state: snap,
     serverId: S._serverTripId || null,
     revisionSeq: S._serverRevisionSeq || null,
@@ -69,6 +70,7 @@ function _savedTripEntries() {
   const localServerIds = new Set(saves.map(s => s.serverId).filter(Boolean));
   const items = saves.map((t, i) => ({
     kind: 'local', idx: i, name: t.name, date: t.date, savedAt: t.savedAt,
+    mode: t.mode || (t.state && (t.state.sm || t.state.serverMode)) || '',
     serverId: t.serverId || null,
     sortAt: _tripSortTime(t.savedAtIso, t.savedAt),
   }));
@@ -81,6 +83,7 @@ function _savedTripEntries() {
       savedAt: t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '',
       sortAt: _tripSortTime(t.updatedAt, null),
       status: t.status || '',
+      mode: t.planningMode || (t.legacySnapshot && (t.legacySnapshot.sm || t.legacySnapshot.serverMode)) || '',
     });
   });
   items.sort((a, b) => (b.sortAt || 0) - (a.sortAt || 0) || String(a.name).localeCompare(String(b.name)));
@@ -211,10 +214,17 @@ function closeSavedTripsModal() { closeModal('savedTripsModal'); }
 
 function renderSavedTripsModal() { renderSavedTripsList(); }
 
+function _tripModeMeta(mode) {
+  if (mode === 'jiuwenswarm') return { cls: 'deep', label: 'Deep Planning' };
+  if (mode === 'openjiuwen') return { cls: 'quick', label: 'Quick Planning' };
+  if (mode === 'sample') return { cls: 'instant', label: 'Instant Preview' };
+  return { cls: 'unknown', label: 'Mode not recorded' };
+}
+
 function renderSavedTripsList() {
   const all = _savedTripEntries();
   const q = String(S._savedSearch || '').trim().toLowerCase();
-  const items = q ? all.filter(t => `${t.name || ''} ${t.date || ''} ${t.savedAt || ''}`.toLowerCase().includes(q)) : all;
+  const items = q ? all.filter(t => `${t.name || ''} ${t.date || ''} ${t.savedAt || ''} ${_tripModeMeta(t.mode).label}`.toLowerCase().includes(q)) : all;
   const el = document.getElementById('savedTripsList') || document.getElementById('savedTripsContent');
   if (!el) return;
   const countEl = document.getElementById('savedTripsCount');
@@ -247,7 +257,7 @@ function renderSavedTripsList() {
     return `<div class="saved-trip-item" role="button" tabindex="0" onclick="${openCall}" onkeydown="cardKey(event)">
       <span class="saved-trip-ico" aria-hidden="true">${icon("map")}</span>
       <div style="flex:1;min-width:0">
-        <div class="saved-trip-name">${esc(t.name)}${t.kind === 'local' && t.serverId ? ' <span class="badge" title="Synced to local Trip Library">Sync</span>' : ''}${t.status === 'draft' ? ' <span class="badge">Draft</span>' : ''}</div>
+        <div class="saved-trip-name">${esc(t.name)}<span class="mode-badge mode-${_tripModeMeta(t.mode).cls}"><span class="mode-dot" aria-hidden="true"></span>${esc(_tripModeMeta(t.mode).label)}</span>${t.kind === 'local' && t.serverId ? ' <span class="badge" title="Synced to local Trip Library">Sync</span>' : ''}${t.status === 'draft' ? ' <span class="badge">Draft</span>' : ''}</div>
         <div class="saved-trip-meta">${icon("calendar")} ${esc(t.date)} · saved ${esc(t.savedAt)}</div>
       </div>
       <div class="saved-trip-actions">

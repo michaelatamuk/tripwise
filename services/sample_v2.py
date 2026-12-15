@@ -216,6 +216,7 @@ def build_sample_state(trip_id: str | None = None) -> dict[str, Any]:
         "demoVariant": "rich_v2",
         "title": "Barcelona & Costa Brava",
         "status": "upcoming",
+        "planningMode": "sample",
         "origin": "Paris",
         "destination": "Barcelona",
         "dateFrom": d0,

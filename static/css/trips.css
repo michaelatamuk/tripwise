@@ -87,3 +87,12 @@ html[dir="rtl"] .saved-trip-arrow{display:inline-block;transform:scaleX(-1);}
 @media (max-width:420px){.saved-trip-ico{display:none;}}
 @media (prefers-reduced-motion:reduce){.trips-shell{animation:none;}.saved-trip-item{transition:none;}}
 html[lang="he"] .trips-title{letter-spacing:0;}
+
+/* Trip planning-mode badge: Deep / Quick / Instant Preview */
+.saved-trip-name .mode-badge{position:static!important;top:auto!important;right:auto!important;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;line-height:1.2;padding:3px 8px;border-radius:999px;border:1px solid var(--tr-line);white-space:nowrap;}
+.saved-trip-name .mode-badge .mode-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+.saved-trip-name .mode-badge.mode-deep{color:#FFC9B8;border-color:rgba(240,122,94,.48);background:rgba(240,122,94,.16);}
+.saved-trip-name .mode-badge.mode-quick{color:#A6E8D6;border-color:rgba(52,179,162,.48);background:rgba(52,179,162,.15);}
+.saved-trip-name .mode-badge.mode-instant{color:#F4D994;border-color:rgba(233,196,106,.48);background:rgba(233,196,106,.13);}
+.saved-trip-name .mode-badge.mode-unknown{color:var(--tr-text3);border-color:var(--tr-line);background:rgba(255,255,255,.04);}
+@media (max-width:420px){.saved-trip-name .mode-badge{font-size:10px;padding:2px 7px;}}

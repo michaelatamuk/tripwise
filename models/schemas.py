@@ -77,6 +77,7 @@ class TripState(TWModel):
     id: str
     title: str
     status: Literal["draft", "upcoming", "active", "past"] = "upcoming"
+    planningMode: Optional[str] = None
     origin: str
     destination: str
     dateFrom: str
