@@ -40,7 +40,9 @@ def test_offline_pack_is_self_contained_and_has_key_content(env, sample_trip):
     assert "HA-7Q4K2M" in html
     assert "offline trip pack" in html.lower() and "snapshot" in html
     assert "<svg" in html  # schematic route map
+    assert 'data-testid="offline-pack-schematic"' in html and "<polyline" in html  # route path between saved stops
     assert "Offline route schematic" in html
+    assert "tile.openstreetmap.org" not in html  # no external tiles fetched by the offline pack
     assert "Dinner at Barceloneta" in html or "Sagrada Fam" in html
     # no external subresources (scripts/styles/fonts/tiles); only optional anchor link allowed
     low = html.lower()

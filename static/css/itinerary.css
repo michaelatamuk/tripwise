@@ -111,6 +111,11 @@
 .map-empty {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-dim);line-height:1.5;padding:14px}
 .map-tile-msg {position:absolute;left:10px;right:10px;bottom:10px;z-index:500;background:rgba(15,17,23,.94);border:1px solid rgba(233,196,106,.35);color:#E8D6A8;font-size:12.5px;padding:8px 12px;border-radius:10px;display:flex;gap:8px;align-items:center;line-height:1.45}
 .map-tile-msg[hidden] {display:none}
+.map-offline {padding:10px;background:#0f1420;border-radius:12px}
+.map-offline-note {display:flex;gap:8px;align-items:flex-start;color:#E8D6A8;font-size:12.5px;line-height:1.45;margin-bottom:8px}
+.map-offline-note svg {flex:0 0 auto;width:16px;height:16px;margin-top:1px}
+.map-offline-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.map-offline-link {font-size:12.5px;color:#9ecbff}
 .map-pin {width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.55);font-family:var(--body);text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .map-pin-hotel {background:#fff!important;color:#14161D;text-shadow:none}
 .map-pin .ico {width:15px;height:15px}

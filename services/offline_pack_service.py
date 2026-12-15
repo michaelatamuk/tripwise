@@ -33,13 +33,25 @@ def _schematic_svg(state: dict[str, Any]) -> str:
     span_lng = max(max_lng - min_lng, 0.01)
     w, h, pad = 640, 260, 24
     colors = ["#E76F51", "#2A9D8F", "#E9C46A", "#9B8AFB", "#F4A261"]
-    circles = []
+    coords: list[tuple[int, float, float, dict[str, Any]]] = []
     for di, it in pts:
         x = pad + (it["lng"] - min_lng) / span_lng * (w - 2 * pad)
         y = h - pad - (it["lat"] - min_lat) / span_lat * (h - 2 * pad)
+        coords.append((di, x, y, it))
+    parts: list[str] = []
+    # Connect stops of each day in itinerary order so the offline route reads as a path.
+    by_day: dict[int, list[tuple[float, float]]] = {}
+    for di, x, y, _it in coords:
+        by_day.setdefault(di, []).append((x, y))
+    for di, line in sorted(by_day.items()):
+        if len(line) > 1:
+            c = colors[di % len(colors)]
+            points = " ".join(f"{x:.1f},{y:.1f}" for x, y in line)
+            parts.append(f'<polyline points="{points}" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>')
+    for di, x, y, it in coords:
         c = colors[di % len(colors)]
-        circles.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{c}" stroke="#10141d" stroke-width="2"><title>{_esc(it.get("activity"))} — Day {di + 1} {_esc(it.get("time"))}</title></circle>')
-    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Offline schematic route map" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{",".join(circles)}</svg>'
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{c}" stroke="#10141d" stroke-width="2"><title>{_esc(it.get("activity"))} — Day {di + 1} {_esc(it.get("time"))}</title></circle>')
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Offline schematic route map" data-testid="offline-pack-schematic" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{"".join(parts)}</svg>'
 
 
 PHRASE_SETS: dict[str, list[tuple[str, str]]] = {

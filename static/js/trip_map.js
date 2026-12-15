@@ -2,6 +2,71 @@
 let _mapInstance=null;
 let _mapMarkers=[];
 let _mapCurrentToken=0;
+let _mapSchematicMode=false;
+let _mapSchematicReason="";
+
+function _mapSchematicSvg(points){
+  const filter=String(S.mapDayFilter||'all');
+  const all=points.filter(p=>filter==='all'||Number(filter)===Number(p.day));
+  const shown=all.length?all:points;
+  const w=640,h=280,pad=36;
+  const lats=shown.map(p=>p._lat),lngs=shown.map(p=>p._lng);
+  const minLat=Math.min(...lats),maxLat=Math.max(...lats),minLng=Math.min(...lngs),maxLng=Math.max(...lngs);
+  const spanLat=Math.max(maxLat-minLat,0.01),spanLng=Math.max(maxLng-minLng,0.01);
+  const colors=(typeof _DAY_COLORS!=='undefined'&&_DAY_COLORS.length)?_DAY_COLORS:['#E76F51','#2A9D8F','#E9C46A','#9B8AFB','#F4A261'];
+  const project=p=>({
+    x:pad+((spanLng===0.01?(maxLng+minLng)/2:p._lng)-minLng)/spanLng*(w-2*pad),
+    y:h-pad-((spanLat===0.01?(maxLat+minLat)/2:p._lat)-minLat)/spanLat*(h-2*pad)
+  });
+  const byDay={};
+  shown.forEach(p=>{ (byDay[p.day]=byDay[p.day]||[]).push(p); });
+  const parts=[];
+  Object.keys(byDay).sort((a,b)=>Number(a)-Number(b)).forEach(day=>{
+    const list=byDay[day].slice().sort((a,b)=>a.seq-b.seq);
+    const c=colors[(Number(day)-1)%colors.length];
+    if(list.length>1){
+      const pts=list.map(p=>{const q=project(p);return `${q.x.toFixed(1)},${q.y.toFixed(1)}`;}).join(' ');
+      parts.push(`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`);
+    }
+    list.forEach(p=>{
+      const q=project(p);
+      const title=`Day ${p.day} · Stop ${p.seq} · ${p.time||''} ${p.label||''}`.trim();
+      parts.push(`<g><title>${esc(title)}</title><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="11" fill="${c}" stroke="#10141d" stroke-width="2"/><text x="${q.x.toFixed(1)}" y="${(q.y+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#10141d">${p.seq<=9?p.seq:'·'}</text></g>`);
+    });
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Offline schematic route map from saved coordinates" data-testid="map-schematic-svg" style="width:100%;height:auto;display:block;background:#0f1420;border-radius:12px">${parts.join("")}</svg>`;
+}
+
+function _showMapSchematic(message){
+  const mapEl=document.getElementById("tripMap");
+  if(!mapEl) return;
+  if(_mapInstance){ _mapInstance.remove(); _mapInstance=null; }
+  _mapMarkers=[];
+  _mapSchematicMode=true;
+  if(message) _mapSchematicReason=message;
+  const points=_collectMapPoints();
+  const filter=String(S.mapDayFilter||'all');
+  const visible=points.filter(p=>filter==='all'||Number(filter)===Number(p.day));
+  const first=visible[0]||points[0]||{};
+  mapEl.innerHTML=`<div class="map-offline" data-testid="map-offline-fallback">
+    <div class="map-offline-note">${icon("warning")} <span>${esc(_mapSchematicReason||"Live map tiles are unavailable.")} Showing a schematic route from your saved coordinates — not live map tiles.</span></div>
+    ${_mapSchematicSvg(points)}
+    <div class="map-offline-actions">
+      <button type="button" class="btn small" onclick="initTripMap()">Try live map again</button>
+      <a class="map-offline-link" href="https://www.openstreetmap.org/?mlat=${esc(first.lat||0)}&mlon=${esc(first.lng||0)}#map=13/${esc(first.lat||0)}/${esc(first.lng||0)}" target="_blank" rel="noopener noreferrer">Open in OpenStreetMap when online</a>
+    </div>
+  </div>`;
+  const msg=document.getElementById("mapTileMsg"); if(msg) msg.hidden=true;
+  const cap=document.getElementById("mapCaption");
+  if(cap) cap.textContent=filter==='all'?`Schematic route — all days — ${plural(visible.length,"mapped stop")}`:`Schematic route — Day ${filter} stops`;
+  document.querySelectorAll('.map-day-chip').forEach(c=>{
+    const d=c.dataset.day;
+    const on=d==='all'?filter==='all':Number(d)===Number(filter);
+    c.classList.toggle('active',on);
+    c.setAttribute('aria-pressed',on?'true':'false');
+  });
+  _applyDayDimToRows();
+}
 
 function _makeMarkerIcon(color,label){
   return L.divIcon({
@@ -97,14 +162,19 @@ async function initTripMap(){
   if(!mapEl) return;
   if(_mapInstance){ _mapInstance.remove(); _mapInstance=null; }
   _mapMarkers=[];
+  _mapSchematicMode=false;
   const token=++_mapCurrentToken;
   const points=_collectMapPoints();
   if(points.length===0){
     mapEl.innerHTML=`<div class="map-empty">${icon("map")} No mapped stops in this itinerary.</div>`;
     return;
   }
+  if(navigator.onLine===false){
+    _showMapSchematic("You're offline.");
+    return;
+  }
   if(typeof L==="undefined"){
-    mapEl.innerHTML=`<div class="map-empty">${icon("map")} Map is unavailable offline — your day-by-day plan is still here.</div>`;
+    _showMapSchematic("The live map library isn't available right now.");
     return;
   }
   const map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false});
@@ -117,8 +187,7 @@ async function initTripMap(){
   tiles.on("tileerror",()=>{
     tileErrors++;
     if(tileErrors>=5 && token===_mapCurrentToken){
-      const msg=document.getElementById("mapTileMsg");
-      if(msg) msg.hidden=false;
+      _showMapSchematic("Map tiles couldn't load — check your connection.");
     }
   });
 
@@ -173,6 +242,10 @@ function _applyDayDimToRows(){
 }
 
 function applyMapDayFilter(){
+  if(_mapSchematicMode){
+    _showMapSchematic(_mapSchematicReason);
+    return;
+  }
   if(!_mapInstance) return;
   const filter=String(S.mapDayFilter||'all');
   let visible=[];
@@ -244,6 +317,13 @@ function scrollToItineraryStop(day,seq){
     _highlightItinRow(Number(day),Number(seq));
   }
 }
+
+window.addEventListener('offline',()=>{
+  if(document.getElementById('tripMap')) initTripMap();
+});
+window.addEventListener('online',()=>{
+  if(_mapSchematicMode && document.getElementById('tripMap')) initTripMap();
+});
 
 // Force Leaflet to re-render when print dialog opens
 window.addEventListener("beforeprint",()=>{
