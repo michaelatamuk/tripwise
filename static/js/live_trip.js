@@ -120,7 +120,7 @@
     if (!legs.length) return '';
     const rows = legs.map(l => `<div class="today-leg" data-testid="today-leg">
       <span class="today-leg-route">${_esc(l.fromName || 'Stop')} → ${_esc(l.toName || 'Next stop')}</span>
-      <span class="muted today-meta">${_esc(l.distanceKm)} km · ~${Math.round(Number(l.minutes) || 0)} min · ${_esc(l.mode || '')}</span>
+      <span class="muted today-meta">${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(l.distanceKm) : ((l.distanceKm || 0) + ' km'))} · ~${Math.round(Number(l.minutes) || 0)} min · ${_esc(l.mode || '')}</span>
       <span class="today-alert-badge" title="${_esc(l.sourceLabel || '')}">${l.sourceType === 'live' ? 'Live' : 'Estimate'}</span>
     </div>`).join('');
     const summary = lp.liveCount
@@ -129,7 +129,7 @@
     return `<div class="today-legs" data-testid="today-legs" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
       <div class="today-watch-head"><div><strong>Getting around today</strong><div class="muted today-meta">${_esc(summary)}${lp.mode ? ` · Mode: ${_esc(lp.mode)}` : ''}</div></div></div>
       <div class="today-leg-list">${rows}</div>
-      <div class="muted today-meta">Total ~${_esc(Math.round(Number(lp.totalMinutes) || 0))} min · ${_esc(lp.totalKm || 0)} km</div>
+      <div class="muted today-meta">Total ~${_esc(Math.round(Number(lp.totalMinutes) || 0))} min · ${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(lp.totalKm || 0) : ((lp.totalKm || 0) + ' km'))}</div>
     </div>`;
   }
 

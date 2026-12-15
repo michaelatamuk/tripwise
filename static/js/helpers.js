@@ -193,3 +193,20 @@ function buildContextText(){
     S.attractionsSkipped?"Attractions: skipped (general activities only).":"",
   ].filter(Boolean).join("\n");
 }
+
+/* P5-5 distance units (metric default, imperial opt-in) */
+function unitSystem(){
+  try{
+    const ls=localStorage.getItem('tw_units');
+    if(ls==='metric'||ls==='imperial') return ls;
+  }catch(_){}
+  const rs=(typeof S!=='undefined' && S && S._remoteSettings && S._remoteSettings.unit_system)||'metric';
+  return rs==='imperial'?'imperial':'metric';
+}
+function formatDistanceKm(km, opts={}){
+  const n=Number(km||0);
+  if(!Number.isFinite(n)) return String(km==null?'':km);
+  const dec=opts.decimals!=null?Number(opts.decimals):(Math.abs(n)<10?2:1);
+  if(unitSystem()==='imperial') return (n*0.621371).toFixed(dec)+' mi';
+  return n.toFixed(dec)+' km';
+}

@@ -523,6 +523,8 @@ function renderSettingsModal(){
         <button type="button" class="btn small" id="settingsSignInBtn" onclick="settingsVerifyCode()" ${acct.busy ? 'disabled' : ''}>Sign in</button>
       </div>`;
   const _loc = typeof getLocale === 'function' ? getLocale() : 'en';
+  const _units = typeof unitSystem === 'function' ? unitSystem() : ((saved.unit_system === 'imperial') ? 'imperial' : 'metric');
+  const _unitsExample = typeof formatDistanceKm === 'function' ? formatDistanceKm(10) : (_units === 'imperial' ? '6.21 mi' : '10.00 km');
   const _previewHtml = typeof formatLocaleDate === 'function'
     ? `${esc(formatLocaleDate(new Date(2026, 11, 26), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }))} · ${esc(formatLocaleNumber(12345.67))} · ${esc(formatLocaleCurrency(1745, 'USD'))}`
     : '';
@@ -537,6 +539,21 @@ function renderSettingsModal(){
         <label>${esc(_t('settings.language.title','Language'))}<select id="settingsLanguageSelect" data-testid="settings-language-select" onchange="setLocale(this.value)">${typeof localeOptionsHtml === 'function' ? localeOptionsHtml(_loc) : ''}</select></label>
       </div>
       <div class="muted" style="font-size:12px;margin-top:4px" data-testid="locale-preview"><strong>${esc(_t('settings.language.preview','Date, number and currency format preview'))}:</strong> ${_previewHtml}</div>
+    </div>
+
+    <div class="settings-group" id="settingsUnits">
+      <h3 class="settings-group-title">Distance units</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>Used for walking and travel distances shown in Today and the optimizer. Distances are estimates from saved coordinates.</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>Units<select id="settingsUnitSystem" data-testid="settings-units-select" onchange="setUnitSystem(this.value)">
+          <option value="metric" ${_units === 'metric' ? 'selected' : ''}>Metric (kilometres)</option>
+          <option value="imperial" ${_units === 'imperial' ? 'selected' : ''}>Imperial (miles)</option>
+        </select></label>
+      </div>
+      <div class="muted" id="unitsPreview" data-testid="units-preview" style="font-size:12px;margin-top:4px">Example: 10 km is shown as ${esc(_unitsExample)}</div>
     </div>
 
     <div class="settings-group" id="settingsAccount">
@@ -717,6 +734,22 @@ function _collectConnectionSettings(){
   const hookTok=val('setWebhookToken'); if(hookTok) out.notify_webhook_token=hookTok;
   if(document.getElementById('setSmtpHost') && !out.smtp_starttls) out.smtp_starttls='true';
   return out;
+}
+
+async function setUnitSystem(v){
+  const val = (v === 'imperial') ? 'imperial' : 'metric';
+  try{ localStorage.setItem('tw_units', val); }catch(_){}
+  S._remoteSettings = Object.assign({}, S._remoteSettings || {}, { unit_system: val });
+  const el = document.getElementById('unitsPreview');
+  if(el){
+    const ex = typeof formatDistanceKm === 'function' ? formatDistanceKm(10) : (val === 'imperial' ? '6.21 mi' : '10.00 km');
+    el.textContent = 'Example: 10 km is shown as ' + ex;
+  }
+  try{
+    await window.TripLibrary.api('/settings', { method: 'PUT', body: JSON.stringify({ settings: { unit_system: val } }) });
+    showToast(val === 'imperial' ? 'Distance units: miles' : 'Distance units: kilometres');
+  }catch(e){ showToast(e.message || 'Could not save distance units', 'error'); }
+  if(typeof render === 'function'){ try{ render(); }catch(_){} }
 }
 
 async function saveAffiliateTags(){

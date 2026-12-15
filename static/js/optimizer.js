@@ -16,7 +16,7 @@
     const days = _days();
     if (u.day >= days.length) u.day = Math.max(0, days.length - 1);
     const dayOpts = days.map((d, i) => `<option value="${i}" ${i === u.day ? "selected" : ""}>Day ${i + 1} · ${_esc(d.title || "")}</option>`).join("");
-    const changes = (u.changes || []).map(c => `<div class="replan-change-row"><span class="replan-change-before">${_esc(c.before || "")}</span><span class="replan-arrow">→</span><span class="replan-change-after">${_esc(c.after || "")}</span>${c.deltaMoney ? `<span class="chip">${c.deltaMoney < 0 ? "−" : "+"}$${Math.abs(Number(c.deltaMoney)).toFixed(0)}</span>` : ""}${c.deltaWalkingKm ? `<span class="chip">${c.deltaWalkingKm < 0 ? "−" : "+"}${Math.abs(Number(c.deltaWalkingKm)).toFixed(1)} km</span>` : ""}</div>`).join("");
+    const changes = (u.changes || []).map(c => `<div class="replan-change-row"><span class="replan-change-before">${_esc(c.before || "")}</span><span class="replan-arrow">→</span><span class="replan-change-after">${_esc(c.after || "")}</span>${c.deltaMoney ? `<span class="chip">${c.deltaMoney < 0 ? "−" : "+"}$${Math.abs(Number(c.deltaMoney)).toFixed(0)}</span>` : ""}${c.deltaWalkingKm ? `<span class="chip">${c.deltaWalkingKm < 0 ? "−" : "+"}${_esc(typeof formatDistanceKm === "function" ? formatDistanceKm(Math.abs(Number(c.deltaWalkingKm))) : (Math.abs(Number(c.deltaWalkingKm)).toFixed(1) + " km"))}</span>` : ""}</div>`).join("");
     const proposalHtml = u.proposal ? `<div class="review-result proposal" data-testid="optimizer-proposal">
         <div class="review-result-title">${_esc(u.summary || u.proposal.label || "Proposed optimization")}</div>
         ${changes}

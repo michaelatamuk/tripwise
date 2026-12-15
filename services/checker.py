@@ -68,22 +68,34 @@ def walking_km_day(state: dict[str, Any], day: dict[str, Any]) -> float:
 
 
 def compute_budget_summary(state: dict[str, Any]) -> dict[str, Any]:
+    from services import currency_service
     sel = state.get("selections") or {}
     flight = sel.get("flight") or {}
     hotel = sel.get("hotel") or {}
     car = sel.get("car") or {}
     attractions = sel.get("attractions") or []
-    flight_total = float(flight.get("price") or 0)
-    hotel_total = float(hotel.get("total") if hotel.get("total") is not None
-                        else (hotel.get("pricePerNight") or 0) * (hotel.get("nights") or 0))
-    car_total = float(car.get("total") if car.get("total") is not None
-                      else (car.get("pricePerDay") or 0) * (car.get("days") or 0))
+    b = state.get("budget") or {}
+    trip_currency = currency_service.normalize_code(b.get("currency") or state.get("currency") or "USD")
+
+    def _to_trip(amount: Any, item: dict[str, Any] | None = None) -> float:
+        code = currency_service.normalize_code((item or {}).get("currency") or trip_currency, trip_currency)
+        return currency_service.convert(amount, code, trip_currency)
+
+    flight_total = _to_trip(float(flight.get("price") or 0), flight)
+    hotel_amount = float(hotel.get("total") if hotel.get("total") is not None
+                         else (hotel.get("pricePerNight") or 0) * (hotel.get("nights") or 0))
+    hotel_total = _to_trip(hotel_amount, hotel)
+    car_amount = float(car.get("total") if car.get("total") is not None
+                       else (car.get("pricePerDay") or 0) * (car.get("days") or 0))
+    car_total = _to_trip(car_amount, car)
     att_total = 0.0
     for a in attractions:
         if isinstance(a, dict):
-            att_total += float(a.get("price") if a.get("price") is not None else 0)
+            price = float(a.get("price") if a.get("price") is not None else 0)
+            att_total += _to_trip(price, a)
+    att_total = round(att_total, 2)
     selected = round(flight_total + hotel_total + car_total + att_total, 2)
-    b = state.get("budget") or {}
+    # Onsite spending and city tax are entered in the trip's budget currency.
     onsite = float(b.get("onsite") or 0)
     city_tax = float(b.get("city_tax") or 0)
     total_budget = float(b.get("total") or 0)
@@ -92,7 +104,7 @@ def compute_budget_summary(state: dict[str, Any]) -> dict[str, Any]:
     over = round(max(0.0, all_in - total_budget), 2)
     pct = round((all_in / total_budget) * 100) if total_budget else 0
     return {
-        "currency": b.get("currency") or state.get("currency") or "USD",
+        "currency": trip_currency,
         "flights": round(flight_total, 2), "hotels": round(hotel_total, 2),
         "carRental": round(car_total, 2), "attractions": round(att_total, 2),
         "booked": round(flight_total + hotel_total + car_total + att_total, 2),

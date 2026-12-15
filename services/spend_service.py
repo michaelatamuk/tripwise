@@ -9,10 +9,10 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from services import checker, clock, store
+from services import checker, clock, currency_service, store
 from services.errors import NotFoundError, TripWiseError
 
-FX_TO_USD = {"USD": 1.0, "$": 1.0, "EUR": 1.08, "€": 1.08, "GBP": 1.27, "£": 1.27}
+FX_TO_USD = dict(currency_service.FX_TO_USD)
 
 
 def _category(text: str) -> str:
@@ -39,7 +39,7 @@ def parse_expenses_text(text: str, currency: str = "USD") -> list[dict[str, Any]
         if not part:
             continue
         # amount may precede or follow currency
-        m = re.search(r"(?:(?P<sym>[$€£])\s*(?P<a1>\d+(?:[.,]\d{1,2})?))|(?:(?P<a2>\d+(?:[.,]\d{1,2})?)\s*(?P<code>USD|EUR|GBP|[$€£]))", part)
+        m = re.search(r"(?:(?P<sym>[$€£])\s*(?P<a1>\d+(?:[.,]\d{1,2})?))|(?:(?P<a2>\d+(?:[.,]\d{1,2})?)\s*(?P<code>USD|EUR|GBP|ILS|JPY|CNY|INR|KRW|SGD|AED|[$€£]))", part)
         if not m:
             continue
         if m.group("a1"):

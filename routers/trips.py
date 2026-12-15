@@ -709,7 +709,7 @@ def put_settings(body: dict[str, Any] = Body(default_factory=dict)):
         "show_agent_timer", "openjiuwen_api_key", "anthropic_api_key",
         "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from", "smtp_starttls",
         "notify_email_to", "notify_webhook_url", "notify_webhook_token",
-        "affiliate_hotel_tag", "affiliate_flight_tag", "affiliate_car_tag",
+        "affiliate_hotel_tag", "affiliate_flight_tag", "affiliate_car_tag", "unit_system",
     }
     for k, v in data.items():
         if k in allowed and v is not None:
@@ -1237,3 +1237,9 @@ def get_routing_status():
     return {"liveConfigured": bool(adapters), "providers": adapters,
             "fallback": "estimate (straight-line distance, clearly labelled)",
             "supportedModes": list(routing_service.SUPPORTED_MODES)}
+
+
+@router.get("/currency/snapshot")
+def get_currency_snapshot():
+    from services import currency_service
+    return currency_service.snapshot()

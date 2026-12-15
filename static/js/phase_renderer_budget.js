@@ -18,6 +18,7 @@ function renderBudget(){
     <label class="label">Currency<select class="${cls}" data-bind="budget.currency" ${ro?"disabled":""}>
       ${ccyOptions.map(c=>`<option value="${c}" ${inp.currency===c?"selected":""}>${c}</option>`).join("")}
     </select></label>
+  <div class="muted" style="font-size:12px;line-height:1.45" data-testid="currency-fx-note">Prices from providers in other currencies are converted to your trip currency using an offline reference snapshot (not live FX).</div>
   </div>
   <div class="grid-2">
     <label class="label">Check-in<input class="${cls}" type="date" data-bind="budget.dateFrom" value="${esc(inp.dateFrom)}" ${roAttrs}/></label>
