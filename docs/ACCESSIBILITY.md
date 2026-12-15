@@ -19,6 +19,26 @@ violations on all 11 screens at minor+ impact**. CI runs the same audit in
 port 3025) to execute tests, the benchmark gate, the accessibility audit, the
 two-user flow and load sanity together.
 
+## Automated keyboard / focus walkthrough (last run)
+
+A Playwright keyboard pass mirrors the manual checklist where automation is
+possible (Russian UI, desktop + 390px):
+
+- first `Tab` lands on the localized skip link "Перейти к основному содержимому";
+  `Enter` moves focus to `#mainContent`;
+- header buttons have localized visible names and titles;
+- Settings opens from the keyboard, focus moves inside, stays trapped across
+  40 `Tab` presses, `Escape` closes it and returns focus to the trigger;
+- all wizard inputs, selects and textareas on steps 1-3 have accessible names;
+- Today modal controls and budget progressbar (`aria-label` + `aria-valuetext`)
+  are named;
+- switching to Hebrew sets `<html lang="he" dir="rtl">`;
+- itinerary map buttons expose "Show <activity> on map" labels and every image
+  has an `alt` attribute.
+
+This does not replace listening to a real screen reader, but catches the
+structural failures below automatically.
+
 ## Manual screen-reader checklist
 
 Do this once before a public release (NVDA on Windows, VoiceOver on macOS/iOS
