@@ -80,13 +80,18 @@ def main(argv=None):
         pg.locator("#stepManage").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
-        # Today modal
+        # Today & Watch tab panel then Today modal
+        pg.locator(".summary-tool-btn", has_text="Today & Watch").click()
+        pg.wait_for_timeout(300)
         pg.locator("#todayOpenBtn").click()
         pg.wait_for_selector("[data-testid=today-legs]", timeout=10000)
         pg.wait_for_timeout(300)
         audit("today-modal")
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(250)
+        # Offline & Spend tab panel then its modals
+        pg.locator(".summary-tool-btn", has_text="Offline & Spend").click()
+        pg.wait_for_timeout(300)
         # Calendar sync modal
         pg.locator("#calendarSyncBtn").click()
         pg.wait_for_selector("#calPaste", timeout=8000)

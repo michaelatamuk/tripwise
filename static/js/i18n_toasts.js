@@ -1268,7 +1268,48 @@
     "Vietnam": ["Вьетнам", "וייטנאם", "越南"],
     "Indonesia": ["Индонезия", "אינדונזיה", "印度尼西亚"],
     "Saudi Arabia": ["Саудовская Аравия", "ערב הסעודית", "沙特阿拉伯"],
-    "Qatar": ["Катар", "קטאר", "卡塔尔"]
+    "Qatar": ["Катар", "קטאר", "卡塔尔"],
+    /* Edit workspace tool descriptions */
+    "Change plans, hotel or flight with a preview before anything is applied.": [
+      "Меняйте планы, отель или рейс — с предпросмотром до применения.",
+      "שנו תוכניות, מלון או טיסה — עם תצוגה מקדימה לפני החלה.",
+      "更改计划、酒店或航班，应用前先预览。"
+    ],
+    "Check the trip for problems and apply safe fixes.": [
+      "Проверьте поездку на проблемы и примените безопасные исправления.",
+      "בדקו את הטיול לבעיות והחילו תיקונים בטוחים.",
+      "检查旅行中的问题并应用安全修复。"
+    ],
+    "Compare Quick Planning and Deep Planning.": [
+      "Сравните Quick Planning и Deep Planning.",
+      "השוו בין Quick Planning ל-Deep Planning.",
+      "对比 Quick Planning 与 Deep Planning。"
+    ],
+    "Booking Inbox, live prices and provider booking links.": [
+      "Входящие брони, живые цены и ссылки на бронирование у поставщиков.",
+      "תיבת הזמנות, מחירים חיים וקישורי הזמנה אצל הספקים.",
+      "预订收件箱、实时价格和供应商预订链接。"
+    ],
+    "Today view, live forecast and Trip Watch.": [
+      "Экран «Сегодня», живой прогноз и Trip Watch.",
+      "תצוגת היום, תחזית חיה ו-Trip Watch.",
+      "今日视图、实时预报和 Trip Watch。"
+    ],
+    "Compare tradeoffs before choosing.": [
+      "Сравните компромиссы перед выбором.",
+      "השוו פשרות לפני בחירה.",
+      "在选择前对比取舍。"
+    ],
+    "Claims, alternative scenarios and the trip simulator.": [
+      "Факты, альтернативные сценарии и симулятор поездки.",
+      "טענות, תרחישים חלופיים וסימולטור הטיול.",
+      "事实依据、备选方案和旅行模拟器。"
+    ],
+    "Offline pack, calendar, expenses, memory, optimizer and multi-city.": [
+      "Офлайн-пакет, календарь, расходы, память, оптимизатор и мульти-город.",
+      "חבילה לא-מקוונת, יומן, הוצאות, זיכרון, אופטימיזציה ורב-עירוני.",
+      "离线包、日历、支出、记忆、优化器和多城市。"
+    ]
   });
 
   const LOCK_LABEL = {

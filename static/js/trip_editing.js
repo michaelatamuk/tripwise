@@ -96,10 +96,45 @@ function saveEditItem() {
   syncCurrentTripToBackend(`Edited ${activity}`);
 }
 
+const _EDIT_TOOL_IDS = ['change', 'check', 'arena', 'bookings', 'today', 'offline'];
+const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', arena: 'arenaRunBtn', bookings: 'bookingInboxOpen', today: 'todayOpenBtn', offline: 'offlinePackBtn' };
+function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
+function setEditTool(tool, opts) {
+  const next = _editToolId(tool);
+  S._editTool = next;
+  if (S._summaryView !== 'manage' || !document.getElementById('summaryTools')) {
+    S._summaryView = 'manage';
+    S._summaryToolsOpen = true;
+    render();
+  } else {
+    document.querySelectorAll('.summary-tool-btn[data-edit-tool]').forEach(btn => {
+      const on = btn.dataset.editTool === next;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const host = document.getElementById('editPanelHost');
+    if (host && typeof window.renderEditPanelHtml === 'function') {
+      host.innerHTML = `<section class="edit-panel active" data-edit-panel="${next}">${window.renderEditPanelHtml(next)}</section>`;
+    }
+  }
+  const o = opts || {};
+  if (o.focus) {
+    setTimeout(() => {
+      let el = document.getElementById(_EDIT_TOOL_FOCUS[next]);
+      if (!el || el.closest('[hidden]')) {
+        const panel = document.querySelector(`[data-edit-panel="${next}"]`);
+        el = panel ? panel.querySelector('.review-title, .replan-title') : null;
+        if (el && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      }
+      if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+    }, 70);
+  }
+}
 function setSummaryView(view) {
   const next = view === 'manage' ? 'manage' : 'overview';
   S._summaryView = next;
   S._summaryToolsOpen = next === 'manage';
+  if (next === 'manage') S._editTool = _editToolId(S._editTool);
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => {
@@ -113,6 +148,7 @@ function openManageTrip() {
   S.editingFromSummary = false;
   S._summaryView = 'manage';
   S._summaryToolsOpen = true;
+  S._editTool = _editToolId(S._editTool);
   S.error = ""; S.info = "";
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -122,18 +158,16 @@ function openManageTrip() {
   }, 60);
 }
 function openSummaryTools(tool) {
-  const wasOverview = S._summaryView !== 'manage';
+  const map = { replan: 'change', review: 'check', arena: 'arena', tools: 'offline', bookings: 'bookings', today: 'today' };
+  const next = map[tool] || 'change';
   S._summaryView = 'manage';
   S._summaryToolsOpen = true;
-  if (wasOverview) render();
-  const map = { replan: 'replanBar', review: 'reviewBar', arena: 'arenaBar', tools: 'tripToolsBar' };
-  const targetId = map[tool] || 'replanBar';
+  S._editTool = next;
+  if (!document.getElementById('summaryTools')) render();
+  else setEditTool(next);
   setTimeout(() => {
-    const el = document.getElementById(targetId);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (tool === 'replan') { const inp = document.getElementById('replanInput'); if (inp) inp.focus({ preventScroll: true }); }
-    if (tool === 'review') { const btn = document.getElementById('reviewRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
-    if (tool === 'arena') { const btn = document.getElementById('arenaRunBtn'); if (btn) btn.focus({ preventScroll: true }); }
+    const el = document.getElementById(_EDIT_TOOL_FOCUS[next]);
+    if (el) el.focus({ preventScroll: true });
   }, 80);
 }
 function closeSummaryTools() {

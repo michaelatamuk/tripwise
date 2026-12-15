@@ -61,8 +61,9 @@ function renderStepper(){
     const click=canGo?`onclick="setPhase(${i})"`:"";
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
+    const stepId=isSummary?'id="stepSummary"':"";
     const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
-    return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
+    return `<${action} ${type} ${stepId} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
   });
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const fullEditLabel=esc(typeof i18nT==="function"?i18nT("summary.editTrip","Edit trip"):"Edit trip");

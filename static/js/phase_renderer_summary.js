@@ -15,6 +15,23 @@ function _skipCard(ico,label,msg,step,cta){
   </div>`;
 }
 
+function renderEditPanelHtml(tool){
+  switch(tool){
+    case "change": return typeof renderReplanBar === "function" ? renderReplanBar() : "";
+    case "check": return typeof renderReviewBoard === "function" ? renderReviewBoard() : "";
+    case "arena": return typeof renderArenaPanel === "function" ? renderArenaPanel() : "";
+    case "bookings":
+      return [
+        typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : "",
+        typeof renderQuotePanel === "function" ? renderQuotePanel() : "",
+        typeof renderBookingHandoffsPanel === "function" ? renderBookingHandoffsPanel() : ""
+      ].filter(Boolean).join("");
+    case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
+    case "offline": return typeof renderTripToolsCard === "function" ? renderTripToolsCard() : "";
+    default: return "";
+  }
+}
+if (typeof window !== "undefined") window.renderEditPanelHtml = renderEditPanelHtml;
 function renderSummary(){
   const rd=window.TripStore?TripStore.getResults():{destinations:S.destinations,flights:S.flights,hotels:S.hotels,carRentals:S.carRentals,attractions:S.attractions,skipped:{flights:S.flightsSkipped,hotels:S.hotelsSkipped,car:S.carSkipped,attractions:S.attractionsSkipped}};
   const sd=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
@@ -202,19 +219,23 @@ function renderSummary(){
     </section>`;})():"";
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
-  const toolStrip = `<div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
-    <span class="summary-tools-label">${esc(t("summary.tools","Trip tools"))}</span>
-    <div class="summary-tools-btns">
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('replan')">${esc(t("summary.changeTrip","Change trip"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('review')">${esc(t("summary.checkTrip","Check trip"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('arena')">${esc(t("summary.planArena","Plan Arena"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openBookingInbox()">${esc(t("summary.bookingInbox","Booking Inbox"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openTodayModal()">${esc(t("summary.todayWatch","Today & Watch"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openTradeoffDemo()">${esc(t("summary.tradeoffs","Tradeoffs"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openInsightsModal()">${esc(t("summary.insights","Insights"))}</button>
-      <button type="button" class="pill summary-tool-btn" onclick="openSummaryTools('tools')">${esc(t("summary.offlineSpend","Offline & Spend"))}</button>
-    </div>
-  </div>`;
+  const _eu=s=>typeof uiText==="function"?uiText(s):s;
+  const editToolIds=["change","check","arena","bookings","today","offline"];
+  const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
+  const editToolBtn=(id,ico,label,desc)=>{
+    const on=editTool===id;
+    return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${id}',{focus:true})">
+      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
+      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
+    </button>`;
+  };
+  const editModalBtn=(ico,label,desc,onclick)=>`<button type="button" class="summary-tool-btn edit-tool-btn edit-tool-modal" onclick="${onclick}">
+      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
+      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
+    </button>`;
+  const editPanel=(id,html)=>`<section class="edit-panel" data-edit-panel="${id}" ${editTool===id?"":"hidden"}>${html}</section>`;
+  const editTripLabel=dest?`${dest.name}${dest.country?`, ${dest.country}`:""}`:t("summary.editTrip","Edit trip");
+  const editDates=(inputBudget.dateFrom&&inputBudget.dateTo)?`${fmtDate(inputBudget.dateFrom)} – ${fmtDate(inputBudget.dateTo)}`:"";
   const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="region" aria-label="${esc(t("summary.overview","Overview"))}">
     <nav class="summary-nav" aria-label="Trip overview sections">
       <a class="summary-nav-link" href="#sm-map">${icon("map")} ${esc(t("summary.map","Map"))}</a>
@@ -248,31 +269,28 @@ function renderSummary(){
     </div>
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
-    <div class="summary-manage-head">
-      <div>
-        <div class="summary-manage-title" id="summaryManageTitle" tabindex="-1">${esc(t("summary.editTrip","Edit trip"))}</div>
-        <div class="muted summary-manage-sub">${esc(t("summary.manageSub","Change plans, check the trip, reconcile bookings and run the day to day. Your Trip stays a clean view."))}</div>
-      </div>
-      <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} ${esc(t("summary.backToTrip","← Back to trip"))}</button>
+    <div class="edit-header edit-header-compact">
+      <h1 class="summary-manage-title edit-title" id="summaryManageTitle" tabindex="-1"><span class="edit-title-icon" aria-hidden="true">${icon("edit")}</span><span>${esc(t("summary.editTrip","Edit trip"))}</span></h1>
+      <div class="edit-context muted">${editTripLabel?`${esc(editTripLabel)}`:""}${editDates?`${editTripLabel?" · ":""}${esc(editDates)}`:""}</div>
     </div>
-    ${toolStrip}
-    <div class="summary-tools-panel" id="summaryTools">
-      <div class="summary-tools-panel-head">
-        <span class="muted">Trip tools — change, review, compare, booking inbox, today &amp; offline</span>
+    <div class="edit-workspace" id="summaryTools" data-testid="edit-workspace">
+      <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("summary.editTrip","Edit trip"))}">
+        ${editToolBtn("change","edit",t("summary.changeTrip","Change trip"),_eu("Change plans, hotel or flight with a preview before anything is applied."))}
+        ${editToolBtn("check","check",t("summary.checkTrip","Check trip"),_eu("Check the trip for problems and apply safe fixes."))}
+        ${editToolBtn("arena","sparkles",t("summary.planArena","Plan Arena"),_eu("Compare Quick Planning and Deep Planning."))}
+        ${editToolBtn("bookings","ticket",t("summary.bookingInbox","Booking Inbox"),_eu("Booking Inbox, live prices and provider booking links."))}
+        ${editToolBtn("today","clock",t("summary.todayWatch","Today & Watch"),_eu("Today view, live forecast and Trip Watch."))}
+        ${editModalBtn("exchange",t("summary.tradeoffs","Tradeoffs"),_eu("Compare tradeoffs before choosing."),"openTradeoffDemo()")}
+        ${editModalBtn("compass",t("summary.insights","Insights"),_eu("Claims, alternative scenarios and the trip simulator."),"openInsightsModal()")}
+        ${editToolBtn("offline","save",t("summary.offlineSpend","Offline & Spend"),_eu("Offline pack, calendar, expenses, memory, optimizer and multi-city."))}
       </div>
-      ${typeof renderReplanBar === "function" ? renderReplanBar() : ""}
-      ${typeof renderReviewBoard === "function" ? renderReviewBoard() : ""}
-      ${typeof renderQuotePanel === "function" ? renderQuotePanel() : ""}
-      ${typeof renderBookingHandoffsPanel === "function" ? renderBookingHandoffsPanel() : ""}
-      ${typeof renderArenaPanel === "function" ? renderArenaPanel() : ""}
-      ${typeof renderBookingInboxCard === "function" ? renderBookingInboxCard() : ""}
-      ${typeof renderLiveTripCard === "function" ? renderLiveTripCard() : ""}
-      ${typeof renderTripToolsCard === "function" ? renderTripToolsCard() : ""}
+      <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
+        ${editPanel(editTool,renderEditPanelHtml(editTool))}
+      </div>
     </div>
   </section>`;
   return `<div class="summary-dash${view === "manage" ? " is-manage" : ""}">
-  ${renderSummaryHero()}
-  ${view === "manage" ? manageHtml : overviewHtml}
+  ${view === "manage" ? manageHtml : renderSummaryHero()+overviewHtml}
   ${renderSummaryFooter()}
 </div>`;
 }

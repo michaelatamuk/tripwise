@@ -413,10 +413,43 @@
 .summary-overview{display:flex;flex-direction:column;gap:14px}
 .summary-manage{display:flex;flex-direction:column;gap:14px}
 .summary-manage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.summary-manage-title{font-family:var(--heading);font-size:22px;font-weight:700;line-height:1.2}
+.summary-manage-title{font-family:var(--heading);font-size:22px;font-weight:700;line-height:1.2;margin:0}
+.edit-back-btn{display:inline-flex;align-items:center;gap:5px}
+.edit-back-ico{display:inline-flex;align-items:center;transform:rotate(90deg)}
+.edit-back-ico svg{width:14px;height:14px}
+[dir="rtl"] .edit-back-ico{transform:rotate(-90deg)}
 .summary-manage-sub{font-size:13px;line-height:1.5;margin-top:3px;max-width:640px}
 .summary-manage .summary-tools-strip{margin:0}
 .summary-manage .summary-tools-panel{gap:14px}
+/* Dedicated Edit workspace (replaces the old shared hero + stacked tool panels) */
+.summary-dash.is-manage{display:flex;flex-direction:column;gap:14px}
+.edit-header{background:linear-gradient(135deg,rgba(233,196,106,.07),rgba(87,199,184,.04));border:1px solid var(--border);border-radius:14px;padding:10px 14px}
+.edit-header-compact{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;min-height:44px}
+.edit-title{display:inline-flex;align-items:center;gap:7px;font-size:18px !important;line-height:1.2;color:var(--fg);margin:0}
+.edit-title-icon{display:inline-flex;align-items:center;color:var(--gold)}
+.edit-title-icon svg{width:16px;height:16px}
+.edit-context{font-size:12.5px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.edit-header{padding:9px 12px}.edit-title{font-size:17px !important}.edit-context{width:100%;font-size:12px}}
+.edit-workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.edit-tool-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.summary-tool-btn.edit-tool-btn{display:flex;align-items:flex-start;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.025);color:var(--fg);cursor:pointer;min-height:44px;font:inherit;transition:border-color .15s ease,background .15s ease}
+.edit-tool-btn:hover{border-color:var(--border-strong);background:rgba(255,255,255,.055)}
+.edit-tool-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.edit-tool-btn.active{border-color:var(--accent);background:linear-gradient(135deg,rgba(231,111,81,.16),rgba(233,196,106,.08))}
+.edit-tool-btn.active .edit-tool-icon{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.edit-tool-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--gold)}
+.edit-tool-icon svg{width:16px;height:16px}
+.edit-tool-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.edit-tool-label{font-weight:700;font-size:13.5px;line-height:1.3}
+.edit-tool-desc{font-size:12px;line-height:1.4;color:var(--fg-faint)}
+.edit-tool-modal .edit-tool-icon{color:var(--accent-soft)}
+.edit-panel-col{min-width:0}
+.edit-panel{display:flex;flex-direction:column;gap:14px}
+.edit-panel[hidden]{display:none}
+.edit-panel .card{margin:0}
+[dir="rtl"] .edit-tool-btn{text-align:right}
+@media (max-width:860px){.edit-workspace{grid-template-columns:1fr}.edit-tool-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}.edit-tool-desc{display:none}.edit-tool-btn{padding:9px 10px}.edit-tool-icon{width:28px;height:28px}}
+@media (max-width:520px){.edit-tool-list{grid-template-columns:1fr}.edit-tool-desc{display:block}}
 /* Stepper visual groups: your inputs | AI picks | finished trip | optional extra card */
 .step.step-user .step-icon{color:var(--accent2)}
 .step.step-user:not(.active):not(.done){background:rgba(87,199,184,.07);border-color:rgba(87,199,184,.2)}
