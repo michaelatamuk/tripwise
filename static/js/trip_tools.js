@@ -513,13 +513,18 @@
 
   function _memHtml() {
     const u = memUI();
-    const rows = (u.list || []).map(m => `<div class="memory-row${m.enabled ? '' : ' disabled'}" data-memory-id="${_esc(m.id)}" data-memory-key="${_esc(m.key)}">
-      <div class="memory-row-main"><strong>${_esc(m.value)}</strong><div class="muted">${_esc(m.key)} · confidence ${Math.round((m.confidence || 0) * 100)}%${m.userEdited ? ' · edited' : ''}</div></div>
+    const _u=s=>typeof uiText==="function"?uiText(s):s;
+    const rows = (u.list || []).map(m => {
+      const keyLabel = MEM_LABEL[m.key] ? _u(MEM_LABEL[m.key]) : m.key;
+      const confLine = `${keyLabel} · ${_u("confidence")} ${Math.round((m.confidence || 0) * 100)}%${m.userEdited ? ' · ' + _u("edited") : ''}`;
+      return `<div class="memory-row${m.enabled ? '' : ' disabled'}" data-memory-id="${_esc(m.id)}" data-memory-key="${_esc(m.key)}">
+      <div class="memory-row-main"><strong>${_esc(_u(m.value))}</strong><div class="muted">${_esc(confLine)}</div></div>
       <div class="memory-row-actions">
-        <button type="button" class="btn small memory-toggle" onclick="toggleMemory('${_esc(m.id)}', ${m.enabled ? 'false' : 'true'})">${m.enabled ? 'On' : 'Off'}</button>
-        <button type="button" class="btn small memory-delete" onclick="deleteMemoryItem('${_esc(m.id)}')">Delete</button>
+        <button type="button" class="btn small memory-toggle" onclick="toggleMemory('${_esc(m.id)}', ${m.enabled ? 'false' : 'true'})">${_esc(m.enabled ? _u('On') : _u('Off'))}</button>
+        <button type="button" class="btn small memory-delete" onclick="deleteMemoryItem('${_esc(m.id)}')">${_esc(_u('Delete'))}</button>
       </div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
     const applied = (u.appliedKeys || []).filter(k => MEM_LABEL[k]);
     const appliedHtml = applied.length
       ? `<div class="memory-applied" data-testid="memory-applied"><div class="muted memory-applied-label">Applied to new plans</div><div class="memory-applied-chips">${applied.map(k => `<span class="chip">${_esc(MEM_LABEL[k])}</span>`).join('')}</div></div>`

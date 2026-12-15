@@ -72,9 +72,10 @@
         el.innerHTML = `<div class="muted" style="font-size:12px;line-height:1.5">${_esc((data && data.note) || T.offline)}</div>`;
         return;
       }
-      const links = (p.links || []).map(l => `<li><a href="${_esc(l.url)}" target="_blank" rel="noopener noreferrer">${_esc(l.label)}</a></li>`).join("");
-      el.innerHTML = `<div style="font-size:12.5px"><strong>${_esc(T.sourcesFor)} ${_esc(p.country)}</strong> <span class="muted" style="font-size:11.5px">${_esc(T.checked)} ${_esc(p.checkedAt)}</span></div>
-        <ul style="margin:4px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.55">${links}</ul>
+      const countryLabel = typeof uiText === "function" ? uiText(p.country) : p.country;
+      const linkLabels = (p.links || []).map(l => `<li><a href="${_esc(l.url)}" target="_blank" rel="noopener noreferrer">${_esc(typeof uiText === "function" ? uiText(l.label) : l.label)}</a></li>`).join("");
+      el.innerHTML = `<div style="font-size:12.5px"><strong>${_esc(T.sourcesFor)} ${_esc(countryLabel)}</strong> <span class="muted" style="font-size:11.5px">${_esc(T.checked)} ${_esc(p.checkedAt)}</span></div>
+        <ul style="margin:4px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.55">${linkLabels}</ul>
         <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T.emergency)}: <strong>${_esc(p.emergency)}</strong> · ${_esc(p.embassyHint)}</div>
         <div class="muted" style="font-size:11.5px;line-height:1.45;margin-top:3px">${_esc(typeof uiText === "function" ? uiText(p.note) : p.note)}</div>
         ${p.reviewDue ? `<div class="review-warning" data-testid="byg-review-due" style="font-size:11.5px;margin-top:4px">${_esc(p.reviewNote || "")}</div>` : ""}`;
