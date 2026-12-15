@@ -852,3 +852,49 @@ def auth_delete_account(request: Request, response: Response):
     auth_service.delete_account(user["id"])
     response.delete_cookie(SESSION_COOKIE, path="/")
     return {"ok": True}
+
+
+def _require_auth_user(request: Request) -> dict[str, Any]:
+    user = auth_service.get_user_by_session(_auth_session_token(request))
+    if not user:
+        raise TripWiseError("Sign in required", code="unauthorized", status_code=401)
+    return user
+
+
+@router.get("/trips/{trip_id}/members")
+def list_trip_members(trip_id: str, request: Request):
+    from services import collab_service
+    _require_auth_user(request)
+    return collab_service.list_members(trip_id)
+
+
+@router.post("/trips/{trip_id}/invites")
+def create_trip_invite(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import collab_service
+    user = _require_auth_user(request)
+    body = body or {}
+    return collab_service.invite_member(trip_id, user, str(body.get("email") or ""), str(body.get("role") or "editor"))
+
+
+@router.post("/invites/accept")
+def accept_trip_invite(request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import collab_service
+    user = _require_auth_user(request)
+    body = body or {}
+    return collab_service.accept_invite(user, str(body.get("token") or ""))
+
+
+@router.patch("/trips/{trip_id}/members/{user_id}")
+def change_trip_member_role(trip_id: str, user_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import collab_service
+    user = _require_auth_user(request)
+    body = body or {}
+    return collab_service.update_member_role(trip_id, user, user_id, str(body.get("role") or ""))
+
+
+@router.delete("/trips/{trip_id}/members/{user_id}")
+def remove_trip_member(trip_id: str, user_id: str, request: Request):
+    from services import collab_service
+    user = _require_auth_user(request)
+    collab_service.remove_member(trip_id, user, user_id)
+    return {"ok": True}
