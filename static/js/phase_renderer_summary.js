@@ -250,8 +250,8 @@ function renderSummary(){
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
     <div class="summary-manage-head">
       <div>
-        <div class="summary-manage-title" id="summaryManageTitle" tabindex="-1">${esc(t("summary.manageTitle","Manage your trip"))}</div>
-        <div class="muted summary-manage-sub">${esc(t("summary.manageSub","Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view."))}</div>
+        <div class="summary-manage-title" id="summaryManageTitle" tabindex="-1">${esc(t("summary.editTrip","Edit trip"))}</div>
+        <div class="muted summary-manage-sub">${esc(t("summary.manageSub","Change plans, check the trip, reconcile bookings and run the day to day. Your Trip stays a clean view."))}</div>
       </div>
       <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} ${esc(t("summary.backToTrip","← Back to trip"))}</button>
     </div>

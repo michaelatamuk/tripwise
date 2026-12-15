@@ -55,19 +55,25 @@ function renderStepper(){
     const isSummary=i===PHASES.length-1;
     const active=i===S.phase && !(isSummary && onManage);
     const canGo=i<=reachable && !active;
-    const cls="step"+(active?" active":"")+(canGo?" done":"");
+    const groupCls=i<3?" step-user":(i<9?" step-agent":" step-final");
+    const cls="step"+groupCls+(active?" active":"")+(canGo?" done":"");
     const attrs=active?'aria-current="step"':"";
     const click=canGo?`onclick="setPhase(${i})"`:"";
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
     const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
     return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
-  }).join("");
-  const manageLabel=esc(typeof i18nT==="function"?i18nT("summary.manage","Manage trip"):"Manage trip");
+  });
+  const sep='<span class="stepper-sep" aria-hidden="true"></span>';
+  const fullEditLabel=esc(typeof i18nT==="function"?i18nT("summary.editTrip","Edit trip"):"Edit trip");
+  const editLabel=esc(typeof i18nT==="function"?i18nT("summary.edit","Edit"):"Edit");
   const manageCls="step step-extra"+(onManage?" active":(canManage?"":" disabled"));
   const manageAttrs=onManage?'aria-current="step"':(canManage?"":'aria-disabled="true"');
-  const manageTag=canManage?`<button type="button" id="stepManage" class="${manageCls}" ${manageAttrs} onclick="openManageTrip()"><span class="step-icon">${icon("settings")}</span><span class="step-label">${manageLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span></button>`:`<div id="stepManage" class="${manageCls}" ${manageAttrs}><span class="step-icon">${icon("settings")}</span><span class="step-label">${manageLabel}</span></div>`;
-  document.getElementById("stepper").innerHTML=steps+manageTag;
+  const manageInner=`<span class="step-icon">${icon("edit")}</span><span class="step-label">${editLabel}</span><span class="step-extra-mark" aria-hidden="true">✦</span>`;
+  const manageTag=canManage
+    ? `<button type="button" id="stepManage" class="${manageCls}" ${manageAttrs} aria-label="${fullEditLabel}" title="${fullEditLabel}" onclick="openManageTrip()">${manageInner}</button>`
+    : `<div id="stepManage" class="${manageCls}" ${manageAttrs} title="${fullEditLabel}">${manageInner}</div>`;
+  document.getElementById("stepper").innerHTML=steps.slice(0,3).join("")+sep+steps.slice(3,9).join("")+sep+steps[9]+sep+manageTag;
 }
 function _centerActiveStep(){
   const sc=document.getElementById("stepper");

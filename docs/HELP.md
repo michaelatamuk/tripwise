@@ -10,7 +10,7 @@ again. You can also fill in travelers, budget and preferences to plan a new trip
 
 ## 2. Open Today while traveling
 
-**Extra card «Manage trip» → Open Today** shows the current day with Now / Next stops, flight
+**Extra card «Edit» → Open Today** shows the current day with Now / Next stops, flight
 status, a transit note and travel legs labelled **Estimate** or **Live**. Use
 Rain, Flight delay, Skip walking or Cut cost to preview a change; **Apply day
 change** updates the plan and **Undo** reverts it.

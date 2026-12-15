@@ -417,6 +417,16 @@
 .summary-manage-sub{font-size:13px;line-height:1.5;margin-top:3px;max-width:640px}
 .summary-manage .summary-tools-strip{margin:0}
 .summary-manage .summary-tools-panel{gap:14px}
+/* Stepper visual groups: your inputs | AI picks | finished trip | optional extra card */
+.step.step-user .step-icon{color:var(--accent2)}
+.step.step-user:not(.active):not(.done){background:rgba(87,199,184,.07);border-color:rgba(87,199,184,.2)}
+.step.step-agent .step-icon{color:var(--accent-soft)}
+.step.step-agent:not(.active):not(.done){border-color:rgba(255,255,255,.07)}
+.step.step-final{border-color:rgba(231,111,81,.38);background:rgba(231,111,81,.09);font-weight:700}
+.step.step-final .step-icon{color:var(--accent)}
+.step.step-final.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.step.step-final.done:hover,.step.step-final:not(.active):not(.done):hover{border-color:var(--accent);background:rgba(231,111,81,.16)}
+.stepper-sep{flex:none;width:1px;align-self:stretch;margin:5px 2px;background:linear-gradient(to bottom,transparent,var(--border-strong),transparent);border-radius:1px}
 /* 11th extra card in stepper — deliberately distinct from regular numbered steps */
 .step.step-extra{margin-inline-start:6px;border:1px dashed rgba(233,196,106,.55);border-radius:14px;background:linear-gradient(135deg,rgba(233,196,106,.12),rgba(87,199,184,.08));color:var(--fg);cursor:pointer}
 .step.step-extra:hover{border-color:var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.18),rgba(87,199,184,.12));transform:translateY(-1px)}
