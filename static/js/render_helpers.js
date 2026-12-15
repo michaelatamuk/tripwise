@@ -56,7 +56,7 @@ function renderStepper(){
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
     const check=canGo&&i<reachable?`<span class="step-check">${icon("check")}</span>`:"";
-    return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(p.label)}</span>${check}</${action}>`;
+    return `<${action} ${type} class="${cls}" ${attrs} ${click}><span class="step-icon">${icon(p.icon)}</span><span class="step-label">${esc(typeof i18nT==="function"?i18nT("phase."+p.id,p.label):p.label)}</span>${check}</${action}>`;
   }).join("");
 }
 function _centerActiveStep(){

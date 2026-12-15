@@ -202,8 +202,8 @@ function renderSummary(){
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
   const viewTabs = `<div class="summary-view-tabs" role="tablist" aria-label="Trip views">
-    <button type="button" role="tab" id="summaryTabOverview" class="summary-view-tab${view === "overview" ? " active" : ""}" aria-selected="${view === "overview"}" aria-controls="summaryOverview" onclick="setSummaryView('overview')">${icon("map")} Overview</button>
-    <button type="button" role="tab" id="summaryTabManage" class="summary-view-tab${view === "manage" ? " active" : ""}" aria-selected="${view === "manage"}" aria-controls="summaryManage" onclick="setSummaryView('manage')">${icon("settings")} Manage trip</button>
+    <button type="button" role="tab" id="summaryTabOverview" class="summary-view-tab${view === "overview" ? " active" : ""}" aria-selected="${view === "overview"}" aria-controls="summaryOverview" onclick="setSummaryView('overview')">${icon("map")} ${esc(typeof i18nT==="function"?i18nT("summary.overview","Overview"):"Overview")}</button>
+    <button type="button" role="tab" id="summaryTabManage" class="summary-view-tab${view === "manage" ? " active" : ""}" aria-selected="${view === "manage"}" aria-controls="summaryManage" onclick="setSummaryView('manage')">${icon("settings")} ${esc(typeof i18nT==="function"?i18nT("summary.manage","Manage trip"):"Manage trip")}</button>
   </div>`;
   const toolStrip = `<div class="summary-tools-strip" id="summaryToolsStrip" data-testid="summary-tools-strip">
     <span class="summary-tools-label">Trip tools</span>
@@ -253,10 +253,10 @@ function renderSummary(){
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" role="tabpanel" aria-labelledby="summaryTabManage">
     <div class="summary-manage-head">
       <div>
-        <div class="summary-manage-title">Manage your trip</div>
-        <div class="muted summary-manage-sub">Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view.</div>
+        <div class="summary-manage-title">${esc(typeof i18nT==="function"?i18nT("summary.manageTitle","Manage your trip"):"Manage your trip")}</div>
+        <div class="muted summary-manage-sub">${esc(typeof i18nT==="function"?i18nT("summary.manageSub","Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view."):"Change plans, check the trip for problems, reconcile bookings and run the trip day to day. The Overview stays a clean view.")}</div>
       </div>
-      <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} Back to overview</button>
+      <button type="button" class="btn small" id="summaryBackOverview" onclick="setSummaryView('overview')">${icon("eye")} ${esc(typeof i18nT==="function"?i18nT("summary.backOverview","Back to overview"):"Back to overview")}</button>
     </div>
     ${toolStrip}
     <div class="summary-tools-panel" id="summaryTools">

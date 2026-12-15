@@ -370,6 +370,7 @@ function setJiuwenSwarmMode(mode){
 function renderSettingsModal(){
   const el=document.getElementById('settingsContent');
   if(!el) return;
+  const _t=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
   const saved=(S._remoteSettings && typeof S._remoteSettings==='object') ? S._remoteSettings : {};
   const mode=S.serverMode;
   const isSample=mode==='sample';
@@ -521,9 +522,25 @@ function renderSettingsModal(){
         <button type="button" class="btn small" id="settingsSendLinkBtn" onclick="settingsSendMagicLink()" ${acct.busy ? 'disabled' : ''}>Send sign-in link</button>
         <button type="button" class="btn small" id="settingsSignInBtn" onclick="settingsVerifyCode()" ${acct.busy ? 'disabled' : ''}>Sign in</button>
       </div>`;
+  const _loc = typeof getLocale === 'function' ? getLocale() : 'en';
+  const _previewHtml = typeof formatLocaleDate === 'function'
+    ? `${esc(formatLocaleDate(new Date(2026, 11, 26), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }))} · ${esc(formatLocaleNumber(12345.67))} · ${esc(formatLocaleCurrency(1745, 'USD'))}`
+    : '';
   el.innerHTML=`
+    <div class="settings-group" id="settingsLanguage">
+      <h3 class="settings-group-title">${esc(_t('settings.language.title','Language'))}</h3>
+      <div class="settings-subpanel context-panel">
+        ${_ICON_INFO}
+        <span>${esc(_t('settings.language.note','Changes the interface right away. Some trip details and AI answers may still be in English.'))}</span>
+      </div>
+      <div class="settings-form-grid">
+        <label>${esc(_t('settings.language.title','Language'))}<select id="settingsLanguageSelect" data-testid="settings-language-select" onchange="setLocale(this.value)">${typeof localeOptionsHtml === 'function' ? localeOptionsHtml(_loc) : ''}</select></label>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:4px" data-testid="locale-preview"><strong>${esc(_t('settings.language.preview','Date, number and currency format preview'))}:</strong> ${_previewHtml}</div>
+    </div>
+
     <div class="settings-group" id="settingsAccount">
-      <h3 class="settings-group-title">Account</h3>
+      <h3 class="settings-group-title">${esc(_t('settings.account','Account'))}</h3>
       ${accountHtml}
       <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(acct.message || '')}</div>
     </div>
@@ -580,7 +597,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group" id="settingsNotifications">
-      <h3 class="settings-group-title">Notifications</h3>
+      <h3 class="settings-group-title">${esc(_t('settings.notifications','Notifications'))}</h3>
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
         <span>Trip Watch alerts are always logged in the app. Fill email and/or phone webhook details to also receive them outside the app.</span>
@@ -630,7 +647,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group">
-      <h3 class="settings-group-title">Data &amp; privacy</h3>
+      <h3 class="settings-group-title">${esc(_t('settings.data','Data & privacy'))}</h3>
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
         <span>All trips, revisions, documents and memories stay local on this machine (<code>data/tripwise.db</code>). Back up or restore everything below.</span>
