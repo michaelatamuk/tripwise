@@ -10,26 +10,20 @@
     vegetarian_friendly_dining: 'Vegetarian-friendly dining',
   };
 
-  function renderOfflineCalendarPanel() {
+  function renderCalendarSyncPanel() {
     const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
-    const tile=(id,ico,labelKey,labelDef,descKey,descDef,onclick)=>`<button type="button" class="tool-tile" id="${id}" onclick="${onclick}">
-        <span class="tool-tile-ico" aria-hidden="true">${icon(ico)}</span>
-        <span class="tool-tile-text"><span class="tool-tile-title">${_esc(T(labelKey,labelDef))}</span><span class="tool-tile-desc">${_esc(T(descKey,descDef))}</span></span>
-      </button>`;
-    return `<div class="card edit-inline-card" id="offlineCalendarPanel" data-testid="offline-calendar-panel">
+    setTimeout(()=>{ if(typeof window.ensureCalendarSyncInline==='function') window.ensureCalendarSyncInline(); }, 0);
+    return `<div class="card edit-inline-card" id="calendarSyncPanel" data-testid="calendar-sync-panel">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">${icon("save")} ${_esc(T("summary.offlineCalendar","Offline & calendar"))}</div>
-          <div class="muted review-sub">${_esc(T("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}</div>
+          <div class="review-title">${icon("refresh")} ${_esc(T("summary.calendarSync","Calendar sync"))}</div>
+          <div class="muted review-sub">${_esc(T("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}</div>
         </div>
       </div>
-      <div class="tool-grid tool-grid-3">
-        ${tile("offlinePackBtn","save","tools.offlinePack","Download Offline Pack","tools.offlinePackDesc","One HTML file with your plan, bookings, phrases and checklist.","downloadOfflinePack()")}
-        ${tile("icsBtn","calendar","tools.addCalendar","Add to Calendar (.ics)","tools.icsDesc","Add the itinerary to any calendar app.","downloadTripIcs()")}
-        ${tile("calendarSyncBtn","refresh","tools.calendarSync","Calendar sync","tools.calendarSyncDesc","Match calendar events with bookings — only apply after preview.","openCalendarSync()")}
-      </div>
+      <div id="calendarSyncContent" class="calendar-sync-inline" data-testid="calendar-sync-inline"></div>
     </div>`;
   }
+  function renderOfflineCalendarPanel() { return renderCalendarSyncPanel(); }
 
   function renderTripToolsCard() {
     const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
@@ -157,6 +151,8 @@
       </div>
       <div id="calResult" class="muted settings-test-result" data-testid="calendar-result">${_esc(u.result || '')}</div>
       ${matches ? `<div class="cal-matches" data-testid="calendar-matches">${matches}</div>` : `<div class="muted" data-testid="calendar-no-matches" style="font-size:12.5px;margin:6px 0">No pending booking updates.</div>`}
+      <details class="cal-secondary" style="margin-top:12px">
+        <summary>Calendar links &amp; connections (optional)</summary>
       <div class="settings-group-sub" id="calConnections" style="margin-top:12px">
         <div class="label" style="margin-bottom:4px"><strong>Calendar connections</strong></div>
         <div class="muted" style="font-size:12.5px">Read-only .ics links (your calendar, a booking feed or a TripWise subscription link). Auto-refresh connections are checked in the background; press Sync now to refresh immediately.</div>
@@ -183,7 +179,8 @@
         <div class="muted" style="font-size:12.5px">Subscribe in Google, Outlook or Apple Calendar to see your trip plan. The link is read-only, but anyone who has it can view this trip's calendar. Use "New link" to revoke an old one.</div>
         ${u.feedUrl ? `<div class="settings-data-actions" style="margin-top:6px"><input id="calFeedUrl" type="text" readonly value="${_esc(u.feedUrl)}" style="flex:1;min-width:180px;font-size:12px" aria-label="Read-only calendar link"><button type="button" class="btn small" id="calCopyFeedBtn" onclick="copyCalendarFeed()">Copy link</button><button type="button" class="btn small" id="calRotateFeedBtn" onclick="rotateCalendarFeed()">New link</button></div>` : '<div class="muted" style="font-size:12px;margin-top:4px">Calendar link not ready yet.</div>'}
         <div id="calFeedMsg" class="muted settings-test-result" data-testid="calendar-feed-msg">${_esc(u.feedMsg || '')}</div>
-      </div>`;
+      </div>
+      </details>`;
   }
   async function addCalendarConnection() {
     const u = _calUI();
@@ -263,14 +260,25 @@
       _renderCalendarSync();
     }
   }
-  function openCalendarSync() {
+  function ensureCalendarSyncInline() {
+    const el = document.getElementById('calendarSyncContent');
+    if (!el) return;
     const u = _calUI();
     u.result = ''; u.error = '';
-    openModal('calendarSyncModal');
     _renderCalendarSync();
     loadCalendarSync();
   }
-  function closeCalendarSync() { closeModal('calendarSyncModal'); }
+  function openCalendarSync() {
+    const u = _calUI();
+    u.result = ''; u.error = '';
+    if (S._summaryView === 'manage' && document.getElementById('calendarSyncContent')) {
+      ensureCalendarSyncInline();
+      return;
+    }
+    S._summaryView = 'manage'; S._summaryToolsOpen = true; S._editTool = 'offline';
+    if (typeof render === 'function') render();
+  }
+  function closeCalendarSync() { /* Calendar sync now lives inline in Work on trip */ }
   function loadCalendarFile(input) {
     const file = input && input.files && input.files[0];
     if (!file) return;
@@ -675,6 +683,8 @@
 
   window.renderTripToolsCard = renderTripToolsCard;
   window.renderOfflineCalendarPanel = renderOfflineCalendarPanel;
+  window.renderCalendarSyncPanel = renderCalendarSyncPanel;
+  window.ensureCalendarSyncInline = ensureCalendarSyncInline;
   window.renderSpendInlineBody = renderSpendInlineBody;
   window.loadSpendData = loadSpendData;
   window.downloadOfflinePack = downloadOfflinePack;

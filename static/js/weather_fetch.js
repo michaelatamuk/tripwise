@@ -185,6 +185,7 @@ function renderWeatherCard(){
 function renderTripActions(){
   const hasIt=!!(window.TripStore?TripStore.getItinerary():S.itinerary);
   const voiceLabel=_wu(S.voicePlaying?'Stop':'Read Aloud');
+  const _ta=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   return `<div class="trip-actions" id="tripActions">
     <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} ${esc(_wu("Save Trip"))}</button>
     <span class="action-divider" aria-hidden="true"></span>
@@ -201,6 +202,8 @@ function renderTripActions(){
       <div class="trip-more-menu" id="tripMoreMenu" role="menu" hidden>
         <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="debriefOpenBtn" onclick="openDebriefModal()">${icon("star")} ${esc(typeof i18nT==="function"?i18nT("trip.debriefAction","Trip debrief"):"Trip debrief")}</button>
         <button type="button" role="menuitem" id="copyItinBtn" class="trip-btn action-extra action-more" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(typeof i18nT==="function"?i18nT("trip.copyItinerary","Copy itinerary"):"Copy itinerary")}</button>
+        <button type="button" role="menuitem" id="offlinePackBtn" class="trip-btn action-extra action-more" onclick="downloadOfflinePack()">${icon("save")} ${esc(_ta("tools.offlinePack","Download offline pack"))}</button>
+        <button type="button" role="menuitem" id="icsBtn" class="trip-btn action-extra action-more" onclick="downloadTripIcs()">${icon("calendar")} ${esc(_ta("tools.addCalendar","Add to calendar (.ics)"))}</button>
         <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
       </div>
     </div>

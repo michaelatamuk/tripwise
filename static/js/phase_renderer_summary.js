@@ -81,7 +81,7 @@ function renderEditPanelHtml(tool){
       ].filter(Boolean).join("");
     case "today": return typeof renderLiveTripCard === "function" ? renderLiveTripCard() : "";
     case "spending": return renderSpendingPanelHtml();
-    case "offline": return typeof renderOfflineCalendarPanel === "function" ? renderOfflineCalendarPanel() : "";
+    case "offline": return typeof renderCalendarSyncPanel === "function" ? renderCalendarSyncPanel() : (typeof renderOfflineCalendarPanel === "function" ? renderOfflineCalendarPanel() : "");
     case "insights": return renderInsightsPanelHtml();
     default: return "";
   }
@@ -418,7 +418,7 @@ function renderWorkRail(){
         <div class="edit-tool-group-btns">
           ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, the forecast and Trip Watch alerts."))}
           ${btn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
-          ${btn("offline","save",t("summary.offlineCalendar","Offline & calendar"),t("work.desc.offline","Take the trip offline, add it to your calendar or sync booking changes."))}
+          ${btn("offline","refresh",t("summary.calendarSync","Calendar sync"),t("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}
         </div>
       </div>
       <div class="edit-tool-group">

@@ -72,4 +72,8 @@ function renderContextBar(){
     <div class="ctx-items${S.ctxOpen?" open":""}">${items.map(i=>`<span class="ctx-item">${i}</span>`).join('<span class="ctx-sep">·</span>')}</div>
     <button type="button" class="ctx-toggle" aria-expanded="${S.ctxOpen?"true":"false"}" onclick="toggleCtx()">${esc(T("ctx.tripDetails","Trip details"))} ${icon("chevron")}</button>
   </div>${budgetRow}`;
+  // Keep the collapsed bar at a constant two rows: if the facts overflow one line, reveal a "Trip details" toggle instead of wrapping.
+  const mainEl = el.querySelector('.ctx-main');
+  const itemsEl = el.querySelector('.ctx-items');
+  if(mainEl && itemsEl && !S.ctxOpen && itemsEl.scrollWidth > itemsEl.clientWidth + 1) mainEl.classList.add('has-overflow');
 }

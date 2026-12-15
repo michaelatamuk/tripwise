@@ -1,4 +1,4 @@
-/* ── S7 Insights: Claim Ledger, Scenario Compare, Simulator, Share, Evals ── */
+/* ── S7 Insights: Claim Ledger, Scenario Compare, Simulator, Evals ── */
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
   function _t(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
@@ -6,7 +6,7 @@
   function _host() {
     return document.getElementById('insightsInlineContent') || document.getElementById('insightsContent');
   }
-  const LOADING_HTML = '<div class="muted" style="padding:14px 2px">Loading claims, scenarios, simulator, share &amp; evals…</div>';
+  const LOADING_HTML = '<div class="muted" style="padding:14px 2px">Loading claims, scenarios, simulator &amp; evals…</div>';
 
   function _bodyHtml() {
     const u = ui();
@@ -46,7 +46,7 @@
       ['plans', _t('insights.tabPlans', 'Compare plans')],
       ['day', _t('insights.tabDay', 'Test a day')],
       ['facts', _t('insights.tabFacts', 'Facts & sources')],
-      ['share', _t('insights.tabShare', 'Share & details')]
+      ['share', _t('insights.tabShare', 'Details')]
     ];
     const tabsHtml = tabs.map(([id, label]) => `<button type="button" class="insight-tab${tab === id ? ' active' : ''}" role="tab" aria-selected="${tab === id ? 'true' : 'false'}" data-insight-tab="${id}" onclick="insightsSetTab('${id}')">${esc(label)}</button>`).join('');
     return `<div class="insight-tabs" role="tablist" aria-label="${esc(_t('insights.tabsLabel', 'Insights sections'))}">${tabsHtml}</div>
@@ -73,12 +73,7 @@
         </section>
       </div>
       <div class="insight-tab-panel" data-insight-panel="share" ${tab === 'share' ? '' : 'hidden'}>
-        <section class="insight-section" data-testid="share-section">
-          <div class="insight-head"><strong>${esc(_t('insights.shareTitle', 'Share a read-only link'))}</strong></div>
-          <div class="muted insight-sub">${esc(_t('insights.shareSub', 'Anyone with the link can view this trip — no edit controls and no secrets.'))}</div>
-          ${u.share ? `<div class="share-link-row"><code>${_esc(location.origin + u.share.url)}</code><button type="button" class="btn small" onclick="copyShareLink()">Copy</button><button type="button" class="btn small" onclick="revokeShareLink()">Revoke</button></div>` : `<button type="button" class="btn small" id="shareCreateBtn" onclick="createShareLink()">${esc(_t('insights.createLink', 'Create read-only link'))}</button>`}
-        </section>
-        <details class="insight-advanced">
+        <details class="insight-advanced" open>
           <summary>${esc(_t('insights.technical', 'Technical details — run metrics'))}</summary>
           <section class="insight-section" data-testid="evals-strip">
             <div class="insight-head"><strong>${esc(_t('insights.evalsTitle', 'Recent run metrics'))}</strong><span class="muted">missing values show ?</span></div>
@@ -183,24 +178,6 @@
     u.busy = false;
   }
 
-  async function createShareLink() {
-    const u = ui(); if (!S._serverTripId) return;
-    try {
-      const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/share`, { method: 'POST', body: JSON.stringify({}) });
-      u.share = res; _render();
-    } catch (e) { showToast(e.message || 'Could not create link', 'error'); }
-  }
-  async function copyShareLink() {
-    const u = ui(); if (!u.share) return;
-    try { await navigator.clipboard.writeText(location.origin + u.share.url); showToast('Read-only link copied'); }
-    catch (_) { showToast('Copy failed — select the link manually', 'error'); }
-  }
-  async function revokeShareLink() {
-    const u = ui(); if (!u.share || !S._serverTripId) return;
-    try { await window.TripLibrary.api(`/trips/${S._serverTripId}/share/${u.share.token}`, { method: 'DELETE' }); u.share = null; _render(); showToast('Link revoked'); }
-    catch (e) { showToast(e.message || 'Could not revoke', 'error'); }
-  }
-
   window.openInsightsModal = openInsightsModal;
   window.loadInsightsInline = loadInsightsInline;
   window.renderInsightsInlineBody = _bodyHtml;
@@ -208,7 +185,4 @@
   window.closeInsightsModal = closeInsightsModal;
   window.chooseScenario = chooseScenario;
   window.fixSimulatedDay = fixSimulatedDay;
-  window.createShareLink = createShareLink;
-  window.copyShareLink = copyShareLink;
-  window.revokeShareLink = revokeShareLink;
 })();

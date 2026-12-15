@@ -145,7 +145,7 @@ def test_summary_sections_and_before_you_go_translated():
         assert js.count(f'"{key}"') >= 3, f"summary key missing translations: {key}"
     summary = _read("static/js/phase_renderer_summary.js")
     assert 't("summary.changeTrip"' in summary and 't("summary.goodToKnow"' in summary and 't("summary.bookings"' in summary
-    assert 't("summary.yourBookings"' in summary and 't("summary.offlineCalendar"' in summary and 't("summary.spending"' in summary
+    assert 't("summary.yourBookings"' in summary and 't("summary.calendarSync"' in summary and 't("summary.spending"' in summary
     assert 't("summary.tripMap"' in _read("static/js/trip_map.js")
     assert 't("summary.budgetBreakdown"' in _read("static/js/budget_donut_chart.js")
     assert 't("summary.tripHealth"' in _read("static/js/trip_health_score.js")

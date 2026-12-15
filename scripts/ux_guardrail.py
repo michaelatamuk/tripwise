@@ -708,12 +708,30 @@ def run_v2_tools_flow(browser):
     }""")
     check(store_apply.get("rev", 0) >= 2 and store_apply.get("undoOk") is True, "TripStore applyPatch/undo roundtrip works", store_apply)
     check(page.locator("#stepper .step-stage").count() == 3 and page.locator("#stepper .step-extra").count() == 0 and page.locator("#tripMasthead").is_visible() and page.locator("#tripModeWork").is_visible(), "stepper has 3 stages; trip masthead holds View/Work switch")
+    done_stage_text = page.locator("#stepper .step-stage.done").all_inner_texts()
+    check(len(done_stage_text) >= 1 and all("Edit" in t for t in done_stage_text) and not any("Done" in t for t in done_stage_text), "completed clickable stepper stages say Edit, not Done", done_stage_text)
     check(page.locator("#summaryTabManage").count() == 0 and page.locator("#summaryManageEntry").count() == 0 and page.evaluate("S._summaryView === 'overview'"), "no Manage tab/card inside Overview; Overview is the default view")
     check(page.locator("#summaryToolsStrip").count() == 0 and page.locator("#replanBar").count() == 0, "Overview is clean: no management tools or panels")
     check(page.locator("#sm-map").is_visible(), "map visible on clean Overview")
     check(not page.locator("#navRail").is_visible() and not page.locator(".summary-nav").is_visible() and not page.locator("#sideCol").is_visible(),
           "View trip stays airy and full-width on desktop: no sidebar menu, no desktop section bar and no Agent Activity column")
     check(not page.locator("#contextBar").is_visible(), "View trip does not repeat the trip context bar on top (route/dates/budget are in the trip view)")
+    page.locator("#tripActions .more-toggle").click()
+    page.wait_for_timeout(200)
+    check(page.locator("#tripMoreMenu").is_visible() and page.locator("#tripMoreMenu #offlinePackBtn").is_visible() and page.locator("#tripMoreMenu #icsBtn").is_visible(), "View trip More menu holds offline pack and calendar export actions")
+    with page.expect_download(timeout=15000) as dl:
+        page.locator("#offlinePackBtn").click()
+    fname = dl.value.suggested_filename
+    check(fname.endswith("-offline.html"), "Offline Pack downloads self-contained HTML", fname)
+    page.wait_for_timeout(250)
+    if not page.locator("#tripMoreMenu").is_visible():
+        page.locator("#tripActions .more-toggle").click()
+        page.wait_for_timeout(200)
+    with page.expect_download(timeout=15000) as dl2:
+        page.locator("#icsBtn").click()
+    check(dl2.value.suggested_filename.endswith(".ics"), "Calendar .ics downloads", dl2.value.suggested_filename)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
     page.locator("#tripGroupOpenBtn").click()
     page.wait_for_selector("#tripGroupModal", state="visible", timeout=5000)
     page.wait_for_timeout(250)
@@ -740,7 +758,7 @@ def run_v2_tools_flow(browser):
     check(stepper_state["active"] == "trip" and "done" in stepper_state["plan"], "Work on trip highlights Your trip as the current stage (Choose options is Done, not current)", stepper_state)
     check(page.locator(".work-head").count() == 0 and page.locator("#summaryManageTitle.sr-only").count() == 1, "Work on trip has no duplicate visible heading/subline; masthead switch labels the screen")
     btns = page.locator(".summary-tool-btn").all_inner_texts()
-    required_tools = ["Change trip", "Check trip", "Compare ways to plan", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Offline & calendar", "Facts & what-ifs"]
+    required_tools = ["Change trip", "Check trip", "Compare ways to plan", "Multi-city plan", "Bookings & prices", "Today & alerts", "Spending", "Calendar sync", "Facts & what-ifs"]
     check(all(any(label in b for b in btns) for label in required_tools), "all 9 work tools present in flat rail", btns)
     check(page.locator(".summary-tool-btn").count() == 9 and page.locator("#tripToolsBar").count() == 0, "Work rail has 9 peer jobs and no nested Trip Tools drawer")
     check(page.locator(".summary-tool-btn[data-edit-tool=tradeoffs]").count() == 0, "Tradeoffs demo card is not a separate work tool")
@@ -767,17 +785,12 @@ def run_v2_tools_flow(browser):
     check(page.locator("#spendInlineContent [data-testid=spend-extra]").count() == 1, "Spend tracker shows forecast and daily allowance")
     check(page.locator("#spendInlineContent [data-testid=spend-categories] .spend-cat-row").count() >= 2, "Spend tracker shows category bars")
 
-    # Offline & calendar panel actions
-    page.locator(".summary-tool-btn", has_text="Offline & calendar").click()
-    page.wait_for_timeout(350)
-    check(page.locator("#offlinePackBtn").is_visible() and page.locator("#icsBtn").is_visible() and page.locator("#calendarSyncBtn").is_visible(), "Offline & calendar shows its 3 actions")
-    with page.expect_download(timeout=15000) as dl:
-        page.locator("#offlinePackBtn").click()
-    fname = dl.value.suggested_filename
-    check(fname.endswith("-offline.html"), "Offline Pack downloads self-contained HTML", fname)
-    with page.expect_download(timeout=15000) as dl2:
-        page.locator("#icsBtn").click()
-    check(dl2.value.suggested_filename.endswith(".ics"), "Calendar .ics downloads", dl2.value.suggested_filename)
+    # Calendar sync is inline in Work on trip (no popup)
+    page.locator(".summary-tool-btn", has_text="Calendar sync").click()
+    page.wait_for_selector("#calendarSyncContent #calPaste", timeout=8000)
+    page.wait_for_timeout(250)
+    check(page.locator("#calendarSyncPanel").is_visible() and page.locator("#calendarSyncModal").count() == 0 and page.locator("#offlineCalendarPanel").count() == 0, "Calendar sync opens inline in Work on trip, not as a popup")
+    check(page.locator("#calendarSyncContent #calScanBtn").is_visible() and page.locator("#calendarSyncContent .cal-secondary").count() == 1, "Calendar sync shows the .ics check first and secondary calendar links/connections")
 
     # Travel memory lives in its own Settings pane (personalization, not privacy/data)
     page.locator("button.header-btn", has_text="Settings").click()
@@ -805,17 +818,13 @@ def run_v2_tools_flow(browser):
     page.wait_for_function("!!document.querySelector('[data-testid=claim-ledger]')", timeout=15000)
     check(not page.locator("#insightsModal").is_visible() and page.locator("[data-edit-panel=insights]").is_visible(), "Insights opens inline in the work panel, not a popup")
     check(page.locator(".insight-tab").count() == 4 and page.locator(".insight-tab-panel:not([hidden])").count() == 1, "Insights uses 4 focused tabs with one panel visible")
-    check(page.locator(".insight-section").count() == 5, "Insights panel has 5 sections")
+    check(page.locator(".insight-section").count() == 4, "Insights panel has 4 sections (share-link duplicate removed)")
     check(page.locator(".claim-row").count() >= 5, "Claim Ledger lists claims")
     check(page.locator(".scenario-card").count() == 3, "Scenario Compare shows 3 variants")
     page.locator('[data-insight-tab="share"]').click()
     page.wait_for_timeout(200)
-    page.locator("#shareCreateBtn").click()
-    page.wait_for_selector(".share-link-row", timeout=6000)
-    check("/s/" in page.locator(".share-link-row code").inner_text(), "Read-only share link created")
-    page.locator(".share-link-row .btn", has_text="Revoke").click()
-    page.wait_for_selector("#shareCreateBtn", timeout=6000)
-    check(page.locator("#shareCreateBtn").is_visible(), "Read-only share link revoked")
+    check(page.locator("#shareCreateBtn").count() == 0 and page.locator(".share-link-row").count() == 0 and page.locator('[data-insight-panel="share"] [data-testid=evals-strip]').is_visible(), "Insights Details tab shows run metrics only; duplicate server share-link UI is gone")
+    check("Share" not in page.locator('[data-insight-tab="share"]').inner_text(), "Details tab no longer advertises a second share link")
     shot(page, "desktop_12_insights_modal")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)

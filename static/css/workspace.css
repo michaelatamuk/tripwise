@@ -28,8 +28,8 @@
   position:relative;
   z-index:2;
 }
-.content .context-bar .ctx-main{min-height:21px;align-items:center}
-.content .context-bar .ctx-budget-row{min-height:16px;align-items:center}
+.content .context-bar .ctx-main{min-height:28px;align-items:center}
+.content .context-bar .ctx-budget-row{min-height:16px;align-items:center;line-height:1.2}
 .content .context-bar .ctx-sep{font-size:12.5px;line-height:1.2}
 .main-content{
   grid-column:2;

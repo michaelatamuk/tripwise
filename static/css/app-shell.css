@@ -32,12 +32,17 @@
 /* ── Context bar ─────────────────────────────────────────────────── */
 .context-bar {padding:8px 28px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;background:rgba(20,22,29,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .ctx-main {display:flex;align-items:center;gap:10px;min-width:0}
-.ctx-items {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
-.ctx-item {font-size:12.5px;color:var(--fg-dim);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.ctx-items {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.ctx-items.open {flex-wrap:wrap;overflow:visible;white-space:normal}
+.ctx-main.has-overflow .ctx-items:not(.open){mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+html[dir="rtl"] .ctx-main.has-overflow .ctx-items:not(.open){mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent)}
+.ctx-item {font-size:12.5px;line-height:1.35;color:var(--fg-dim);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .ctx-item strong {color:var(--fg);font-weight:600}
 .ctx-dim {color:var(--fg-dim)}
 .ctx-sep {color:var(--border-strong);padding:0 2px}
-.ctx-toggle {display:none;appearance:none;border:1px solid var(--border);background:var(--surface-1);color:var(--fg);font-family:var(--body);font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;align-items:center;gap:4px;white-space:nowrap}
+.ctx-toggle {display:none;appearance:none;border:1px solid var(--border);background:var(--surface-1);color:var(--fg);font-family:var(--body);font-size:12px;font-weight:600;padding:0 10px;min-height:26px;border-radius:999px;cursor:pointer;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.ctx-main.has-overflow .ctx-toggle,.ctx-items.open + .ctx-toggle {display:inline-flex}
+.ctx-toggle svg{width:13px;height:13px;flex:none}
 .ctx-budget-row {display:flex;align-items:center;gap:8px}
 .ctx-budget-track {flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
 .ctx-budget-fill {height:100%;border-radius:999px;transition:width .4s ease,background .4s ease}
