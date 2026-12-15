@@ -19,7 +19,7 @@ function updateModeBadge(){
   applyEventsOpenState();
 }
 function _eventsMobile(){ return typeof window!=="undefined" && typeof window.matchMedia==="function" && window.matchMedia("(max-width:820px)").matches; }
-function _eventsShouldOpen(){ return _eventsMobile() ? (!!S.loading || !!S.agentLogOpen) : (S._eventsCollapsed !== true || !!S.loading); }
+function _eventsShouldOpen(){ return _eventsMobile() ? !!S.agentLogOpen : (S._eventsCollapsed !== true || !!S.loading); }
 function renderNavRailHead(ico,titleKey,titleFallback,railKey,railFallback){
   const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   return `<div class="nav-rail-head">
@@ -214,6 +214,7 @@ function renderWizardActions(){
   </div>`;
 }
 function injectWizardActions(root){
+  document.querySelectorAll('body > .wizard-actions.mobile-wizard-actions').forEach(n=>n.remove());
   if(!root || S.phase>8) return;
   const html=renderWizardActions();
   const head=root.querySelector('.step-head');
@@ -224,10 +225,16 @@ function injectWizardActions(root){
     head.appendChild(main);
     head.classList.add('has-wizard-actions');
     head.insertAdjacentHTML('beforeend', html);
-    return;
+  }else{
+    const col=root.querySelector('.plan-stage-content .column') || root.querySelector('.column');
+    if(!col) return;
+    col.insertAdjacentHTML('afterbegin', `<div class="wizard-actions-standalone">${html}</div>`);
   }
-  const col=root.querySelector('.plan-stage-content .column') || root.querySelector('.column');
-  if(col) col.insertAdjacentHTML('afterbegin', `<div class="wizard-actions-standalone">${html}</div>`);
+  const bar=root.querySelector('.wizard-actions');
+  if(bar && typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width:640px)').matches){
+    bar.classList.add('mobile-wizard-actions');
+    document.body.appendChild(bar);
+  }
 }
 function syncWizardDock(){
   const btn=document.getElementById("wizardNextBtn");

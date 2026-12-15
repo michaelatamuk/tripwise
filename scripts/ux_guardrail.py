@@ -522,12 +522,16 @@ def run_mobile_flow(browser):
     hb = page.evaluate("() => [...document.querySelectorAll('.header-btn')].filter(b=>!b.hidden && b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom}})")
     check(all(x["h"] >= 44 and x["left"] >= 0 and x["right"] <= 390 for x in hb), "mobile header buttons are >=44px and within viewport", hb)
     shot(page, "mobile_01_landing")
+    wa = page.evaluate("""() => { const el=document.querySelector('.wizard-actions'); if(!el) return null; const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); const nb=document.querySelector('#wizardNextBtn')?.getBoundingClientRect(); return {pos:cs.position, top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight, nextBottom:nb?Math.round(nb.bottom):null}; }""")
+    check(wa and wa["pos"] == "fixed" and wa["bottom"] <= 844 and wa["top"] > 700 and wa["nextBottom"] <= 844, "mobile wizard actions sit in a fixed bottom bar", wa)
+    check(not page.evaluate("document.getElementById('eventsPane').classList.contains('open')"), "mobile Agent Activity starts collapsed")
 
     page.evaluate("startInstantPreview()")
     page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
     page.wait_for_timeout(700)
     assert_no_overflow(page, "mobile destinations")
     shot(page, "mobile_02_destinations")
+    check(not page.evaluate("document.getElementById('eventsPane').classList.contains('open')"), "mobile Agent Activity stays collapsed after planning finishes")
     # Agent Activity chip -> bottom sheet with explicit close control
     page.locator("#eventsToggle").click()
     page.wait_for_timeout(350)
