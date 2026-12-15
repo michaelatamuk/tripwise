@@ -1,5 +1,6 @@
 /* ── settings modal ───────────────────────────────────────────────── */
 const _SETTINGS_LS='tw_settings_v1';
+function _st(msg){ return (typeof translateToast==='function') ? translateToast(String(msg==null?'':msg)) : String(msg==null?'':msg); }
 
 const _CHAT_MODES=[
   {id:'agent',       label:'Agent',       title:'General Agent Mode'},
@@ -484,7 +485,7 @@ function renderSettingsModal(){
         ${grp.inboundPath ? `<div class="muted" style="font-size:12px;margin:4px 0;word-break:break-all"><code>${esc(window.location.origin + grp.inboundPath)}</code></div><div class="settings-data-actions"><button type="button" class="btn small" id="settingsRotateInboundBtn" onclick="settingsRotateInbound()">New forwarding code</button></div>` : '<div class="muted" style="font-size:12.5px">Forwarding code is not ready.</div>'}
         <textarea id="settingsInboundText" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Paste confirmation email text (confirmation code, dates, total)"></textarea>
         <div class="settings-data-actions"><button type="button" class="btn small" id="settingsInboundImportBtn" onclick="settingsImportForwardedEmail()">Import forwarded email</button></div>
-        <div id="settingsInboundResult" class="muted settings-test-result" data-testid="settings-inbound-result">${esc(grp.inboundMessage || '')}</div>
+        <div id="settingsInboundResult" class="muted settings-test-result" data-testid="settings-inbound-result">${esc(_st(grp.inboundMessage || ''))}</div>
       </div>`;
   }
   const syncUI=_syncState();
@@ -500,7 +501,7 @@ function renderSettingsModal(){
       <div class="settings-data-actions">
         <button type="button" class="btn small" id="settingsSyncNowBtn" onclick="settingsSyncNow()" ${syncUI.busy ? 'disabled' : ''}>Sync now</button>
       </div>`;
-    if(syncUI.conflict) syncBodyHtml += `<div class="review-warning" style="margin-top:6px">${esc(syncUI.message)} <button type="button" class="btn small" id="settingsLoadLatestBtn" onclick="settingsLoadLatestVersion()">Load latest version (v${esc(syncUI.conflict.serverRevisionSeq || '?')})</button></div>`;
+    if(syncUI.conflict) syncBodyHtml += `<div class="review-warning" style="margin-top:6px">${esc(_st(syncUI.message))} <button type="button" class="btn small" id="settingsLoadLatestBtn" onclick="settingsLoadLatestVersion()">Load latest version (v${esc(syncUI.conflict.serverRevisionSeq || '?')})</button></div>`;
   }
   const accountHtml = acct.user ? `
       <div class="settings-subpanel context-panel">
@@ -573,19 +574,19 @@ function renderSettingsModal(){
     <div class="settings-group" id="settingsAccount">
       <h3 class="settings-group-title">${esc(_t('settings.account','Account'))}</h3>
       ${accountHtml}
-      <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(acct.message || '')}</div>
+      <div id="settingsAccountResult" class="muted settings-test-result" data-testid="settings-account-result">${esc(_st(acct.message || ''))}</div>
     </div>
 
     <div class="settings-group" id="settingsTripGroup">
       <h3 class="settings-group-title">${esc(_t("settings.tripGroup","Trip group"))}</h3>
       ${groupBodyHtml}
-      <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(grp.message || grp.error || '')}</div>
+      <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(_st(grp.message || grp.error || ''))}</div>
     </div>
 
     <div class="settings-group" id="settingsSync">
       <h3 class="settings-group-title">Sync between devices</h3>
       ${syncBodyHtml}
-      <div id="settingsSyncResult" class="muted settings-test-result" data-testid="settings-sync-result">${esc(syncUI.message || '')}</div>
+      <div id="settingsSyncResult" class="muted settings-test-result" data-testid="settings-sync-result">${esc(_st(syncUI.message || ''))}</div>
     </div>
 
     <div class="settings-group">
@@ -650,13 +651,13 @@ function renderSettingsModal(){
       <div class="settings-group-sub" id="settingsPush" style="margin-top:10px">
         <div class="label" style="margin-bottom:4px"><strong>Browser push notifications</strong></div>
         <div class="muted" style="font-size:12.5px">Get Trip Watch alerts on this device even when TripWise is closed. Uses standard Web Push; requires HTTPS or localhost and browser permission.</div>
-        <div id="settingsPushStatus" class="muted" data-testid="settings-push-status" style="font-size:12px;margin:4px 0">${esc((S._pushUI && S._pushUI.statusText) || 'Checking this browser…')}</div>
+        <div id="settingsPushStatus" class="muted" data-testid="settings-push-status" style="font-size:12px;margin:4px 0">${esc(_st((S._pushUI && S._pushUI.statusText) || 'Checking this browser…'))}</div>
         <div class="settings-data-actions">
           <button type="button" class="btn small" id="settingsPushEnableBtn" onclick="enableBrowserPush()">Enable browser push</button>
           <button type="button" class="btn small" id="settingsPushDisableBtn" onclick="disableBrowserPush()">Disable on this browser</button>
           <button type="button" class="btn small" id="settingsPushTestBtn" onclick="sendPushTest()">Send test push</button>
         </div>
-        <div id="settingsPushResult" class="muted settings-test-result" data-testid="settings-push-result">${esc((S._pushUI && S._pushUI.message) || '')}</div>
+        <div id="settingsPushResult" class="muted settings-test-result" data-testid="settings-push-result">${esc(_st((S._pushUI && S._pushUI.message) || ''))}</div>
       </div>
     </div>
 
@@ -689,6 +690,7 @@ function renderSettingsModal(){
         <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
       </div>
     </div>`;
+  if(typeof translateDom==='function') translateDom(el);
 }
 
 function _downloadJsonFile(obj, filename){
@@ -757,7 +759,7 @@ async function setUnitSystem(v){
   const el = document.getElementById('unitsPreview');
   if(el){
     const ex = typeof formatDistanceKm === 'function' ? formatDistanceKm(10) : (val === 'imperial' ? '6.21 mi' : '10.00 km');
-    el.textContent = 'Example: 10 km is shown as ' + ex;
+    el.textContent = _st('Example: 10 km is shown as ' + ex);
   }
   try{
     await window.TripLibrary.api('/settings', { method: 'PUT', body: JSON.stringify({ settings: { unit_system: val } }) });
@@ -768,7 +770,7 @@ async function setUnitSystem(v){
 
 async function refreshFxRates(){
   const el = document.getElementById('settingsFxResult');
-  if(el) el.textContent = 'Checking exchange rate feed…';
+  if(el) el.textContent = _st('Checking exchange rate feed…');
   let msg = '';
   try{
     const res = await window.TripLibrary.api('/currency/refresh', { method: 'POST', body: JSON.stringify({}) });
@@ -786,12 +788,12 @@ async function refreshFxRates(){
   }
   if(typeof render === 'function'){ try{ render(); }catch(_){} }
   renderSettingsModal();
-  const el2 = document.getElementById('settingsFxResult'); if(el2) el2.textContent = msg;
+  const el2 = document.getElementById('settingsFxResult'); if(el2) el2.textContent = _st(msg);
 }
 
 async function saveAffiliateTags(){
   const el = document.getElementById('settingsAffiliateResult');
-  if(el) el.textContent = 'Saving partner tags…';
+  if(el) el.textContent = _st('Saving partner tags…');
   try{
     const payload = {
       affiliate_hotel_tag: String((document.getElementById('setAffiliateHotel') || {}).value || '').trim(),
@@ -803,11 +805,11 @@ async function saveAffiliateTags(){
     showToast('Partner tags saved');
     renderSettingsModal();
     const msg = document.getElementById('settingsAffiliateResult');
-    if(msg) msg.textContent = payload.affiliate_hotel_tag || payload.affiliate_flight_tag || payload.affiliate_car_tag
+    if(msg) msg.textContent = _st(payload.affiliate_hotel_tag || payload.affiliate_flight_tag || payload.affiliate_car_tag
       ? 'Partner tags saved — new "Book with provider" links will include them.'
-      : 'Partner tags cleared — provider links have no partner tracking tag.';
+      : 'Partner tags cleared — provider links have no partner tracking tag.');
   }catch(e){
-    if(el) el.textContent = 'Could not save partner tags: ' + (e.message || 'unknown error');
+    if(el) el.textContent = _st('Could not save partner tags: ' + _st(e.message || 'unknown error'));
     showToast(e.message || 'Could not save partner tags', 'error');
   }
 }
@@ -824,14 +826,15 @@ async function saveConnectionSettings(){
 
 async function testConnectionStatus(){
   const el=document.getElementById('settingsTestResult');
-  if(el) el.textContent='Checking connection…';
+  if(el) el.textContent=_st('Checking connection…');
   try{
     const mode=S.serverMode==='openjiuwen'?'quick':(S.serverMode==='jiuwenswarm'?'deep':'sample');
     const res=await window.TripLibrary.api('/settings/test-connection',{method:'POST',body:JSON.stringify({mode,..._collectConnectionSettings()})});
-    const saveHint=(res.ok && mode!=='sample')?' — click Save connections so planning uses it.':'';
-    if(el) el.textContent=(res.ok?'✓ ':'✗ ')+(res.message||'')+(res.latencyMs?` (${res.latencyMs} ms)`:'')+saveHint;
+    const saveHint=(res.ok && mode!=='sample')?_st(' — click Save connections so planning uses it.'):'';
+    const msg=res.message?(_st(res.message)||res.message):_st(res.ok?'Connection OK':'Connection check failed');
+    if(el) el.textContent=(res.ok?'✓ ':'✗ ')+msg+(res.latencyMs?` (${res.latencyMs} ms)`:'')+saveHint;
     showToast(res.ok?'Connection OK':'Connection check failed');
-  }catch(e){ if(el) el.textContent='✗ '+(e.message||'Connection check failed'); }
+  }catch(e){ if(el) el.textContent='✗ '+_st(e.message||'Connection check failed'); }
 }
 
 function _pushUI(){
@@ -847,8 +850,8 @@ function _pushBase64ToUint8Array(base64String){
 }
 function _pushRenderMessage(){
   const p=_pushUI();
-  const st=document.getElementById('settingsPushStatus'); if(st) st.textContent=p.statusText||'';
-  const el=document.getElementById('settingsPushResult'); if(el) el.textContent=p.message||'';
+  const st=document.getElementById('settingsPushStatus'); if(st) st.textContent=_st(p.statusText||'');
+  const el=document.getElementById('settingsPushResult'); if(el) el.textContent=_st(p.message||'');
 }
 async function refreshPushStatus(){
   const p=_pushUI();
@@ -926,22 +929,22 @@ async function sendPushTest(){
 }
 async function sendTestNotification(){
   const el=document.getElementById('settingsNotifyResult');
-  if(el) el.textContent='Sending test notification…';
+  if(el) el.textContent=_st('Sending test notification…');
   try{
     const tripId=S._serverTripId || (Array.isArray(S._serverTrips) && S._serverTrips[0] && S._serverTrips[0].id) || null;
     const res=await window.TripLibrary.api('/notifications/test',{method:'POST',body:JSON.stringify({tripId})});
     const rows=res.notifications||[];
     const email=rows.find(r=>r.channel==='email'); const hook=rows.find(r=>r.channel==='webhook'); const push=rows.find(r=>r.channel==='push');
-    const parts=['In-app: recorded'];
-    if(email) parts.push('Email: '+email.status+(email.detail?' ('+email.detail+')':''));
-    else parts.push('Email: not configured');
-    if(hook) parts.push('Phone webhook: '+hook.status+(hook.detail?' ('+hook.detail+')':''));
-    else parts.push('Phone webhook: not configured');
-    if(push) parts.push('Browser push: '+push.status+(push.detail?' ('+push.detail+')':''));
-    else parts.push('Browser push: no subscribed device');
+    const parts=[_st('In-app: recorded')];
+    if(email) parts.push(_st('Email: ')+_st(email.status)+(email.detail?' ('+email.detail+')':''));
+    else parts.push(_st('Email: not configured'));
+    if(hook) parts.push(_st('Phone webhook: ')+_st(hook.status)+(hook.detail?' ('+hook.detail+')':''));
+    else parts.push(_st('Phone webhook: not configured'));
+    if(push) parts.push(_st('Browser push: ')+_st(push.status)+(push.detail?' ('+push.detail+')':''));
+    else parts.push(_st('Browser push: no subscribed device'));
     if(el) el.textContent=parts.join(' · ');
     showToast('Test notification sent');
-  }catch(e){ if(el) el.textContent='✗ '+(e.message||'Could not send test notification'); }
+  }catch(e){ if(el) el.textContent='✗ '+_st(e.message||'Could not send test notification'); }
 }
 
 // Restore saved settings on page load

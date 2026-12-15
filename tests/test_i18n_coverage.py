@@ -98,6 +98,18 @@ def test_toast_translations_and_stream_error_messages_are_localized():
     assert 'code = "missing_key"' in _read("services/openjiuwen_service.py")
 
 
+def test_settings_modal_visible_strings_and_dom_localizer():
+    toasts = _read("static/js/i18n_toasts.js")
+    assert "window.translateDom" in toasts and "translateDom(root, loc)" in toasts
+    for key in ("Chat mode", "Save connections", "Sign out", "Sync between devices",
+                "Enable browser push", "Download backup", "All trips, revisions, documents and memories stay local on this machine ("):
+        assert key in toasts, f"settings dictionary missing {key}"
+    sm = _read("static/js/settings_modal.js")
+    assert "translateDom(el)" in sm and "function _st(msg)" in sm
+    assert "_st(acct.message" in sm and "_st(grp.message" in sm and "_st(syncUI.message" in sm
+    assert "_st('Checking connection…')" in sm and "_st('Checking exchange rate feed…')" in sm
+
+
 def test_summary_sections_and_before_you_go_translated():
     js = _read("static/js/i18n.js")
     for key in ("summary.map", "summary.itinerary", "summary.budget", "summary.goodToKnow", "summary.bookings",
