@@ -129,6 +129,41 @@ async function settingsDeleteComment(id){
     await loadTripGroupState(); renderSettingsModal();
   }catch(e){ g.message = e.message || 'Could not delete comment'; renderSettingsModal(); }
 }
+function _syncState(){
+  if(!S._syncUI) S._syncUI = { busy: false, message: '', conflict: null };
+  return S._syncUI;
+}
+async function settingsSyncNow(){
+  const u = _syncState(); const a = _accountState();
+  if(!a.user){ u.message = 'Sign in above first.'; renderSettingsModal(); return; }
+  if(!S._serverTripId){ u.message = 'Open or save a trip first.'; renderSettingsModal(); return; }
+  u.busy = true; u.message = 'Syncing…'; u.conflict = null; renderSettingsModal();
+  try{
+    const res = await window.TripStore.pushSync('Synced from this device');
+    u.busy = false;
+    if(res.status === 'synced'){ u.message = `Synced. This trip is at version ${res.revisionSeq}.`; showToast('Trip synced'); }
+    else if(res.status === 'queued'){ u.message = 'No internet right now — your changes are saved on this device and will upload automatically when connection returns.'; }
+    else if(res.status === 'conflict'){
+      u.conflict = res;
+      u.message = 'Another device changed this trip first. Load the latest version, then make your changes again.';
+    }
+    renderSettingsModal();
+  }catch(e){ u.busy = false; u.message = e.message || 'Could not sync this trip'; renderSettingsModal(); }
+}
+async function settingsLoadLatestVersion(){
+  const u = _syncState();
+  const conflict = u.conflict;
+  if(!conflict || !conflict.serverState){ u.message = 'No newer version to load.'; renderSettingsModal(); return; }
+  try{
+    const ok = await window.TripLibrary.restoreLegacyFromServer(conflict.serverState);
+    S._serverRevisionSeq = conflict.serverRevisionSeq || S._serverRevisionSeq;
+    if(ok){ if(window.TripStore) TripStore._clearPending && TripStore._clearPending(S._serverTripId); }
+    u.conflict = null;
+    u.message = ok ? `Loaded the latest version (version ${S._serverRevisionSeq}).` : 'Could not load the latest version on this screen.';
+    if(typeof render === 'function') render();
+    renderSettingsModal(); showToast('Loaded latest version');
+  }catch(e){ u.message = e.message || 'Could not load latest version'; renderSettingsModal(); }
+}
 async function settingsApplyVoteWinner(topicRef, choice){
   const g = _groupState();
   const tripId = S._serverTripId || '';
@@ -413,6 +448,21 @@ function renderSettingsModal(){
         <div class="settings-data-actions"><button type="button" class="btn small" id="settingsVoteBtn" onclick="settingsCastVote()">Save vote</button></div>
       </div>`;
   }
+  const syncUI=_syncState();
+  const pendingSync = S._serverTripId && window.TripStore && TripStore.getPendingSync ? TripStore.getPendingSync(S._serverTripId) : null;
+  let syncBodyHtml='';
+  if(!acct.user){
+    syncBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Sign in above to sync this trip between devices.</span></div>`;
+  }else if(!S._serverTripId){
+    syncBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>Open or save a trip first — then you can sync it here.</span></div>`;
+  }else{
+    syncBodyHtml=`<div class="settings-subpanel context-panel">${_ICON_INFO}<span>This trip is at version <strong>${esc(S._serverRevisionSeq || 1)}</strong> on this device. Sync now uploads your changes and checks for newer changes from other devices.</span></div>
+      ${pendingSync ? '<div class="muted" style="font-size:12.5px;margin:4px 0">You have unsynced changes saved on this device — they will upload automatically when the connection returns.</div>' : ''}
+      <div class="settings-data-actions">
+        <button type="button" class="btn small" id="settingsSyncNowBtn" onclick="settingsSyncNow()" ${syncUI.busy ? 'disabled' : ''}>Sync now</button>
+      </div>`;
+    if(syncUI.conflict) syncBodyHtml += `<div class="review-warning" style="margin-top:6px">${esc(syncUI.message)} <button type="button" class="btn small" id="settingsLoadLatestBtn" onclick="settingsLoadLatestVersion()">Load latest version (v${esc(syncUI.conflict.serverRevisionSeq || '?')})</button></div>`;
+  }
   const accountHtml = acct.user ? `
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
@@ -445,6 +495,12 @@ function renderSettingsModal(){
       <h3 class="settings-group-title">Trip group</h3>
       ${groupBodyHtml}
       <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(grp.message || grp.error || '')}</div>
+    </div>
+
+    <div class="settings-group" id="settingsSync">
+      <h3 class="settings-group-title">Sync between devices</h3>
+      ${syncBodyHtml}
+      <div id="settingsSyncResult" class="muted settings-test-result" data-testid="settings-sync-result">${esc(syncUI.message || '')}</div>
     </div>
 
     <div class="settings-group">

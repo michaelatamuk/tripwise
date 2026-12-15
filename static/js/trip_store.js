@@ -556,7 +556,68 @@
       }
       return res;
     },
+    _pendingKey(tripId) { return "tw_sync_pending_" + tripId; },
+    getPendingSync(tripId) {
+      try {
+        const raw = localStorage.getItem(this._pendingKey(tripId || S._serverTripId || ""));
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
+    },
+    _queuePending(tripId, payload) {
+      try { localStorage.setItem(this._pendingKey(tripId), JSON.stringify(payload)); } catch (_) {}
+    },
+    _clearPending(tripId) {
+      try { localStorage.removeItem(this._pendingKey(tripId)); } catch (_) {}
+    },
+    async pushSync(label) {
+      const tripId = S._serverTripId || await this.ensureBackend();
+      const state = this.capture();
+      const base = S._serverRevisionSeq || 1;
+      const request = { baseRevisionSeq: base, state, label: label || "Synced from this device" };
+      try {
+        const res = await api(`/trips/${tripId}/sync`, { method: "POST", body: JSON.stringify(request) });
+        S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+        if (res && res.trip) { _canonicalCache = _clone(res.trip); _emitCanonical(_canonicalCache); }
+        this._clearPending(tripId);
+        return { status: "synced", revisionSeq: S._serverRevisionSeq };
+      } catch (e) {
+        if (e && e.code === "sync_conflict") {
+          const details = e.details || {};
+          return { status: "conflict", serverRevisionSeq: details.serverRevisionSeq, serverState: details.serverState };
+        }
+        if (!e || !e.code) {
+          this._queuePending(tripId, { state, baseRevisionSeq: base, label: request.label, at: Date.now() });
+          return { status: "queued" };
+        }
+        throw e;
+      }
+    },
+    async flushPendingSync() {
+      const tripId = S._serverTripId;
+      if (!tripId) return null;
+      const p = this.getPendingSync(tripId);
+      if (!p || !p.state) return null;
+      try {
+        const res = await api(`/trips/${tripId}/sync`, {
+          method: "POST",
+          body: JSON.stringify({ baseRevisionSeq: p.baseRevisionSeq || S._serverRevisionSeq || 1, state: p.state, label: p.label || "Synced from this device" }),
+        });
+        S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+        if (res && res.trip) { _canonicalCache = _clone(res.trip); _emitCanonical(_canonicalCache); }
+        this._clearPending(tripId);
+        if (typeof showToast === "function") showToast("Pending sync uploaded");
+        return { status: "synced", revisionSeq: S._serverRevisionSeq };
+      } catch (e) {
+        if (e && e.code) return { status: e.code === "sync_conflict" ? "conflict" : "error", message: e.message };
+        return { status: "queued" };
+      }
+    },
   };
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("online", () => {
+      try { if (window.TripStore && S && S._serverTripId) TripStore.flushPendingSync(); } catch (_) {}
+    });
+  }
 
   async function fetchRevisions(tripId) {
     const res = await api(`/trips/${tripId}/revisions`);
