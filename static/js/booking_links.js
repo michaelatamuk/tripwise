@@ -1,6 +1,7 @@
 /* P6-1 Book with provider handoff links (dates/guests prefilled, local click audit). */
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
   function _ui() {
     if (!S._handoffUI) S._handoffUI = { links: [], disclosures: [], error: "", loadedFor: "", partnerTagsConfigured: false };
     return S._handoffUI;
@@ -10,8 +11,8 @@
     return `<div class="card review-bar" id="bookingHandoffPanel" data-testid="booking-handoff-panel">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">Book with provider</div>
-          <div class="muted review-sub">Open the provider's website to check live prices and book. TripWise does not collect or store card details; link clicks are saved in a local audit log on this device.</div>
+          <div class="review-title">${_esc(_t("handoff.title","Book with provider"))}</div>
+          <div class="muted review-sub">${_esc(_t("handoff.sub","Open the provider's website to check live prices and book. TripWise does not collect or store card details; link clicks are saved in a local audit log on this device."))}</div>
         </div>
       </div>
       <div id="handoffLinks" data-testid="handoff-links" class="handoff-links"><div class="muted" style="font-size:12.5px">Loading provider links…</div></div>
@@ -47,7 +48,7 @@
         <div><strong>${_esc(l.label)}</strong> <span class="chip">${_esc(l.provider)}</span>${l.tagConfigured ? ' <span class="chip">partner link</span>' : ''}</div>
         <div class="muted handoff-summary">${_esc(l.summary || "")}</div>
       </div>
-      <a class="btn small primary" data-testid="handoff-link-${_esc(l.kind)}" href="/api/trips/${encodeURIComponent(tripId)}/booking-links/${encodeURIComponent(l.kind)}/go" target="_blank" rel="noopener noreferrer">Book with provider ↗</a>
+      <a class="btn small primary" data-testid="handoff-link-${_esc(l.kind)}" href="/api/trips/${encodeURIComponent(tripId)}/booking-links/${encodeURIComponent(l.kind)}/go" target="_blank" rel="noopener noreferrer">${_esc(_t("handoff.cta","Book with provider ↗"))}</a>
     </div>`).join("");
     const disc = (u.disclosures || []).map(d => `<div class="muted handoff-disclosure" data-testid="handoff-disclosure">${_esc(d)}</div>`).join("");
     el.innerHTML = rows + (disc ? `<div class="handoff-disclosures">${disc}</div>` : "");

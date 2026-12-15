@@ -1,6 +1,7 @@
 /* P6-4 plan optimizer modal: route order + budget trims with explainable previews. */
 (function () {
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
   function _ui() {
     if (!S._optimizerUI) S._optimizerUI = { day: 1, proposal: null, changes: [], summary: "", warnings: [], result: "", error: "", busy: false };
     return S._optimizerUI;
@@ -22,17 +23,17 @@
         ${changes}
         ${(u.warnings || []).map(w => `<div class="muted" style="font-size:11.5px;margin-top:4px">${_esc(w)}</div>`).join("")}
         <div class="replan-actions">
-          <button type="button" class="btn small primary" id="optimizerApplyBtn" data-testid="optimizer-apply" onclick="optimizerApply()" ${u.busy ? "disabled" : ""}>Apply change</button>
-          <button type="button" class="btn small" id="optimizerDiscardBtn" onclick="optimizerDiscard()" ${u.busy ? "disabled" : ""}>Discard</button>
+          <button type="button" class="btn small primary" id="optimizerApplyBtn" data-testid="optimizer-apply" onclick="optimizerApply()" ${u.busy ? "disabled" : ""}>${_esc(_t("optimizer.apply","Apply change"))}</button>
+          <button type="button" class="btn small" id="optimizerDiscardBtn" onclick="optimizerDiscard()" ${u.busy ? "disabled" : ""}>${_esc(_t("today.discard","Discard"))}</button>
         </div>
       </div>` : "";
-    el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Preview a smarter stop order for one day (keeps the same time windows) or trim optional paid attractions to fit your budget. Nothing changes until you press Apply.</p>
+    el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">${_esc(_t("optimizer.intro","Preview a smarter stop order for one day (keeps the same time windows) or trim optional paid attractions to fit your budget. Nothing changes until you press Apply."))}</p>
       <div class="settings-form-grid" style="margin-top:8px">
-        <label>Day to check route<select id="optimizerDaySelect" onchange="optimizerSetDay(this.value)">${dayOpts || '<option value="0">Day 1</option>'}</select></label>
+        <label>${_esc(_t("optimizer.dayLabel","Day to check route"))}<select id="optimizerDaySelect" onchange="optimizerSetDay(this.value)">${dayOpts || '<option value="0">Day 1</option>'}</select></label>
       </div>
       <div class="settings-data-actions" style="margin-top:8px">
-        <button type="button" class="btn small" id="optimizerRouteBtn" data-testid="optimizer-check-route" onclick="optimizerCheckRoute()" ${u.busy ? "disabled" : ""}>Check route order</button>
-        <button type="button" class="btn small" id="optimizerBudgetBtn" data-testid="optimizer-check-budget" onclick="optimizerCheckBudget()" ${u.busy ? "disabled" : ""}>Check budget trims</button>
+        <button type="button" class="btn small" id="optimizerRouteBtn" data-testid="optimizer-check-route" onclick="optimizerCheckRoute()" ${u.busy ? "disabled" : ""}>${_esc(_t("optimizer.checkRoute","Check route order"))}</button>
+        <button type="button" class="btn small" id="optimizerBudgetBtn" data-testid="optimizer-check-budget" onclick="optimizerCheckBudget()" ${u.busy ? "disabled" : ""}>${_esc(_t("optimizer.checkBudget","Check budget trims"))}</button>
       </div>
       <div id="optimizerStatus" class="muted settings-test-result" data-testid="optimizer-status">${_esc(u.error || u.result || "")}</div>
       ${proposalHtml}

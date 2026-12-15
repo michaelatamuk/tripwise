@@ -5,6 +5,7 @@
     return S._quotesUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
 
   function renderQuotePanel() {
     const u = ui();
@@ -15,10 +16,10 @@
     return `<div class="card review-bar" id="quotePanel" data-testid="quote-panel">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">Live prices</div>
+          <div class="review-title">${_esc(_t("quotes.title","Live prices"))}</div>
           <div class="muted review-sub">Prices in this plan are estimates until a live price provider is connected. Refresh to check live prices; nothing changes in your plan automatically.</div>
         </div>
-        <button type="button" class="btn small" id="quoteRefreshBtn" onclick="refreshLiveQuotes()" ${u.busy ? 'disabled' : ''}>${u.busy ? 'Checking…' : 'Refresh live prices'}</button>
+        <button type="button" class="btn small" id="quoteRefreshBtn" onclick="refreshLiveQuotes()" ${u.busy ? 'disabled' : ''}>${u.busy ? "..." : _esc(_t("quotes.refresh","Refresh live prices"))}</button>
       </div>
       ${rows ? `<div class="muted" style="font-size:12.5px">Live quotes saved for this trip:</div>${rows}` : ''}
       ${u.message ? `<div class="muted review-sub" id="quoteResult" data-testid="quote-result">${_esc(u.message)}</div>` : ''}

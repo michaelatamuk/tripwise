@@ -542,7 +542,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group" id="settingsUnits">
-      <h3 class="settings-group-title">Distance units</h3>
+      <h3 class="settings-group-title">${esc(_t("settings.units","Distance units"))}</h3>
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
         <span>Used for walking and travel distances shown in Today and the optimizer. Distances are estimates from saved coordinates.</span>
@@ -563,7 +563,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group" id="settingsTripGroup">
-      <h3 class="settings-group-title">Trip group</h3>
+      <h3 class="settings-group-title">${esc(_t("settings.tripGroup","Trip group"))}</h3>
       ${groupBodyHtml}
       <div id="settingsGroupResult" class="muted settings-test-result" data-testid="settings-group-result">${esc(grp.message || grp.error || '')}</div>
     </div>
@@ -647,7 +647,7 @@ function renderSettingsModal(){
     </div>
 
     <div class="settings-group" id="settingsAffiliate">
-      <h3 class="settings-group-title">Booking partner tags</h3>
+      <h3 class="settings-group-title">${esc(_t("settings.affiliate","Booking partner tags"))}</h3>
       <div class="settings-subpanel context-panel">
         ${_ICON_INFO}
         <span>Optional partner/affiliate tags added to "Book with provider" links. Leave blank for plain provider links with no partner tracking tag. Provider links never collect card details inside TripWise.</span>

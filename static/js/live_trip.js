@@ -5,15 +5,16 @@
     return S._liveUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
 
   function renderLiveTripCard() {
     return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">Today &amp; Trip Watch</div>
-          <div class="muted review-sub">Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control.</div>
+          <div class="review-title">${_esc(_t("today.cardTitle","Today & Trip Watch"))}</div>
+          <div class="muted review-sub">${_esc(_t("today.cardSub","Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control."))}</div>
         </div>
-        <button type="button" class="btn small primary" id="todayOpenBtn" onclick="openTodayModal()">Open Today</button>
+        <button type="button" class="btn small primary" id="todayOpenBtn" onclick="openTodayModal()">${_esc(_t("today.open","Open Today"))}</button>
       </div>
     </div>`;
   }
@@ -121,13 +122,13 @@
     const rows = legs.map(l => `<div class="today-leg" data-testid="today-leg">
       <span class="today-leg-route">${_esc(l.fromName || 'Stop')} → ${_esc(l.toName || 'Next stop')}</span>
       <span class="muted today-meta">${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(l.distanceKm) : ((l.distanceKm || 0) + ' km'))} · ~${Math.round(Number(l.minutes) || 0)} min · ${_esc(l.mode || '')}</span>
-      <span class="today-alert-badge" title="${_esc(l.sourceLabel || '')}">${l.sourceType === 'live' ? 'Live' : 'Estimate'}</span>
+      <span class="today-alert-badge" title="${_esc(l.sourceLabel || '')}">${l.sourceType === 'live' ? _esc(_t("today.live","Live")) : _esc(_t("today.estimate","Estimate"))}</span>
     </div>`).join('');
     const summary = lp.liveCount
       ? `${lp.liveCount} live · ${lp.estimateCount} estimate`
-      : 'Estimates only — not live traffic or schedules';
+      : _esc(_t("today.estimatesOnly","Estimates only — not live traffic or schedules"));
     return `<div class="today-legs" data-testid="today-legs" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>Getting around today</strong><div class="muted today-meta">${_esc(summary)}${lp.mode ? ` · Mode: ${_esc(lp.mode)}` : ''}</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.gettingAround","Getting around today"))}</strong><div class="muted today-meta">${_esc(summary)}${lp.mode ? ` · Mode: ${_esc(lp.mode)}` : ''}</div></div></div>
       <div class="today-leg-list">${rows}</div>
       <div class="muted today-meta">Total ~${_esc(Math.round(Number(lp.totalMinutes) || 0))} min · ${_esc(typeof formatDistanceKm === 'function' ? formatDistanceKm(lp.totalKm || 0) : ((lp.totalKm || 0) + ' km'))}</div>
     </div>`;
@@ -141,12 +142,12 @@
     const flightLabel = (fs.airline ? fs.airline + ' ' : '') + (fs.flightNo || '') || 'Your flight';
     const cur = fs.set ? `<div class="muted today-meta" data-testid="flight-status-current">Current status: <strong>${_esc(labels[st] || st)}</strong>${fs.delayMin ? ` · ${_esc(fs.delayMin)} min` : ''}${fs.gate ? ` · Gate ${_esc(fs.gate)}` : ''}${fs.terminal ? ` · Terminal ${_esc(fs.terminal)}` : ''} · entered by you · updated ${_esc(String(fs.updatedAt || '').replace('T', ' ').replace('Z', ''))}</div>` : '<div class="muted today-meta" data-testid="flight-status-current">No flight status entered yet.</div>';
     const delayBanner = st === 'delayed'
-      ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight delayed by <strong>${_esc(fs.delayMin || 30)} min</strong>. Shift today's plans by this delay with extra buffer? <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">Re-plan this day</button></div>`
+      ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight delayed by <strong>${_esc(fs.delayMin || 30)} min</strong>. Shift today's plans by this delay with extra buffer? <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
       : (st === 'cancelled'
-        ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight marked <strong>cancelled</strong>. Check the airline, then re-plan the day or pick a recovery option below. <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">Re-plan this day</button></div>`
+        ? `<div class="today-delay-banner" data-testid="flight-delay-banner">Flight marked <strong>cancelled</strong>. Check the airline, then re-plan the day or pick a recovery option below. <button type="button" class="btn small" id="flightDelayReplanBtn" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelayReplan","Re-plan this day"))}</button></div>`
         : '');
     return `<div class="today-flight-status" data-testid="flight-status-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>Flight status — ${_esc(flightLabel)}</strong><div class="muted today-meta">Enter the status shown by the airline; this is saved as your own note, not a live airline feed.</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.flightStatusTitle","Flight status"))} — ${_esc(flightLabel)}</strong><div class="muted today-meta">Enter the status shown by the airline; this is saved as your own note, not a live airline feed.</div></div></div>
       ${cur}
       ${delayBanner}
       <div class="spend-quick" style="margin-top:6px">
@@ -157,7 +158,7 @@
         <input id="flightGate" type="text" maxlength="40" placeholder="Gate" value="${_esc(fs.gate || '')}" aria-label="Gate">
         <input id="flightTerminal" type="text" maxlength="40" placeholder="Terminal" value="${_esc(fs.terminal || '')}" aria-label="Terminal">
       </div>
-      <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">Save flight status</button><span class="muted today-meta">Also adds an in-app notification</span></div>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">${_esc(_t("today.saveFlightStatus","Save flight status"))}</button><span class="muted today-meta">Also adds an in-app notification</span></div>
     </div>`;
   }
 
@@ -165,9 +166,9 @@
     const u = ui();
     const note = (u.today && u.today.transitNote) || '';
     return `<div class="today-transit-note" data-testid="transit-note-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
-      <div class="today-watch-head"><div><strong>Transit note for this day</strong><div class="muted today-meta">Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only.</div></div></div>
+      <div class="today-watch-head"><div><strong>${_esc(_t("today.transitNoteTitle","Transit note for this day"))}</strong><div class="muted today-meta">Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only.</div></div></div>
       <textarea id="todayTransitNote" aria-label="Transit note for this day" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
-      <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">Save transit note</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">${_esc(_t("today.saveNote","Save transit note"))}</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
     </div>`;
   }
 
@@ -192,7 +193,7 @@
     if (!u.applied) return '';
     return `<div class="review-result proposal today-applied-banner" data-testid="today-applied-banner" style="margin:8px 0">
       <div class="review-result-title">${_esc(u.applied.label || 'Change applied')}</div>
-      <div class="replan-actions"><button type="button" class="btn small" id="todayUndoBtn" onclick="undoLiveChange()">Undo</button></div>
+      <div class="replan-actions"><button type="button" class="btn small" id="todayUndoBtn" onclick="undoLiveChange()">${_esc(_t("today.undo","Undo"))}</button></div>
     </div>`;
   }
 
@@ -286,8 +287,8 @@
       <div class="review-result-title">${_esc(p.summary || p.why || 'Proposed day change')}</div>
       ${rows}
       <div class="replan-actions">
-        <button type="button" class="btn small primary" id="dayReplanApply" onclick="applyDayReplan()">Apply day change</button>
-        <button type="button" class="btn small" onclick="discardDayReplan()">Discard</button>
+        <button type="button" class="btn small primary" id="dayReplanApply" onclick="applyDayReplan()">${_esc(_t("today.applyDay","Apply day change"))}</button>
+        <button type="button" class="btn small" onclick="discardDayReplan()">${_esc(_t("today.discard","Discard"))}</button>
       </div>
     </div>`;
   }
@@ -306,12 +307,12 @@
       ${_flightStatusHtml()}
       ${_transitNoteHtml()}
       <div class="today-change" data-testid="something-changed">
-        <div class="today-change-title">Something changed?</div>
+        <div class="today-change-title">${_esc(_t("today.somethingChanged","Something changed?"))}</div>
         <div class="replan-chips">
-          <button type="button" class="pill replan-chip" onclick="runDayReplan('rain')">Rain</button>
-          <button type="button" class="pill replan-chip" onclick="runDayReplan('flight_delay')">Flight delay</button>
-          <button type="button" class="pill replan-chip" onclick="runDayReplan('skip_walking')">Skip walking</button>
-          <button type="button" class="pill replan-chip" onclick="runDayReplan('cut_cost')">Cut today's cost</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('rain')">${_esc(_t("today.rain","Rain"))}</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('flight_delay')">${_esc(_t("today.flightDelay","Flight delay"))}</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('skip_walking')">${_esc(_t("today.skipWalking","Skip walking"))}</button>
+          <button type="button" class="pill replan-chip" onclick="runDayReplan('cut_cost')">${_esc(_t("today.cutCost","Cut today's cost"))}</button>
         </div>
         <div id="dayReplanStatus">${_proposalHtml()}</div>
       </div>

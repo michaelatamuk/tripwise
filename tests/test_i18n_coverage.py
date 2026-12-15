@@ -1,0 +1,54 @@
+"""P5-3 translation coverage invariants for the core Manage/Today/Tools/Planner flows."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_core_i18n_keys_exist_in_all_three_translated_catalogs():
+    js = _read("static/js/i18n.js")
+    keys = [
+        "tools.title", "tools.offlinePack", "tools.calendarSync", "tools.spend", "tools.optimize", "tools.multicity",
+        "today.cardTitle", "today.open", "today.modalTitle", "today.somethingChanged", "today.rain", "today.flightDelay",
+        "today.applyDay", "today.discard", "today.undo", "today.gettingAround", "today.estimatesOnly", "today.estimate",
+        "today.transitNoteTitle", "today.saveNote", "today.flightStatusTitle", "today.saveFlightStatus",
+        "optimizer.heading", "optimizer.intro", "optimizer.checkRoute", "optimizer.checkBudget", "optimizer.apply",
+        "mc.heading", "mc.intro", "mc.origin", "mc.tripType", "mc.round", "mc.openJaw", "mc.oneWay", "mc.returnCity",
+        "mc.city", "mc.from", "mc.to", "mc.addStay", "mc.check", "mc.save", "mc.feasible", "mc.season", "mc.crowds", "mc.carbon",
+        "handoff.title", "handoff.cta", "quotes.title", "quotes.refresh",
+        "settings.tripGroup", "settings.units", "settings.affiliate",
+    ]
+    for key in keys:
+        assert f'"{key}"' in js, f"missing key {key}"
+    for phrase in ("Инструменты поездки", "כלי הטיול", "旅行工具",
+                   "Оптимизировать план", "אופטימיזציית תוכנית", "优化计划",
+                   "Мульти-город", "תכנון רב-עירוני", "多城市计划",
+                   "Сегодня и наблюдение", "פתיחת היום", "打开今日"):
+        assert phrase in js, f"missing translation: {phrase}"
+    # all referenced keys exist in exactly 3 translated catalogs (ru/he/zh)
+    for key in ("tools.title", "today.cardTitle", "optimizer.heading", "mc.heading", "handoff.title", "quotes.title"):
+        assert js.count(f'"{key}"') >= 3, f"key not in all catalogs: {key}"
+
+
+def test_core_ui_files_use_translation_helper():
+    tools = _read("static/js/trip_tools.js")
+    assert 'T("tools.title","Trip Tools")' in tools and 'T("tools.offlinePack"' in tools and 'T("tools.multicity"' in tools
+    live = _read("static/js/live_trip.js")
+    assert '_t("today.cardTitle"' in live
+    assert '_t("today.somethingChanged"' in live and '_t("today.gettingAround"' in live
+    assert '_t("today.transitNoteTitle"' in live and '_t("today.saveFlightStatus"' in live
+    opt = _read("static/js/optimizer.js")
+    assert '_t("optimizer.intro"' in opt and '_t("optimizer.checkRoute"' in opt and '_t("optimizer.apply"' in opt
+    mc = _read("static/js/multicity.js")
+    assert '_t("mc.intro"' in mc and '_t("mc.feasible"' in mc and '_t("mc.season"' in mc
+    booking = _read("static/js/booking_links.js")
+    assert '_t("handoff.title"' in booking and '_t("handoff.cta"' in booking
+    quotes = _read("static/js/price_quotes.js")
+    assert '_t("quotes.title"' in quotes and '_t("quotes.refresh"' in quotes
+    idx = _read("static/index.html")
+    assert 'data-i18n="today.modalTitle"' in idx and 'data-i18n="optimizer.heading"' in idx and 'data-i18n="mc.heading"' in idx
+    settings = _read("static/js/settings_modal.js")
+    assert '_t("settings.tripGroup"' in settings and '_t("settings.units"' in settings

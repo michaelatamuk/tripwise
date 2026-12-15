@@ -11,23 +11,24 @@
   };
 
   function renderTripToolsCard() {
+    const T=(k,d)=>typeof i18nT==='function'?i18nT(k,d):d;
     return `<div class="card trip-tools-bar" id="tripToolsBar" data-testid="trip-tools-bar">
       <div class="review-head">
         <div class="review-head-text">
-          <div class="review-title">Trip Tools</div>
-          <div class="muted review-sub">Take the trip offline, add it to your calendar, track actual spend and manage your local travel preferences.</div>
+          <div class="review-title">${_esc(T("tools.title","Trip Tools"))}</div>
+          <div class="muted review-sub">${_esc(T("tools.sub","Take the trip offline, add it to your calendar, track actual spend and manage your local travel preferences."))}</div>
         </div>
       </div>
       <div class="trip-tools-actions">
-        <button type="button" class="btn small" id="offlinePackBtn" onclick="downloadOfflinePack()">Download Offline Pack</button>
-        <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">Add to Calendar (.ics)</button>
-        <button type="button" class="btn small" id="calendarSyncBtn" onclick="openCalendarSync()">Calendar sync</button>
-        <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">Spend Tracker</button>
-        <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">For You · Memory</button>
-        <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">Save a memory</button>
+        <button type="button" class="btn small" id="offlinePackBtn" onclick="downloadOfflinePack()">${_esc(T("tools.offlinePack","Download Offline Pack"))}</button>
+        <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">${_esc(T("tools.addCalendar","Add to Calendar (.ics)"))}</button>
+        <button type="button" class="btn small" id="calendarSyncBtn" onclick="openCalendarSync()">${_esc(T("tools.calendarSync","Calendar sync"))}</button>
+        <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">${_esc(T("tools.spend","Spend Tracker"))}</button>
+        <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">${_esc(T("tools.memory","For You — Memory"))}</button>
+        <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">${_esc(T("tools.saveMemory","Save a memory"))}</button>
         <button type="button" class="btn small" id="feedbackOpenBtn" onclick="openFeedbackModal()">${_esc(typeof i18nT==='function'?i18nT('feedback.button','Send feedback'):'Send feedback')}</button>
-        <button type="button" class="btn small" id="optimizerOpenBtn" onclick="openOptimizerModal()">Optimize plan</button>
-        <button type="button" class="btn small" id="multicityOpenBtn" onclick="openMulticityModal()">Multi-city plan</button>
+        <button type="button" class="btn small" id="optimizerOpenBtn" onclick="openOptimizerModal()">${_esc(T("tools.optimize","Optimize plan"))}</button>
+        <button type="button" class="btn small" id="multicityOpenBtn" onclick="openMulticityModal()">${_esc(T("tools.multicity","Multi-city plan"))}</button>
       </div>
     </div>`;
   }
