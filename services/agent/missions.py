@@ -1,0 +1,168 @@
+"""Agent mission storage and dispatch (TW 4.0 M1.5/M1.7 start)."""
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Any
+
+from services import clock, store
+from services.errors import NotFoundError, TripWiseError
+from services.agent import config as agent_config, events as events_service, workflows
+
+KINDS = (
+    "plan_trip", "edit_trip", "watch_weather", "watch_trip_event",
+    "today_briefing", "reflow_day", "calendar_update", "memory_proposal",
+)
+DEFAULT_LIMITS = {"maxSteps": 6, "maxToolCalls": 8, "maxSeconds": 30, "maxModelCalls": 1}
+DEFAULT_SCHEDULE = {"mode": "manual", "everySeconds": None}
+DEFAULT_TITLES = {
+    "plan_trip": "Plan this trip",
+    "edit_trip": "Edit trip",
+    "watch_weather": "Watch weather",
+    "watch_trip_event": "Watch trip events",
+    "today_briefing": "Today briefing",
+    "reflow_day": "Re-plan a day",
+    "calendar_update": "Update calendar",
+    "memory_proposal": "Suggest a travel memory",
+}
+
+
+def _uid() -> str:
+    return "msn_" + uuid.uuid4().hex[:20]
+
+
+def _row_to_mission(row: Any) -> dict[str, Any]:
+    return {
+        "schemaVersion": "1.0",
+        "id": row["id"],
+        "tripId": row["trip_id"],
+        "kind": row["kind"],
+        "title": row["title"],
+        "status": row["status"],
+        "goal": json.loads(row["goal_json"] or "{}"),
+        "schedule": json.loads(row["schedule_json"] or "{}"),
+        "budget": json.loads(row["budget_json"] or "{}"),
+        "createdBy": row["created_by"],
+        "createdAuthMode": row["created_auth_mode"],
+        "lastRunAt": row["last_run_at"],
+        "nextRunAt": row["next_run_at"],
+        "createdAt": row["created_at"],
+        "updatedAt": row["updated_at"],
+    }
+
+
+def _get_row(mission_id: str):
+    store.init_db()
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        raise NotFoundError("Mission not found")
+    return row
+
+
+def get_mission(mission_id: str) -> dict[str, Any]:
+    return _row_to_mission(_get_row(mission_id))
+
+
+def list_missions(trip_id: str) -> list[dict[str, Any]]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    conn = store.connect()
+    try:
+        rows = conn.execute("SELECT * FROM agent_missions WHERE trip_id=? ORDER BY created_at DESC", (trip_id,)).fetchall()
+    finally:
+        conn.close()
+    return [_row_to_mission(r) for r in rows]
+
+
+def _capability_for(kind: str, enabled: bool, auth_mode: str) -> dict[str, Any]:
+    caps = agent_config.build_capabilities(enabled, auth_mode)["capabilities"]
+    return caps.get(kind) or {"state": "disabled", "reason": "Unknown mission kind", "reasonKey": "agent.reason.unknownKind"}
+
+
+def create_mission(trip_id: str, *, kind: str, goal: dict[str, Any] | None = None,
+                   title: str | None = None, schedule: dict[str, Any] | None = None,
+                   budget: dict[str, Any] | None = None,
+                   actor: str | None = None, auth_mode: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    store.get_trip_state(trip_id)
+    if kind not in KINDS:
+        raise TripWiseError("Unknown mission kind", code="invalid_request", status_code=422)
+    mode = auth_mode or "local_anonymous"
+    enabled = agent_config.agent_enabled_for(mode)
+    cap = _capability_for(kind, enabled, mode)
+    if cap.get("state") not in ("enabled", "sample_only", "enabled_setup", "shadow"):
+        raise TripWiseError(cap.get("reason") or "This mission is not available here.",
+                            code="capability_unavailable", status_code=409,
+                            details={"kind": kind, "reasonKey": cap.get("reasonKey"), "reason": cap.get("reason")})
+    schedule = schedule if isinstance(schedule, dict) else dict(DEFAULT_SCHEDULE)
+    if schedule.get("mode") not in (None, "manual", "while_open", "interval"):
+        raise TripWiseError("schedule.mode must be manual, while_open or interval", code="invalid_request", status_code=422)
+    if schedule.get("everySeconds") is not None:
+        if isinstance(schedule.get("everySeconds"), bool) or not isinstance(schedule.get("everySeconds"), int) or schedule["everySeconds"] < 300:
+            raise TripWiseError("schedule.everySeconds must be at least 300", code="invalid_request", status_code=422)
+    merged_budget = dict(DEFAULT_LIMITS)
+    if isinstance(budget, dict):
+        for key in DEFAULT_LIMITS:
+            if key in budget and budget[key] is not None:
+                if isinstance(budget[key], bool) or not isinstance(budget[key], int):
+                    raise TripWiseError(f"budget.{key} must be a whole number", code="invalid_request", status_code=422)
+                merged_budget[key] = max(0, budget[key])
+    goal = goal if isinstance(goal, dict) else {}
+    title = (title or DEFAULT_TITLES[kind]).strip()[:160] or DEFAULT_TITLES[kind]
+    mission_id = _uid()
+    now = clock.iso()
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO agent_missions(id, trip_id, kind, title, status, goal_json, schedule_json, budget_json, "
+            "created_by, created_auth_mode, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (mission_id, trip_id, kind, title, "active", json.dumps(goal, ensure_ascii=False),
+             json.dumps(schedule, ensure_ascii=False), json.dumps(merged_budget, ensure_ascii=False),
+             actor, mode, now, now),
+        )
+        row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
+    out = _row_to_mission(row)
+    try:
+        events_service.append_event(trip_id, "mission.updated", {"missionId": mission_id, "status": "active"})
+    except Exception:
+        pass
+    return out
+
+
+def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _get_row(mission_id)
+    mission = _row_to_mission(row)
+    trip_id = mission["tripId"]
+    kind = mission["kind"]
+    goal = mission.get("goal") or {}
+    common = {"actor": actor, "auth_mode": mission.get("createdAuthMode"), "mission_id": mission_id}
+    if kind == "edit_trip":
+        instruction = str(goal.get("instruction") or goal.get("text") or "").strip()
+        if not instruction:
+            raise TripWiseError("Mission goal needs an instruction", code="invalid_request", status_code=422)
+        res = workflows.run_edit_trip(trip_id, instruction, **common)
+    elif kind == "watch_weather":
+        threshold = float(goal.get("threshold") if goal.get("threshold") is not None else 0.4)
+        day_index = goal.get("dayIndex")
+        res = workflows.run_watch_weather(trip_id, threshold=threshold,
+                                          day_index=int(day_index) if day_index is not None else None, **common)
+    elif kind == "today_briefing":
+        res = workflows.run_today_briefing(trip_id, demo_day=goal.get("demoDay"),
+                                           demo_time=goal.get("demoTime"), **common)
+    else:
+        raise TripWiseError("This mission workflow is not available yet.", code="not_implemented", status_code=501)
+    now = clock.iso()
+    with store.tx() as conn:
+        conn.execute("UPDATE agent_missions SET last_run_at=?, updated_at=? WHERE id=?", (now, now, mission_id))
+        row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
+    try:
+        events_service.append_event(trip_id, "mission.updated", {
+            "missionId": mission_id, "status": "active", "lastRunAt": now,
+        })
+    except Exception:
+        pass
+    return {**res, "mission": _row_to_mission(row)}

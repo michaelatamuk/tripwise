@@ -1,0 +1,196 @@
+"""TW 4.0 missions API, deterministic workflows, weather watch and agent events tests."""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import sample_v2, store, watch_service
+from services.agent import proposals as proposal_service
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_DB", str(tmp_path / "tripwise.db"))
+    monkeypatch.setenv("TRIPWISE_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:00Z")
+    monkeypatch.setenv("TRIPWISE_DISABLE_WATCH_POLLER", "1")
+    monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")
+    monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    for key in ("OPENJIUWEN_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    store.init_db()
+    return tmp_path
+
+
+@pytest.fixture()
+def client(env):
+    from main import app
+    with TestClient(app) as c:
+        yield c
+
+
+def _sample_trip(trip_id="t_missions"):
+    store.create_trip(sample_v2.build_sample_state(trip_id), label="Created", source="manual")
+    return trip_id
+
+
+def _rain_forecast(trip_id, force=False):
+    state = store.get_trip_state(trip_id)
+    # pick the day with Park Güell so the deterministic rain reflow can apply
+    target = None
+    for i, d in enumerate((state.get("itinerary") or {}).get("days") or []):
+        if any("park güell" in (it.get("activity") or "").lower() for it in (d.get("items") or [])):
+            target = d.get("date")
+            break
+    days = []
+    for d in (state.get("itinerary") or {}).get("days") or []:
+        days.append({"date": d.get("date"), "precipProbability": 0.7 if d.get("date") == target else 0.1,
+                     "weatherCode": 61 if d.get("date") == target else 1, "maxTemp": 21, "minTemp": 14})
+    return {"status": "ok", "provider": "Open-Meteo", "fetchedAt": "2027-06-05T10:00:00Z",
+            "source": "live_forecast", "forecastEligible": True, "forecastStatus": "ok",
+            "days": days, "summary": f"70% precipitation on {target}", "peakDate": target, "peakProbability": 0.7}
+
+
+def test_edit_mission_api_creates_proposal_runs_and_events(client):
+    tid = _sample_trip("t_mission_edit")
+    r = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "edit_trip",
+        "goal": {"instruction": "Swap hotel to a boutique under $420/night"},
+    })
+    assert r.status_code == 200
+    mission = r.json()["mission"]
+    assert mission["id"].startswith("msn_") and mission["status"] == "active"
+    assert mission["budget"]["maxSteps"] == 6
+
+    lst = client.get(f"/api/trips/{tid}/agent/missions")
+    assert lst.status_code == 200 and len(lst.json()["missions"]) == 1
+
+    rr = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr.status_code == 200
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    run = data["run"]
+    assert prop["status"] == "pending" and run["status"] == "done"
+    assert data["mission"]["lastRunAt"]
+    # no mutation before approval
+    assert store.get_trip_state(tid)["selections"]["hotel"]["name"] == "Hotel Arts Barcelona"
+
+    # run API trace
+    gr = client.get(f"/api/agent/runs/{run['runId']}")
+    assert gr.status_code == 200
+    assert gr.json()["run"]["workflow"] == "edit_trip_v1"
+    assert any(c["tool"] == "get_trip" for c in gr.json()["run"]["toolCallsList"])
+
+    # events persisted + polling cursor
+    ev = client.get(f"/api/trips/{tid}/agent/events?afterSeq=0")
+    assert ev.status_code == 200
+    body = ev.json()
+    types = [e["type"] for e in body["events"]]
+    assert "proposal.created" in types and "run.done" in types
+    assert [e["seq"] for e in body["events"]] == sorted(e["seq"] for e in body["events"])
+    last_seq = body["latestSeq"]
+    ev2 = client.get(f"/api/trips/{tid}/agent/events?afterSeq={last_seq}")
+    assert ev2.json()["events"] == []
+
+    # approve emits proposal.resolved and increments seq
+    ap = client.post(f"/api/agent/proposals/{prop['id']}/approve", json={
+        "previewHash": prop["previewHash"], "baseRevisionSeq": prop["baseRevisionSeq"], "idempotencyKey": "k",
+    })
+    assert ap.status_code == 200
+    ev3 = client.get(f"/api/trips/{tid}/agent/events?afterSeq={last_seq}").json()
+    assert any(e["type"] == "proposal.resolved" for e in ev3["events"])
+    assert store.get_trip_state(tid)["selections"]["hotel"]["name"] == "Casa Fuster Hotel"
+
+
+def test_weather_watch_mission_rain_creates_verified_reflow_proposal(client, monkeypatch):
+    tid = _sample_trip("t_mission_rain")
+    monkeypatch.setattr(watch_service, "get_live_forecast", _rain_forecast)
+    r = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "watch_weather", "goal": {"threshold": 0.4},
+    })
+    assert r.status_code == 200
+    mission = r.json()["mission"]
+    rr = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr.status_code == 200
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "day_reflow" and prop["status"] == "pending"
+    assert prop["confidence"] == "high"
+    assert prop["evidenceIds"]
+    assert "rain" in prop["title"].lower() or "rain" in prop["summary"].lower()
+    assert data["rainDay"] in prop["summary"] or data["rainDay"] in prop["diff"].get("after", {}).get("title", "")
+    # live weather evidence attached and not invented
+    from services.agent import evidence as evidence_service
+    ev = evidence_service.get_evidence(tid, prop["evidenceIds"][0])
+    assert ev["sourceType"] == "live" and "open-meteo" in ev["sourceUrl"]
+    # trip untouched before approval
+    state = store.get_trip_state(tid)
+    activities = [it.get("activity") for d in state["itinerary"]["days"] for it in d["items"]]
+    assert any("Park Güell" in (a or "") for a in activities)
+    # approve changes the rainy day (Park Güell -> indoor alternative) with new revision
+    ap = proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                            base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    state2 = store.get_trip_state(tid)
+    activities2 = [it.get("activity") for d in state2["itinerary"]["days"] for it in d["items"]]
+    assert "Casa Batlló visit" in activities2
+    assert state2["revisionSeq"] == 2
+
+
+def test_weather_watch_no_rain_and_unavailable(client, monkeypatch):
+    tid = _sample_trip("t_mission_dry")
+    monkeypatch.setattr(watch_service, "get_live_forecast", lambda trip_id, force=False: {
+        "status": "ok", "provider": "Open-Meteo", "fetchedAt": "2027-06-05T10:00:00Z",
+        "forecastEligible": True, "days": [
+            {"date": "2027-06-12", "precipProbability": 0.05, "maxTemp": 24, "minTemp": 15},
+            {"date": "2027-06-13", "precipProbability": 0.1, "maxTemp": 24, "minTemp": 15},
+        ], "summary": "Low rain risk", "peakProbability": 0.1,
+    })
+    mission = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "watch_weather"}).json()["mission"]
+    rr = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr.status_code == 200
+    data = rr.json()
+    assert data["status"] == "no_proposal" and data["proposal"] is None
+    assert "rain probability" in data["reason"].lower()
+    assert store.get_trip_state(tid)["revisionSeq"] == 1
+
+    monkeypatch.setattr(watch_service, "get_live_forecast", lambda trip_id, force=False: {
+        "status": "unavailable", "reason": "network_error", "forecastEligible": True,
+        "summary": "Live forecast unavailable — check connection", "days": [],
+    })
+    rr2 = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr2.status_code == 200 and rr2.json()["status"] == "no_proposal"
+    assert "unavailable" in rr2.json()["reason"].lower()
+
+
+def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
+    tid = _sample_trip("t_mission_today")
+    mission = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
+    }).json()["mission"]
+    rr = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr.status_code == 200
+    body = rr.json()
+    assert body["status"] == "briefing"
+    briefing = body["briefing"]
+    assert briefing["dayNumber"] == 1 and briefing["next"] is not None
+    assert "remainingBudget" in briefing
+    assert store.get_trip_state(tid)["revisionSeq"] == 1
+
+    # unavailable mission kind returns capability error before creating anything
+    monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "0")
+    r = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "edit_trip", "goal": {"instruction": "x"}})
+    assert r.status_code in (403, 409)
+    assert r.json()["error"]["code"] in ("agent_disabled", "capability_unavailable")
+
+    # unsupported implemented-later kind returns clear not_implemented on run
+    monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")
+    m2 = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "plan_trip", "goal": {"text": "x"}}).json()["mission"]
+    rr2 = client.post(f"/api/agent/missions/{m2['id']}/run", json={})
+    assert rr2.status_code == 501 and rr2.json()["error"]["code"] == "not_implemented"

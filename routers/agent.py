@@ -1,4 +1,4 @@
-"""TW 4.0 agent foundation APIs: capabilities, trip brief and verified proposals."""
+"""TW 4.0 agent foundation APIs: capabilities, brief, proposals, missions, runs and events."""
 from __future__ import annotations
 
 from typing import Any
@@ -7,7 +7,10 @@ from fastapi import APIRouter, Body, Request
 
 from services import store
 from services.errors import TripWiseError
-from services.agent import access, brief as brief_service, config, proposals as proposal_service
+from services.agent import (
+    access, brief as brief_service, config, events as events_service,
+    missions as mission_service, proposals as proposal_service, workflows,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -60,14 +63,13 @@ def approve_agent_proposal(proposal_id: str, request: Request, body: dict[str, A
     actor = access.require_trip_access(existing["tripId"], request, write=True, allow_disabled=False)
     if not body.get("previewHash") or body.get("baseRevisionSeq") is None:
         raise TripWiseError("previewHash and baseRevisionSeq are required", code="invalid_request", status_code=422)
-    res = proposal_service.approve_proposal(
+    return proposal_service.approve_proposal(
         proposal_id,
         preview_hash=str(body.get("previewHash")),
         base_revision_seq=int(body.get("baseRevisionSeq")),
         idempotency_key=body.get("idempotencyKey"),
         actor=_actor_id(actor),
     )
-    return res
 
 
 @router.post("/agent/proposals/{proposal_id}/reject")
@@ -84,3 +86,50 @@ def undo_agent_proposal(proposal_id: str, request: Request, body: dict[str, Any]
     existing = proposal_service.get_proposal(proposal_id)
     actor = access.require_trip_access(existing["tripId"], request, write=True, allow_disabled=False)
     return proposal_service.undo_proposal(proposal_id, idempotency_key=body.get("idempotencyKey"), actor=_actor_id(actor))
+
+
+@router.post("/trips/{trip_id}/agent/missions")
+def create_agent_mission(trip_id: str, request: Request, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, allow_disabled=False)
+    mission = mission_service.create_mission(
+        trip_id,
+        kind=body.get("kind"),
+        goal=body.get("goal"),
+        title=body.get("title"),
+        schedule=body.get("schedule"),
+        budget=body.get("budget"),
+        actor=_actor_id(actor),
+        auth_mode=actor.get("authMode"),
+    )
+    return {"mission": mission}
+
+
+@router.get("/trips/{trip_id}/agent/missions")
+def list_agent_missions(trip_id: str, request: Request):
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    return {"missions": mission_service.list_missions(trip_id)}
+
+
+@router.post("/agent/missions/{mission_id}/run")
+def run_agent_mission(mission_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    mission = mission_service.get_mission(mission_id)
+    actor = access.require_trip_access(mission["tripId"], request, write=True, allow_disabled=False)
+    return mission_service.run_mission(mission_id, actor=_actor_id(actor))
+
+
+@router.get("/agent/runs/{run_id}")
+def get_agent_run(run_id: str, request: Request):
+    store.init_db()
+    run = workflows.get_run(run_id)
+    access.require_trip_access(run["tripId"], request)
+    return {"run": run}
+
+
+@router.get("/trips/{trip_id}/agent/events")
+def get_agent_events(trip_id: str, request: Request, afterSeq: int = 0, limit: int = 100):
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    return events_service.list_events(trip_id, after_seq=afterSeq, limit=limit)

@@ -9,6 +9,7 @@ from typing import Any
 from services import clock, patch_engine, store
 from services.errors import NotFoundError, TripWiseError
 from services.agent import evidence as evidence_service
+from services.agent import events as events_service
 from services.agent import verifier
 
 SCHEMA_VERSION = "1.0"
@@ -155,6 +156,9 @@ def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[s
         row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
     out = _row_to_proposal(row)
     out["deduped"] = False
+    events_service.append_event(trip_id, "proposal.created", {
+        "proposalId": out["id"], "status": out["status"], "kind": out["kind"], "previewHash": out["previewHash"],
+    })
     return out
 
 
@@ -231,6 +235,9 @@ def approve_proposal(proposal_id: str, *, preview_hash: str | None = None,
             (now, actor, applied["revisionId"], proposal_id),
         )
         row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    events_service.append_event(row["trip_id"], "proposal.resolved", {
+        "proposalId": proposal_id, "status": "approved", "revisionId": applied["revisionId"],
+    })
     return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
             "revisionId": applied["revisionId"], "revisionSeq": applied["revisionSeq"],
             "trip": applied["trip"], "diff": applied["diff"]}
@@ -247,6 +254,9 @@ def reject_proposal(proposal_id: str, *, reason: str | None = None, actor: str |
             (clock.iso(), actor, (reason or "")[:500], proposal_id),
         )
         row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    events_service.append_event(row["trip_id"], "proposal.resolved", {
+        "proposalId": proposal_id, "status": "rejected",
+    })
     return {"status": "rejected", "proposal": _row_to_proposal(row)}
 
 
@@ -276,5 +286,8 @@ def undo_proposal(proposal_id: str, *, idempotency_key: str | None = None, actor
         raise TripWiseError("Trip changed after this proposal was applied", code="undo_conflict", status_code=409,
                             details={"currentRevisionSeq": current_seq, "appliedRevisionSeq": int(applied_rev["seq"])})
     restored = store.restore_revision(trip_id, prev["id"], base_revision_seq=current_seq)
+    events_service.append_event(trip_id, "proposal.updated", {
+        "proposalId": proposal_id, "status": "undone", "revisionSeq": restored["revision"]["seq"],
+    })
     return {"status": "undone", "proposal": _row_to_proposal(row), "revisionSeq": restored["revision"]["seq"],
             "trip": restored["trip"]}
