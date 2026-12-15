@@ -62,7 +62,7 @@ function renderStepper(){
     const active=activeStage===st.id && !onManage;
     const canGo=st.can && !active;
     const done=!active && ((st.id==="brief"&&reachable>=3)||(st.id==="plan"&&reachable>=9));
-    const cls="step step-stage stage-"+st.id+(active?" active":"")+(done?" done":"")+(canGo?"":" disabled");
+    const cls="step step-stage stage-"+st.id+(active?" active":"")+(done?" done":"")+(!active&&!st.can?" disabled":"");
     const attrs=active?'aria-current="step"':"";
     const click=canGo?`onclick="setPhase(${st.target})"`:"";
     const action=canGo?"button":"div";
