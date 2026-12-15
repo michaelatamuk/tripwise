@@ -27,11 +27,19 @@ function render(){
   renderContextBar();
   updateModeBadge();
   const app=document.getElementById("app");
+  const inPlan=S.phase>=3&&S.phase<=8;
   app.classList.toggle("brief-stage", S.phase<=2);
+  app.classList.toggle("wizard-stage", S.phase<=8);
+  app.classList.toggle("plan-stage", inPlan);
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
-  const stageBar=S.phase<=2&&typeof renderBriefProgress==="function"?renderBriefProgress()
-    :(S.phase>=3&&S.phase<=8&&typeof renderPlanSubtabs==="function"?renderPlanSubtabs():"");
-  app.innerHTML=msgs()+banner+stageBar+renderCurrent();
+  let bodyHtml;
+  if(inPlan&&typeof renderPlanSubtabs==="function"){
+    bodyHtml=`<div class="plan-stage-layout">${renderPlanSubtabs()}<div class="plan-stage-content">${renderCurrent()}</div></div>`;
+  }else{
+    const stageBar=S.phase<=2&&typeof renderBriefProgress==="function"?renderBriefProgress():"";
+    bodyHtml=stageBar+renderCurrent();
+  }
+  app.innerHTML=msgs()+banner+bodyHtml;
   bindInputs();
   const onSummary=PHASES[S.phase].id==="summary";
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();

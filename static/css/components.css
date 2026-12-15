@@ -471,21 +471,21 @@
 .step-extra-mark{color:var(--gold);font-size:11px;line-height:1}
 /* 3-stage top navigation (Brief / Plan / Your trip + Edit extra card) */
 .stepper{align-items:stretch}
-.stepper .step-stage{flex:1 1 0;min-width:0;justify-content:flex-start;gap:8px;padding:7px 12px;border-radius:14px;border:1px solid var(--border-strong);background:rgba(255,255,255,.045);color:var(--fg);white-space:normal;text-align:left;font-size:13px;min-height:48px}
+.stepper .step-stage{flex:1 1 0;min-width:0;justify-content:flex-start;gap:8px;padding:5px 11px;border-radius:13px;border:1px solid var(--border-strong);background:rgba(255,255,255,.045);color:var(--fg);white-space:normal;text-align:left;font-size:13px;min-height:44px}
 .stepper .step-stage:hover{border-color:var(--border-strong);background:rgba(255,255,255,.075);transform:translateY(-1px)}
 .stepper .step-stage.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 8px 20px -12px rgba(231,111,81,.9)}
 .stepper .step-stage.done{background:rgba(255,255,255,.05);color:var(--fg);border-color:var(--border-strong);cursor:pointer}
 .stepper .step-stage.done .stage-icon{color:var(--accent2);border-color:rgba(87,199,184,.4)}
 .stepper .step-stage.disabled{opacity:1;cursor:default;color:var(--fg);background:rgba(255,255,255,.035);border-color:var(--border)}
 .stepper .step-stage.disabled .stage-icon{color:var(--gold);opacity:.9}
-.stage-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;border:1px solid var(--border);color:var(--gold);background:rgba(255,255,255,.04)}
+.stage-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;border:1px solid var(--border);color:var(--gold);background:rgba(255,255,255,.04)}
 .stage-icon svg{width:15px;height:15px}
 .step-stage.active .stage-icon{color:var(--accent-ink);border-color:rgba(18,13,10,.2);background:rgba(18,13,10,.08)}
 .stage-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .stage-title{font-weight:700;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stage-sub{font-size:11.5px;line-height:1.3;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .step-stage.active .stage-sub{color:rgba(28,15,11,.72)}
-.stepper .step-extra{flex:none;align-self:center;min-height:44px}
+.stepper .step-extra{flex:none;align-self:center;min-height:42px}
 .stepper .step-check{margin-inline-start:2px}
 /* Brief sub-step progress + Plan section subtabs */
 .brief-progress{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin-bottom:12px}
@@ -495,22 +495,33 @@
 .brief-dot svg{width:12px;height:12px}
 .brief-dot.active{background:var(--accent2);border-color:var(--accent2);color:#0b1412}
 .brief-dot.done{background:rgba(87,199,184,.16);border-color:rgba(87,199,184,.52);color:var(--accent2)}
-.plan-subtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px;margin-bottom:4px;scroll-snap-type:x proximity;max-width:100%}
+.plan-stage-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:start}
+.plan-stage-content{min-width:0}
+.plan-subtabs{display:flex;flex-direction:column;gap:4px;overflow:visible;padding:6px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.02);position:sticky;top:12px;max-width:100%}
 .plan-subtabs::-webkit-scrollbar{display:none}
-.plan-subtab{appearance:none;display:inline-flex;align-items:center;gap:5px;flex:none;min-height:40px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.025);color:var(--fg-dim);font:600 12.5px/1.2 'DM Sans','Segoe UI',system-ui,sans-serif;white-space:nowrap;scroll-snap-align:center}
-.plan-subtab .plan-subtab-icon{display:inline-flex;align-items:center}
+.plan-subtab{appearance:none;display:flex;align-items:center;gap:7px;width:100%;box-sizing:border-box;flex:none;min-height:38px;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--fg-dim);font:600 12.5px/1.25 'DM Sans','Segoe UI',system-ui,sans-serif;white-space:nowrap;text-align:left;scroll-snap-align:center}
+.plan-subtab .plan-subtab-icon{display:inline-flex;align-items:center;flex:none}
 .plan-subtab svg{width:14px;height:14px}
 .plan-subtab.clickable{cursor:pointer}
 .plan-subtab.clickable:hover{border-color:var(--border-strong);color:var(--fg);background:rgba(255,255,255,.05)}
 .plan-subtab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.plan-subtab.done{color:var(--fg);border-color:rgba(87,199,184,.32)}
+.plan-subtab.done{color:var(--fg);border-color:rgba(87,199,184,.25);background:rgba(87,199,184,.05)}
 .plan-subtab.done .plan-subtab-icon{color:var(--accent2)}
+.plan-subtab.active .plan-subtab-icon{color:var(--accent-ink)}
+[dir="rtl"] .plan-subtab{text-align:right}
 .budget-sections{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px;align-items:stretch}
 .budget-section{display:flex;flex-direction:column;gap:10px;border:1px solid var(--border);background:rgba(255,255,255,.02);border-radius:14px;padding:12px 14px}
 .budget-section-title{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-dim)}
 .budget-section-title svg{width:14px;height:14px;color:var(--accent2)}
-#app.brief-stage .btn-row{position:sticky;bottom:6px;z-index:6;margin-top:0;padding:10px 0 6px;background:linear-gradient(to top,var(--bg) 72%,rgba(11,12,16,0));border-radius:0 0 12px 12px}
-@media (max-width:900px){.budget-sections{grid-template-columns:1fr}}
+#app.wizard-stage .btn-row{position:sticky;bottom:6px;z-index:6;margin-top:0;padding:10px 0 6px;background:linear-gradient(to top,var(--bg) 72%,rgba(11,12,16,0));border-radius:0 0 12px 12px}
+@media (max-width:900px){
+  .budget-sections{grid-template-columns:1fr}
+  .plan-stage-layout{display:flex;flex-direction:column;gap:8px}
+  .plan-subtabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;padding:0 0 4px;border:0;background:transparent;position:static;border-radius:0;scroll-snap-type:x proximity}
+  .plan-subtab{width:auto;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.025);scroll-snap-align:center}
+  .plan-subtab.done{border-color:rgba(87,199,184,.32)}
+  .plan-subtab.active{border-color:var(--accent)}
+}
 @media (max-width:640px){
   .stepper .step-stage{padding:6px 7px;gap:5px;min-height:44px}
   .stepper .step-stage .stage-sub{display:none}

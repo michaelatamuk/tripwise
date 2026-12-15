@@ -68,7 +68,7 @@ function renderStepper(){
     const action=canGo?"button":"div";
     const type=canGo?'type="button"':"";
     const check=done?`<span class="step-check">${icon("check")}</span>`:"";
-    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" ${attrs} ${click}><span class="stage-icon">${icon(st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span><span class="stage-sub">${esc(st.sub)}</span></span>${check}</${action}>`;
+    return `<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(st.label)}" ${attrs} ${click}><span class="stage-icon">${icon(st.icon)}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${check}</${action}>`;
   }).join("");
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const fullEditLabel=esc(t("summary.editTrip","Edit trip"));
