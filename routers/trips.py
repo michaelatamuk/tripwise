@@ -1091,3 +1091,63 @@ def post_push_test(trip_id: str, body: dict[str, Any] = Body(default_factory=dic
     message = str(body.get("body") or "Web Push is working — this test alert came from Settings.")
     res = push_service.send_to_trip(trip_id, title, message, "/")
     return res
+
+
+@router.get("/trips/{trip_id}/calendar-token")
+def get_calendar_token(trip_id: str):
+    from services import calendar_service
+    token = calendar_service.ensure_feed_token(trip_id)
+    return {"token": token, "path": f"/api/calendar/{token}.ics"}
+
+
+@router.post("/trips/{trip_id}/calendar-token/rotate")
+def rotate_calendar_token(trip_id: str):
+    from services import calendar_service
+    token = calendar_service.rotate_feed_token(trip_id)
+    return {"token": token, "path": f"/api/calendar/{token}.ics"}
+
+
+@router.get("/calendar/{token}.ics")
+def calendar_feed(token: str):
+    from fastapi.responses import Response
+    from services import calendar_service, offline_pack_service
+    trip_id = calendar_service.resolve_feed_token(token)
+    if not trip_id:
+        raise TripWiseError("Unknown calendar link", code="not_found", status_code=404)
+    ics = offline_pack_service.generate_ics(trip_id)
+    return Response(ics, media_type="text/calendar; charset=utf-8", headers={
+        "Content-Disposition": f'inline; filename="tripwise-{trip_id}.ics"',
+        "Cache-Control": "max-age=300",
+    })
+
+
+@router.get("/trips/{trip_id}/calendar/matches")
+def get_calendar_matches(trip_id: str, status: Optional[str] = None):
+    from services import calendar_service
+    store.init_db()
+    store.get_trip_state(trip_id)
+    return {"matches": calendar_service.list_matches(trip_id, status)}
+
+
+@router.post("/trips/{trip_id}/calendar/import")
+def post_calendar_import(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import calendar_service
+    body = body or {}
+    return calendar_service.import_ics(trip_id, str(body.get("icsText") or body.get("text") or ""))
+
+
+@router.post("/trips/{trip_id}/calendar/matches/{match_id}/apply")
+def post_calendar_match_apply(trip_id: str, match_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import calendar_service
+    body = body or {}
+    return calendar_service.apply_match(
+        trip_id, match_id,
+        base_revision_seq=body.get("baseRevisionSeq"),
+        legacy_snapshot=body.get("legacySnapshot"),
+    )
+
+
+@router.post("/trips/{trip_id}/calendar/matches/{match_id}/dismiss")
+def post_calendar_match_dismiss(trip_id: str, match_id: str):
+    from services import calendar_service
+    return calendar_service.dismiss_match(trip_id, match_id)

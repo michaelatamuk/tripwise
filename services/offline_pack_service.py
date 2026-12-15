@@ -276,7 +276,14 @@ def generate_ics(trip_id: str) -> str:
     store.init_db()
     state = store.get_trip_state(trip_id)
     stamp = clock.now().strftime("%Y%m%dT%H%M%SZ")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TripWise//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
+    cal_title = state.get("title") or "TripWise trip"
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TripWise//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{_ics_escape(cal_title)}",
+        f"X-WR-CALDESC:{_ics_escape('TripWise itinerary - read-only trip calendar')}",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+        "X-PUBLISHED-TTL:PT6H",
+    ]
     events = []
     days = (state.get("itinerary") or {}).get("days") or []
     for di, day in enumerate(days):

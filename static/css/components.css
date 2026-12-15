@@ -462,3 +462,13 @@
 .settings-form-grid input{min-height:40px;padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);color:var(--fg);font:500 13px/1.4 'DM Sans','Segoe UI',system-ui,sans-serif;box-sizing:border-box;width:100%}
 .settings-test-result{font-size:12px;line-height:1.45;margin-top:4px;min-height:16px}
 @media (max-width:560px){.settings-form-grid{grid-template-columns:1fr}}
+
+/* Calendar sync modal */
+.calendar-sync-modal { padding: 14px 18px 20px; }
+.cal-matches { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cal-match { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: rgba(255,255,255,.02); }
+.cal-match-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; font-size: 13px; }
+.cal-match-head .muted { font-size: 12px; }
+.cal-match-changes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
+.cal-change-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cal-change-label { font-weight: 600; margin-right: 4px; }

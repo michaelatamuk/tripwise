@@ -199,6 +199,27 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   last_error TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_push_sub_trip ON push_subscriptions(trip_id);
+CREATE TABLE IF NOT EXISTS trip_calendar_tokens (
+  trip_id TEXT PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS calendar_matches (
+  id TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  confirmation TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  event_start TEXT NOT NULL DEFAULT '',
+  event_end TEXT NOT NULL DEFAULT '',
+  fields_json TEXT NOT NULL DEFAULT '{}',
+  current_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_matches_trip ON calendar_matches(trip_id, status);
 CREATE TABLE IF NOT EXISTS provider_quotes (
   id TEXT PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,

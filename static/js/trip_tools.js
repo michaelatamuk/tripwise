@@ -21,6 +21,7 @@
       <div class="trip-tools-actions">
         <button type="button" class="btn small" id="offlinePackBtn" onclick="downloadOfflinePack()">Download Offline Pack</button>
         <button type="button" class="btn small" id="icsBtn" onclick="downloadTripIcs()">Add to Calendar (.ics)</button>
+        <button type="button" class="btn small" id="calendarSyncBtn" onclick="openCalendarSync()">Calendar sync</button>
         <button type="button" class="btn small" id="spendOpenBtn" onclick="openSpendModal()">Spend Tracker</button>
         <button type="button" class="btn small" id="memoryOpenBtn" onclick="openMemoryModal()">For You · Memory</button>
         <button type="button" class="btn small" id="debriefOpenBtn" onclick="openDebriefModal()">Save a memory</button>
@@ -54,6 +55,174 @@
       await _downloadBlobResponse(res, `tripwise-${tripId}.ics`);
       showToast('Calendar .ics downloaded');
     } catch (e) { showToast(e.message || 'Could not export calendar', 'error'); }
+  }
+
+  // Calendar sync: read-only feed link + local .ics matching
+  function _calUI() {
+    if (!S._calUI) S._calUI = { text: '', matches: [], result: '', error: '', busy: false, feedUrl: '', feedMsg: '' };
+    return S._calUI;
+  }
+  const _CAL_FIELD_LABELS = {
+    hotel: { checkInTime: 'Hotel check-in time', checkInEndTime: 'Hotel check-in window ends', checkOutTime: 'Hotel check-out time', checkOutEndTime: 'Hotel check-out window ends' },
+    flight: { depart: 'Flight departure', arrive: 'Flight arrival', returnDepart: 'Return departure', returnArrive: 'Return arrival' },
+    car: { pickupTime: 'Car pickup time', pickupEndTime: 'Car pickup window ends', returnTime: 'Car return time', returnEndTime: 'Car return window ends' },
+  };
+  function _calFieldsHtml(m) {
+    const rows = [];
+    Object.keys(m.fields || {}).forEach(section => {
+      Object.keys(m.fields[section] || {}).forEach(field => {
+        const label = (_CAL_FIELD_LABELS[section] || {})[field] || field;
+        const cur = m.current && m.current[section] ? (m.current[section][field] || 'not set') : 'not set';
+        const prop = m.fields[section][field];
+        rows.push(`<div class="cal-change-row"><span class="cal-change-label">${_esc(label)}</span><span class="muted">${_esc(cur)}</span><span>→</span><strong>${_esc(prop)}</strong></div>`);
+      });
+    });
+    return rows.join('');
+  }
+  function _renderCalendarSync() {
+    const el = document.getElementById('calendarSyncContent');
+    if (!el) return;
+    const u = _calUI();
+    const matches = (u.matches || []).map(m => `<div class="cal-match" data-testid="calendar-match" data-kind="${_esc(m.kind)}">
+      <div class="cal-match-head"><strong>${_esc(m.summary || m.kind)}</strong><span class="muted">${_esc(m.kind)} · confirmation ${_esc(m.confirmation || '-')}${m.eventStart ? ' · ' + _esc(m.eventStart) : ''}</span></div>
+      <div class="cal-match-changes">${_calFieldsHtml(m)}</div>
+      <div class="settings-data-actions">
+        <button type="button" class="btn small primary" id="calApply-${_esc(m.id)}" onclick="applyCalendarMatch('${_esc(m.id)}')" ${u.busy ? 'disabled' : ''}>Apply changes</button>
+        <button type="button" class="btn small" id="calDismiss-${_esc(m.id)}" onclick="dismissCalendarMatch('${_esc(m.id)}')" ${u.busy ? 'disabled' : ''}>Dismiss</button>
+      </div>
+    </div>`).join('');
+    el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Paste or load a calendar file (.ics). TripWise matches events to your confirmed hotel, flight or car by confirmation or flight number and proposes time updates. Nothing changes until you press Apply.</p>
+      ${u.error ? `<div class="review-warning" data-testid="calendar-error">${_esc(u.error)}</div>` : ''}
+      <textarea id="calPaste" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px" placeholder="Paste .ics calendar text here." aria-label="Calendar text">${_esc(u.text || '')}</textarea>
+      <div class="booking-inbox-controls">
+        <label class="btn small booking-file-label">Load calendar file<input type="file" id="calFile" accept=".ics,text/calendar" onchange="loadCalendarFile(this)" hidden></label>
+        <button type="button" class="btn small primary" id="calScanBtn" onclick="scanCalendarIcs()" ${u.busy ? 'disabled' : ''}>Find booking updates</button>
+      </div>
+      <div id="calResult" class="muted settings-test-result" data-testid="calendar-result">${_esc(u.result || '')}</div>
+      ${matches ? `<div class="cal-matches" data-testid="calendar-matches">${matches}</div>` : `<div class="muted" data-testid="calendar-no-matches" style="font-size:12.5px;margin:6px 0">No pending booking updates.</div>`}
+      <div class="settings-group-sub" id="calFeed" style="margin-top:12px">
+        <div class="label" style="margin-bottom:4px"><strong>Read-only calendar link</strong></div>
+        <div class="muted" style="font-size:12.5px">Subscribe in Google, Outlook or Apple Calendar to see your trip plan. The link is read-only, but anyone who has it can view this trip's calendar. Use "New link" to revoke an old one.</div>
+        ${u.feedUrl ? `<div class="settings-data-actions" style="margin-top:6px"><input id="calFeedUrl" type="text" readonly value="${_esc(u.feedUrl)}" style="flex:1;min-width:180px;font-size:12px" aria-label="Read-only calendar link"><button type="button" class="btn small" id="calCopyFeedBtn" onclick="copyCalendarFeed()">Copy link</button><button type="button" class="btn small" id="calRotateFeedBtn" onclick="rotateCalendarFeed()">New link</button></div>` : '<div class="muted" style="font-size:12px;margin-top:4px">Calendar link not ready yet.</div>'}
+        <div id="calFeedMsg" class="muted settings-test-result" data-testid="calendar-feed-msg">${_esc(u.feedMsg || '')}</div>
+      </div>`;
+  }
+  async function loadCalendarSync() {
+    const u = _calUI();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const [m, f] = await Promise.all([
+        window.TripLibrary.api(`/trips/${tripId}/calendar/matches?status=pending`),
+        window.TripLibrary.api(`/trips/${tripId}/calendar-token`),
+      ]);
+      u.matches = (m && m.matches) || [];
+      u.feedUrl = f && f.path ? window.location.origin + f.path : '';
+      u.busy = false;
+      _renderCalendarSync();
+    } catch (e) {
+      u.busy = false;
+      u.error = e.message || 'Could not load calendar data';
+      _renderCalendarSync();
+    }
+  }
+  function openCalendarSync() {
+    const u = _calUI();
+    u.result = ''; u.error = '';
+    openModal('calendarSyncModal');
+    _renderCalendarSync();
+    loadCalendarSync();
+  }
+  function closeCalendarSync() { closeModal('calendarSyncModal'); }
+  function loadCalendarFile(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const u = _calUI();
+    const reader = new FileReader();
+    reader.onload = () => { u.text = String(reader.result || ''); u.result = `Loaded ${file.name}`; u.error = ''; _renderCalendarSync(); };
+    reader.onerror = () => { u.error = 'Could not read calendar file'; _renderCalendarSync(); };
+    reader.readAsText(file);
+  }
+  async function scanCalendarIcs() {
+    const u = _calUI();
+    if (u.busy) return;
+    const ta = document.getElementById('calPaste');
+    if (ta) u.text = ta.value;
+    if (!String(u.text || '').trim()) { u.error = 'Paste or load an .ics calendar file first.'; u.result = ''; _renderCalendarSync(); return; }
+    u.busy = true; u.error = ''; u.result = 'Scanning calendar events…';
+    _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/import`, { method: 'POST', body: JSON.stringify({ icsText: u.text }) });
+      u.result = (res.matches && res.matches.length)
+        ? `Scanned ${res.events} calendar event(s): ${res.matches.length} proposed update(s). Review and press Apply to confirm.`
+        : `Scanned ${res.events} calendar event(s) — no new booking time updates found.`;
+      u.busy = false;
+      showToast('Calendar scanned');
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.result = ''; u.error = e.message || 'Could not read this calendar file';
+      _renderCalendarSync();
+    }
+  }
+  async function applyCalendarMatch(id) {
+    const u = _calUI();
+    if (u.busy) return;
+    u.busy = true; u.error = '';
+    _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const legacySnapshot = typeof _compactSnapshot === 'function' ? _compactSnapshot() : undefined;
+      const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/matches/${id}/apply`, {
+        method: 'POST',
+        body: JSON.stringify({ baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
+      });
+      S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      u.result = `Applied: ${(res.match && res.match.summary) || 'calendar event'} — trip times updated. Calendar exports now use the confirmed time.`;
+      u.busy = false;
+      showToast('Calendar time confirmed');
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.error = e.message || 'Could not apply calendar update';
+      _renderCalendarSync();
+    }
+  }
+  async function dismissCalendarMatch(id) {
+    const u = _calUI();
+    if (u.busy) return;
+    u.busy = true; u.error = '';
+    _renderCalendarSync();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/calendar/matches/${id}/dismiss`, { method: 'POST', body: JSON.stringify({}) });
+      u.result = 'Proposal dismissed — trip times were not changed.';
+      u.busy = false;
+      await loadCalendarSync();
+    } catch (e) {
+      u.busy = false; u.error = e.message || 'Could not dismiss proposal';
+      _renderCalendarSync();
+    }
+  }
+  async function copyCalendarFeed() {
+    const u = _calUI();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(u.feedUrl);
+      else {
+        const el = document.getElementById('calFeedUrl');
+        if (el) { el.select(); document.execCommand('copy'); }
+      }
+      u.feedMsg = 'Calendar link copied.';
+    } catch (_) { u.feedMsg = 'Could not copy — select the link and copy it manually.'; }
+    _renderCalendarSync();
+  }
+  async function rotateCalendarFeed() {
+    const u = _calUI();
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/calendar-token/rotate`, { method: 'POST', body: JSON.stringify({}) });
+      u.feedUrl = window.location.origin + res.path;
+      u.feedMsg = 'New calendar link created — the old link no longer works.';
+      _renderCalendarSync();
+    } catch (e) { u.feedMsg = e.message || 'Could not create a new calendar link'; _renderCalendarSync(); }
   }
 
   // ── Spend Tracker ────────────────────────────────────────────────
@@ -366,6 +535,14 @@
   window.renderTripToolsCard = renderTripToolsCard;
   window.downloadOfflinePack = downloadOfflinePack;
   window.downloadTripIcs = downloadTripIcs;
+  window.openCalendarSync = openCalendarSync;
+  window.closeCalendarSync = closeCalendarSync;
+  window.loadCalendarFile = loadCalendarFile;
+  window.scanCalendarIcs = scanCalendarIcs;
+  window.applyCalendarMatch = applyCalendarMatch;
+  window.dismissCalendarMatch = dismissCalendarMatch;
+  window.copyCalendarFeed = copyCalendarFeed;
+  window.rotateCalendarFeed = rotateCalendarFeed;
   window.openSpendModal = openSpendModal;
   window.closeSpendModal = closeSpendModal;
   window.quickAddSpend = quickAddSpend;
