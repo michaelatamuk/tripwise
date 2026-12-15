@@ -30,8 +30,7 @@ def test_service_worker_shell_completeness_and_safe_areas():
         assert asset in sw, f"missing from SW shell: {asset}"
     css = _read("static/css/components.css")
     assert "update-banner" in css and "env(safe-area-inset-top)" in css and "env(safe-area-inset-bottom)" in css
-    css_main = _read("static/css/style.css")
-    assert "env(safe-area-inset-left)" in css_main or "env(safe-area-inset-bottom)" in css_main
+    assert "env(safe-area-inset-left)" in css and "env(safe-area-inset-right)" in css
     manifest = json.loads(_read("static/manifest.webmanifest"))
     assert manifest["display"] == "standalone" and manifest["start_url"] == "/"
     assert any(i["sizes"] == "192x192" for i in manifest["icons"])
