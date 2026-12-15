@@ -1,10 +1,13 @@
 """Watch notifications: in-app log + optional SMTP email and phone/webhook push."""
 from __future__ import annotations
 
+import json
 import os
+import secrets
+from datetime import timedelta
 from typing import Any
 
-from services import store
+from services import clock, store
 
 
 _SETTING_KEYS = {
@@ -95,18 +98,120 @@ def _deliver_webhook(subject: str, body: str, meta: dict[str, Any] | None = None
         return False, str(exc)[:200]
 
 
+_BACKOFF_SECONDS = [60, 300, 1800, 7200]
+_MAX_ATTEMPTS = 4
+
+
+def _enqueue_outbox(trip_id: str, event_id: str | None, channel: str, dedupe_key: str,
+                    title: str, body: str, meta: dict[str, Any] | None) -> str | None:
+    now = clock.iso()
+    oid = secrets.token_hex(16)
+    with store.tx() as conn:
+        existing = conn.execute("SELECT id, status FROM notification_outbox WHERE dedupe_key=?", (dedupe_key,)).fetchone()
+        if existing:
+            return None
+        conn.execute(
+            "INSERT INTO notification_outbox(id, trip_id, event_id, channel, dedupe_key, subject, body, meta_json, "
+            "status, attempts, next_attempt_at, last_error, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (oid, trip_id, event_id, channel, dedupe_key, title, body, json.dumps(meta or {}, ensure_ascii=False),
+             "pending", 0, now, "", now, now),
+        )
+    return oid
+
+
+def _attempt_outbox(row) -> dict[str, Any] | None:
+    channel = row["channel"]
+    if channel == "email":
+        ok, detail = _deliver_email(row["subject"], row["body"])
+    elif channel == "webhook":
+        try:
+            meta = json.loads(row["meta_json"] or "{}")
+        except Exception:
+            meta = {}
+        ok, detail = _deliver_webhook(row["subject"], row["body"], meta)
+    else:
+        return None
+    attempts = int(row["attempts"] or 0) + 1
+    now_dt = clock.now()
+    if ok:
+        new_status, next_at = "sent", clock.iso(now_dt)
+    elif attempts >= _MAX_ATTEMPTS:
+        new_status, next_at = "failed", clock.iso(now_dt)
+    else:
+        delay = _BACKOFF_SECONDS[min(attempts - 1, len(_BACKOFF_SECONDS) - 1)]
+        new_status, next_at = "pending", clock.iso(now_dt + timedelta(seconds=delay))
+    with store.tx() as conn:
+        conn.execute(
+            "UPDATE notification_outbox SET status=?, attempts=?, next_attempt_at=?, last_error=?, updated_at=? WHERE id=?",
+            (new_status, attempts, next_at, "" if ok else str(detail)[:200], clock.iso(now_dt), row["id"]),
+        )
+    return store.add_notification(row["trip_id"], channel, "sent" if ok else "failed",
+                                  row["subject"], row["body"], row["event_id"], detail)
+
+
+def process_outbox(limit: int = 100) -> list[dict[str, Any]]:
+    """Retry due outbound email/webhook deliveries with exponential backoff; in_app is always immediate."""
+    store.init_db()
+    now_iso = clock.iso()
+    conn = store.connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM notification_outbox WHERE status='pending' AND next_attempt_at<=? "
+            "ORDER BY next_attempt_at ASC LIMIT ?", (now_iso, int(limit)),
+        ).fetchall()
+    finally:
+        conn.close()
+    made: list[dict[str, Any]] = []
+    for row in rows:
+        created = _attempt_outbox(row)
+        if created:
+            made.append(created)
+    return made
+
+
+def list_outbox(trip_id: str | None = None) -> list[dict[str, Any]]:
+    store.init_db()
+    conn = store.connect()
+    try:
+        q = "SELECT * FROM notification_outbox"
+        args: tuple[Any, ...] = ()
+        if trip_id:
+            q += " WHERE trip_id=?"
+            args = (trip_id,)
+        rows = conn.execute(q + " ORDER BY created_at DESC LIMIT 100", args).fetchall()
+        return [{"id": r["id"], "tripId": r["trip_id"], "eventId": r["event_id"], "channel": r["channel"],
+                 "status": r["status"], "attempts": r["attempts"], "nextAttemptAt": r["next_attempt_at"],
+                 "lastError": r["last_error"], "subject": r["subject"], "createdAt": r["created_at"]} for r in rows]
+    finally:
+        conn.close()
+
+
 def notify_event(trip_id: str, event_id: str | None, title: str, body: str,
                  meta: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """Always record an in-app notification; additionally push email / webhook if configured."""
+    """Always record an in-app notification; additionally queue/push email and webhook if configured."""
     store.init_db()
+    store.get_trip_state(trip_id)
     rows = [store.add_notification(trip_id, "in_app", "delivered", title, body, event_id)]
     status = channels_status()
+    base_key = event_id or secrets.token_hex(12)
+    queued_ids: list[str] = []
     if status["email"]["configured"]:
-        ok, detail = _deliver_email(title, body)
-        rows.append(store.add_notification(trip_id, "email", "sent" if ok else "failed", title, body, event_id, detail))
+        oid = _enqueue_outbox(trip_id, event_id, "email", f"{trip_id}:{base_key}:email", title, body, meta)
+        if oid:
+            queued_ids.append(oid)
     if status["webhook"]["configured"]:
-        ok, detail = _deliver_webhook(title, body, meta)
-        rows.append(store.add_notification(trip_id, "webhook", "sent" if ok else "failed", title, body, event_id, detail))
+        oid = _enqueue_outbox(trip_id, event_id, "webhook", f"{trip_id}:{base_key}:webhook", title, body, meta)
+        if oid:
+            queued_ids.append(oid)
+    if queued_ids:
+        process_outbox(limit=20)
+    if status["email"]["configured"] or status["webhook"]["configured"]:
+        recent = list_notifications(trip_id, limit=20)
+        # return notification rows created for this event (plus the in_app row)
+        event_rows = [r for r in recent if (event_id is not None and r.get("eventId") == event_id)
+                      or (event_id is None and r.get("title") == title)]
+        if event_rows:
+            return rows + [r for r in event_rows if r.get("channel") != "in_app"]
     return rows
 
 

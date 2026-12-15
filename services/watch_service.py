@@ -374,6 +374,11 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
             })
         except Exception as exc:
             results.append({"tripId": trip_id, "checked": False, "error": str(exc)})
+    try:
+        from services import notify_service
+        notify_service.process_outbox()
+    except Exception:
+        pass
     return {"checked": len(results), "results": results}
 
 
