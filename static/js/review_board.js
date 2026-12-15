@@ -41,6 +41,7 @@
       <div class="review-finding-detail">${_esc(f.detail)}</div>
       ${evidence ? `<div class="review-evidence">${evidence}</div>` : ''}
       ${disabled}
+      ${f.fixable && f.fixPatch ? `<label class="review-fix-select"><input type="checkbox" data-review-fix="${_esc(f.id)}" checked onchange="reviewFixSelectionChanged()"><span>Include this safe fix</span></label>` : ''}
       ${f.aiFix ? `<div class="review-ai-fix" data-testid="review-ai-fix"><span class="chip">AI suggestion · validated by Patch Engine</span><div class="review-ai-summary">${_esc((f.aiFix && f.aiFix.summary) || (f.aiFix && f.aiFix.label) || '')}</div><button type="button" class="btn small" onclick="applyReviewAiFix('${_esc(f.id)}')">Apply AI suggestion</button></div>` : ''}
     </div>`;
   }
@@ -87,10 +88,25 @@
     return `<div class="review-summary" data-testid="review-findings">
       <div class="review-summary-head">
         <div><strong>${_esc(r.source || 'Local checks')}</strong> · Score ${_esc(r.scoreBefore)}/100 · ${fixable.length} safe fix(es)</div>
-        <button type="button" class="btn small primary" id="reviewApplySafe" onclick="applyReviewFixes()" ${fixable.length ? '' : 'disabled'}>Apply ${fixable.length} safe fix${fixable.length === 1 ? '' : 'es'}</button>
+        <div class="review-summary-actions">
+          <span class="muted review-fix-count" id="reviewFixCount">${fixable.length} of ${fixable.length} selected</span>
+          <button type="button" class="btn small primary" id="reviewApplySafe" onclick="applyReviewFixes()" ${fixable.length ? '' : 'disabled'}>Apply ${fixable.length} safe fix${fixable.length === 1 ? '' : 'es'}</button>
+        </div>
       </div>
       <div class="review-lanes">${lanesHtml}</div>
     </div>`;
+  }
+
+  function reviewFixSelectionChanged() {
+    const boxes = Array.from(document.querySelectorAll('[data-review-fix]'));
+    const selected = boxes.filter(b => b.checked).length;
+    const btn = document.getElementById('reviewApplySafe');
+    const count = document.getElementById('reviewFixCount');
+    if (btn) {
+      btn.textContent = `Apply ${selected} safe fix${selected === 1 ? '' : 'es'}`;
+      btn.disabled = selected === 0 || ui().busy || ui().running;
+    }
+    if (count) count.textContent = `${selected} of ${boxes.length} selected`;
   }
 
   function _refreshReview() {
@@ -102,6 +118,7 @@
       btn.disabled = !!(u.running || u.busy);
       btn.textContent = u.running ? 'Checking…' : (u.review ? 'Check again' : 'Check my trip');
     }
+    reviewFixSelectionChanged();
   }
 
   async function runTripReview() {
@@ -162,11 +179,15 @@
     }
   }
 
-  async function applyReviewFixes() {
+  async function applyReviewFixes(idsOverride) {
     const u = ui();
     if (u.busy || !u.review) return;
-    const fixable = (u.review.findings || []).filter(f => f.fixable && f.fixPatch);
-    if (!fixable.length) return;
+    const allFixable = (u.review.findings || []).filter(f => f.fixable && f.fixPatch);
+    if (!allFixable.length) return;
+    const boxes = Array.from(document.querySelectorAll('[data-review-fix]'));
+    const requested = Array.isArray(idsOverride) ? idsOverride : (boxes.length ? boxes.filter(b => b.checked).map(b => b.dataset.reviewFix) : allFixable.map(f => f.id));
+    const fixable = allFixable.filter(f => requested.includes(f.id));
+    if (!fixable.length) { if (typeof showToast === 'function') showToast('Select at least one safe fix to apply.', 'error'); return; }
     if (!S._serverTripId) { showToast('Save or open a trip first.', 'error'); return; }
     u.busy = true; u.error = null; _refreshReview();
     const backupS = JSON.parse(JSON.stringify(S));
@@ -257,6 +278,7 @@
   window.renderReviewBoard = renderReviewBoard;
   window.runTripReview = runTripReview;
   window.applyReviewFixes = applyReviewFixes;
+  window.reviewFixSelectionChanged = reviewFixSelectionChanged;
   window.applyReviewAiFix = applyReviewAiFix;
   window.undoTripReview = undoTripReview;
 })();

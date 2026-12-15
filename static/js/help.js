@@ -173,6 +173,10 @@
     }
     const title = document.getElementById('helpTitle');
     if (title) title.textContent = c.title;
+    const closeBtn = document.getElementById('helpCloseBtn');
+    if (closeBtn) { const closeLabel = loc === 'ru' ? 'Закрыть справку' : loc === 'he' ? 'סגירת העזרה' : loc === 'zh' ? '关闭帮助' : 'Close help'; closeBtn.setAttribute('aria-label', closeLabel); closeBtn.setAttribute('title', loc === 'ru' ? 'Закрыть (Esc)' : loc === 'he' ? 'סגירה (Esc)' : loc === 'zh' ? '关闭（Esc）' : 'Close (Esc)'); }
+    const backBtn = document.getElementById('helpBackBtn');
+    if (backBtn) backBtn.setAttribute('aria-label', c.back);
     const search = document.getElementById('helpSearch');
     if (search) { search.placeholder = c.search; search.setAttribute('aria-label', c.search); if (search.value !== helpState.query) search.value = helpState.query; }
     const sideFoot = document.getElementById('helpSideFoot');

@@ -9,14 +9,21 @@
   function _u(s){ return typeof uiText === "function" ? uiText(s) : s; }
 
   function renderLiveTripCard() {
+    setTimeout(() => {
+      if (!document.getElementById('todayInlineContent')) return;
+      const u = ui();
+      if (u.today) _renderTodayContent();
+      else if (!u.loading) openTodayInline(false);
+    }, 0);
     return `<div class="card live-trip-bar" id="liveTripBar" data-testid="live-trip-bar">
       <div class="review-head">
         <div class="review-head-text">
           <div class="review-title">${_esc(_t("today.cardTitle","Today & Trip Watch"))}</div>
           <div class="muted review-sub">${_esc(_t("today.cardSub","Day-of view, disruption re-planning (rain, delay, less walking) and recovery alerts with a preview-time control."))}</div>
         </div>
-        <button type="button" class="btn small primary" id="todayOpenBtn" onclick="openTodayModal()">${_esc(_t("today.open","Open Today"))}</button>
+        <button type="button" class="btn small" id="todayOpenBtn" onclick="openTodayInline(true)">${_esc(_t("today.refresh","Refresh Today"))}</button>
       </div>
+      <div id="todayInlineContent" class="today-inline" data-testid="today-inline"></div>
     </div>`;
   }
 
@@ -30,9 +37,19 @@
     await loadLiveModal();
   }
 
+  async function openTodayInline(force) {
+    const u = ui();
+    if (u.loading) return;
+    u.open = true;
+    if (force) { u.applied = null; u.error = null; u.proposal = null; u.noteSaved = ''; }
+    await loadLiveModal();
+  }
+
   async function loadLiveModal() {
     const u = ui();
-    const el = document.getElementById('todayContent');
+    if (u.loading) return;
+    u.loading = true;
+    const el = document.getElementById('todayInlineContent') || document.getElementById('todayContent');
     if (el) el.innerHTML = '<div class="muted" style="padding:18px 4px">Loading today view…</div>';
     try {
       const tripId = await window._tripEnsureBackend();
@@ -48,9 +65,11 @@
       u.notifications = (notifRes && notifRes.notifications) || [];
       u.channels = (notifRes && notifRes.channels) || null;
       u.error = null;
+      u.loading = false;
       _renderTodayContent();
     } catch (e) {
       u.error = { message: e.message || 'Could not load Today view' };
+      u.loading = false;
       _renderTodayContent();
     }
   }
@@ -296,7 +315,7 @@
 
   function _renderTodayContent() {
     const u = ui();
-    const el = document.getElementById('todayContent');
+    const el = document.getElementById('todayInlineContent') || document.getElementById('todayContent');
     if (!el) return;
     if (u.error) {
       el.innerHTML = `<div class="review-result conflict" role="alert"><div class="review-result-title">Could not load Today view</div><div class="review-result-text">${_esc(u.error.message || '')}</div></div>`;
@@ -462,6 +481,7 @@
 
   window.renderLiveTripCard = renderLiveTripCard;
   window.openTodayModal = openTodayModal;
+  window.openTodayInline = openTodayInline;
   window.closeTodayModal = closeTodayModal;
   window.todaySetDay = todaySetDay;
   window.todaySetTime = todaySetTime;

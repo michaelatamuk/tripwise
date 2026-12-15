@@ -88,15 +88,11 @@ def main(argv=None):
         pg.locator("#tripModeWork").click()
         pg.wait_for_timeout(700)
         audit("demo-manage")
-        # Today & Watch tab panel then Today modal
+        # Today & Watch inline panel
         pg.locator(".summary-tool-btn", has_text="Today & Watch").click()
+        pg.wait_for_selector("#todayInlineContent [data-testid=today-legs]", timeout=12000)
         pg.wait_for_timeout(300)
-        pg.locator("#todayOpenBtn").click()
-        pg.wait_for_selector("[data-testid=today-legs]", timeout=10000)
-        pg.wait_for_timeout(300)
-        audit("today-modal")
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(250)
+        audit("today-panel")
         # Offline & Spend tab panel then its modals
         pg.locator(".summary-tool-btn", has_text="Offline & Spend").click()
         pg.wait_for_timeout(300)

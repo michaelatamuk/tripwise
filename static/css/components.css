@@ -196,6 +196,11 @@
 /* -- S2 Trip Review Board ------------------------------------------- */
 .review-bar{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.review-summary-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;}
+.review-fix-count{font-size:12px;}
+.review-fix-select{display:flex;align-items:center;gap:7px;margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(42,157,143,.07);border:1px solid rgba(42,157,143,.22);font-size:12px;line-height:1.35;color:var(--fg-dim);cursor:pointer;}
+.review-fix-select input{width:16px;height:16px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--accent2);}
+.review-fix-select:hover{border-color:rgba(42,157,143,.45);color:var(--fg);}
 .review-head-text{display:flex;flex-direction:column;gap:3px;min-width:0}
 .review-title{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:20px;color:var(--fg)}
 .review-sub{font-size:12.5px;line-height:1.45}
@@ -744,3 +749,29 @@ html[dir="rtl"] .brand-text { text-align: right; }
 
 /* Accessible map badge button inside itinerary rows */
 .map-badge-btn { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; }
+
+/* Today inline inside Work on trip */
+.today-inline{display:flex;flex-direction:column;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);min-width:0}
+.today-inline:empty{display:none}
+.today-inline .today-head{margin-top:0}
+.today-inline .today-items{max-height:none}
+@media (max-width:640px){.today-inline .today-head{gap:8px}}
+
+/* Insights: focused sub-tabs instead of one long mixed page */
+.insight-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:2px}
+.insight-tab{appearance:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--fg-dim);font:600 12.5px 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.insight-tab:hover{border-color:var(--border-strong);color:var(--fg)}
+.insight-tab.active{background:rgba(231,111,81,.14);border-color:rgba(231,111,81,.5);color:var(--fg)}
+.insight-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.insight-tab-panel[hidden]{display:none!important}
+.insight-tab-panel{display:flex;flex-direction:column;gap:12px}
+.insight-head{gap:8px 12px;flex-wrap:wrap}
+.sim-conflict-title{color:var(--fg)}
+.insight-advanced{margin-top:2px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.025);padding:0 12px}
+.insight-advanced summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--fg-dim);list-style:none}
+.insight-advanced summary::-webkit-details-marker{display:none}
+.insight-advanced summary::after{content:'+';margin-inline-start:auto;font-size:17px;line-height:1;color:var(--fg-dim)}
+.insight-advanced[open] summary::after{content:'?'}
+.insight-advanced[open] summary{color:var(--fg)}
+.insight-advanced .insight-section{margin:0 0 10px;border:0;padding:0;background:transparent}
+@media (max-width:640px){.insight-tab{min-height:44px}.insight-tabs{gap:4px}.insight-tab{padding:0 11px}}
