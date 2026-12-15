@@ -105,6 +105,7 @@ class PatchOp(TWModel):
         "swap_hotel", "update_hotel", "swap_flight", "update_flight",
         "swap_car", "update_car", "add_item", "update_item", "remove_item",
         "move_item", "add_day", "update_day", "update_budget", "update_dates",
+        "reorder_items", "remove_attraction",
     ]
     dayIndex: Optional[int] = None
     itemId: Optional[str] = None
@@ -117,7 +118,7 @@ class Patch(TWModel):
     id: str = ""
     tripId: str = ""
     label: str = ""
-    source: Literal["sample", "ai", "review", "booking", "watch", "manual", "day-replan", "scenario", "simulator", "spend", "decision"] = "manual"
+    source: Literal["sample", "ai", "review", "booking", "watch", "manual", "day-replan", "scenario", "simulator", "spend", "decision", "optimizer"] = "manual"
     ops: list[PatchOp] = Field(min_length=1)
     changes: list[dict[str, Any]] = Field(default_factory=list)
     summary: str = ""

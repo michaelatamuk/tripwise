@@ -1211,3 +1211,20 @@ def get_feedback(tripId: Optional[str] = None, limit: int = 100):
 def delete_feedback(feedback_id: str):
     from services import feedback_service
     return feedback_service.delete_feedback(feedback_id)
+
+
+@router.post("/trips/{trip_id}/optimize/route/preview")
+def post_optimize_route_preview(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import optimizer_service
+    body = body or {}
+    try:
+        day_index = int(body.get("dayIndex", 0))
+    except Exception as exc:
+        raise TripWiseError("dayIndex must be an integer", code="invalid_schema", status_code=422) from exc
+    return optimizer_service.preview_route(trip_id, day_index)
+
+
+@router.post("/trips/{trip_id}/optimize/budget/preview")
+def post_optimize_budget_preview(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import optimizer_service
+    return optimizer_service.preview_budget(trip_id)

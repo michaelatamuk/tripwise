@@ -257,6 +257,25 @@
       } else if (op.op === 'add_item') {
         const day = S.itinerary && S.itinerary.days && S.itinerary.days[op.dayIndex];
         if (day && op.value) day.items = [...(day.items || []), op.value];
+      } else if (op.op === 'reorder_items') {
+        const day = S.itinerary && S.itinerary.days && S.itinerary.days[op.dayIndex];
+        const order = Array.isArray(op.value) ? op.value : [];
+        if (day && order.length) {
+          const byId = new Map((day.items || []).map(it => [it.id, it]));
+          const next = order.map(id => byId.get(id)).filter(Boolean);
+          if (next.length === (day.items || []).length) day.items = next;
+        }
+      } else if (op.op === 'remove_attraction') {
+        const val = op.value || {};
+        const aid = val.id || op.itemId || '';
+        const nm = val.name || (op.fields && op.fields.name) || '';
+        if (Array.isArray(S.selectedAttractions) && Array.isArray(S.attractions)) {
+          S.selectedAttractions = S.selectedAttractions.filter(idx => {
+            const a = S.attractions[idx];
+            if (!a) return true;
+            return !((aid && String(a.id || '') === String(aid)) || (nm && a.name === nm));
+          });
+        }
       } else if (op.op === 'add_day') {
         const val = op.value || {};
         const days = (S.itinerary && S.itinerary.days) || [];

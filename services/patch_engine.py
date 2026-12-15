@@ -266,6 +266,47 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
         _days(state)[target].setdefault("items", []).append(item)
         return fdi != target or bool(fields)
 
+    if name == "reorder_items":
+        if isinstance(di, int) and di in (locks.get("days") or []):
+            _locked("day", f"Day {di + 1} is locked and cannot be reordered")
+        if not isinstance(di, int) or not (0 <= di < len(_days(state))):
+            raise PatchError("reorder_items requires valid dayIndex")
+        day = _days(state)[di]
+        items = day.get("items") or []
+        order = value if isinstance(value, list) else None
+        if not order:
+            raise PatchError("reorder_items requires a list of item ids in value")
+        cur_ids = [it.get("id") for it in items]
+        if len(order) != len(cur_ids) or sorted(str(x) for x in order) != sorted(str(x) for x in cur_ids):
+            raise PatchError("reorder_items must list every item id exactly once")
+        by_id = {it.get("id"): it for it in items}
+        new_items = [by_id[i] for i in order]
+        for old, new in zip(items, new_items):
+            if (old.get("locked") or old.get("booked")) and old.get("id") != new.get("id"):
+                raise PatchError("Locked or booked items cannot be reordered")
+        changed = [it.get("id") for it in items] != list(order)
+        day["items"] = new_items
+        return changed
+
+    if name == "remove_attraction":
+        atts = sel.get("attractions") or []
+        if not isinstance(atts, list) or not atts:
+            raise PatchError("No selected attractions to remove")
+        payload = value if isinstance(value, dict) else {}
+        aid = op.get("itemId") or payload.get("id") or ""
+        nm = payload.get("name") or fields.get("name") or ""
+        idx = None
+        for i, a in enumerate(atts):
+            if not isinstance(a, dict):
+                continue
+            if (aid and str(a.get("id") or "") == str(aid)) or (nm and a.get("name") == nm):
+                idx = i
+                break
+        if idx is None:
+            raise PatchError("Attraction not found in selections")
+        atts.pop(idx)
+        return True
+
     if name == "add_day":
         if not isinstance(value, dict):
             raise PatchError("add_day requires value object")
