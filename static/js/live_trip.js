@@ -1,7 +1,7 @@
 /* ── S4 Today / Live Companion + day re-plan + Trip Watch alerts ──── */
 (function () {
   function ui() {
-    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null };
+    if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", today: null, watch: null, flightStatus: null, events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null };
     return S._liveUI;
   }
   function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
@@ -34,13 +34,14 @@
     try {
       const tripId = await window._tripEnsureBackend();
       const q = `?demoDay=${u.day}&demoTime=${encodeURIComponent(u.time)}`;
-      const [today, watch, eventsRes, notifRes] = await Promise.all([
+      const [today, watch, flightStatus, eventsRes, notifRes] = await Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/today${q}`),
         window.TripLibrary.api(`/trips/${tripId}/watch`),
+        window.TripLibrary.api(`/trips/${tripId}/flight-status`).catch(() => null),
         window.TripLibrary.api(`/trips/${tripId}/events`),
         window.TripLibrary.api(`/trips/${tripId}/notifications`).catch(() => ({ notifications: [], channels: null })),
       ]);
-      u.today = today; u.watch = watch; u.events = (eventsRes && eventsRes.events) || [];
+      u.today = today; u.watch = watch; u.flightStatus = flightStatus; u.events = (eventsRes && eventsRes.events) || [];
       u.notifications = (notifRes && notifRes.notifications) || [];
       u.channels = (notifRes && notifRes.channels) || null;
       u.error = null;
@@ -111,6 +112,51 @@
       <div class="today-items">${items}</div>`;
   }
 
+  function _flightStatusHtml() {
+    const u = ui();
+    const fs = u.flightStatus || {};
+    const labels = { unknown: 'Not set', on_time: 'On time', delayed: 'Delayed', cancelled: 'Cancelled', gate_changed: 'Gate changed' };
+    const st = fs.status || 'unknown';
+    const flightLabel = (fs.airline ? fs.airline + ' ' : '') + (fs.flightNo || '') || 'Your flight';
+    const cur = fs.set ? `<div class="muted today-meta" data-testid="flight-status-current">Current status: <strong>${_esc(labels[st] || st)}</strong>${fs.delayMin ? ` · ${_esc(fs.delayMin)} min` : ''}${fs.gate ? ` · Gate ${_esc(fs.gate)}` : ''}${fs.terminal ? ` · Terminal ${_esc(fs.terminal)}` : ''} · entered by you · updated ${_esc(String(fs.updatedAt || '').replace('T', ' ').replace('Z', ''))}</div>` : '<div class="muted today-meta" data-testid="flight-status-current">No flight status entered yet.</div>';
+    return `<div class="today-flight-status" data-testid="flight-status-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
+      <div class="today-watch-head"><div><strong>Flight status — ${_esc(flightLabel)}</strong><div class="muted today-meta">Enter the status shown by the airline; this is saved as your own note, not a live airline feed.</div></div></div>
+      ${cur}
+      <div class="spend-quick" style="margin-top:6px">
+        <select id="flightStatusSelect" aria-label="Flight status">
+          ${Object.entries(labels).filter(([k])=>k!=='unknown').map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${v}</option>`).join('')}
+        </select>
+        <input id="flightDelayMin" type="number" min="0" max="1440" placeholder="Delay (min)" value="${_esc(fs.delayMin || '')}" aria-label="Delay minutes">
+        <input id="flightGate" type="text" maxlength="40" placeholder="Gate" value="${_esc(fs.gate || '')}" aria-label="Gate">
+        <input id="flightTerminal" type="text" maxlength="40" placeholder="Terminal" value="${_esc(fs.terminal || '')}" aria-label="Terminal">
+      </div>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">Save flight status</button><span class="muted today-meta">Also adds an in-app notification</span></div>
+    </div>`;
+  }
+
+  async function saveFlightStatus() {
+    const u = ui();
+    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    const statusEl = document.getElementById('flightStatusSelect');
+    const delayEl = document.getElementById('flightDelayMin');
+    const gateEl = document.getElementById('flightGate');
+    const termEl = document.getElementById('flightTerminal');
+    try {
+      const res = await window.TripLibrary.api(`/trips/${tripId}/flight-status`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          status: statusEl ? statusEl.value : 'on_time',
+          delayMin: delayEl ? Number(delayEl.value || 0) : 0,
+          gate: gateEl ? gateEl.value : '',
+          terminal: termEl ? termEl.value : '',
+        }),
+      });
+      u.flightStatus = res;
+      showToast('Flight status saved');
+      await loadLiveModal();
+    } catch (e) { showToast(e.message || 'Could not save flight status', 'error'); }
+  }
+
   function _eventsHtml() {
     const u = ui();
     const open = (u.events || []).filter(e => e.status === 'open');
@@ -178,6 +224,7 @@
     }
     if (!u.today) return;
     el.innerHTML = `${_todayHtml()}
+      ${_flightStatusHtml()}
       <div class="today-change" data-testid="something-changed">
         <div class="today-change-title">Something changed?</div>
         <div class="replan-chips">
@@ -335,6 +382,7 @@
   window.runDayReplan = runDayReplan;
   window.applyDayReplan = applyDayReplan;
   window.discardDayReplan = discardDayReplan;
+  window.saveFlightStatus = saveFlightStatus;
   window.toggleWatch = toggleWatch;
   window.checkLiveWatch = checkLiveWatch;
   window.simulateWatchAlert = simulateWatchAlert;

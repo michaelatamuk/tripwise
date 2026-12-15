@@ -1005,3 +1005,19 @@ def post_trip_sync(trip_id: str, request: Request, body: dict[str, Any] = Body(d
     trip = res["trip"]
     seq = (res.get("revision") or {}).get("seq") or res.get("revisionSeq")
     return {"status": "synced", "revisionSeq": seq, "trip": trip}
+
+
+@router.get("/trips/{trip_id}/flight-status")
+def get_flight_status(trip_id: str):
+    from services import flight_status_service
+    return flight_status_service.get_status(trip_id)
+
+
+@router.put("/trips/{trip_id}/flight-status")
+def put_flight_status(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import flight_status_service
+    body = body or {}
+    return flight_status_service.set_status(
+        trip_id, str(body.get("status") or ""), body.get("delayMin") or 0,
+        str(body.get("gate") or ""), str(body.get("terminal") or ""), str(body.get("note") or ""),
+    )

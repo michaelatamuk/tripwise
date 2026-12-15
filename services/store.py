@@ -234,6 +234,16 @@ CREATE TABLE IF NOT EXISTS trip_comments (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comments_trip ON trip_comments(trip_id, created_at);
+CREATE TABLE IF NOT EXISTS flight_status (
+  trip_id TEXT PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  delay_min INTEGER NOT NULL DEFAULT 0,
+  gate TEXT NOT NULL DEFAULT '',
+  terminal TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'manual',
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS trip_votes (
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
