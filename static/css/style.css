@@ -1,15 +1,15 @@
-@import "theme.css?v=253";
-@import "app-shell.css?v=253";
-@import "components.css?v=253";
-@import "events.css?v=253";
-@import "itinerary.css?v=253";
-@import "responsive.css?v=253";
-@import "agent.css?v=253";
-@import "settings.css?v=253";
-@import "help.css?v=253";
-@import "trips.css?v=253";
-@import "workspace.css?v=253";
-@import "group.css?v=253";
+@import "theme.css?v=254";
+@import "app-shell.css?v=254";
+@import "components.css?v=254";
+@import "events.css?v=254";
+@import "itinerary.css?v=254";
+@import "responsive.css?v=254";
+@import "agent.css?v=254";
+@import "settings.css?v=254";
+@import "help.css?v=254";
+@import "trips.css?v=254";
+@import "workspace.css?v=254";
+@import "group.css?v=254";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -400,8 +400,20 @@ html[dir="rtl"] .nav-rail .nav-topic{letter-spacing:0;text-transform:none}
 html[dir="rtl"] .nav-rail .nav-subitems{margin:0 0 4px 0;margin-inline-start:8px}
 .nav-rail .unified-nav .plan-subtab{min-height:36px;padding:6px 10px;font-size:13px}
 .nav-rail .unified-nav .plan-subtab .plan-subtab-icon{width:22px;height:22px;border-radius:7px}
-.nav-rail .nav-trip-wrap{margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}
-.nav-rail .unified-nav .nav-trip-item{min-height:42px;font-size:13.5px}
+.nav-rail .nav-trip-wrap{margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+.nav-rail .unified-nav .nav-trip-item{min-height:46px;font-size:13.5px;gap:9px;padding:7px 10px;border-radius:12px}
+.nav-rail .unified-nav .nav-trip-item .plan-subtab-icon{width:24px;height:24px;border-radius:8px;align-items:center;justify-content:center;background:rgba(42,157,143,.14);border:1px solid rgba(42,157,143,.28);color:#9FE6DD}
+.nav-rail .unified-nav .nav-trip-item:not(.active){border:1px solid rgba(255,255,255,.075);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
+.nav-rail .unified-nav .nav-trip-item:not(.active):not(.clickable){opacity:.62;border-color:rgba(255,255,255,.05);background:rgba(255,255,255,.015)}
+.nav-rail .unified-nav .nav-trip-item:not(.active):not(.clickable) .plan-subtab-icon{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.07);color:#8F98A8}
+.nav-rail .unified-nav .nav-trip-item.clickable:hover{border-color:rgba(42,157,143,.45);background:rgba(42,157,143,.08);color:var(--fg)}
+.nav-rail .unified-nav .nav-trip-item.active{border:1px solid rgba(231,111,81,.5);background:rgba(231,111,81,.13)}
+.nav-rail .unified-nav .nav-trip-item.active .plan-subtab-icon{background:rgba(231,111,81,.16);border-color:rgba(231,111,81,.35);color:var(--accent)}
+.nav-rail .unified-nav .nav-trip-item .nav-trip-go{margin-inline-start:auto;display:inline-flex;align-items:center;flex:none;color:var(--fg-dim);transition:transform .15s ease,color .15s ease}
+.nav-rail .unified-nav .nav-trip-item.clickable:hover .nav-trip-go{color:#9FE6DD;transform:translateX(2px)}
+html[dir="rtl"] .nav-rail .unified-nav .nav-trip-item.clickable:hover .nav-trip-go{transform:translateX(-2px)}
+.nav-trip-go svg{width:14px;height:14px;display:block}
+html[dir="rtl"] .nav-trip-go svg{transform:scaleX(-1)}
 .nav-rail .plan-subtab.skipped{color:#9AA3B2}
 .nav-rail .plan-subtab.skipped .plan-subtab-icon{background:rgba(255,255,255,.055);color:#8F98A8}
 .nav-rail .plan-subtab.skipped .nav-skipped-tag{margin-inline-start:auto;font-size:10px;font-weight:600;letter-spacing:.02em;color:#7E8899;text-transform:none}

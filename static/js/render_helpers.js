@@ -138,11 +138,17 @@ function renderUnifiedNav(){
   }).join("");
   const tripActive=S.phase===9;
   const tripCan=reachable>=9||!!S.itinerary;
-  const tripCls="plan-subtab nav-subitem nav-trip-item"+(tripActive?" active":"")+(tripCan&&!tripActive?" clickable":"");
-  const tripInner=`<span class="plan-subtab-icon">${icon("map")}</span><span class="plan-subtab-label">${esc(t("stage.trip","Your trip"))}</span>`;
-  const tripItem=(tripCan&&!tripActive)
-    ? `<button type="button" id="navYourTrip" class="${tripCls}" data-trip-step="9" onclick="setPhase(9)">${tripInner}</button>`
-    : `<div id="navYourTrip" class="${tripCls}" data-trip-step="9"${tripActive?' aria-current="step"':""}>${tripInner}</div>`;
+  const tripGoable=!!(tripCan&&!tripActive);
+  const tripCls="plan-subtab nav-subitem nav-trip-item"+(tripActive?" active":"")+(tripGoable?" clickable":"");
+  const tripLabel=t("stage.trip","Your trip");
+  const tripGo=`<span class="nav-trip-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>`;
+  const tripInner=`<span class="plan-subtab-icon">${icon("map")}</span><span class="plan-subtab-label">${esc(tripLabel)}</span>${tripGoable?tripGo:""}`;
+  const tripTitle=tripGoable
+    ? t("nav.tripOpenHint","Open your trip")
+    : t("nav.tripLockedHint","Finish Itinerary to open your trip");
+  const tripItem=tripGoable
+    ? `<button type="button" id="navYourTrip" class="${tripCls}" data-trip-step="9" title="${esc(tripTitle)}" onclick="setPhase(9)">${tripInner}</button>`
+    : `<div id="navYourTrip" class="${tripCls}" data-trip-step="9"${tripActive?' aria-current="step"':''}${tripActive?'':` title="${esc(tripTitle)}"`}>${tripInner}</div>`;
   return `<div class="plan-subtabs unified-nav" id="unifiedNav" data-testid="unified-nav" role="navigation" aria-label="${esc(t("wizard.nav","Trip planner steps"))}">
     <div class="nav-topic" id="navTopicBrief"><span>${esc(t("stage.brief","Trip setup"))}</span></div>
     <div class="nav-subitems" role="group" aria-label="${esc(t("stage.brief","Trip setup"))}">${briefItems}</div>

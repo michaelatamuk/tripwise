@@ -227,6 +227,13 @@ explicit approval and undo.
   the tab and returns the rail to Trip draft. Mobile keeps the existing calm
   Assistant summary sheet.
 
+- **"Your trip" left-menu presentation:** kept in title case (only group
+  headings `Trip setup` / `Trip options` are uppercase) and styled as the
+  result destination outside the wizard: a light bordered footer row after the
+  divider, teal map-icon tile, and a right chevron when reachable; muted with a
+  tooltip until Itinerary is ready; orange highlight when active; no
+  check/skipped markers.
+
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.
 - Licensed offline tile packs (adapter/tile storage beyond the manifest).
