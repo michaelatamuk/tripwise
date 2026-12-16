@@ -114,6 +114,18 @@
     return bits.map((b) => `<span class="agent-chip">${escHtml(b)}</span>`).join("");
   }
 
+  function proposalDiffRows(p) {
+    const fromDiff = p && p.diff && Array.isArray(p.diff.changes) ? p.diff.changes : [];
+    const fromPatch = p && p.patch && Array.isArray(p.patch.changes) ? p.patch.changes : [];
+    const list = (fromDiff.length ? fromDiff : fromPatch).filter((c) => c && (c.before || c.after)).slice(0, 3);
+    if (!list.length) return "";
+    return `<div class="agent-diff-list">${list.map((c) => `<div class="agent-diff-row">
+      <span class="agent-diff-before">${escHtml(c.before || "—")}</span>
+      <span class="agent-diff-arrow" aria-hidden="true">→</span>
+      <span class="agent-diff-after">${escHtml(c.after || "—")}</span>
+    </div>`).join("")}</div>`;
+  }
+
   function renderBriefingCard(b) {
     const next = b.next || null;
     const weather = b.weatherSummary || {};
@@ -176,6 +188,7 @@
       html += pending.map((p) => `<article class="agent-proposal" data-proposal="${escHtml(p.id)}">
         <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip agent-confidence">${escHtml(p.confidence || "")}</span></div>
         <p class="agent-prop-why">${escHtml(p.why || p.summary || "")}</p>
+        ${proposalDiffRows(p)}
         <div class="agent-chips">${impactChips(p.impact)}</div>
         <div class="agent-prop-actions">
           <button type="button" class="btn small primary" data-prop-apply="${escHtml(p.id)}">${escHtml(at("agent.apply", "Apply"))}</button>
