@@ -268,6 +268,23 @@ async def _rtl_flow(browser, mobile: bool) -> None:
         await page.keyboard.press("Escape")
         await _wait(250)
         check(await page.locator("#agentSheetOverlay").is_hidden(), f"{label}: Escape closes sheet")
+        await page.evaluate("openOfflineQueueModal()")
+        await _wait(350)
+        mgeo = await page.evaluate("""() => {
+          const box = document.querySelector('#offlineQueueModal .modal-box');
+          const r = box ? box.getBoundingClientRect() : null;
+          return {w: r ? Math.round(r.width) : 0, left: r ? Math.round(r.left) : 0,
+                  right: r ? Math.round(r.right) : 0, vw: innerWidth,
+                  sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+                  text: (document.getElementById('offlineQueueContent') || {}).innerText || ''};
+        }""")
+        check(mgeo["w"] <= mgeo["vw"] and mgeo["left"] >= 0 and mgeo["right"] <= mgeo["vw"] + 1,
+              f"{label}: offline queue modal fits RTL viewport", mgeo)
+        check(mgeo["sw"] <= mgeo["cw"], f"{label}: no horizontal overflow in RTL queue modal", mgeo)
+        check(any(ch in mgeo["text"] for ch in ("תור", "לא מקוון", "פריטים", "הערות")),
+              f"{label}: offline queue modal text is Hebrew", mgeo["text"][:120])
+        await page.evaluate("closeOfflineQueueModal()")
+        await _wait(200)
         check(not errors, f"{label}: no page errors", errors[:3])
     except Exception as exc:  # noqa: BLE001
         FAILURES.append(f"{label}: flow crashed: {type(exc).__name__}: {exc}")
