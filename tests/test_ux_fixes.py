@@ -222,7 +222,8 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     assert 'querySelector("#entryAssistantHost .pa-hero")' in planner_js
     assert "pa-hero" in planner_js and "pa-hero-composer" in planner_js
     mr_js = (root / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
-    assert "entry.headingLead" in mr_js and "entry.headingAccent" in mr_js and "entry.trust" in mr_js
+    assert "entry.headingLead" in mr_js and "entry.headingAccent" in mr_js and "entry.lead" in mr_js
+    assert "entry-panel-head" not in mr_js and "entry-kicker" not in mr_js
     assert "entry-hero-art" not in mr_js and "entry-panel" in mr_js and "entry.tagline" not in mr_js
     assert "function renderAssistantEntry" in mr_js and "entryManualBtn" in mr_js and "entry-panel" in mr_js and "entry-alts" in mr_js
     assert "entry-hero-art" not in mr_js
