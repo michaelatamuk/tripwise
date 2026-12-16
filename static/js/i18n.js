@@ -10,6 +10,10 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.guard.check": "Проверить",
+      "agent.guard.tip": "Совет",
+      "agent.guard.dismiss": "Скрыть",
+      "agent.guard.review": "Открыть шаг",
       "brand.sub": "ИИ-планировщик поездок",
       "header.myTrips": "Мои поездки",
       "header.settings": "Настройки",
@@ -513,6 +517,10 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.guard.check": "בדיקה",
+      "agent.guard.tip": "טיפ",
+      "agent.guard.dismiss": "סגירה",
+      "agent.guard.review": "פתיחת שלב",
       "brand.sub": "מתכנן טיולים חכם",
       "header.myTrips": "הטיולים שלי",
       "header.settings": "הגדרות",
@@ -1016,6 +1024,10 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.guard.check": "检查",
+      "agent.guard.tip": "提示",
+      "agent.guard.dismiss": "忽略",
+      "agent.guard.review": "打开步骤",
       "brand.sub": "AI 旅行规划师",
       "header.myTrips": "我的旅行",
       "header.settings": "设置",

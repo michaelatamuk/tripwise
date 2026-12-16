@@ -1,0 +1,23 @@
+/* TripWise 4.0 — proactive planning advisory strip (quiet inline cards) */
+.planning-advisory-strip { display:flex; flex-direction:column; gap:10px; margin:0 0 16px; }
+.planning-advisory-strip[hidden] { display:none !important; }
+.agent-advisory { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:14px; border:1px solid rgba(233,196,106,.28); background:rgba(233,196,106,.06); color:#EFE7D2; font-size:13px; line-height:1.45; }
+.agent-advisory.is-warning { border-color:rgba(231,111,81,.38); background:rgba(231,111,81,.08); color:#FFD9CD; }
+.agent-adv-dot { width:9px; height:9px; border-radius:50%; background:var(--gold); margin-top:5px; flex:none; }
+.agent-advisory.is-warning .agent-adv-dot { background:var(--accent); }
+.agent-adv-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.agent-adv-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.agent-adv-badge { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; border-radius:999px; padding:2px 8px; border:1px solid currentColor; opacity:.85; }
+.agent-adv-head strong { color:#FFF7EA; font-size:13.5px; }
+.agent-adv-src { font-size:11.5px; color:var(--fg-dim); }
+.agent-advisory p { margin:0; opacity:.94; }
+.agent-adv-action { align-self:flex-start; margin-top:3px; background:transparent; border:1px solid rgba(255,255,255,.22); color:var(--fg); border-radius:10px; padding:6px 10px; font:600 12px var(--body); cursor:pointer; min-height:36px; }
+.agent-adv-action:hover { background:rgba(255,255,255,.08); }
+.agent-adv-dismiss { flex:none; min-width:34px; min-height:34px; border:0; background:transparent; color:var(--fg-dim); font-size:20px; line-height:1; border-radius:10px; cursor:pointer; }
+.agent-adv-dismiss:hover { background:rgba(255,255,255,.08); color:var(--fg); }
+@media (max-width:640px) {
+  .planning-advisory-strip { margin-bottom:12px; }
+  .agent-advisory { padding:11px 12px; border-radius:13px; }
+  .agent-adv-action { min-height:44px; padding:8px 12px; font-size:13px; }
+  .agent-adv-dismiss { min-width:44px; min-height:44px; margin:-4px -4px 0 0; }
+}
