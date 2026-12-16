@@ -115,6 +115,7 @@ function render(){
   if(!entryScreen && typeof renderTripRail==="function") renderTripRail();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
+  document.documentElement.classList.remove("app-booting");
   if(typeof schedulePlanningAdvisories==="function") schedulePlanningAdvisories();
   if(typeof refreshAgentShell==="function") refreshAgentShell();
   if(typeof window._syncNewTripButtons==="function") window._syncNewTripButtons();
