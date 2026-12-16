@@ -1,15 +1,15 @@
-@import "theme.css?v=294";
-@import "app-shell.css?v=294";
-@import "components.css?v=294";
-@import "events.css?v=294";
-@import "itinerary.css?v=294";
-@import "responsive.css?v=294";
-@import "agent.css?v=294";
-@import "settings.css?v=294";
-@import "help.css?v=294";
-@import "trips.css?v=294";
-@import "workspace.css?v=294";
-@import "group.css?v=294";
+@import "theme.css?v=295";
+@import "app-shell.css?v=295";
+@import "components.css?v=295";
+@import "events.css?v=295";
+@import "itinerary.css?v=295";
+@import "responsive.css?v=295";
+@import "agent.css?v=295";
+@import "settings.css?v=295";
+@import "help.css?v=295";
+@import "trips.css?v=295";
+@import "workspace.css?v=295";
+@import "group.css?v=295";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -788,3 +788,10 @@ body:has(.pa-result) .entry-alts{display:none}
   .entry-panel .pa-hero .pa-result .pa-actions{flex-direction:column-reverse;align-items:stretch}
   .entry-panel .pa-hero .pa-result .pa-actions .btn{width:100%}
 }
+
+/* Stop control in live planning status */
+.entry-panel .pa-hero .pa-steps-head-right{display:inline-flex;align-items:center;gap:10px}
+.pa-stop-btn{appearance:none;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:#C9C3B9;font:600 11.5px var(--body);cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease}
+.pa-stop-btn:hover{border-color:rgba(231,111,81,.55);background:rgba(231,111,81,.10);color:#FFD9CD}
+.pa-stop-btn:disabled{opacity:.55;cursor:wait}
+.pa-stop-btn:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}

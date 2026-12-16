@@ -264,7 +264,7 @@
     const u = ui();
     if (!u || u.busy || u.stepBusy) return;
     if (S.loading) return;
-    u.busy = true; u.error = ""; u.note = ""; u.result = null; u.current = ""; u.complete = [];
+    u.busy = true; u.stopRequested = false; u.error = ""; u.note = ""; u.result = null; u.current = ""; u.complete = [];
     u.steps = [
       { id: "destinations", label: T("pa.step.destinations", "Destinations") },
       { id: "flights", label: T("pa.step.flights", "Flights") },
@@ -286,6 +286,7 @@
     render();
     try {
       for (const st of u.steps) {
+        if (u.stopRequested) { const e=new Error("__stopped__"); e.code="stopped"; throw e; }
         const step = st.id;
         u.current = step;
         render();
@@ -335,16 +336,34 @@
       u.busy = false; u.current = "";
       render();
     } catch (e) {
+      const wasStopped = !!(u.stopRequested || (e && e.code === "stopped"));
+      if (u.stopRequested && typeof window !== "undefined") window._planStopRequested = false;
       Object.assign(S, draftBackup);
       if (window.TripStore) {
         if (typeof TripStore.syncSelectionsFromLegacy === "function") TripStore.syncSelectionsFromLegacy();
         if (typeof TripStore.syncResultsFromLegacy === "function") TripStore.syncResultsFromLegacy();
       }
-      u.busy = false; u.current = ""; u.complete = []; u.result = null;
-      u.error = T("pa.error", "Assistant could not finish this plan. Nothing was saved — press Try again.")
-        + (e && e.message ? " (" + e.message + ")" : "");
+      u.busy = false; u.stopRequested = false; u.current = ""; u.complete = []; u.result = null;
+      if (wasStopped) {
+        u.error = "";
+        u.note = T("pa.stopped", "Stopped. Nothing was saved — your draft is unchanged.");
+      } else {
+        u.error = T("pa.error", "Assistant could not finish this plan. Nothing was saved — press Try again.")
+          + (e && e.message ? " (" + e.message + ")" : "");
+      }
       render();
     }
+  }
+
+  function stopFullPlan() {
+    const u = ui();
+    if (!u || !u.busy) return;
+    u.stopRequested = true;
+    if (typeof window !== "undefined") {
+      window._planStopRequested = true;
+      try { if (window._travelAbortController) window._travelAbortController.abort(); } catch (_) {}
+    }
+    render();
   }
 
   async function pickCurrentStep() {
@@ -408,7 +427,10 @@
     return `<div class="pa-steps is-live" role="status" aria-live="polite">
       <div class="pa-steps-head">
         <span class="pa-steps-title">${u.busy ? '<span class="pa-spin" aria-hidden="true"></span>' : ""}${_esc(title)}</span>
-        <span class="pa-steps-count">${doneCount} / ${total}</span>
+        <span class="pa-steps-head-right">
+          <span class="pa-steps-count">${doneCount} / ${total}</span>
+          <button type="button" class="pa-stop-btn" id="paStopBtn"${u.stopRequested ? " disabled" : ""}>${_esc(u.stopRequested ? T("pa.stopping", "Stopping…") : T("pa.stop", "Stop"))}</button>
+        </span>
       </div>
       <div class="pa-live-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneCount}" aria-label="${_esc(T("pa.building", "Building your trip…"))}"><i style="width:${Math.max(8, pct)}%"></i></div>
       <div class="pa-steps-list">
@@ -539,6 +561,8 @@
     });
     const planBtn = root.querySelector("#paPlanBtn");
     if (planBtn) planBtn.addEventListener("click", runFullPlan);
+    const stopBtn = root.querySelector("#paStopBtn");
+    if (stopBtn) stopBtn.addEventListener("click", stopFullPlan);
     const continueBtn = root.querySelector("#paContinueBtn");
     if (continueBtn) continueBtn.addEventListener("click", () => _applyAnswers(false));
     const skipBtn = root.querySelector("#paSkipQuestionsBtn");
@@ -571,4 +595,5 @@
   window.injectPlanningAssistant = injectPlanningAssistant;
   window.paRunFullPlan = runFullPlan;
   window.paPickCurrentStep = pickCurrentStep;
+  window.paStopFullPlan = stopFullPlan;
 })();

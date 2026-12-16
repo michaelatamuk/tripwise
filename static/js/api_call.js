@@ -63,6 +63,9 @@ function _streamErrorText(e){
 async function callBackend(task){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;
   const selAttr=S.selectedAttractions.map(i=>S.attractions[i]).filter(Boolean);
+  const _ctrl = (typeof AbortController!=="undefined") ? new AbortController() : null;
+  if(_ctrl && typeof window!=="undefined") window._travelAbortController = _ctrl;
+  const _stopped = () => { const e=new Error("__stopped__"); e.code="stopped"; return e; };
   S.agentEventLog=[];
   S.agentStatus={icon:"link",text:(typeof uiText==="function"?uiText("Connecting..."):"Connecting...")};
   render();
@@ -88,8 +91,13 @@ async function callBackend(task){
         num_attractions: S.numAttractions||2,
         language: (typeof getLocale==="function"?getLocale():(S.locale||"en")),
       }),
+      signal: _ctrl ? _ctrl.signal : undefined,
     });
   }catch(err){
+    if(typeof window!=="undefined") window._travelAbortController=null;
+    if((typeof window!=="undefined" && window._planStopRequested) || (err && err.name==="AbortError")){
+      if(typeof window!=="undefined" && window._planStopRequested) throw _stopped();
+    }
     console.warn("TripWise request failed before response",err);
     throw new Error(_errText("err.network","No connection to the server. Check your internet and press Try Again. On the free demo the server may be waking up or restarting — wait 15–30 seconds."));
   }
@@ -122,10 +130,17 @@ async function callBackend(task){
       }
     }
   }catch(err){
+    if(typeof window!=="undefined") window._travelAbortController=null;
+    if((typeof window!=="undefined" && window._planStopRequested) || (err && err.name==="AbortError")){
+      if(typeof window!=="undefined" && window._planStopRequested) throw _stopped();
+      throw err;
+    }
     if(err&&err.message&&!/failed to fetch|networkerror|load failed|terminated|aborted/i.test(err.message)) throw err;
     console.warn("TripWise stream interrupted",err);
     throw new Error(_errText("err.interrupted","The server stopped responding before the plan was ready. It may have restarted or run out of memory. Press Try Again; if it repeats on the free demo, use Instant Preview."));
   }
+  if(typeof window!=="undefined") window._travelAbortController=null;
+  if(typeof window!=="undefined" && window._planStopRequested) throw _stopped();
   if(finalData==null) throw new Error(_errText("err.interrupted","The server stopped responding before the plan was ready. It may have restarted or run out of memory. Press Try Again; if it repeats on the free demo, use Instant Preview."));
   const parsed=parseJSON(finalData);
   if(parsed==null) throw new Error("Could not parse response. finalData=" + JSON.stringify(finalData));
