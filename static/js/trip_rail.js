@@ -291,6 +291,21 @@
     return { log, items, recent, kind, label, hint };
   }
 
+  function bindAssistantOpen(root, closeMobileSheet) {
+    root.querySelectorAll("[data-rail-open-assistant]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          if (closeMobileSheet && typeof window !== "undefined" && window.innerWidth <= 820) {
+            S.agentLogOpen = false;
+            if (typeof applyEventsOpenState === "function") applyEventsOpenState();
+          }
+          if (typeof window.openAssistantFromPlanning === "function") await window.openAssistantFromPlanning();
+          else if (typeof window.openAgentSheet === "function") await window.openAgentSheet();
+        } catch (_) {}
+      });
+    });
+  }
+
   function assistantHtml() {
     const m = assistantModel();
     const persisted = !!S._serverTripId;
@@ -320,6 +335,20 @@
     </div>`;
   }
 
+  function renderMobileAssistant(html) {
+    const body = document.getElementById("eventsBody");
+    if (!body) return;
+    let host = document.getElementById("tripAssistantMobile");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "tripAssistantMobile";
+      host.className = "rail-assistant-mobile";
+      body.insertBefore(host, body.children[1] || null);
+    }
+    host.innerHTML = html;
+    bindAssistantOpen(host, true);
+  }
+
   function renderTripRail() {
     if (typeof S === "undefined" || !S) return;
     const chip = ensureChip();
@@ -330,6 +359,7 @@
     const st = ensureStructure();
     if (!st) return;
     const { inner, head, draft, assistant } = st;
+    if (chip.parentElement !== inner) inner.appendChild(chip);
     const mode = railMode();
     inner.classList.toggle("rail-mode-draft", mode === "draft");
     inner.classList.toggle("rail-mode-assistant", mode === "assistant");
@@ -365,15 +395,9 @@
     } else {
       draft.innerHTML = "";
       assistant.innerHTML = assistantHtml();
-      assistant.querySelectorAll("[data-rail-open-assistant]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          try {
-            if (typeof window.openAssistantFromPlanning === "function") await window.openAssistantFromPlanning();
-            else if (typeof window.openAgentSheet === "function") await window.openAgentSheet();
-          } catch (_) {}
-        });
-      });
+      bindAssistantOpen(assistant, false);
     }
+    renderMobileAssistant(assistantHtml());
     chip.hidden = !(mode === "draft");
     chip.setAttribute("aria-expanded", mode === "assistant" ? "true" : "false");
   }

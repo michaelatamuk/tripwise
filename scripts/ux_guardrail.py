@@ -126,6 +126,7 @@ def run_desktop_flow(browser):
         text: rail ? rail.innerText : '',
         hasTrack: !!document.querySelector('#tripDraftRail .rail-budget-track'),
         chipVisible: !!chip && !chip.hidden && chip.getClientRects().length > 0,
+        chipDocked: !!chip && !!chip.parentElement && chip.parentElement.classList.contains('side-col-inner'),
         eventsVisible: getComputedStyle(document.getElementById('eventsPane')).display !== 'none'
       };
     }""")
@@ -134,7 +135,8 @@ def run_desktop_flow(browser):
           "right rail shows the phase-aware trip draft (setup checklist + budget math) instead of an empty activity panel", rail0)
     check(not rail0["hasTrack"] and "Paris →" not in rail0["text"] and "$2,000" not in rail0["text"],
           "trip draft does not repeat route/dates/budget totals already shown in the context bar", rail0)
-    check(rail0["chipVisible"] and not rail0["eventsVisible"], "Assistant is a collapsed floating chip while the draft rail is active")
+    check(rail0["chipVisible"] and rail0["chipDocked"] and not rail0["eventsVisible"],
+          "Assistant chip is docked inside the rail bottom (not overlapping content) while the draft rail is active", rail0)
     check(page.locator("#tripRailTabs [data-rail-mode]").count() == 2 and page.locator("#tripRailTabs [data-rail-mode=draft]").get_attribute("aria-selected") == "true",
           "right rail has persistent Trip draft | Assistant tabs with the draft active by default")
     page.locator("#railAssistantChip").click()
@@ -629,6 +631,14 @@ def run_mobile_flow(browser):
     page.wait_for_timeout(350)
     sheet = page.evaluate("() => { const b=document.getElementById('eventsBody'); const r=b.getBoundingClientRect(); return {pos:getComputedStyle(b).position, bottom:Math.round(r.bottom), vh:innerHeight, closeVisible: document.querySelector('.events-sheet-close').offsetParent!==null}; }")
     check(sheet["pos"] == "fixed" and sheet["closeVisible"] and sheet["bottom"] <= 844, "mobile Agent Activity opens as bottom sheet with close button", sheet)
+    msum = page.evaluate("""() => {
+      const h = document.querySelector('#tripAssistantMobile [data-testid=rail-assistant]');
+      const scroll = document.getElementById('eventsScroll');
+      const debugBtns = [...document.querySelectorAll('#eventsBody .events-toolbar button')].filter(b=>!b.classList.contains('events-sheet-close') && b.getClientRects().length && getComputedStyle(b).display !== 'none');
+      return {present: !!h && h.getClientRects().length > 0, text: h ? h.innerText : '', scrollHidden: getComputedStyle(scroll).display === 'none', debugBtns: debugBtns.length};
+    }""")
+    check(msum["present"] and "Assistant" in msum["text"] and "open assistant" in msum["text"].lower() and msum["scrollHidden"] and msum["debugBtns"] == 0,
+          "mobile Assistant sheet shows the calm summary (Open Assistant, recent updates) without raw log or debug controls", msum)
     page.locator(".events-sheet-close").click()
     page.wait_for_timeout(300)
     check(not page.evaluate("document.getElementById('eventsPane').classList.contains('open')"), "mobile bottom sheet closes via close button")

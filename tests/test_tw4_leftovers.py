@@ -92,10 +92,10 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=213" in index
+    assert "/static/js/planning_assistant.js?v=215" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v186" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v188" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
@@ -118,9 +118,11 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     assert "btn small primary" not in js
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("pa.title", "pa.subtitle", "pa.planBtn", "pa.accept", "pa.review", "pa.pick",
-                "pa.phase8Hint", "pa.trigger", "pa.triggerHint", "pa.locked", "pa.resultNote", "pa.questionsTitle",
+                "pa.trigger", "pa.triggerHint", "pa.locked", "pa.resultNote", "pa.questionsTitle",
                 "pa.q.origin", "pa.q.priority", "pa.q.pace", "pa.continue", "pa.skipQuestions"):
         assert i18n.count(f'"{key}":') == 3, key
+    for obsolete in ("pa.phase8Hint", "pa.openAssistant", "pa.openAssistantSaved"):
+        assert f'"{obsolete}":' not in i18n, obsolete
     assert "TODOS" not in js
     assert "_buildQuestions" in js and "qs.slice(0, 3)" in js
     notes = (ROOT / "docs" / "TW-4.0-RELEASE-NOTES.md").read_text(encoding="utf-8")
@@ -129,42 +131,49 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=213" in index
+    assert "/static/js/trip_rail.js?v=215" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v186" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v188" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     for marker in ("rail-frame", "rail-budget", "rail-day1", "trip-draft-mobile",
                    "railAssistantChip", "rail-mode-assistant", "data-rail-jump",
                    "rail-setup-row", "budgetMath", "costBreakdown",
                    "unpriced", "forecastUnavailable", "rail-check",
                    "tripAssistantRail", "trip-rail-tab", "rail-assistant-state",
-                   "data-rail-open-assistant", "humanizeEventText", "rail-assistant-link"):
+                   "data-rail-open-assistant", "humanizeEventText", "rail-assistant-link",
+                   "tripAssistantMobile", "rail-assistant-mobile"):
         assert marker in js, marker
     # Draft rail never saves to server; Assistant mode switches the same rail.
     assert "ensureBackend" not in js and "/api/" not in js
     assert "setRailMode" in js and "rail-mode-draft" in js and "rail-mode-assistant" in js
     # The rail must not repeat trip facts or budget totals already shown in the context bar.
     assert "rail-trip-head" not in js and "rail-budget-track" not in js
-    # Right rail Assistant mode is a calm summary, not the raw event log/debug toolbar.
-    assert "eventsScroll" not in js and "eventsBody" not in js
+    # Right rail Assistant mode is a calm summary, not the raw event log/debug toolbar;
+    # mobile reuses the same summary inside the activity sheet host.
+    assert "eventsScroll" not in js and "rail-assistant-mobile" in js
     assert "rail-assistant-chip[hidden]" in (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".rail-assistant-chip{position:relative" in (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectTripRailMobile(app)" in main and "renderTripRail()" in main
     css = (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
     assert ".trip-draft-mobile" in css and ".rail-assistant-chip" in css and ".trip-rail-tabs" in css
     assert ".rail-assistant-open" in css and ".trip-assistant-rail" in css
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
-    for key in ("rail.title", "rail.assistant", "rail.frameTitle", "rail.planned", "rail.unpriced",
+    for key in ("rail.title", "rail.assistant", "rail.planned", "rail.unpriced",
                 "rail.day1Title", "rail.firstStop", "rail.forecastUnavailable", "rail.checkFits",
                 "rail.assistIdle", "rail.assistOpenSaved", "rail.assistOpenReady", "rail.recentUpdates",
-                "rail.askAssistant", "events.preparing", "events.sampleReady", "itin.mapColors"):
+                "rail.askAssistant", "events.preparing", "events.sampleReady", "events.searching",
+                "events.contextOptimized", "itin.mapColors"):
         assert i18n.count(f'"{key}":') == 3, key
+    for obsolete in ("rail.assistantActivity", "rail.frameTitle"):
+        assert f'"{obsolete}":' not in i18n, obsolete
     # Agent panel keeps a sheet opened from planning alive across renders (not only phase 9).
     panel = (ROOT / "static" / "js" / "agent_panel.js").read_text(encoding="utf-8")
     assert "keepOpenFromPlanning" in panel and "<= 8" in panel
     status = (ROOT / "static" / "js" / "agent_status.js").read_text(encoding="utf-8")
     assert "function humanizeEventText" in status and "events.sampleReady" in status
+    assert "Preparing example" in status and "_eventT" in status
     assert "sample_trip" not in js and "Asking specialist agent" not in js
 
 

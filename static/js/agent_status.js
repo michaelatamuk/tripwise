@@ -24,6 +24,7 @@ function humanizeEventText(text){
   }
   if(/^Loading the pre-built sample trip/i.test(raw)) return _eventT("events.sampleLoading","Loading the sample trip…");
   if(/^Preparing example itinerary/i.test(raw)) return _eventT("events.itineraryPreparing","Building your itinerary…");
+  if(/^Preparing example /i.test(raw)) return _eventT("events.preparing","Preparing the sample trip…");
   if(/^Sample trip ready/i.test(raw)) return _eventT("events.sampleReady","Sample trip ready");
   if(/^Connecting to the planner/i.test(raw)) return _eventT("events.connecting","Connecting to the planner…");
   if(/^Connected$/i.test(raw)) return _eventT("events.connected","Connected");
@@ -204,15 +205,15 @@ function parseSSEEvent(evtData){
   const p=evtData.payload||{};
   // ``raw`` is only set when there is extra detail worth revealing (Expand / Collapse).
   switch(evt){
-    case "connection.start":  return {icon:"share",text:"Connecting to the planner…"};
-    case "connection.ack":    return {icon:"check",text:"Connected"};
-    case "context.compressed": return {icon:"info",text:`Context optimized (${p.after_compressed||0} tokens)`};
-    case "res":               return {icon:"check",text:p.accepted?"Session started":"Acknowledged"};
+    case "connection.start":  return {icon:"share",text:_eventT("events.connecting","Connecting to the planner…")};
+    case "connection.ack":    return {icon:"check",text:_eventT("events.connected","Connected")};
+    case "context.compressed": return {icon:"info",text:_eventT("events.contextOptimized","Context optimized ({n} tokens)").replace("{n}",String(p.after_compressed||0))};
+    case "res":               return {icon:"check",text:p.accepted?_eventT("events.sessionStarted","Session started"):_eventT("events.ack","Acknowledged")};
 
     case "chat.processing_status":
-      return {icon:"sparkles",text:p.is_processing?"Thinking about your trip…":"Finished thinking"};
+      return {icon:"sparkles",text:p.is_processing?_eventT("events.thinking","Thinking about your trip…"):_eventT("events.thought","Finished thinking")};
     case "chat.evolution_status":
-      return {icon:"sparkles",text:p.status==="start"?"Refining the plan…":"Plan refined"};
+      return {icon:"sparkles",text:p.status==="start"?_eventT("events.refining","Refining the plan…"):_eventT("events.refined","Plan refined")};
 
     case "chat.delta":{
       const content=p.content||"";
@@ -222,7 +223,7 @@ function parseSSEEvent(evtData){
       const finalContent=p.content||p.text||"";
       return {
         icon:"check",
-        text:finalContent?"Final answer ready":"Response complete",
+        text:finalContent?_eventT("events.finalReady","Final answer ready"):_eventT("events.responseComplete","Response complete"),
         raw:finalContent?finalContent:""
       };
     }
@@ -236,11 +237,12 @@ function parseSSEEvent(evtData){
     case "chat.ask_user_question":{
       const qs=p.questions||[];
       const q=(qs[0]&&qs[0].question)||p.question||"";
-      return {icon:"chat",text:`Agent question: ${String(q).slice(0,500)}`,raw:JSON.stringify(p,null,2).slice(0,2000)};
+      return {icon:"chat",text:_eventT("events.question","Assistant question: {q}").replace("{q}",String(q).slice(0,500)),raw:JSON.stringify(p,null,2).slice(0,2000)};
     }
     case "chat.subtask_update":{
       const who=p.display_name||p.subagent_type||p.subagent_id||"subagent";
-      return {icon:"list",text:`Subtask: ${who}${p.status?` (${p.status})`:""}`,raw:JSON.stringify(p,null,2).slice(0,1200)};
+      const suffix=p.status?` (${p.status})`:"";
+      return {icon:"list",text:_eventT("events.subtask","Subtask: {who}{status}").replace("{who}",String(who)).replace("{status}",suffix),raw:JSON.stringify(p,null,2).slice(0,1200)};
     }
     case "chat.subagent_activity":{
       const kind=p.kind||"activity";
@@ -248,9 +250,9 @@ function parseSSEEvent(evtData){
       if(kind==="thinking"){
         return {icon:"sparkles",text:summary,streamKey:`subagent:${p.subagent_id||p.task_id||"agent"}`};
       }
-      if(kind==="tool_call") return {icon:"settings",text:`Specialist is using a tool…`,raw:summary};
-      if(kind==="tool_result") return {icon:"check",text:`Specialist received tool results`,raw:summary};
-      return {icon:"bot",text:`Specialist activity: ${summary}`,raw:summary};
+      if(kind==="tool_call") return {icon:"settings",text:_eventT("events.specialTool","Assistant is using a tool…"),raw:summary};
+      if(kind==="tool_result") return {icon:"check",text:_eventT("events.specialToolResults","Assistant received tool results"),raw:summary};
+      return {icon:"bot",text:_eventT("events.specialActivity","Assistant activity: {summary}").replace("{summary}",summary),raw:summary};
     }
 
     case "chat.tool_call":{
@@ -263,7 +265,9 @@ function parseSSEEvent(evtData){
       }catch(_){
         args=tc.arguments||"";
       }
-      const friendly={free_search:"Searching the web…",fetch_webpage:"Reading a web page…"}[name]||`Running ${name}…`;
+      const friendly=name==="free_search"?_eventT("events.searching","Searching the web…")
+        :name==="fetch_webpage"?_eventT("events.readingPage","Reading a web page…")
+        :_eventT("events.working","Assistant is working…");
       return {icon:"search",text:friendly,raw:`${name}\n${args}`.trim()};
     }
 
@@ -271,7 +275,9 @@ function parseSSEEvent(evtData){
       const toolName=p.tool_name||"unknown";
       const result=p.result||p.content||p.output||"";
       const resultText=typeof result==="object"?JSON.stringify(result,null,2):String(result);
-      const friendly={free_search:"Web search results received",fetch_webpage:"Page content received"}[toolName]||`Tool finished: ${toolName}`;
+      const friendly=toolName==="free_search"?_eventT("events.searchResults","Web search results received")
+        :toolName==="fetch_webpage"?_eventT("events.pageReceived","Page content received")
+        :_eventT("events.toolFinished","Step finished");
       return {icon:"check",text:friendly,raw:`${toolName}\n${resultText}`.trim()};
     }
 
@@ -285,35 +291,29 @@ function parseSSEEvent(evtData){
       }catch(_){
         args=ac.arguments||"";
       }
-      return {icon:"bot",text:`Asking specialist agent "${name}" for help…`,raw:`${name}\n${args}`.trim()};
+      return {icon:"bot",text:/sample/i.test(name)?_eventT("events.preparing","Preparing the sample trip…"):_eventT("events.specialistWorking","Assistant is working on your trip…"),raw:`${name}\n${args}`.trim()};
     }
 
     case "chat.agent_result":{
-      const agentName=p.agent_name||"unknown";
       const result=p.result||p.content||p.output||"";
       const resultText=typeof result==="object"?JSON.stringify(result,null,2):String(result);
-      return {icon:"check",text:`Specialist agent "${agentName}" returned results`,raw:resultText};
+      return {icon:"check",text:_eventT("events.specialDone","Assistant finished this step"),raw:resultText};
     }
 
     case "chat.tool_update":{
-      const toolName=p.tool_name||p.name||"tool";
-      return {icon:"settings",text:`Updating ${toolName}${p.status?` — ${p.status}`:""}`,raw:p.status?`${toolName}: ${p.status}`:""};
+      return {icon:"settings",text:_eventT("events.working","Assistant is working…"),raw:p.status?`${p.tool_name||p.name||"tool"}: ${p.status}`:""};
     }
 
     case "chat.llm_call_start":
-      return {icon:"sparkles",text:"Model call started"};
+      return {icon:"sparkles",text:_eventT("events.working","Assistant is working…")};
     case "chat.llm_call_end":
-      return {icon:"check",text:"Model call finished"};
+      return {icon:"check",text:_eventT("events.specialDone","Assistant finished this step")};
     case "chat.usage_metadata":{
       const u=(p.metadata&&p.metadata.usage_metadata)||{};
-      const parts=[];
-      if(u.model_name) parts.push(u.model_name);
-      if(u.input_tokens!=null) parts.push(`in ${u.input_tokens}`);
-      if(u.output_tokens!=null) parts.push(`out ${u.output_tokens}`);
-      return {icon:"info",text:`Token usage: ${parts.join(" · ")||"updated"}`,raw:JSON.stringify(u,null,2)};
+      return {icon:"info",text:_eventT("events.working","Assistant is working…"),raw:JSON.stringify(u,null,2)};
     }
     case "context.usage":
-      return {icon:"info",text:"Context usage updated"};
+      return {icon:"info",text:_eventT("events.contextUpdated","Context updated")};
 
     default:{
       const rawContent=p.content||p.text||p.message||JSON.stringify(p);
