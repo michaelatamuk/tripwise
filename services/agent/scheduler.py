@@ -449,6 +449,11 @@ def tick(*, now: Any | None = None, worker_id: str | None = None,
     recovered = recover_expired_leases(now=now)
     result = process_due_jobs(now=now, worker_id=worker_id, respect_quiet=respect_quiet)
     result["recoveredLeases"] = recovered
+    try:
+        from services.agent import legacy_migration
+        result["legacyMigration"] = legacy_migration.migrate_legacy_watches(create_backup=False)
+    except Exception as exc:
+        result["legacyMigrationError"] = str(exc)[:200]
     if poll_watches:
         from services import watch_service
         try:
