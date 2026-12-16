@@ -5,8 +5,11 @@ function renderAssistantEntry(){
   const lock=`<svg class="entry-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
   return `<section class="entry-panel" data-testid="assistant-entry" aria-labelledby="entryTitle">
     <div class="entry-intro">
-      <h1 class="entry-title" id="entryTitle">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1>
-      <p class="entry-lead">${esc(_t("entry.lead","A few words about your trip — AI builds a draft; nothing is booked or charged."))}</p>
+      <div class="entry-mini-art" aria-hidden="true"><img src="/static/assets/hero-entry.svg" alt="" width="780" height="460"></div>
+      <div class="entry-intro-copy">
+        <h1 class="entry-title" id="entryTitle">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1>
+        <p class="entry-lead">${esc(_t("entry.lead","A few words about your trip — AI builds a draft; nothing is booked or charged."))}</p>
+      </div>
     </div>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
     <div class="entry-alts">
