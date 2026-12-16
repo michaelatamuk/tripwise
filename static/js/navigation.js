@@ -10,6 +10,12 @@ function setPhase(p){
   window.scrollTo({top:0,behavior:"smooth"});
   if(PHASES[p]?.id==="summary"){ setTimeout(fireConfetti,400); startLocalTime(); startCountdown(); }
 }
+function openTripWizard(){
+  S.planEntry="manual"; S._paOpen=false;
+  if(typeof setPhase==="function") setPhase(0);
+  else { S.phase=0; if(typeof render==="function") render(); }
+}
+if(typeof window!=="undefined") window.openTripWizard=openTripWizard;
 function selectServer(mode){
   S.serverMode=mode;
   document.querySelectorAll(".server-pill").forEach(b=>b.classList.toggle("active",b.dataset.server===mode));
