@@ -65,15 +65,15 @@ function plural(n, singular, pluralWord){
 }
 /* One display title for hero, masthead, draft card and My Trips entry. */
 function tripDisplayTitle(dest){
-  const saved = (typeof S !== "undefined" && S && S._tripTitle) ? String(S._tripTitle).trim() : "";
-  if (saved) return saved;
-  const it = (typeof S !== "undefined" && S && S.itinerary && S.itinerary.title) ? String(S.itinerary.title).trim() : "";
-  if (it) return it;
   const d = dest || (typeof S !== "undefined" && S && S.selectedDest != null && S.destinations ? S.destinations[S.selectedDest] : null);
   if (d && d.name) {
     const country = d.country ? (typeof uiText === "function" ? uiText(String(d.country)) : String(d.country)) : "";
     return `${d.name}${country ? ", " + country : ""}`;
   }
+  const saved = (typeof S !== "undefined" && S && S._tripTitle) ? String(S._tripTitle).trim() : "";
+  if (saved) return saved;
+  const it = (typeof S !== "undefined" && S && S.itinerary && S.itinerary.title) ? String(S.itinerary.title).trim() : "";
+  if (it) return it;
   return "My Trip";
 }
 

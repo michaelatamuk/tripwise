@@ -317,6 +317,8 @@
       }
       u.busy = false; u.current = "";
       if (typeof acceptPlan === "function") acceptPlan();
+      if (typeof _prepDestFetches === "function") { try { _prepDestFetches(); } catch (_) {} }
+      if (typeof fetchDestinationImages === "function") { try { fetchDestinationImages(); } catch (_) {} }
       if (typeof saveTrip === "function") {
         setTimeout(() => { try { if (typeof saveTrip === "function") saveTrip(); } catch (_) {} }, 80);
       }
