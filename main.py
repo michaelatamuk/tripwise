@@ -2,6 +2,7 @@ import asyncio
 import base64
 import hmac
 import os
+import re
 import sys
 import time
 from collections import deque
@@ -108,6 +109,71 @@ async def _revalidate_static(request, call_next):
     if request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+_READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def _access_error_response(exc: TripWiseError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
+    )
+
+
+@app.middleware("http")
+async def _trip_access_guard(request, call_next):
+    """M1.1 hardening: once accounts exist, protect existing trip/settings routes.
+
+    Local-first databases with no accounts keep anonymous loopback trust and
+    shared-password/Basic deployments keep workspace-admin behaviour. Public
+    share links, auth endpoints and static assets remain outside this guard.
+    """
+    path = request.url.path
+    if not path.startswith("/api/"):
+        return await call_next(request)
+    try:
+        from services.agent import access as agent_access
+        if not agent_access.accounts_present():
+            return await call_next(request)
+        if path.startswith("/api/auth/") or (path == "/api/sample/v2" and request.method.upper() in _READ_METHODS):
+            return await call_next(request)
+        # Shared-password deployments are already validated by _access_guard (Basic auth).
+        if os.environ.get("TRIPWISE_ACCESS_PASSWORD", "").strip() and \
+                request.headers.get("authorization", "").lower().startswith("basic "):
+            return await call_next(request)
+        method = request.method.upper()
+        read = method in _READ_METHODS
+        if path == "/api/trips/import":
+            agent_access.require_workspace_admin(request)
+        elif path in ("/api/backup", "/api/restore") or path == "/api/settings" or \
+                path.startswith("/api/settings/") or path == "/api/notifications/test":
+            agent_access.require_workspace_admin(request)
+        elif path == "/api/trips" or path == "/api/trips/sample" or path == "/api/invites/accept":
+            agent_access.require_authenticated_actor(request)
+        elif path.startswith("/api/memories"):
+            agent_access.require_authenticated_actor(request)
+        else:
+            m = re.match(r"^/api/trips/([^/]+)(/.*)?$", path)
+            if m:
+                trip_id = m.group(1)
+                if trip_id in ("sample", "import"):
+                    agent_access.require_authenticated_actor(request)
+                else:
+                    rest = m.group(2) or ""
+                    owner = False
+                    if method == "DELETE" and rest in ("", "/"):
+                        owner = True
+                    elif (rest.startswith("/members") or rest.startswith("/invites")) and not read:
+                        owner = True
+                    elif rest.startswith("/share") and not read:
+                        owner = True
+                    agent_access.require_trip_access(trip_id, request, write=not read, owner=owner)
+    except TripWiseError as exc:
+        return _access_error_response(exc)
+    except Exception:
+        return await call_next(request)
+    return await call_next(request)
 
 
 @app.middleware("http")

@@ -1,0 +1,126 @@
+"""TW 4.0 M1.1 access hardening tests for existing trip/settings routes in account mode."""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import clock, sample_v2, store
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_DB", str(tmp_path / "tripwise.db"))
+    monkeypatch.setenv("TRIPWISE_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:00Z")
+    monkeypatch.setenv("TRIPWISE_DISABLE_WATCH_POLLER", "1")
+    monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv("RENDER_SERVICE_ID", raising=False)
+    monkeypatch.delenv("TRIPWISE_QUICK_LITE", raising=False)
+    store.init_db()
+    store.create_trip(sample_v2.build_sample_state("t_guard"), label="Created", source="manual")
+    store.create_trip(sample_v2.build_sample_state("t_guard_del"), label="Created", source="manual")
+    return tmp_path
+
+
+def _sign_in(client, email):
+    token = client.post("/api/auth/magic-link", json={"email": email}).json()["devToken"]
+    r = client.post("/api/auth/verify", json={"token": token})
+    assert r.status_code == 200
+    return r.json()["user"]
+
+
+def _set_role(trip_id, user_id, role):
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO trip_members(trip_id, user_id, role, added_at) VALUES(?,?,?,?)",
+            (trip_id, user_id, role, clock.iso()),
+        )
+
+
+def test_account_mode_guards_trip_settings_and_public_links(env):
+    from main import app
+    with TestClient(app) as anon, TestClient(app) as owner, TestClient(app) as guest:
+        # Local-first no-accounts mode keeps anonymous loopback trust.
+        assert anon.get("/api/trips/t_guard").status_code == 200
+        assert anon.get("/api/settings").status_code == 200
+
+        owner_user = _sign_in(owner, "owner@example.com")
+        guest_user = _sign_in(guest, "guest@example.com")
+
+        # Once accounts exist, anonymous access is denied on protected routes.
+        for path in ("/api/trips", "/api/trips/t_guard", "/api/trips/t_guard/export",
+                     "/api/settings", "/api/backup", "/api/trips/t_guard/revisions"):
+            r = anon.get(path)
+            assert r.status_code == 401 and r.json()["error"]["code"] == "auth_required", path
+        assert anon.put("/api/trips/t_guard", json={"state": {}}).status_code == 401
+        assert anon.delete("/api/trips/t_guard").status_code == 401
+        assert anon.get("/api/sample/v2").status_code == 200  # read-only sample preview stays public
+
+        # First signed-in user claims the legacy trip as owner.
+        assert owner.get("/api/trips/t_guard").status_code == 200
+        assert owner.get("/api/settings").status_code == 200
+        assert owner.get("/api/backup").status_code == 200
+        state = store.get_trip_state("t_guard")
+        state["title"] = "Owner edit"
+        assert owner.put("/api/trips/t_guard", json={"state": state}).status_code == 200
+
+        # Non-member signed-in user cannot read or write another user's trip.
+        for method, path, body in (
+            ("GET", "/api/trips/t_guard", None),
+            ("GET", "/api/trips/t_guard/export", None),
+            ("GET", "/api/trips/t_guard/revisions", None),
+            ("GET", "/api/trips/t_guard/sync?sinceSeq=0", None),
+            ("POST", "/api/trips/t_guard/duplicate", {}),
+            ("POST", "/api/trips/t_guard/share", {}),
+            ("PUT", "/api/trips/t_guard", {"state": state}),
+            ("DELETE", "/api/trips/t_guard", None),
+        ):
+            r = guest.request(method, path, json=body)
+            assert r.status_code == 403, (method, path, r.status_code, r.text)
+            assert r.json()["error"]["code"] in ("forbidden", "permission_denied")
+
+        # Workspace admin (first account) owns global settings/backup/restore/import.
+        for method, path, body in (
+            ("GET", "/api/settings", None),
+            ("PUT", "/api/settings", {"settings": {"currency": "USD"}}),
+            ("GET", "/api/backup", None),
+            ("POST", "/api/restore", {"data": {}}),
+            ("POST", "/api/trips/import", {"trip": {}}),
+            ("POST", "/api/notifications/test", {}),
+        ):
+            r = guest.request(method, path, json=body)
+            assert r.status_code == 403, (method, path, r.status_code, r.text)
+            assert r.json()["error"]["code"] == "permission_denied"
+        assert owner.put("/api/settings", json={"settings": {"currency": "USD"}}).status_code == 200
+
+        # Editor can write trip content but cannot delete, invite or change roles.
+        _set_role("t_guard", guest_user["id"], "editor")
+        assert guest.get("/api/trips/t_guard").status_code == 200
+        fresh = store.get_trip_state("t_guard")
+        fresh["title"] = "Editor edit"
+        assert guest.put("/api/trips/t_guard", json={"state": fresh}).status_code == 200
+        assert guest.delete("/api/trips/t_guard").status_code == 403
+        assert guest.post("/api/trips/t_guard/invites", json={"email": "x@example.com"}).status_code == 403
+        assert guest.patch(f"/api/trips/t_guard/members/{owner_user['id']}", json={"role": "viewer"}).status_code == 403
+        # Owner can delete a trip.
+        assert owner.delete("/api/trips/t_guard_del").status_code == 204
+        with pytest.raises(Exception):
+            store.get_trip_state("t_guard_del")
+
+        # Viewer is read-only on the existing trip routes.
+        _set_role("t_guard", guest_user["id"], "viewer")
+        assert guest.get("/api/trips/t_guard").status_code == 200
+        assert guest.get("/api/trips/t_guard/export").status_code == 200
+        fresh2 = store.get_trip_state("t_guard")
+        fresh2["title"] = "Viewer cannot edit"
+        assert guest.put("/api/trips/t_guard", json={"state": fresh2}).status_code == 403
+
+        # Public share link and calendar feed token still work without a session.
+        share = owner.post("/api/trips/t_guard/share").json()
+        assert anon.get(share["url"]).status_code == 200
+        cal = owner.get("/api/trips/t_guard/calendar-token").json()
+        assert anon.get(f"/api/calendar/{cal['token']}.ics").status_code == 200

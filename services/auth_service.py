@@ -79,6 +79,12 @@ def verify_magic_link(token: str) -> dict[str, Any]:
             "INSERT INTO sessions(id, user_id, token_hash, expires_at, revoked_at, created_at) VALUES(?,?,?,?,?,?)",
             (secrets.token_hex(16), user["id"], _hash(session_token), session_expires, None, now_iso),
         )
+        # First real sign-in switches the workspace from local-first trust to account mode.
+        conn.execute(
+            "INSERT INTO app_settings(key, value_json, updated_at) VALUES('account_mode','true',?) "
+            "ON CONFLICT(key) DO UPDATE SET value_json='true', updated_at=excluded.updated_at",
+            (now_iso,),
+        )
     return {
         "user": {"id": user["id"], "email": user["email"]},
         "sessionToken": session_token,
@@ -121,3 +127,6 @@ def delete_account(user_id: str) -> None:
     with store.tx() as conn:
         conn.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+        left = conn.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+        if not left:
+            conn.execute("DELETE FROM app_settings WHERE key='account_mode'")

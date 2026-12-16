@@ -7,6 +7,7 @@ first authenticated user.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import Request
@@ -61,7 +62,13 @@ def require_trip_access(trip_id: str, request: Request | None, *, write: bool = 
     if not allow_disabled and not agent_config.agent_enabled_for(actor["authMode"]):
         raise TripWiseError("The agent is off here.", code="agent_disabled", status_code=403)
     mode = actor["authMode"]
-    if mode in ("local_anonymous", "shared_password"):
+    if mode == "local_anonymous":
+        # Local-first anonymous trust applies only while no accounts exist.
+        if accounts_present():
+            raise TripWiseError("Sign in required", code="auth_required", status_code=401)
+        actor["role"] = "owner"
+        return actor
+    if mode == "shared_password":
         actor["role"] = "owner"
         return actor
     user = actor["user"]
@@ -97,4 +104,46 @@ def require_agent_enabled(request: Request | None) -> dict[str, Any]:
     actor = resolve_actor(request)
     if not agent_config.agent_enabled_for(actor["authMode"]):
         raise TripWiseError("The agent is off here.", code="agent_disabled", status_code=403)
+    return actor
+
+
+def accounts_present() -> bool:
+    """True once a real account sign-in switched the workspace into account mode."""
+    store.init_db()
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT value_json FROM app_settings WHERE key='account_mode'").fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return False
+    try:
+        return bool(json.loads(row["value_json"]))
+    except Exception:
+        return False
+
+
+def require_authenticated_actor(request: Request | None) -> dict[str, Any]:
+    actor = resolve_actor(request)
+    if not actor.get("user") or actor.get("authMode") != "account":
+        raise TripWiseError("Sign in required", code="auth_required", status_code=401)
+    return actor
+
+
+def workspace_admin_id() -> str | None:
+    store.init_db()
+    conn = store.connect()
+    try:
+        row = conn.execute("SELECT id FROM users ORDER BY created_at ASC, rowid ASC LIMIT 1").fetchone()
+    finally:
+        conn.close()
+    return row["id"] if row else None
+
+
+def require_workspace_admin(request: Request | None) -> dict[str, Any]:
+    actor = require_authenticated_actor(request)
+    admin_id = workspace_admin_id()
+    if not admin_id or actor.get("userId") != admin_id:
+        raise TripWiseError("Only the workspace admin can do this", code="permission_denied", status_code=403)
+    actor["role"] = "owner"
     return actor
