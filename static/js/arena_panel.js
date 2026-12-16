@@ -64,10 +64,10 @@
       return _t("arena.quickMissingKey", "Quick Planning is unavailable: no model API key. Add one in Settings → Quick Planning.");
     }
     if (kind === 'deep' && code === 'gateway_unavailable') {
-      return _t("arena.deepUnavailable", "Deep Planning is unavailable: the local JiuwenSwarm gateway is not reachable. Start it and try again.");
+      return _t("arena.deepUnavailable", "Deep Planning is unavailable right now. Try again later or choose another planning mode.");
     }
     if (kind === 'deep' && code === 'gateway_busy') {
-      return _t("arena.deepBusy", "Deep Planning is busy: the local JiuwenSwarm gateway queue is full. Wait a moment and try again.");
+      return _t("arena.deepBusy", "Deep Planning is busy right now. Wait a moment and try again.");
     }
     const prefix = kind === 'quick'
       ? _t("arena.quickFailed", "Quick Planning failed")

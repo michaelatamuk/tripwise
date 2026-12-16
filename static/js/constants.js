@@ -21,21 +21,10 @@ const SERVER_LABELS = {
   openjiuwen:  "Quick Planning",
   sample:      "Instant Preview",
 };
-const SERVER_ENGINES = {
-  jiuwenswarm: "JiuwenSwarm",
-  openjiuwen:  "openJiuwen Native",
-  sample:      "Sample Trip",
-};
-function modeDisplay(mode,{withEngine=true}={}){
-  const name=SERVER_LABELS[mode]||mode;
-  let engine=SERVER_ENGINES[mode]||mode;
-  if(mode==="sample"&&typeof uiText==="function") engine=uiText(engine);
-  return withEngine?`${name} · ${engine}`:name;
+function modeDisplay(mode){
+  return SERVER_LABELS[mode]||mode;
 }
 function modeBadgeText(mode){
-  if(mode==="sample") return typeof uiText==="function"?uiText("Instant Preview · Sample Trip (no model)"):"Instant Preview · Sample Trip (no model)";
-  if(mode==="openjiuwen") return "Quick Planning · openJiuwen Native";
-  if(mode==="jiuwenswarm") return "Deep Planning · JiuwenSwarm";
   return modeDisplay(mode);
 }
 

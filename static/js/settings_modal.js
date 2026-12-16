@@ -893,7 +893,7 @@ function renderSettingsModal(){
             ${_CHAT_MODES.map(m=>`<button type="button" class="seg-btn${S.jiuwenswarm_mode===m.id?' is-active':''}" data-chat-mode="${m.id}" onclick="setJiuwenSwarmMode('${m.id}')" title="${m.title}" aria-pressed="${S.jiuwenswarm_mode===m.id}">${m.label}</button>`).join('')}
           </div>
         </div>
-        <div class="chat-hint">Explores more options — a step can take a few minutes. Needs the local JiuwenSwarm helper.</div>
+        <div class="chat-hint">Explores more options — a step can take a few minutes.</div>
       </div>`;
   }else if(mode==='openjiuwen'){
     contextHtml=`<div class="sc-helper"><strong>Quick Planning</strong> — fast planning with your own model API key.</div>`;
@@ -1024,7 +1024,7 @@ function renderSettingsModal(){
       <div class="sc-card">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.planningMode","Planning mode"))}</h4><span class="sc-chip accent">${esc(modeName)}</span></div>
         <div class="engine-grid" role="radiogroup" aria-label="${esc(_t("settings.planningMode","Planning mode"))}">
-          ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","Most thorough · slower, needs a local helper"),_ICON_SWARM,'Deep Planning — most thorough; slower and needs the local JiuwenSwarm helper')}
+          ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","Most thorough · slower, needs a local helper"),_ICON_SWARM,'Deep Planning - most thorough; slower and needs a local helper')}
           ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","Fast · needs your model API key"),_ICON_NATIVE,'Quick Planning — fast planning with your own model API key')}
           ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Ready-made example · no AI or key"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI or key needed')}
         </div>

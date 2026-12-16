@@ -396,22 +396,6 @@
     if (typeof setPhase === "function") setPhase(3);
   }
 
-  async function openAssistantFromPlanning() {
-    const u = ui();
-    if (!u || u.busy) return;
-    u.error = "";
-    try {
-      if (typeof window._tripEnsureBackend === "function" && !S._serverTripId) {
-        await window._tripEnsureBackend(); // explicit user click: save the draft, then open Assistant
-      }
-      if (typeof window.openAgentSheet === "function") await window.openAgentSheet();
-      else throw new Error(T("pa.offline", "Planning service is not available."));
-    } catch (e) {
-      u.error = T("pa.saveOpenError", "Could not save the draft for Assistant.") + (e && e.message ? " (" + e.message + ")" : "");
-      render();
-    }
-  }
-
   function _renderStepList(u) {
     if (!u.busy && !u.complete.length) return "";
     return `<div class="pa-steps" role="status" aria-live="polite">
@@ -438,7 +422,7 @@
         <div><span class="muted">${_esc(T("pa.step.attractions", "Attractions"))}</span><strong>${_esc(attrs)}</strong></div>
         <div><span class="muted">${_esc(T("pa.step.itinerary", "Itinerary"))}</span><strong>${_esc(r.itineraryTitle || "—")}${r.days ? ` · ${r.days} d` : ""}${total ? ` · ≈ ${total}` : ""}</strong></div>
       </div>
-      <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved to My Trips yet. Accept the plan to review every step, or open Assistant to continue. Use Save Trip when you are ready."))}</div>
+      <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved to My Trips yet. Accept the plan to review every step, or use Save Trip when you are ready."))}</div>
       <div class="pa-actions">
         <button type="button" class="btn small secondary pa-teal-btn" id="paAcceptBtn">${_esc(T("pa.accept", "Accept plan → Your trip"))}</button>
         <button type="button" class="btn small secondary" id="paReviewBtn">${_esc(T("pa.review", "Review steps"))}</button>
@@ -466,12 +450,10 @@
   function renderHtml() {
     const u = ui();
     if (!u) return "";
-    // The free-text planner is available from Trip details (step 0) through
-    // Attractions (step 7), so users can describe the whole trip instead of
-    // clicking Next through every step. On desktop the rail chip owns the
-    // single Assistant entry; on phones this compact card stays inline.
-    const phase = Number(S.phase);
-    if (phase < 0 || phase > 7) return "";
+    // The planner is only the preliminary Assistant path before step 0.
+    // Users who chose "Plan it myself" never see Assistant in the wizard.
+    if (Number(S.phase) !== 0 || S.planEntry !== "assistant") return "";
+    const phase = 0;
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";
@@ -485,47 +467,40 @@
       stepRow = `<div class="pa-step-row">
         <button type="button" class="btn small secondary" id="paPickBtn"${busy ? " disabled" : ""}>${_esc(label)}</button>
         <span class="pa-hint">${_esc(T("pa.perStepHint", "Picks from the options in this step using your goal and budget; you can change it anytime."))}</span>
-        <button type="button" class="pa-link-btn" id="paOpenAssistantBtn">${_esc(T("pa.openFull", "Open Assistant"))}</button>
       </div>`;
     }
-    const open = !!(S._paOpen || busy || asking || u.result || u.error || u.note);
-    return `<section class="pa-card pa-compact" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
-      <details class="pa-disclosure" id="paDisclosure"${open ? " open" : ""}>
-        <summary class="pa-summary">
-          <span class="pa-spark" aria-hidden="true">✦</span>
-          <span class="pa-summary-copy">
-            <span class="pa-summary-title">${_esc(T("pa.trigger", "Plan with Assistant"))}</span>
-            <span class="pa-summary-sub">${_esc(T("pa.triggerHint", "Describe the trip — nothing is saved to My Trips until you accept or open Assistant."))}</span>
-          </span>
-          <span class="pa-summary-chevron" aria-hidden="true">${icon("chevron")}</span>
-        </summary>
-        <div class="pa-body">
-          <div class="pa-sub">${_esc(T("pa.subtitle", "Describe your trip in your own words. I will fill the usual steps into a draft — nothing is saved to My Trips until you accept the plan or open Assistant."))}</div>
-          <div class="pa-composer">
-            <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
-            <button type="button" class="btn small secondary pa-teal-btn" id="paPlanBtn"${busy ? " disabled" : ""}>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip with Assistant"))}</button>
-          </div>
-          ${asking ? _renderQuestions(u) : ""}
-          ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
-          <div class="pa-open-note">${_esc(T("pa.openFullHint", "Want the full Assistant sheet? Use Open Assistant; the draft is saved first and nothing is applied without your approval."))}</div>
-        </div>
-      </details>
+    return `<section class="pa-hero" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+      <div class="pa-hero-composer">
+        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
+        <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}>${icon("sparkles")} ${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip"))}</button>
+      </div>
+      ${asking ? _renderQuestions(u) : ""}
+      ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
     </section>`;
   }
 
   function injectPlanningAssistant(app) {
-    if (typeof S === "undefined" || !S || S.phase > 8) return;
+    if (typeof S === "undefined" || !S || S.planEntry !== "assistant" || Number(S.phase) !== 0) return;
     if (!capsLoaded || !agentEnabled) return;
     if (!app) return;
     const html = renderHtml();
     if (!html) return;
-    const head = app.querySelector(".step-head");
-    if (head) head.insertAdjacentHTML("afterend", html);
+    const host = app.querySelector("#entryAssistantHost");
+    if (host) host.innerHTML = html;
     else app.insertAdjacentHTML("afterbegin", html);
     const root = app.querySelector(".pa-card");
     if (!root) return;
     const goal = root.querySelector("#paGoalInput");
-    if (goal) goal.addEventListener("input", () => { const u = ui(); if (u) u.goal = goal.value; });
+    if (goal) {
+      goal.addEventListener("input", () => { const u = ui(); if (u) u.goal = goal.value; });
+      root.querySelectorAll("[data-pa-suggest]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          goal.value = chip.getAttribute("data-pa-suggest") || "";
+          const u = ui(); if (u) u.goal = goal.value;
+          goal.focus();
+        });
+      });
+    }
     const planBtn = root.querySelector("#paPlanBtn");
     if (planBtn) planBtn.addEventListener("click", runFullPlan);
     const continueBtn = root.querySelector("#paContinueBtn");
@@ -534,8 +509,6 @@
     if (skipBtn) skipBtn.addEventListener("click", () => _applyAnswers(true));
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
-    const openAssistantBtn = root.querySelector("#paOpenAssistantBtn");
-    if (openAssistantBtn) openAssistantBtn.addEventListener("click", openAssistantFromPlanning);
     const acceptBtn = root.querySelector("#paAcceptBtn");
     if (acceptBtn) acceptBtn.addEventListener("click", acceptPlan);
     const reviewBtn = root.querySelector("#paReviewBtn");
@@ -545,7 +518,6 @@
   }
 
   window.injectPlanningAssistant = injectPlanningAssistant;
-  window.openAssistantFromPlanning = openAssistantFromPlanning;
   window.paRunFullPlan = runFullPlan;
   window.paPickCurrentStep = pickCurrentStep;
 })();

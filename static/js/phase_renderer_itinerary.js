@@ -46,36 +46,23 @@ function renderItineraryDaysList({clickable=false}={}){
   }).join("");
 }
 
-function _itinLegendHtml(){
-  const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
-  const anyCoords=(itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
-  if(!anyCoords) return "";
-  const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-  return `<div class="itin-legend">
-    <span class="itin-legend-label">${esc(T("itin.mapColors","Map colors:"))}</span>
-    ${(itinerary?.days||[]).map((d,di)=>`
-      <span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>${esc(T("itin.mapDay","Day {day}").replace("{day}",String(d.day)))}</span>`).join('')}
-    <span class="itin-legend-note">${esc(T("itin.pinNumbers","Numbers match the map pins"))}</span>
-  </div>`;
-}
-
 function renderItinerary(){
   const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const _u=s=>typeof uiText==="function"?uiText(s):s;
   const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
   const itinView=window.TripStore?TripStore.getResults().itineraryView:S.itineraryView;
   const isTimeline=itinView==="timeline";
   return `<div class="column">
   <div class="step-head">
-    <div class="title-row">
-      <h2 class="title" style="margin:0">${esc(_t("step.itinerary.title","Does this feel like your trip?"))}</h2>
-      <div class="view-toggle" role="group" aria-label="Itinerary view">
-        <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="setItineraryView('list')">${icon("list")} List</button>
-        <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="setItineraryView('timeline')">${icon("timeline")} Timeline</button>
+    <h2 class="title" style="margin:0">${esc(_t("step.itinerary.title","Does this feel like your trip?"))}</h2>
+  </div>
+  <div class="card itinerary-card">
+    <div class="itinerary-card-head">
+      <div class="view-toggle itinerary-view-toggle" role="group" aria-label="${esc(_u("Itinerary view"))}">
+        <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="setItineraryView('list')">${icon("list")} ${esc(_u("List"))}</button>
+        <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="setItineraryView('timeline')">${icon("timeline")} ${esc(_u("Timeline"))}</button>
       </div>
     </div>
-  </div>
-  ${!isTimeline?_itinLegendHtml():''}
-  <div class="card itinerary-card">
     ${isTimeline ? renderItineraryTimeline(false) : renderItineraryDaysList({clickable:false})}
   </div>
 </div>`;}

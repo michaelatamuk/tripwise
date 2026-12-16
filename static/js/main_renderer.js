@@ -1,6 +1,25 @@
 /* ── main render ──────────────────────────────────────────────────── */
+function renderAssistantEntry(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  return `<div class="column entry-column entry-assistant" data-testid="assistant-entry">
+    <div class="entry-hero-art" aria-hidden="true"><img src="/static/assets/hero-entry.svg" alt="" width="780" height="460"></div>
+    <div class="step-head"><h1 class="title entry-title">${esc(_t("entry.heading","Where to next?"))}</h1></div>
+    <div class="entry-assistant-host" id="entryAssistantHost"></div>
+    <div class="entry-switch">
+      <button type="button" class="entry-back" id="entryManualBtn" onclick="choosePlanEntry('manual')">${icon("list")} ${esc(_t("entry.manualTitle","Plan it myself"))} →</button>
+    </div>
+  </div>`;
+}
+function choosePlanEntry(mode){
+  S.planEntry = mode === "assistant" ? "assistant" : "manual";
+  S._paOpen = S.planEntry === "assistant";
+  render();
+  if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({top:0,behavior:"smooth"});
+}
+if(typeof window!=="undefined"){ window.choosePlanEntry=choosePlanEntry; }
 function renderCurrent(){
   if(S.loading) return loader();
+  if(S.phase===0 && S.planEntry==="assistant") return renderAssistantEntry();
   switch(PHASES[S.phase].id){
     case "profile":       return renderProfile();
     case "budget":        return renderBudget();
@@ -27,26 +46,28 @@ function render(){
   renderContextBar();
   updateModeBadge();
   const app=document.getElementById("app");
-  const inBrief=S.phase<=2;
+  const entryScreen=S.phase===0 && S.planEntry!=="manual";
+  const inBrief=S.phase<=2 && !entryScreen;
   const inPlan=S.phase>=3&&S.phase<=8;
   const onSummary=PHASES[S.phase].id==="summary";
   const onManage=!!(S.phase===9&&S._summaryView==="manage");
   const isTripView=onSummary&&!onManage;
-  const showNav=inBrief||inPlan;
-  const showSide=S.phase<=8;
+  const showNav=!entryScreen&&(inBrief||inPlan);
+  const showSide=!entryScreen&&S.phase<=8;
   document.body.classList.toggle("work-mode", onManage);
   document.body.classList.toggle("wizard-mode", S.phase<=8);
   document.body.classList.toggle("workspace-three-pane", showNav&&showSide);
   document.body.classList.toggle("workspace-trip-siblings", onSummary);
   app.classList.toggle("brief-stage", inBrief);
-  app.classList.toggle("wizard-stage", S.phase<=8);
+  app.classList.toggle("wizard-stage", S.phase<=8 && !entryScreen);
+  app.classList.toggle("entry-stage", entryScreen);
   app.classList.toggle("plan-stage", inPlan);
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
   let bodyHtml=renderCurrent();
   app.innerHTML=msgs()+banner+bodyHtml;
   // Give wizard content its own framed panel so the title area and the form
   // content are visually separated instead of floating on the dark canvas.
-  if (S.phase <= 8) {
+  if (S.phase <= 8 && !entryScreen) {
     const stepHead = app.querySelector(".step-head");
     if (stepHead && stepHead.parentElement) {
       const panel = document.createElement("div");
@@ -57,9 +78,9 @@ function render(){
     }
   }
   bindInputs();
-  if(typeof injectWizardActions==="function") injectWizardActions(app);
+  if(!entryScreen && typeof injectWizardActions==="function") injectWizardActions(app);
   if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
-  if(typeof injectTripRailMobile==="function") injectTripRailMobile(app);
+  if(!entryScreen && typeof injectTripRailMobile==="function") injectTripRailMobile(app);
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const navRail=document.getElementById("navRail");
   const navInner=document.getElementById("navRailInner");
@@ -82,10 +103,11 @@ function render(){
     contentEl.classList.toggle("has-context",showSide);
     contentEl.classList.toggle("no-context",!showSide);
     contentEl.classList.toggle("has-side",showSide);
+    contentEl.classList.toggle("entry-shell",entryScreen);
   }
   applyEventsOpenState();
   if(showSide) renderEvents();
-  if(typeof renderTripRail==="function") renderTripRail();
+  if(!entryScreen && typeof renderTripRail==="function") renderTripRail();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
   if(typeof schedulePlanningAdvisories==="function") schedulePlanningAdvisories();

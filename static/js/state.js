@@ -11,6 +11,8 @@ const _DEF_DATES=_defaultTripDates();
 
 const S = {
   phase: 0, loading: false, error: "", info: "",
+  // Planning path before step 0: "assistant" by default, or "manual" if the user switches.
+  planEntry: "assistant",
   apiEndpoint: "/api/travel",
   serverMode: "jiuwenswarm",
   jiuwenswarm_mode: "agent",  // agent | agent.fast | team | code.normal

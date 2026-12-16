@@ -129,13 +129,41 @@ def click_primary(page, text=None):
     page.locator("#wizardNextBtn").click()
 
 
+def pick_manual(page):
+    page.wait_for_selector("#entryManualBtn", timeout=8000)
+    page.locator("#entryManualBtn").click()
+    page.wait_for_timeout(320)
+
+
 def run_desktop_flow(browser):
     print("\n=== Desktop flow (1440x920) ===")
     ctx, page, errors, bad = new_page(browser)
     page.goto(BASE + "/?guard=desktop", wait_until="domcontentloaded")
     page.wait_for_timeout(900)
-
-    check("tell us who's traveling" in page.locator(".title").inner_text().lower(), "landing loads on Travelers step")
+    page.wait_for_selector("[data-testid=assistant-entry]", timeout=8000)
+    assist_entry = page.evaluate("""() => {
+      const pa=document.querySelector('#entryAssistantHost .pa-hero[data-testid=planning-assistant]');
+      return {mode:S.planEntry, planner:!!pa,
+              composer:!!document.querySelector('#entryAssistantHost #paGoalInput'),
+              planBtn:!!document.querySelector('#entryAssistantHost #paPlanBtn'),
+              heroImg:!!document.querySelector('.entry-hero-art img') && document.querySelector('.entry-hero-art img').naturalWidth > 0,
+              texts:document.querySelectorAll('#entryAssistantHost .pa-hero-lead, #entryAssistantHost .pa-chip, .entry-tagline').length,
+              inputs:document.querySelectorAll('#app input').length, next:!!document.getElementById('wizardNextBtn'),
+              manualSwitch:!!document.getElementById('entryManualBtn'),
+              nav: !!(document.getElementById('navRail') && document.getElementById('navRail').offsetParent),
+              side: !!(document.getElementById('sideCol') && document.getElementById('sideCol').offsetParent),
+              scrollH:document.documentElement.scrollHeight, innerH:innerHeight,
+              title:(document.querySelector('.entry-title')?.innerText||'').toLowerCase(), rect:(()=>{const col=document.querySelector('.entry-column'); if(!col) return null; const r=col.getBoundingClientRect(); return {top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight};})()};
+    }""")
+    check(assist_entry["mode"] == "assistant" and assist_entry["planner"] and assist_entry["composer"] and
+          assist_entry["planBtn"] and assist_entry["heroImg"] and assist_entry["texts"] == 0 and assist_entry["inputs"] == 0 and
+          not assist_entry["next"] and assist_entry["manualSwitch"] and not assist_entry["nav"] and not assist_entry["side"] and
+          assist_entry["title"] == "where to next?" and assist_entry["scrollH"] <= assist_entry["innerH"] + 1 and
+          abs((assist_entry["rect"]["top"] + assist_entry["rect"]["bottom"]) / 2 - assist_entry["rect"]["vh"] / 2) <= 70,
+          "first screen is a light centered hero with text-free illustration, one-line title and simple composer (no tagline/chips, switch to Plan it myself, no page scrollbar)", assist_entry)
+    page.locator("#entryManualBtn").click()
+    page.wait_for_timeout(320)
+    check("tell us who's traveling" in page.locator(".title").inner_text().lower(), "choosing Plan it myself opens the manual Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
     check(page.locator('[data-testid="welcome-note"]').count() == 0 and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
           "first screen stays focused: single title, short hint and fields (no welcome block or sample CTA)")
@@ -184,64 +212,34 @@ def run_desktop_flow(browser):
           "desktop planning uses one clean unified left menu (no numbers) with topics and sub-options (no duplicate top stepper)", unified)
     rail0 = page.evaluate("""() => {
       const rail = document.getElementById('tripDraftRail');
-      const chip = document.getElementById('railAssistantChip');
       const r = rail ? rail.getBoundingClientRect() : null;
       return {
         draftVisible: !!rail && !rail.hidden && r.width > 250,
         text: rail ? rail.innerText : '',
         hasTrack: !!document.querySelector('#tripDraftRail .rail-budget-track'),
-        chipVisible: !!chip && !chip.hidden && chip.getClientRects().length > 0,
-        chipDocked: !!chip && !!chip.parentElement && chip.parentElement.classList.contains('side-col-inner'),
+        hasChip: !!document.getElementById('railAssistantChip'),
+        hasAssistantRail: !!document.getElementById('tripAssistantRail'),
+        hasPlanner: !!document.querySelector('[data-testid=planning-assistant]'),
+        openAssistantBtn: !!document.getElementById('paOpenAssistantBtn'),
         eventsVisible: getComputedStyle(document.getElementById('eventsPane')).display !== 'none'
       };
     }""")
     t0 = rail0["text"].lower()
     check(rail0["draftVisible"] and "builds here" in t0 and "budget math" not in t0 and "per person" not in t0 and "before options" not in t0,
           "right rail starts as a calm empty Trip draft (no budget math guessed from prefilled defaults)", rail0)
-    check(not rail0["hasTrack"] and "Paris →" not in rail0["text"] and "$2,000" not in rail0["text"],
+    check(not rail0["hasTrack"] and "Paris" not in rail0["text"] and "$2,000" not in rail0["text"],
           "empty Trip draft shows no dates, route or budget totals on step 0", rail0)
-    check(rail0["chipVisible"] and rail0["chipDocked"] and not rail0["eventsVisible"],
-          "Assistant chip is docked inside the rail bottom (not overlapping content) while the draft rail is active", rail0)
-    check(page.locator("#tripRailTabs .trip-rail-heading").count() == 1 and page.locator("#tripRailTabs [data-rail-mode=assistant]").count() == 0 and page.locator("#railAssistantChip").is_visible(),
-          "right rail has one quiet heading and one Assistant entry (the expandable chip) instead of duplicate tab/chip triggers")
-    page.locator("#railAssistantChip").click()
-    page.wait_for_timeout(350)
-    assist0 = page.evaluate("""() => {
-      const rail = document.getElementById('tripAssistantRail');
-      const text = rail ? rail.innerText : '';
-      return {
-        visible: !!rail && !rail.hidden && rail.getClientRects().length > 0,
-        draftHidden: document.getElementById('tripDraftRail').hidden,
-        eventsHidden: getComputedStyle(document.getElementById('eventsPane')).display === 'none',
-        chipHidden: document.getElementById('railAssistantChip').hidden,
-        hasSummary: !!rail && !!rail.querySelector('[data-testid=rail-assistant]'),
-        hasOpen: !!rail && !!rail.querySelector('[data-rail-open-assistant]'),
-        text
-      };
-    }""")
-    check(assist0["visible"] and assist0["draftHidden"] and assist0["eventsHidden"] and assist0["chipHidden"] and assist0["hasSummary"] and assist0["hasOpen"],
-          "Assistant chip expands the same right rail into a calm Assistant summary (no drawer/overlay, no raw event panel)", assist0)
-    check("specialist agent" not in assist0["text"].lower() and "sample_trip" not in assist0["text"],
-          "Assistant rail shows user-facing summary instead of raw specialist tool text", assist0["text"][:200])
-    # Moving to Choose options must keep the open Assistant rail instead of closing it.
+    check(not rail0["hasChip"] and not rail0["hasAssistantRail"] and not rail0["eventsVisible"],
+          "right rail has no floating Assistant chip, no intermediate Assistant rail mode and no raw event panel", rail0)
+    check(not rail0["hasPlanner"] and not rail0["openAssistantBtn"],
+          "manual wizard shows no Assistant planner card anywhere in the steps", rail0)
     page.evaluate("S.phase=3; S.maxPhase=Math.max(S.maxPhase||0,3); render();")
     page.wait_for_timeout(300)
-    keep_open = page.evaluate("({mode:S._railMode, assistantVisible: !document.getElementById('tripAssistantRail').hidden, draftHidden: document.getElementById('tripDraftRail').hidden, chipHidden: document.getElementById('railAssistantChip').hidden})")
-    check(keep_open["mode"] == "assistant" and keep_open["assistantVisible"] and keep_open["draftHidden"] and keep_open["chipHidden"],
-          "moving from Trip details to Choose options keeps the Assistant rail open (it does not close on step change)", keep_open)
+    check(page.locator("#tripDraftRail").is_visible() and page.locator("#railAssistantChip").count() == 0 and
+          page.locator("#tripAssistantRail").count() == 0,
+          "moving from Trip details to Choose options keeps the calm Trip draft rail only (no Assistant mode to open/close)")
     page.evaluate("S.phase=0; render();")
     page.wait_for_timeout(200)
-    page.locator("#tripRailTabs [data-rail-mode=draft]").click()
-    page.wait_for_timeout(350)
-    check(page.locator("#tripDraftRail").is_visible() and page.locator("#tripAssistantRail").is_hidden() and page.locator("#railAssistantChip").is_visible(),
-          "Trip draft tab returns the rail to the draft without leaving hidden state")
-    # Assistant chip remains available in draft mode on option steps too.
-    page.evaluate("S.phase=3; render();")
-    page.wait_for_timeout(200)
-    check(page.locator("#railAssistantChip").is_visible(), "Assistant button stays available on Choose options steps")
-    page.evaluate("S.phase=0; render();")
-    page.wait_for_timeout(200)
-    check(page.locator("[data-rail-back]").count() == 0, "right rail uses Draft | Assistant tabs instead of a separate back-navigation pill")
     page.locator('[data-bind="profile.adults"]').fill("3")
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
     check(str(inp_check["inp"]["travelers"]["adults"]) == "3" and str(inp_check["sAdults"]) == "3",
@@ -288,14 +286,9 @@ def run_desktop_flow(browser):
     check(canon["mode"] == "sample" and canon["adults"] == "2" and canon["children"] == "0", "Instant Preview is one click with canonical sample profile", canon)
     check(canon["nights"] == 1 and canon["days"] == 2, "sample dates are 1 night / 2 days (matches 2-day itinerary)", canon)
     assert_no_overflow(page, "destinations")
-    pa3 = page.evaluate("""() => {
-      const card = document.querySelector('[data-testid=planning-assistant]');
-      const det = document.getElementById('paDisclosure');
-      const r = card ? card.getBoundingClientRect() : null;
-      return {exists: !!card, open: !!det && det.open, h: r ? Math.round(r.height) : 0};
-    }""")
-    check(pa3["exists"] and not pa3["open"] and pa3["h"] <= 70,
-          "planning steps keep the Assistant planner collapsed to a compact bar so the step controls stay primary", pa3)
+    check(page.locator('[data-testid="planning-assistant"]').count() == 0 and
+          page.locator('#railAssistantChip').count() == 0,
+          "manual option steps never show the Assistant planner card or floating chip")
     dest_ui = page.evaluate("""() => {
       const btn=document.getElementById('wizardNextBtn');
       const sh=document.querySelector('#app .card.selectable .select-hint');
@@ -397,15 +390,9 @@ def run_desktop_flow(browser):
     check("flights" in pending_ui["text"].lower() and "$" in pending_ui["text"] and pending_ui["bars"] == 0 and
           all(x not in rfp for x in ("confirmed", "this step", "not confirmed", "press next", "unpriced", "compare hotels")),
           "selected flight is highlighted as a special-color pending row, without explanations or a filled bar", (rail_flight_picked, pending_ui))
-    page.locator("#railAssistantChip").click()
-    page.wait_for_timeout(300)
-    assist_flights = page.evaluate("""() => { const r=document.getElementById('tripAssistantRail'); return {text:r?r.innerText:'', composer:!!r?.querySelector('.pa-card'), stepLog:(S._assistantStepLog||[]).length}; }""")
-    check("activity" not in assist_flights["text"].lower() or "updates recorded" in assist_flights["text"].lower(),
-          "Assistant rail is not stuck on 'No activity yet' after destination/flight planning", assist_flights["text"][:240])
-    check(assist_flights["stepLog"] >= 2 and "Compared" in assist_flights["text"] and "Suggested" in assist_flights["text"] and assist_flights["composer"],
-          "Assistant rail lists durable destination + flight summaries and owns the planning composer", assist_flights)
-    page.locator("#tripRailTabs [data-rail-mode=draft]").click()
-    page.wait_for_timeout(250)
+    check(page.locator('[data-testid="planning-assistant"]').count() == 0 and
+          page.locator('.pa-open-note').count() == 0,
+          "manual flight step has no Assistant planner clutter")
     click_primary(page, "Find Hotels")
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
     page.wait_for_timeout(300)
@@ -467,13 +454,55 @@ def run_desktop_flow(browser):
       };
     }""")
     t8 = rail8["text"].lower()
-    check("your choices" in t8 and "budget & costs" in t8 and "day 1 preview" in t8 and "first stop" in t8 and "forecast" in t8 and "everything fits" in t8,
-          "itinerary right rail shows Your choices, Budget & costs, Day 1 preview (First stop, forecast) and checks", rail8)
+    check("your choices" in t8 and "budget & costs" in t8 and "day 1 preview" not in t8 and "first stop" not in t8 and "everything fits" not in t8,
+          "itinerary right rail shows Your choices + Budget & costs only (no Day 1 preview duplicate, no fit-status pill)", rail8)
+    pending8 = page.evaluate("""() => {
+      const rail=document.getElementById('tripDraftRail');
+      const p=rail.querySelector('.rail-break-row.is-pending');
+      return {pending:p?p.innerText.replace(/\\n/g,' | '):'',
+              normal:[...rail.querySelectorAll('.rail-break-row:not(.is-pending)')].map(r=>r.innerText.replace(/\\n/g,' ')),
+              bar:rail.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')};
+    }""")
+    check("food & local" in pending8["pending"].lower() and "$" in pending8["pending"] and
+          any("flights" in x.lower() for x in pending8["normal"]) and pending8["bar"] not in (None, "0", ""),
+          "Food & local from the current Itinerary step is highlighted as pending (not yet approved), while confirmed picks stay normal", pending8)
+    overcheck = page.evaluate("""() => {
+      const old=TripStore.getInput().budget.total; TripStore.updateInput('budget.total', 100); render();
+      const rail=document.getElementById('tripDraftRail');
+      const row=rail.querySelector('.rail-break-row.is-over');
+      const out={text:row?row.innerText.replace(/\\n/g,' | '):'',
+                 open:[...rail.querySelectorAll('[data-testid=rail-checks] .rail-link')].map(b=>b.innerText),
+                 checks:rail.querySelectorAll('.rail-check').length,
+                 insideBudget:!!rail.querySelector('[data-testid=rail-budget] .rail-break-row.is-over')};
+      TripStore.updateInput('budget.total', old); render(); return out;
+    }""")
+    check("over budget" in overcheck["text"].lower() and "$" in overcheck["text"] and
+          overcheck["insideBudget"] and overcheck["checks"] == 0 and
+          not any("over budget" in x.lower() for x in overcheck["open"]),
+          "over-budget appears as a red row inside Budget & costs with no separate warning box or Open link", overcheck)
     check(rail8["hasRoute"] and rail8["hasMeter"] and not rail8["overflow"] and rail8["width"] >= 280,
           "itinerary rail owns route facts + budget meter and stays within the right column", rail8)
+    itin_center = page.evaluate("""() => ({
+      legend: document.querySelectorAll('#app .itin-legend').length,
+      note: document.getElementById('app').innerText.includes('Numbers match the map pins'),
+      mapColors: document.getElementById('app').innerText.includes('Map colors')
+    })""")
+    check(itin_center["legend"] == 0 and not itin_center["note"] and not itin_center["mapColors"],
+          "Itinerary step does not show a map legend or 'Numbers match the map pins' (no map on this screen)", itin_center)
+    toggle_loc = page.evaluate("""() => {
+      const t=document.querySelector('#app .itinerary-card .view-toggle');
+      const cta=document.getElementById('wizardNextBtn');
+      const act=t?t.querySelector('.trip-btn.active'):null;
+      return {inCard:!!t, inHead:!!document.querySelector('#app .step-head .view-toggle'),
+              inBody:!!t && !!t.closest('.wizard-step-body'),
+              activeBg:act?getComputedStyle(act).backgroundColor:'', ctaBg:cta?getComputedStyle(cta).backgroundColor:''};
+    }""")
+    check(toggle_loc["inCard"] and toggle_loc["inBody"] and not toggle_loc["inHead"] and
+          toggle_loc["activeBg"] != toggle_loc["ctaBg"],
+          "List/Timeline toggle lives inside the itinerary content, not the title row, and is styled as a quiet control (not competing with View your trip)", toggle_loc)
     check(page.locator('[data-testid="planning-assistant"]').count() == 0,
           "itinerary step removes the planning composer from the center so route + Next own the flow")
-    check(page.locator(".pa-card .btn.primary").count() == 0, "no orange primary button exists inside the Assistant card")
+    check(page.locator(".pa-card .btn.primary, .pa-hero .btn.primary").count() == 0, "no orange primary button exists inside the Assistant card")
     final_cta = page.locator("#wizardNextBtn").inner_text().strip()
     check("View your trip" in final_cta and final_cta != "Next", "final wizard button uses a context label instead of Next", final_cta)
     shot(page, "desktop_07_itinerary")
@@ -776,6 +805,7 @@ def run_settings_flow(browser):
     ctx, page, errors, bad = new_page(browser)
     page.goto(BASE + "/?guard=settings", wait_until="domcontentloaded")
     page.wait_for_timeout(700)
+    pick_manual(page)
     next_y0 = page.locator("#wizardNextBtn").bounding_box()["y"]
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
@@ -846,6 +876,11 @@ def run_mobile_flow(browser):
     ctx, page, errors, bad = new_page(browser, mobile=True)
     page.goto(BASE + "/?guard=mobile", wait_until="domcontentloaded")
     page.wait_for_timeout(800)
+    check(page.locator('[data-testid="assistant-entry"]').is_visible() and page.locator("#entryManualBtn").is_visible(),
+          "mobile starts on the Plan with Assistant screen with a switch to manual planning")
+    assert_no_overflow(page, "mobile assistant entry")
+    page.locator("#entryManualBtn").click()
+    page.wait_for_timeout(320)
     assert_no_overflow(page, "mobile landing")
     mobile_first = page.evaluate("""() => {
       const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
@@ -855,8 +890,8 @@ def run_mobile_flow(browser):
     }""")
     check(not mobile_first["pill"] and not mobile_first["chip"] and not mobile_first["nav"] and not mobile_first["side"] and not mobile_first["ctx"],
           "mobile first screen folds duplicate chrome/subtabs and hides floating Assistant entry", mobile_first)
-    check(page.locator('[data-testid="planning-assistant"]').is_visible() and not page.locator("#paDisclosure").evaluate("d => d.open"),
-          "mobile first screen offers the collapsed free-text Plan with Assistant composer (can plan without clicking Next)")
+    check(page.locator('[data-testid="planning-assistant"]').count() == 0,
+          "mobile manual wizard has no Assistant planner card (choice already made on the preliminary screen)")
     check(mobile_first["headTop"] is not None and mobile_first["headTop"] < mobile_first["vh"] - 140 and page.locator('[data-testid="welcome-note"]').count() == 0,
           "mobile first screen shows a clean heading and fields above the fixed Next bar", mobile_first)
     stepper_fit = page.evaluate("""() => [...document.querySelectorAll('#stepper .step-stage .stage-title')].map(e=>({text:e.innerText.trim(), ok:e.scrollWidth<=e.clientWidth+1, full:getComputedStyle(e.querySelector('.stage-title-full')||e).display}))""")
@@ -887,7 +922,7 @@ def run_mobile_flow(browser):
     page.locator("#tripDraftMobile > summary").click()
     page.wait_for_timeout(250)
     check(not page.locator("#tripDraftMobile").evaluate("d => d.open"), "mobile Trip draft collapses again from the summary strip")
-    check(page.locator("#railAssistantChip").is_hidden(), "mobile uses the compact Assistant pill, not the desktop floating chip")
+    check(page.locator("#railAssistantChip").count() == 0, "mobile has no floating desktop Assistant chip")
     shot(page, "mobile_01_landing")
     wa = page.evaluate("""() => { const el=document.querySelector('.wizard-actions'); if(!el) return null; const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); const nb=document.querySelector('#wizardNextBtn')?.getBoundingClientRect(); return {pos:cs.position, top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight, nextBottom:nb?Math.round(nb.bottom):null}; }""")
     check(wa and wa["pos"] == "fixed" and wa["bottom"] <= 844 and wa["top"] > 700 and wa["nextBottom"] <= 844, "mobile wizard actions sit in a fixed bottom bar", wa)
@@ -909,26 +944,15 @@ def run_mobile_flow(browser):
               noHintLine: !document.getElementById('wizardNextHint'),
               selectVisible: vis(document.querySelector('#app .card.selectable .select-hint'))};
     }""")
-    check(m_assist["pa"] and m_assist["openBtn"] and not m_assist["pill"] and not m_assist["chip"],
-          "mobile option step has one inline Assistant entry and no floating pill overlapping content", m_assist)
+    check(not m_assist["pa"] and not m_assist["openBtn"] and not m_assist["pill"] and not m_assist["chip"],
+          "mobile manual option step has no Assistant planner card, Open Assistant link or floating pill", m_assist)
     check(m_assist["nextDisabled"] and "destination" in m_assist["reason"].lower() and m_assist["noHintLine"],
           "mobile disabled Next keeps its reason in the accessible title without a redundant helper row", m_assist)
     check(m_assist["selectVisible"], "mobile option cards show the Select affordance")
     select_first_card(page)
     page.wait_for_timeout(250)
-    page.locator(".pa-summary").click()
-    page.wait_for_timeout(250)
-    check(page.locator("#paOpenAssistantBtn").is_visible(), "mobile expanded Assistant card offers the single Open Assistant action")
-    page.locator("#paOpenAssistantBtn").click()
-    page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=8000)
-    page.wait_for_timeout(500)
-    sheet = page.evaluate("""() => { const s=document.querySelector('#agentSheetOverlay .agent-sheet'); const r=s?s.getBoundingClientRect():null;
-      return {pos:s?getComputedStyle(s).position:'', l:r?Math.round(r.left):0, w:r?Math.round(r.width):0, vw:innerWidth, close:!!document.getElementById('agentSheetClose')&&document.getElementById('agentSheetClose').getClientRects().length>0, sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; }""")
-    check(sheet["close"] and sheet["w"] <= sheet["vw"] and sheet["l"] >= 0 and sheet["sw"] <= sheet["cw"],
-          "Assistant opens from the single inline entry and fits the mobile viewport", sheet)
-    page.locator("#agentSheetClose").click()
-    page.wait_for_timeout(300)
-    check(not page.locator("#agentSheetOverlay").is_visible(), "Assistant sheet closes from its close button")
+    check(page.locator('[data-testid="planning-assistant"]').count() == 0,
+          "manual option steps remain free of Assistant planner cards")
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
     page.wait_for_timeout(300)
@@ -979,7 +1003,19 @@ def run_mobile_flow(browser):
     page.wait_for_timeout(2600)
     assert_no_overflow(page, "mobile summary")
     check(page.locator("#tripModeWork").is_visible() and page.locator("#stepManage").count() == 0, "mobile clean overview has trip view/work switch")
-    check(page.locator("#tripDraftMobile").count() == 0 and page.locator("#railAssistantChip").is_hidden(), "mobile Trip draft strip and floating chip disappear on the finished trip view")
+    check(page.locator("#tripDraftMobile").count() == 0 and page.locator("#railAssistantChip").count() == 0,
+          "mobile Trip draft strip and any floating Assistant chip are absent on the finished trip view")
+    check(page.locator("#agentOpenBtn").is_visible(), "full Assistant is available on Your trip from the trip masthead")
+    page.locator("#agentOpenBtn").click()
+    page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=8000)
+    page.wait_for_timeout(500)
+    sheet = page.evaluate("""() => { const s=document.querySelector('#agentSheetOverlay .agent-sheet'); const r=s?s.getBoundingClientRect():null;
+      return {pos:s?getComputedStyle(s).position:'', l:r?Math.round(r.left):0, w:r?Math.round(r.width):0, vw:innerWidth, close:!!document.getElementById('agentSheetClose')&&document.getElementById('agentSheetClose').getClientRects().length>0, sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; }""")
+    check(sheet["close"] and sheet["w"] <= sheet["vw"] and sheet["l"] >= 0 and sheet["sw"] <= sheet["cw"],
+          "full Assistant opens from Your trip masthead and fits the mobile viewport", sheet)
+    page.locator("#agentSheetClose").click()
+    page.wait_for_timeout(300)
+    check(not page.locator("#agentSheetOverlay").is_visible(), "Assistant sheet closes from its close button")
     sw, iw, sh = page.evaluate("[document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight]")
     note(f"mobile summary scrollHeight={sh}px (compact booking summaries + fixed action bar in use)")
     check(sh <= 7600, f"mobile View trip stays compact after collapsing booking details ({sh}px <= 7600px)", sh)
@@ -1426,7 +1462,11 @@ def run_rich_demo_flow(browser):
     page.locator("#newTripConfirmBtn").click()
     page.wait_for_function("S.phase === 0 && !S.itinerary && !S._richDemo && !S._serverTripId", timeout=8000)
     page.wait_for_timeout(300)
-    check(not page.locator("#newTripModal").is_visible(), "Start new trip closes the confirmation and returns to step 1")
+    check(not page.locator("#newTripModal").is_visible() and page.locator("#entryManualBtn").is_visible() and
+          page.locator('[data-testid="assistant-entry"]').is_visible(),
+          "Start new trip closes the confirmation and returns to the Plan with Assistant entry")
+    page.locator("#entryManualBtn").click()
+    page.wait_for_timeout(320)
     check("tell us who's traveling" in page.locator(".title").inner_text().lower() and page.evaluate("localStorage.getItem('tripwise_active_trip')") is None, "New trip starts clean and clears the previous offline snapshot")
     check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden again on the fresh trip")
     page.locator("button.header-btn", has_text="My Trips").click()
@@ -1448,6 +1488,10 @@ def run_first_run_flow(browser):
     ctx, page, errors, bad = new_page(browser, seed_saved_mode=None)
     page.goto(BASE + "/?guard=firstrun", wait_until="domcontentloaded")
     page.wait_for_timeout(1300)
+    check(page.locator('[data-testid="assistant-entry"]').is_visible() and page.locator("#entryManualBtn").is_visible(),
+          "first run opens the Plan with Assistant entry before the wizard with a manual switch")
+    page.locator("#entryManualBtn").click()
+    page.wait_for_timeout(320)
     cfg = page.evaluate("fetch('/api/config').then(r=>r.json())")
     expected = cfg.get("default_server_mode") if isinstance(cfg, dict) else None
     mode = page.evaluate("S.serverMode")

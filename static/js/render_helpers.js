@@ -6,12 +6,12 @@ function updateModeBadge(){
     const _u=s=>typeof uiText==="function"?uiText(s):s;
     txt.textContent=S.serverMode==="sample"
       ? _u("pre-built example · no model")
-      : (SERVER_ENGINES[S.serverMode]||S.serverMode);
+      : modeDisplay(S.serverMode);
   }
   const backend=document.getElementById("eventsBackend");
   if(backend) backend.title=modeDisplay(S.serverMode);
   const chip=document.getElementById("eventsModeChip");
-  if(chip) chip.textContent=modeDisplay(S.serverMode,{withEngine:false});
+  if(chip) chip.textContent=modeDisplay(S.serverMode);
   const note=document.getElementById("sampleNote");
   if(note) note.style.display=S.serverMode==="sample"?"block":"none";
   const side=document.getElementById("sideCol");
@@ -375,10 +375,10 @@ function _errorRecoveryActionsHtml(){
     : "";
   const previewBtn=`<button type="button" class="btn small" onclick="continueWithInstantPreview()">${esc(_t("error.useInstantPreview","Continue with Instant Preview"))}</button>`;
   const settingsBtn=`<button type="button" class="btn small secondary" onclick="openPlanningModeSettings()">${esc(_t("error.openPlanningSettings","Open Settings → Planning & AI"))}</button>`;
-  if(S.serverMode==="jiuwenswarm" && /jiuwenswarm|gateway|шлюз|שער|网关/i.test(msg)){
+  if(S.serverMode==="jiuwenswarm" && /jiuwenswarm|gateway|шлюз|שער|网关|unavailable|not available|isn't available|недоступ|זמין|不可用/i.test(msg)){
     return `<div class="notice-actions">${previewBtn}${settingsBtn}${retryBtn}</div>`;
   }
-  if(S.serverMode==="openjiuwen" && /api key|ключ|מפתח|密钥/i.test(msg)){
+  if(S.serverMode==="openjiuwen" && /api key|ключ|מפתח|密钥|unavailable|not available|isn't available|sdk|package|недоступ|пакет|זמין|不可用/i.test(msg)){
     return `<div class="notice-actions">${previewBtn}${settingsBtn}${retryBtn}</div>`;
   }
   return retryBtn ? `<div class="notice-actions">${retryBtn}</div>` : "";
@@ -421,16 +421,12 @@ function loader(){
     : (LOADING_TITLES[phaseId]||_u("Planning your trip…"));
   const sub=S.serverMode==="sample"
     ? esc(_t("sample.loadingSub","Instant Preview · pre-built example, no AI model"))
-    : `${esc(SERVER_LABELS[S.serverMode]||S.serverMode)} · ${esc(SERVER_ENGINES[S.serverMode]||"")}`;
-  const hint=S.serverMode==="sample"
-    ? _t("sample.loadingHint","Loading a finished example trip — no AI model needed.")
-    : _u("Watch planning progress — milestones appear as the agent works.");
+    : esc(SERVER_LABELS[S.serverMode]||S.serverMode);
   return `<div class="loader" role="status" aria-live="polite">
     <div class="loader-top">
       <div class="spinner" aria-hidden="true"></div>
       <span class="loader-title">${esc(title)}</span>
     </div>
     <div class="loader-sub">${sub}</div>
-    <div class="loader-hint">${icon("sparkles")} ${esc(hint)}</div>
   </div>`;
 }

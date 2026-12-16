@@ -264,7 +264,7 @@ function renderSummary(){
     return `<section class="card itinerary-card summary-itin" id="sm-itinerary" aria-labelledby="summaryItinTitle">
       <div class="card-head">
         <h3 class="section-title" id="summaryItinTitle">${icon("calendar")} ${esc(_u("Daily itinerary"))}</h3>
-        <div class="view-toggle" role="group" aria-label="${esc(_u("Itinerary view"))}">
+        <div class="view-toggle itinerary-view-toggle" role="group" aria-label="${esc(_u("Itinerary view"))}">
           <button type="button" class="trip-btn${!isTL?' active':''}" aria-pressed="${!isTL}" onclick="setItineraryView('list')">${icon("list")} ${esc(_u("List"))}</button>
           <button type="button" class="trip-btn${isTL?' active':''}" aria-pressed="${isTL}" onclick="setItineraryView('timeline')">${icon("timeline")} ${esc(_u("Timeline"))}</button>
         </div>

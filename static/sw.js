@@ -1,8 +1,9 @@
 /* TripWise service worker — app shell offline shell (network-first, cache fallback). */
-const CACHE = 'tripwise-shell-v227';
+const CACHE = 'tripwise-shell-v240';
 const CORE = [
   '/',
   '/static/css/style.css',
+  '/static/assets/hero-entry.svg',
   '/static/css/theme.css',
   '/static/css/app-shell.css',
   '/static/css/components.css',

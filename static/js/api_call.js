@@ -34,13 +34,13 @@ function _streamErrorText(e){
   const msg=String((e&&e.message)||"");
   const code=e&&e.code;
   if(code==="gateway_unavailable"||/connect call failed|connection refused|failed to connect|getaddrinfo|name or service not known|no route to host|invalid uri/i.test(msg)){
-    return _errText("err.gatewayUnavailable","Deep Planning needs a local JiuwenSwarm helper that isn't running right now. Continue with Instant Preview, or choose another planning mode in Settings.");
+    return _errText("err.gatewayUnavailable","Deep Planning isn't available right now. Continue with Instant Preview, or choose another planning mode in Settings.");
   }
   if(code==="missing_key"||/no model api key/i.test(msg)){
     return _errText("err.missingKey","Quick Planning needs a model API key. Add one in Settings → Planning & AI, or continue with Instant Preview.");
   }
   if(code==="sdk_missing"||/sdk is not installed|openjiuwen native sdk/i.test(msg)){
-    return _errText("err.sdkMissing","The openJiuwen Native package is not available on this server. Use Instant Preview, or run TripWise locally with full dependencies.");
+    return _errText("err.sdkMissing","Quick Planning isn't available on this server. Use Instant Preview, or run TripWise locally with full dependencies.");
   }
   if(code==="planning_timeout"||/timeout after/i.test(msg)){
     return _errText("err.timeout","Planning took too long and was stopped. Please try again; if it repeats on the free demo, use Instant Preview.");

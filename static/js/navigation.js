@@ -45,6 +45,7 @@ function setItineraryView(v){
 function resetPerTripSessionState(){
   if(typeof S==="undefined"||!S) return;
   ["_replanUI","_mcUI","_planningAssistant","_editItemRef","_optimizerUI","_decisionUI","_liveUI","_reviewUI","_arenaUI","_spendUI","_tripExtrasUI","_calUI","_handoffUI","_bookingUI","_quotesUI"].forEach(k=>{ if(k in S) S[k]=null; });
+  S.planEntry="assistant"; S._paOpen=false;
   S._assistantStepLog=[]; S._railMode="draft"; S._railMobileOpen=false; S._railFocusMode=null;
   S.agentEventLog=[]; S.agentDebugLog=[]; S.agentStatus=""; S._confettiFired=false;
   S.error=""; S.info="";

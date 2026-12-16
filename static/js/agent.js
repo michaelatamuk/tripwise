@@ -100,7 +100,9 @@
       strip.hidden = true;
       return;
     }
-    const list = (current.data.advisories || []).filter((a) => a && !dismissed.has(a.dismissKey));
+    // Budget status lives in the right-rail Budget & costs card, so skip the
+    // duplicate "Selections go over budget" advisory banner in the wizard.
+    const list = (current.data.advisories || []).filter((a) => a && a.ruleId !== "budget_over" && !dismissed.has(a.dismissKey));
     if (!list.length) {
       strip.innerHTML = "";
       strip.hidden = true;

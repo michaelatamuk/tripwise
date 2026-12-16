@@ -92,37 +92,39 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=254" in index
+    assert "/static/js/planning_assistant.js?v=267" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v227" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v240" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
     for marker in ("runFullPlan", "pickCurrentStep", "acceptPlan", "reviewSteps",
                    "Accept plan → Your trip", "Review steps", "Ask Assistant to pick",
-                   "paDisclosure", "pa.trigger", "phase < 0 || phase > 7",
-                   "window.openAssistantFromPlanning = openAssistantFromPlanning"):
+                   "pa-hero", "pa-hero-composer", 'S.planEntry !== "assistant"'):
         assert marker in js, marker
-    # Free-text composer works from Trip details (step 0) through Attractions (7).
-    phase8_fn = js[js.index("function renderHtml()"):js.index("function injectPlanningAssistant")]
-    assert 'if (phase < 0 || phase > 7) return "";' in phase8_fn
-    assert "phase < 3" not in phase8_fn
-    # Only the explicit open-Assistant flow saves the draft; full planning stays in memory.
+    # The planner is only the preliminary Assistant path before step 0; manual wizard never shows it.
+    assert "openAssistantFromPlanning" not in js and "paOpenAssistantBtn" not in js and "pa-open-note" not in js
+    assert 'host.innerHTML = html' in js and "entryAssistantHost" in js
+    assert "_tripEnsureBackend" not in js
+    phase_fn = js[js.index("function renderHtml()"):js.index("function injectPlanningAssistant")]
+    assert 'if (Number(S.phase) !== 0 || S.planEntry !== "assistant") return "";' in phase_fn
+    assert "phase < 3" not in phase_fn
+    # Full planning stays in memory; nothing is saved until the user accepts or saves the trip.
     run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
     ask_fn = js[js.index("function runFullPlan"):js.index("async function _startFullPlan")]
     assert "questions" in ask_fn and "ensureBackend" not in ask_fn
-    open_fn = js[js.index("async function openAssistantFromPlanning"):js.index("function _renderStepList")]
-    assert "_tripEnsureBackend" in open_fn
     # Orange primary fill stays reserved for Next; Assistant card actions are quiet/teal.
     assert "btn small primary" not in js
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("pa.title", "pa.subtitle", "pa.planBtn", "pa.accept", "pa.review", "pa.pick",
                 "pa.trigger", "pa.triggerHint", "pa.locked", "pa.resultNote", "pa.questionsTitle",
-                "pa.q.origin", "pa.q.priority", "pa.q.pace", "pa.continue", "pa.skipQuestions"):
+                "pa.q.origin", "pa.q.priority", "pa.q.pace", "pa.continue", "pa.skipQuestions",
+                "entry.assistantTitle", "entry.manualTitle", "entry.switchHint", "entry.heading", "entry.tagline",
+                "pa.heroNote", "pa.suggestLabel", "pa.suggest1", "pa.suggest2", "pa.suggest3"):
         assert i18n.count(f'"{key}":') == 3, key
-    for obsolete in ("pa.phase8Hint", "pa.openAssistant", "pa.openAssistantSaved"):
+    for obsolete in ("pa.phase8Hint", "pa.openAssistant", "pa.openAssistantSaved", "pa.openFull", "pa.openFullHint"):
         assert f'"{obsolete}":' not in i18n, obsolete
     assert "TODOS" not in js
     assert "_buildQuestions" in js and "qs.slice(0, 3)" in js
@@ -132,42 +134,41 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=254" in index
+    assert "/static/js/trip_rail.js?v=267" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v227" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v240" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
-    for marker in ("rail-budget", "rail-day1", "trip-draft-mobile",
-                   "railAssistantChip", "rail-mode-assistant", "data-rail-jump",
-                   "costBreakdown",
-                   "unpriced", "forecastUnavailable", "rail-check",
-                   "tripAssistantRail", "trip-rail-tab", "rail-assistant-state",
-                   "data-rail-open-assistant", "humanizeEventText", "rail-assistant-link",
-                   "tripAssistantMobile", "rail-assistant-mobile"):
+    for marker in ("rail-budget", "trip-draft-mobile", "data-rail-jump",
+                   "costBreakdown", "unpriced", "rail-check",
+                   "tripLogRail", "trip-rail-tab"):
         assert marker in js, marker
+    assert "rail-day1" not in js and "day1Html" not in js and "Day 1 preview" not in js
     assert 'data-testid="rail-frame"' not in js and "rail-setup-row" not in js
-    # Draft rail never saves to server; Assistant mode switches the same rail.
+    # Draft rail never saves to server and has no Assistant mode/chip: only draft + optional debug log.
     assert "ensureBackend" not in js and "/api/" not in js
-    assert "setRailMode" in js and "rail-mode-draft" in js and "rail-mode-assistant" in js
+    for gone in ("railAssistantChip", "tripAssistantRail", "rail-mode-assistant", "assistantHtml",
+                 "bindAssistantOpen", "renderMobileAssistant", "assistant.appendChild", "rail-assistant-mobile"):
+        assert gone not in js, gone
+    assert "setRailMode" in js and "rail-mode-draft" in js and "rail-mode-log" in js
     # The rail must not repeat trip facts or budget totals already shown in the context bar.
     assert "rail-trip-head" not in js and "rail-budget-track" not in js
-    # Right rail Assistant mode is a calm summary, not the raw event log/debug toolbar;
-    # mobile reuses the same summary inside the activity sheet host.
-    assert "eventsScroll" not in js and "rail-assistant-mobile" in js
-    assert "rail-assistant-chip[hidden]" in (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
-    assert ".rail-assistant-chip{position:relative" in (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert "eventsScroll" not in js
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectTripRailMobile(app)" in main and "renderTripRail()" in main
     css = (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
-    assert ".trip-draft-mobile" in css and ".rail-assistant-chip" in css and ".trip-rail-tabs" in css
-    assert ".rail-assistant-open" in css and ".trip-assistant-rail" in css
+    assert ".trip-draft-mobile" in css and ".trip-rail-tabs" in css
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
-    for key in ("rail.title", "rail.assistant", "rail.planned", "rail.unpriced",
-                "rail.day1Title", "rail.firstStop", "rail.forecastUnavailable", "rail.checkFits",
-                "rail.assistIdle", "rail.assistOpenSaved", "rail.assistOpenReady", "rail.recentUpdates",
-                "rail.askAssistant", "events.preparing", "events.sampleReady", "events.searching",
-                "events.contextOptimized", "itin.mapColors"):
+    for key in ("rail.title", "rail.planned", "rail.unpriced", "rail.assistantLog",
+                "rail.logPayload", "rail.logClear", "rail.logEmpty",
+                "events.preparing", "events.sampleReady", "events.searching",
+                "events.contextOptimized"):
         assert i18n.count(f'"{key}":') == 3, key
+    for gone_key in ("itin.pinNumbers", "itin.mapDay", "itin.mapColors",
+                     "rail.openAssistant", "rail.assistant", "rail.assistIdle",
+                     "rail.assistOpenSaved", "rail.assistOpenReady", "rail.recentUpdates",
+                     "rail.askAssistant", "rail.assistantOpenHint"):
+        assert f'"{gone_key}":' not in i18n, gone_key
     for obsolete in ("rail.frameTitle",):
         assert f'"{obsolete}":' not in i18n, obsolete
     for key in ("rail.assistantLog", "rail.logPayload", "rail.logClear", "rail.logEmpty",

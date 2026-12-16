@@ -234,6 +234,65 @@ explicit approval and undo.
   tooltip until Itinerary is ready; orange highlight when active; no
   check/skipped markers.
 
+- **Right rail on Itinerary (phase 8) trimmed to budget only:** removed the
+  duplicate Day 1 preview card (already fully shown in the center) and the
+  green "Everything fits your budget so far." pill (the total, bar and rows
+  already communicate it; only real warnings such as over-budget remain).
+  `Food & local` is estimated from the current Itinerary step, so it is shown
+  as a gold pending row (not confirmed) until the user moves on to Your trip;
+  preview only, no guessed cost before Itinerary is generated.
+
+- **Itinerary step legend cleanup:** removed the "Map colors / Numbers
+  match the map pins" legend from the Itinerary wizard step because that screen
+  has no map (the map lives on Your trip). Day headers already carry a colored
+  dot + day label, and stop badges keep their day color and order number; the
+  map legend/note stays only in the overview where the map is visible.
+
+- **Over-budget display:** removed the separate warning box with the ambiguous
+  "Open" link. Over-budget is now a red row **Over budget by / amount** inside
+  **Budget & costs**, using the same label + amount row format as the other
+  cost lines.
+
+- **Loading screen + mode naming:** the pre-planning loader now shows only the
+  progress title and the mode name (`Deep Planning` / `Quick Planning` /
+  `Instant Preview`); internal engine names (openJiuwen Native, JiuwenSwarm)
+  and the outdated "Watch planning progress — milestones appear as the agent
+  works." hint are removed from loaders, badges, summary captions, error
+  messages, arena messages and the Settings chat hint. The central "Selections
+  go over budget" advisory banner is no longer rendered in the wizard because
+  over-budget is already shown as a red row inside the right-rail **Budget &
+  costs** card. Budget row labels now match the menu categories: `Flights`,
+  `Hotels`, `Car Rental`, `Attractions`, `Food & local transport`.
+
+- **List / Timeline toggle moved into content:** no longer sits in the
+  Itinerary title row next to View your trip. It now lives at the top of the
+  itinerary card (and uses the same quiet segmented style in the overview) with
+  a subtle active state instead of filled orange, so the primary next action
+  stays the only strong CTA.
+
+- **Assistant cleanup (one planner in wizard, one workspace on Your trip):**
+  removed the desktop floating Assistant chip, the intermediate rail Assistant
+  panel/tab, its empty status card and the duplicated "Save draft & open
+  Assistant"/"Open Assistant" paths. Steps 0-7 keep a single compact collapsed
+  **Plan with Assistant** card inside the framed content panel (textarea + Plan
+  my trip + Ask Assistant to pick; no Open Assistant link or long note). The
+  full approval-only Assistant (Proposals / Missions / Preferences) is now
+  opened only from the **Your trip** masthead button; saving happens there via
+  the existing draft save. Right rail stays Trip draft (+ opt-in Assistant
+  debug log tab). Updated RU/HE/ZH strings for the planner copy.
+
+- **Planner separated from the form:** the Plan with Assistant card is a
+  slim one-line disclosure (no subtitle) sitting between the step title and
+  the framed form panel, not inside the form; expanding it shows the textarea,
+  Plan my trip / Ask Assistant to pick and draft progress in its own card.
+
+- **Assistant-first entry before step 0:** a new trip opens directly on the
+  dedicated **Plan with Assistant** screen (no form fields, no Next/Back, no
+  navigator/rail), with one switch **Plan it myself** to enter the manual
+  step-by-step wizard. Manual wizard steps never show an Assistant planner
+  card. New trips reset to the Assistant entry. Full approval Assistant still
+  opens only from the Your trip masthead.
+
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.
 - Licensed offline tile packs (adapter/tile storage beyond the manifest).

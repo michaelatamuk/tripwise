@@ -156,7 +156,7 @@ def test_p1_ux_static_guardrails_plural_money_layout_and_l10n():
     for key in ("wizard.viewTrip", "wizard.hintDest", "today.tripWatch", "today.liveForecastBadge",
                 "settings.resultsHint", "settings.carsShort", "summary.healthSource",
                 "summary.healthDraft", "health.lane.budget", "health.state.blockers",
-                "pa.openFull", "rail.backDraft"):
+                "pa.triggerHint", "pa.subtitle", "pa.resultNote"):
         assert i18n.count(f'"{key}":') == 3, key
 
 
@@ -213,14 +213,51 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     rail = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     assert "rail-assistant-log" not in rail and "rail-assistant-debug-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" not in rail
     assert "function tripLogRailHtml" in rail and "tripLogRail" in rail and "rail-mode-log" in rail
+    for gone in ("railAssistantChip", "tripAssistantRail", "rail-mode-assistant", "assistantHtml",
+                 "bindAssistantOpen", "renderMobileAssistant", "assistant.appendChild"):
+        assert gone not in rail, gone
+    planner_js = (root / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
+    assert "openAssistantFromPlanning" not in planner_js and "paOpenAssistantBtn" not in planner_js
+    assert "pa-open-note" not in planner_js and 'host.innerHTML = html' in planner_js and "entryAssistantHost" in planner_js
+    assert "pa-hero" in planner_js and "pa-hero-composer" in planner_js
+    mr_js = (root / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
+    assert "entry.heading" in mr_js and "Where to next?" in mr_js
+    assert "entry-hero-art" in mr_js and "/static/assets/hero-entry.svg" in mr_js and "entry.tagline" not in mr_js
+    assert "function renderAssistantEntry" in mr_js and "entryManualBtn" in mr_js and "entry-switch" in mr_js
+    assert "entryScreen" in mr_js and "function choosePlanEntry" in mr_js
+    assert "renderPlanEntry" not in mr_js and "entryAssistantBtn" not in mr_js
+    assert 'planEntry: "assistant"' in (root / "static" / "js" / "state.js").read_text(encoding="utf-8")
+    assert "pa.openFull" not in i18n and "window.openAssistantFromPlanning" not in planner_js
     assert "Budget & costs" in rail and "Your choices" in rail and "Total budget" in rail
     assert 'class="rail-break-row${pending ? " is-pending" : ""}"' in rail
+    # Current-step prices (including Food & local from the current Itinerary step)
+    # stay pending/highlighted until the user moves on; the fit status text is gone.
+    assert "pricedCats.filter((c) => phase > c.stepPhase)" in rail
+    assert "pricedCats.filter((c) => phase === c.stepPhase)" in rail
+    assert 'class="rail-break-row is-over"' in rail and 'data-testid="rail-over-budget"' in rail and '"rail.overBudget"' in rail
+    assert "rail.checkOver" not in rail and "rail.checkOver" not in i18n
+    assert "day1Html" not in rail and "rail-day1" not in rail and "Day 1 preview" not in rail
     for gone in ("Confirmed so far", "No confirmed costs yet", "This step — not confirmed yet",
-                 "Left after confirmed", "unpriced cost", "Press Next to compare", "Flight step done", "Budget math", "per person / day"):
+                 "Left after confirmed", "unpriced cost", "Press Next to compare", "Flight step done",
+                 "Budget math", "per person / day", "Everything fits your budget so far", "rail.checkFits"):
         assert gone not in rail, gone
+    assert 'T("rail.car", "Car Rental")' in rail and 'T("rail.onsite", "Food & local transport")' in rail
+    # Loading screen keeps only the planning mode name (no engine brands, no old milestone hint).
+    rh = (root / "static" / "js" / "render_helpers.js").read_text(encoding="utf-8")
+    consts = (root / "static" / "js" / "constants.js").read_text(encoding="utf-8")
+    assert "SERVER_ENGINES" not in rh and "SERVER_ENGINES" not in consts
+    assert "openJiuwen Native" not in consts and "JiuwenSwarm" not in consts
+    assert 'loader-hint' not in rh and "Watch planning progress" not in rh
+    assert "function modeDisplay(mode)" in consts and "return SERVER_LABELS[mode]||mode;" in consts
+    # The central advisory banner no longer repeats the right-rail budget overrun row.
+    agent_js = (root / "static" / "js" / "agent.js").read_text(encoding="utf-8")
+    assert 'a.ruleId !== "budget_over"' in agent_js
+    assert "openJiuwen Native" not in (root / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
+    assert "JiuwenSwarm" not in (root / "static" / "js" / "arena_panel.js").read_text(encoding="utf-8")
+    assert "JiuwenSwarm helper" not in (root / "static" / "js" / "settings_modal.js").read_text(encoding="utf-8")
     assert "function draftHtml(includeProgress)" in rail and "draftHtml(true)" in rail and 'draftHtml()' in rail
     assert "const progress = includeProgress ? tripProgressCardHtml" in rail
-    assert "isOptionsStage && S._railMode" not in rail and 'assistant.appendChild(pending)' in rail
+    assert "railAssistantChip" not in rail and "tripAssistantRail" not in rail
     status = (root / "static" / "js" / "agent_status.js").read_text(encoding="utf-8")
     api = (root / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
     assert "function recordTaskActivity" in status and "recordTaskActivity(task" in api
@@ -231,9 +268,21 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     assert "assistantDebugLog" in settings_js and "setAssistantDebug" in settings_js and "settingsSetAssistantDebug" in settings_js
     assert "function _logDebugEvent" in status and "_logDebugEvent(iconName,text,evtType,raw)" in status
     assert "S.agentDebugLog=[]" in (root / "static" / "js" / "navigation.js").read_text(encoding="utf-8")
-    for gone_key in ("rail.activityEmpty", "rail.activityForStep", "rail.assistantActivity"):
+    for gone_key in ("rail.activityEmpty", "rail.activityForStep", "rail.assistantActivity",
+                     "rail.checkFits", "rail.checkOver", "rail.day1Title", "rail.forecastUnavailable",
+                     "itin.pinNumbers", "itin.mapColors"):
         assert f'"{gone_key}":' not in i18n, gone_key
-    assert "Assistant finished this step" in rail and "Assistant finished this step" in status
+    itin_step_js = (root / "static" / "js" / "phase_renderer_itinerary.js").read_text(encoding="utf-8")
+    assert "_itinLegendHtml" not in itin_step_js and "itin.pinNumbers" not in itin_step_js and "Map colors" not in itin_step_js
+    # List / Timeline is a quiet content control inside the itinerary card, not a title-row CTA rival.
+    assert 'itinerary-card-head' in itin_step_js and 'itinerary-view-toggle' in itin_step_js
+    head_part = itin_step_js.split('class="step-head"', 1)[1].split('itinerary-card', 1)[0]
+    assert 'view-toggle' not in head_part
+    itin_css = (root / "static" / "css" / "itinerary.css").read_text(encoding="utf-8")
+    assert ".itinerary-view-toggle .trip-btn.active" in itin_css and "rgba(255,255,255,.10)" in itin_css
+    assert "itinerary-view-toggle" in (root / "static" / "js" / "phase_renderer_summary.js").read_text(encoding="utf-8")
+    assert "Assistant finished this step" in status
+    assert "openAssistantFromPlanning" not in rail and "openAssistantFromPlanning" not in (root / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
     for key in ("trip.saved", "trip.saveChanges", "mc.returnRound", "stage.short.plan",
                 "profile.defaultsHint", "group.samplePreviewTitle", "debrief.previewNote",
                 "debrief.title", "settings.dataHelper", "rail.assistantLog",
@@ -273,7 +322,7 @@ def test_consistency_audit_gui_and_state_contracts():
     # Right rail / context / masthead / saved-list consistency
     rail = js("trip_rail.js")
     assert "rail.mobilePickDest" in rail and 'T("rail.draftTitle", "Trip draft")' in rail
-    assert "Available within 15 days of departure." in rail
+    assert "Available within 15 days of departure." not in rail and "Day 1 preview" not in rail
     assert 'data-testid="rail-empty-draft"' in rail and "tripFactsCard(m) + budgetCard(m)" in rail
     assert 'if (phase === 1) return tripFactsCard(m);' in rail and "if (phase >= 2) {" in rail
     assert "body.wizard-mode .stepper-bar{display:none!important}.main-content{padding-top:0}" in css("style.css")
@@ -339,7 +388,7 @@ def test_consistency_audit_gui_and_state_contracts():
     assert "if (!got) u.error = { message: 'Day re-plan stream ended early.' };" in live
     assistant = js("planning_assistant.js")
     assert "draftBackup = JSON.parse(JSON.stringify({" in assistant and "Object.assign(S, draftBackup);" in assistant
-    assert "if (phase < 0 || phase > 7) return \"\";" in assistant and "if (phase < 3 || phase > 7)" not in assistant
+    assert 'if (Number(S.phase) !== 0 || S.planEntry !== "assistant") return "";' in assistant and "if (phase < 3 || phase > 7)" not in assistant
 
     # Missing catalog keys + dictionary collisions fixed
     i18n = js("i18n.js")
