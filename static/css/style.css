@@ -1,15 +1,15 @@
-@import "theme.css?v=329";
-@import "app-shell.css?v=329";
-@import "components.css?v=329";
-@import "events.css?v=329";
-@import "itinerary.css?v=329";
-@import "responsive.css?v=329";
-@import "agent.css?v=329";
-@import "settings.css?v=329";
-@import "help.css?v=329";
-@import "trips.css?v=329";
-@import "workspace.css?v=329";
-@import "group.css?v=329";
+@import "theme.css?v=330";
+@import "app-shell.css?v=330";
+@import "components.css?v=330";
+@import "events.css?v=330";
+@import "itinerary.css?v=330";
+@import "responsive.css?v=330";
+@import "agent.css?v=330";
+@import "settings.css?v=330";
+@import "help.css?v=330";
+@import "trips.css?v=330";
+@import "workspace.css?v=330";
+@import "group.css?v=330";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1178,7 +1178,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
 
 
 /* Dark-styled OSM tiles (no API key / no watermark) */
-#tripMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.62)}
+#tripMap .leaflet-tile-pane{filter:grayscale(.25) brightness(.82) contrast(1.05) saturate(.75)}
 
 
 /* ===== Restore calm centered entry screen on mobile (keep auto-grow composer fix) ===== */
