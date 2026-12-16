@@ -3,6 +3,7 @@ import base64
 import hmac
 import os
 import re
+import secrets
 import sys
 import time
 from collections import deque
@@ -178,6 +179,54 @@ async def _trip_access_guard(request, call_next):
         return _access_error_response(exc)
     except Exception:
         return await call_next(request)
+    return await call_next(request)
+
+
+def _same_origin(value: str, host: str) -> bool:
+    try:
+        rest = value.split("://", 1)[1]
+        netloc = rest.split("/", 1)[0]
+        return bool(host) and netloc.lower() == host.lower()
+    except Exception:
+        return False
+
+
+@app.middleware("http")
+async def _csrf_guard(request, call_next):
+    """M1.9 CSRF protection for cookie-authenticated account-mode API mutations.
+
+    Browser requests carrying Origin/Referer must be same-origin and include the
+    double-submit X-CSRF-Token header matching the tw_csrf cookie. Non-browser
+    clients without Origin/Referer (tests, CLI) keep working; Bearer-token clients
+    do not use cookies and are outside CSRF scope.
+    """
+    path = request.url.path
+    method = request.method.upper()
+    if (not path.startswith("/api/") or method in _READ_METHODS
+            or path in ("/api/auth/magic-link", "/api/auth/verify")):
+        return await call_next(request)
+    try:
+        from services.agent import access as agent_access
+        if not agent_access.accounts_present() or not request.cookies.get("tw_session"):
+            return await call_next(request)
+    except Exception:
+        return await call_next(request)
+    origin = (request.headers.get("origin") or "").strip()
+    referer = (request.headers.get("referer") or "").strip()
+    if not origin and not referer:
+        return await call_next(request)
+    host = request.headers.get("host", "")
+    if origin and not _same_origin(origin, host):
+        return JSONResponse(status_code=403, content={
+            "error": {"code": "csrf_required", "message": "Cross-site request blocked", "details": {}}})
+    if not origin and referer and not _same_origin(referer, host):
+        return JSONResponse(status_code=403, content={
+            "error": {"code": "csrf_required", "message": "Cross-site request blocked", "details": {}}})
+    cookie_token = request.cookies.get("tw_csrf", "")
+    header_token = request.headers.get("x-csrf-token", "")
+    if not cookie_token or not header_token or not secrets.compare_digest(cookie_token, header_token):
+        return JSONResponse(status_code=403, content={
+            "error": {"code": "csrf_required", "message": "Missing or invalid CSRF token", "details": {}}})
     return await call_next(request)
 
 

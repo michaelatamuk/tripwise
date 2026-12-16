@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -12,6 +13,7 @@ from services import auth_service, clock, evidence, patch_engine, sample_v2, sto
 from services.errors import NotFoundError, TripWiseError
 
 SESSION_COOKIE = "tw_session"
+CSRF_COOKIE = "tw_csrf"
 
 router = APIRouter(prefix="/api")
 
@@ -864,10 +866,13 @@ def _auth_session_token(request: Request) -> str:
     return ""
 
 
-def _set_auth_cookie(response: Response, token: str) -> None:
+def _set_auth_cookie(response: Response, token: str, csrf_token: str) -> None:
     secure = os.environ.get("TRIPWISE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
-    response.set_cookie(key=SESSION_COOKIE, value=token, max_age=auth_service.SESSION_TTL_DAYS * 86400,
+    max_age = auth_service.SESSION_TTL_DAYS * 86400
+    response.set_cookie(key=SESSION_COOKIE, value=token, max_age=max_age,
                         httponly=True, samesite="lax", secure=secure, path="/")
+    response.set_cookie(key=CSRF_COOKIE, value=csrf_token, max_age=max_age,
+                        httponly=False, samesite="lax", secure=secure, path="/")
 
 
 @router.post("/auth/magic-link")
@@ -880,8 +885,9 @@ def auth_request_magic_link(body: dict[str, Any] = Body(default_factory=dict)):
 def auth_verify_magic_link(response: Response, body: dict[str, Any] = Body(default_factory=dict)):
     body = body or {}
     res = auth_service.verify_magic_link(str(body.get("token") or ""))
-    _set_auth_cookie(response, res["sessionToken"])
-    return {"user": res["user"], "expiresAt": res["expiresAt"]}
+    csrf_token = secrets.token_urlsafe(24)
+    _set_auth_cookie(response, res["sessionToken"], csrf_token)
+    return {"user": res["user"], "expiresAt": res["expiresAt"], "csrfToken": csrf_token}
 
 
 @router.get("/auth/me")
@@ -894,6 +900,7 @@ def auth_me(request: Request):
 def auth_logout(request: Request, response: Response):
     auth_service.logout(_auth_session_token(request))
     response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return {"ok": True}
 
 
@@ -904,6 +911,7 @@ def auth_delete_account(request: Request, response: Response):
         raise TripWiseError("Sign in required", code="unauthorized", status_code=401)
     auth_service.delete_account(user["id"])
     response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return {"ok": True}
 
 
