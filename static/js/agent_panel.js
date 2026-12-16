@@ -2,7 +2,7 @@
 (function () {
   const state = {
     open: false, tab: "proposals", tripId: null, capabilities: null, role: null,
-    proposals: [], missions: [], brief: null, loading: false, busy: false,
+    proposals: [], missions: [], events: [], brief: null, loading: false, busy: false,
     message: "", messageKind: "", briefing: null, opener: null, lastFocus: null,
     eventSource: null, eventPoll: null, watchTripId: null, lastSeq: 0,
     manualCooldown: {},
@@ -70,6 +70,7 @@
         <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-selected="true">${escHtml(at("agent.proposals", "Proposals"))}</button>
         <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-selected="false">${escHtml(at("agent.missions", "Missions"))}</button>
         <button type="button" class="agent-tab" role="tab" data-agent-tab="brief" aria-selected="false">${escHtml(at("agent.brief", "Brief"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-selected="false">${escHtml(at("agent.activity", "Activity"))}</button>
       </div>
       <div class="agent-sheet-body" id="agentSheetBody"></div>
       <div class="agent-sheet-msg" id="agentSheetMsg" role="status" aria-live="polite" hidden></div>
@@ -253,6 +254,29 @@
       }).join("");
   }
 
+  function renderActivity() {
+    const rows = (state.events || []).slice().sort((a, b) => Number(b.seq || 0) - Number(a.seq || 0));
+    if (!rows.length) {
+      return `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent agent activity yet."))}</div>`;
+    }
+    return `<div class="agent-section-label">${escHtml(at("agent.recentActivity", "Recent activity"))}</div>` +
+      rows.map((e) => {
+        const type = String(e.type || "");
+        const label = at("agent.event." + type, type);
+        const p = e.payload || {};
+        let detail = "";
+        if (p.title) detail = String(p.title);
+        else if (p.kind && p.status) detail = `${kindLabel(p.kind)} · ${statusLabel(p.status)}`;
+        else if (p.proposalId) detail = `${p.proposalId}${p.status ? " · " + statusLabel(p.status) : ""}`;
+        else if (p.missionId) detail = `${p.missionId}${p.status ? " · " + statusLabel(p.status) : ""}`;
+        else if (p.runId) detail = `${p.runId}${p.status ? " · " + p.status : ""}`;
+        return `<div class="agent-activity-row" data-event-type="${escHtml(type)}">
+          <div class="agent-activity-head"><span class="agent-chip">${escHtml(label)}</span><span class="agent-muted">${escHtml(fmtCheckTime(e.ts))}</span></div>
+          ${detail ? `<div class="agent-muted">${escHtml(detail)}</div>` : ""}
+        </div>`;
+      }).join("");
+  }
+
   function renderBrief() {
     const b = state.brief || {};
     const q = b.quietHours || {};
@@ -290,6 +314,7 @@
     if (state.loading) { body.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`; renderMessage(); return; }
     if (state.tab === "proposals") body.innerHTML = renderProposals();
     else if (state.tab === "missions") body.innerHTML = renderMissions();
+    else if (state.tab === "activity") body.innerHTML = renderActivity();
     else body.innerHTML = renderBrief();
     renderMessage();
     bindSheetActions();
@@ -324,13 +349,15 @@
     if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); renderSheet(); return; }
     if (showLoading !== false) { state.loading = true; renderSheet(); }
     try {
-      const [props, missions, brief] = await Promise.all([
+      const [props, missions, brief, evs] = await Promise.all([
         apiFetch(`/api/trips/${tid}/agent/proposals`),
         apiFetch(`/api/trips/${tid}/agent/missions`),
         apiFetch(`/api/trips/${tid}/agent/brief`),
+        apiFetch(`/api/trips/${tid}/agent/events?limit=100`),
       ]);
       state.proposals = props.proposals || [];
       state.missions = missions.missions || [];
+      state.events = evs.events || [];
       state.brief = brief.brief || null;
       state.role = brief.role || null;
       state.loading = false;
