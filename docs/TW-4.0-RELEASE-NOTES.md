@@ -10,13 +10,14 @@ This file describes what is implemented in the repository for TW 4.0 and what is
   - Every mutation is a pending proposal with server-minted evidence, deterministic diff/impact/why, `previewHash`, `baseRevisionSeq`, and expiry.
   - Approve is explicit, re-verified, atomic and idempotent; stale/undo conflicts return 409. No auto-apply and no auto-spend/booking in 4.0.
 - **Read-only tool catalog** with timeouts/cache/honest unavailable states; no arbitrary URL fetch and no model apply tool.
-- **Agent sheet**: brief editor, proposals (Apply/Dismiss/Undo), missions with last/next check and rate-limited Check now, Today briefing card, SSE + polling fallback.
+- **Agent sheet**: brief editor, proposals (Apply/Dismiss/Undo), missions with last/next check, Pause/Resume, rate-limited Check now and scheduled while-open/interval execution, Today briefing card, Shadow watches badge, SSE + polling fallback. Quick Watch weather creates a `while_open` hourly mission; alerts with an event link open the Agent sheet (or Today fallback).
 - **Proactive planning advisories** in wizard option steps 3–7 (budget, hotel nights, pace/attractions), dismissible, max 2 visible, no mutation.
-- **Access hardening**: account mode enforces trip membership/roles, workspace admin settings/backups/imports, scoped trip lists, owner assignment, CSRF double-submit protection for cookie-authenticated browser mutations; local-first anonymous mode and shared-password Basic mode remain supported.
+- **Access hardening**: account mode enforces trip membership/roles, workspace admin settings/backups/imports, scoped trip lists, owner assignment, CSRF double-submit protection for cookie-authenticated browser mutations (including auth logout/delete and agent routes); local-first anonymous mode and shared-password Basic mode remain supported.
+- **Quotas**: per-trip daily mission-run quota (`TRIPWISE_AGENT_RUNS_PER_DAY`, default 100, `429 quota_exceeded`).
 - **Brief & capabilities**: per-trip brief with quiet hours/timezone, autonomy levels 0/1, limits and capability matrix; free-host agent/scheduler off by default.
 
 ### 4.0-beta — honest watching + on-trip companion
-- **One scheduler** (`services/agent/scheduler.py`) over `agent_jobs`: atomic leases, crash recovery, retry/backoff, quiet-hours deferral (timezone/DST), single-worker lock, old watch poller disabled when scheduler is on.
+- **One scheduler** (`services/agent/scheduler.py`) over `agent_jobs`: atomic leases, crash recovery, retry/backoff, quiet-hours deferral (timezone/DST), single-worker lock, old watch poller disabled when scheduler is on; active `while_open`/`interval` missions are scheduled when due (pause clears the slot; resume schedules the next one), and legacy weather polling skips trips with an active `watch_weather` mission.
 - **Legacy watch migration**: active watches → `watch_weather` missions; open weather alerts → verified `day_reflow` proposals; idempotent markers, dedupe, backup before change, rollback helper.
 - **Weather watch cooldown/dedupe** (`TRIPWISE_AGENT_WATCH_COOLDOWN_SEC`, default 6h; `force` bypass).
 - **Shadow mode** (`TRIPWISE_AGENT_SHADOW_WATCHES=1`): logs `shadow.would_notify` without external notifications; quiet hours suppress email/webhook/push while keeping in-app record.
