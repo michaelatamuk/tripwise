@@ -179,6 +179,52 @@ def test_concurrent_double_approve_applies_once_and_returns_idempotent(env):
     assert proposal_service.get_proposal(prop["id"])["status"] == "approved"
 
 
+def test_approve_vs_edit_race_maps_stale_and_releases_claim(env, monkeypatch):
+    from services.agent import verifier
+    tid = _sample_trip("t_approve_race")
+    prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
+    original = verifier.verify_patch
+
+    def racing_verify(trip_id, patch, **kwargs):
+        result = original(trip_id, patch, **kwargs)
+        st = store.get_trip_state(tid)
+        st.pop("revisionSeq", None)
+        st["title"] = "Race edit by user"
+        store.save_trip(tid, st, label="Race edit", source="manual")
+        return result
+
+    monkeypatch.setattr(verifier, "verify_patch", racing_verify)
+    with pytest.raises(TripWiseError) as exc:
+        proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                          base_revision_seq=prop["baseRevisionSeq"])
+    assert exc.value.code == "stale_proposal" and exc.value.status_code == 409
+    assert proposal_service.get_proposal(prop["id"])["status"] == "stale"
+    st = store.get_trip_state(tid)
+    assert st["revisionSeq"] == 2 and st["title"] == "Race edit by user"
+    assert st["selections"]["hotel"]["name"] == "Hotel Arts Barcelona"
+
+
+def test_apply_validation_failure_returns_proposal_to_pending(env, monkeypatch):
+    from services import patch_engine
+    tid = _sample_trip("t_apply_fail_reset")
+    prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
+    original = patch_engine.apply_patch
+
+    def locked_fail(trip_id, patch, **kwargs):
+        raise TripWiseError("Locked during apply", code="locked_conflict", status_code=409)
+
+    monkeypatch.setattr(patch_engine, "apply_patch", locked_fail)
+    with pytest.raises(TripWiseError) as exc:
+        proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                          base_revision_seq=prop["baseRevisionSeq"])
+    assert exc.value.code == "locked_conflict"
+    assert proposal_service.get_proposal(prop["id"])["status"] == "pending"
+    monkeypatch.setattr(patch_engine, "apply_patch", original)
+    retried = proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                                base_revision_seq=prop["baseRevisionSeq"])
+    assert retried["status"] == "approved" and retried["alreadyApplied"] is False
+
+
 def test_stale_proposal_and_undo_conflict(env):
     tid = _sample_trip("t_stale")
     prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
