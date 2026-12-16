@@ -153,6 +153,24 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
     elif kind == "today_briefing":
         res = workflows.run_today_briefing(trip_id, demo_day=goal.get("demoDay"),
                                            demo_time=goal.get("demoTime"), **common)
+    elif kind == "plan_trip":
+        text = str(goal.get("text") or goal.get("instruction") or "").strip()
+        res = workflows.run_plan_trip(trip_id, text=text, **common)
+    elif kind == "reflow_day":
+        day_index = goal.get("dayIndex")
+        if day_index is None:
+            raise TripWiseError("Mission goal needs dayIndex", code="invalid_request", status_code=422)
+        reason = str(goal.get("reason") or "rain")
+        delay_min = goal.get("delayMin")
+        res = workflows.run_reflow_day(
+            trip_id, day_index=int(day_index), reason=reason,
+            instruction=str(goal.get("instruction") or ""),
+            delay_min=int(delay_min) if delay_min is not None else None, **common,
+        )
+    elif kind == "calendar_update":
+        res = workflows.run_calendar_update(trip_id, match_id=goal.get("matchId"), **common)
+    elif kind == "watch_trip_event":
+        res = workflows.run_watch_trip_event(trip_id, event=goal, **common)
     else:
         raise TripWiseError("This mission workflow is not available yet.", code="not_implemented", status_code=501)
     now = clock.iso()

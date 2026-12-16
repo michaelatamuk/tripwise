@@ -1,0 +1,175 @@
+"""TW 4.0 deterministic mission workflows: plan_trip, reflow_day, calendar_update, watch_trip_event."""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import calendar_service, flight_status_service, sample_v2, store
+from services.agent import evidence as evidence_service, proposals as proposal_service
+from fastapi.testclient import TestClient
+
+ICS_HOTEL = """BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Test//EN
+BEGIN:VEVENT
+UID:hotel-in-1
+SUMMARY:Check in: Hotel Arts Barcelona
+DESCRIPTION:Booked with confirmation HA-7Q4K2M
+DTSTART:20270613T143000
+DTEND:20270613T150000
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_DB", str(tmp_path / "tripwise.db"))
+    monkeypatch.setenv("TRIPWISE_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:00Z")
+    monkeypatch.setenv("TRIPWISE_DISABLE_WATCH_POLLER", "1")
+    monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")
+    monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    for key in ("OPENJIUWEN_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    store.init_db()
+    return tmp_path
+
+
+@pytest.fixture()
+def client(env):
+    from main import app
+    with TestClient(app) as c:
+        yield c
+
+
+def _trip(trip_id):
+    state = sample_v2.build_sample_state(trip_id)
+    store.create_trip(state, label="Created", source="manual")
+    return trip_id
+
+
+def _run_mission(client, trip_id, kind, goal):
+    r = client.post(f"/api/trips/{trip_id}/agent/missions", json={"kind": kind, "goal": goal})
+    assert r.status_code == 200, r.text
+    mission = r.json()["mission"]
+    return client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+
+
+def test_plan_trip_sample_preset_creates_verified_proposal_without_mutation(client):
+    tid = _trip("t_plan_preset")
+    rr = _run_mission(client, tid, "plan_trip", {"text": "Swap hotel to a boutique"})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "plan_edit" and prop["status"] == "pending"
+    assert data["run"]["workflow"] == "plan_trip_v1"
+    assert store.get_trip_state(tid)["selections"]["hotel"]["name"] == "Hotel Arts Barcelona"
+    ap = proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                            base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    assert store.get_trip_state(tid)["selections"]["hotel"]["name"] == "Casa Fuster Hotel"
+
+
+def test_plan_trip_no_change_is_honest_no_proposal(client):
+    tid = _trip("t_plan_none")
+    rr = _run_mission(client, tid, "plan_trip", {"text": "keep everything as is"})
+    assert rr.status_code == 200
+    data = rr.json()
+    assert data["status"] == "no_proposal" and data["proposal"] is None
+    assert data["reason"]
+    assert data["run"]["status"] == "done"
+    assert store.get_trip_state(tid)["revisionSeq"] == 1
+
+
+def test_reflow_day_rain_estimate_proposal_and_validation(client):
+    tid = _trip("t_reflow_day")
+    rr = _run_mission(client, tid, "reflow_day", {"dayIndex": 1, "reason": "rain"})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "day_reflow"
+    assert prop["evidenceIds"]
+    ev = evidence_service.get_evidence(tid, prop["evidenceIds"][0])
+    assert ev["sourceType"] == "estimate" and ev["method"] == "deterministic_replan"
+    # no mutation before approval
+    state = store.get_trip_state(tid)
+    activities = [it.get("activity") for d in state["itinerary"]["days"] for it in d["items"]]
+    assert any("Park G" in (a or "") for a in activities)
+    ap = proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                            base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    state2 = store.get_trip_state(tid)
+    activities2 = [it.get("activity") for d in state2["itinerary"]["days"] for it in d["items"]]
+    assert "Casa Batll" in " ".join(a or "" for a in activities2)
+
+    bad_day = _run_mission(client, tid, "reflow_day", {"dayIndex": 99, "reason": "rain"})
+    assert bad_day.status_code == 422
+    bad_reason = _run_mission(client, tid, "reflow_day", {"dayIndex": 1, "reason": "meteor"})
+    assert bad_reason.status_code == 422
+
+
+def test_calendar_update_workflow_uses_pending_match_and_requires_approval(client):
+    tid = _trip("t_cal_agent")
+    state = store.get_trip_state(tid)
+    state["selections"]["hotel"].update({
+        "confirmation": "HA-7Q4K2M", "checkIn": "2027-06-13", "checkOut": "2027-06-16",
+        "checkInTime": "15:00", "checkInEndTime": "15:30",
+    })
+    store.save_trip(tid, state, label="Seed confirmation", source="manual")
+    # no pending matches yet -> honest no_proposal
+    rr0 = _run_mission(client, tid, "calendar_update", {})
+    assert rr0.status_code == 200 and rr0.json()["status"] == "no_proposal"
+    imported = calendar_service.import_ics(tid, ICS_HOTEL)
+    assert imported["pending"] == 1
+    match = imported["matches"][0]
+    rr = _run_mission(client, tid, "calendar_update", {"matchId": match["id"]})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "calendar_update"
+    ev = evidence_service.get_evidence(tid, prop["evidenceIds"][0])
+    assert ev["provider"] == "local_calendar" and ev["method"] == "calendar_match"
+    assert store.get_trip_state(tid)["selections"]["hotel"]["checkInTime"] == "15:00"
+    ap = proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                            base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    after = store.get_trip_state(tid)
+    assert after["selections"]["hotel"]["checkInTime"] == "14:30"
+    assert after["selections"]["hotel"]["checkInEndTime"] == "15:00"
+
+
+def test_watch_trip_event_flight_delay_and_manual_event(client):
+    tid = _trip("t_watch_event")
+    no_status = _run_mission(client, tid, "watch_trip_event", {"eventType": "flight_delay"})
+    assert no_status.status_code == 200 and no_status.json()["status"] == "no_proposal"
+    flight_status_service.set_status(tid, "delayed", delay_min=90, gate="B12")
+    rr = _run_mission(client, tid, "watch_trip_event", {"eventType": "flight_delay", "dayIndex": 0})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "day_reflow"
+    ev = evidence_service.get_evidence(tid, prop["evidenceIds"][0])
+    assert ev["provider"] == "manual_user" and ev["sourceType"] == "official"
+    assert "90" in prop["summary"] or "90" in prop["title"]
+
+    manual = _run_mission(client, tid, "watch_trip_event", {
+        "eventType": "manual", "reason": "rain", "dayIndex": 1, "description": "Museum closed",
+    })
+    assert manual.status_code == 200, manual.text
+    mdata = manual.json()
+    assert mdata["status"] == "proposal_created"
+    mev = evidence_service.get_evidence(tid, mdata["proposal"]["evidenceIds"][0])
+    assert mev["method"] == "manual_entry" and mev["sourceType"] == "official"
+
+    malformed = _run_mission(client, tid, "watch_trip_event", {
+        "eventType": "manual", "reason": "rain", "dayIndex": 88,
+    })
+    assert malformed.status_code == 422

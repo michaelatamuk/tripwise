@@ -191,6 +191,7 @@ def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
 
     # unsupported implemented-later kind returns clear not_implemented on run
     monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")
-    m2 = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "plan_trip", "goal": {"text": "x"}}).json()["mission"]
+    monkeypatch.setenv("OPENJIUWEN_API_KEY", "test-key")
+    m2 = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "memory_proposal", "goal": {"text": "x"}}).json()["mission"]
     rr2 = client.post(f"/api/agent/missions/{m2['id']}/run", json={})
     assert rr2.status_code == 501 and rr2.json()["error"]["code"] == "not_implemented"

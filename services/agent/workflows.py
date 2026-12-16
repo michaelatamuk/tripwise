@@ -7,8 +7,9 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from services import clock, replan_service, store, today_service, watch_service
+from services import calendar_service, checker, clock, replan_service, store, today_service, watch_service
 from services.errors import TripWiseError
+from services.agent import brief as brief_service
 from services.agent import catalog, events as events_service, proposals as proposal_service
 from services.agent import evidence as evidence_service
 
@@ -291,3 +292,292 @@ def run_today_briefing(trip_id: str, *, demo_day: int | None = None, demo_time: 
         _finish_run(run_id, status="failed", steps=len(trace_steps), tool_calls=1,
                     error_code="internal_error", error_message=str(exc), trace_steps=trace_steps)
         raise TripWiseError("Could not build the Today briefing.", code="internal_error", status_code=500) from exc
+
+
+def _fail_run(trip_id: str, run_id: str, trace_steps: list[dict[str, Any]], tool_calls: int,
+              exc: Exception, fallback_message: str) -> None:
+    if isinstance(exc, TripWiseError):
+        _finish_run(run_id, status="failed", steps=len(trace_steps), tool_calls=tool_calls,
+                    error_code=exc.code, error_message=exc.message, trace_steps=trace_steps)
+        _emit(trip_id, "run.failed", {"runId": run_id, "status": "failed", "errorCode": exc.code})
+        raise exc
+    _finish_run(run_id, status="failed", steps=len(trace_steps), tool_calls=tool_calls,
+                error_code="internal_error", error_message=str(exc), trace_steps=trace_steps)
+    _emit(trip_id, "run.failed", {"runId": run_id, "status": "failed", "errorCode": "internal_error"})
+    raise TripWiseError(fallback_message, code="internal_error", status_code=500) from exc
+
+
+def _no_proposal(trip_id: str, run_id: str, reason: str, trace_steps: list[dict[str, Any]],
+                 tool_calls: int) -> dict[str, Any]:
+    _finish_run(run_id, status="done", steps=len(trace_steps) or 1, tool_calls=tool_calls,
+                trace_steps=trace_steps, extra_trace={"noProposalReason": reason})
+    _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": []})
+    return {"status": "no_proposal", "reason": reason, "run": get_run(run_id), "proposal": None}
+
+
+def run_plan_trip(trip_id: str, *, text: str = "", actor: str | None = None,
+                  auth_mode: str | None = None, mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic sample-mode plan_trip: brief/goal -> existing deterministic planner patch."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    run_id = _start_run(trip_id, "plan_trip_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        trace_steps.append({"step": "read_trip", "ok": True})
+        brief = brief_service.get_brief(trip_id)
+        goal_text = (text or brief.get("goal") or "").strip()
+        state_no_seq = dict(state)
+        state_no_seq.pop("revisionSeq", None)
+        patch, notes = replan_service.build_deterministic_patch(state_no_seq, goal_text)
+        trace_steps.append({"step": "plan_from_brief", "hadText": bool(goal_text), "found": bool(patch)})
+        if not patch:
+            # If the brief carries a hard budget and the current selection is over it, use the
+            # existing deterministic budget-trimming planner instead of inventing options.
+            budget = brief.get("budget") or {}
+            try:
+                brief_total = float(budget.get("total") or 0)
+            except (TypeError, ValueError):
+                brief_total = 0.0
+            estimate = float(checker.compute_budget_summary(state_no_seq).get("estimatedTotal") or 0)
+            if brief_total > 0 and estimate > brief_total:
+                patch, notes = replan_service.build_deterministic_patch(state_no_seq, "cut budget 15%")
+                trace_steps.append({"step": "trim_to_brief_budget", "briefBudget": brief_total,
+                                    "estimate": estimate, "found": bool(patch)})
+        if not patch:
+            reason = " ".join(notes).strip() if notes else "The trip already matches this brief; no change proposed."
+            return _no_proposal(trip_id, run_id, reason, trace_steps, 1)
+        prop = proposal_service.create_proposal(
+            trip_id, patch=patch, kind="plan_edit", base_revision_seq=current_seq,
+            mission_id=mission_id, run_id=run_id, actor=actor, auth_mode=auth_mode,
+            title="Plan trip from brief",
+        )
+        trace_steps.append({"step": "propose_plan", "proposalId": prop["id"]})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
+                    trace_steps=trace_steps, extra_trace={"deduped": bool(prop.get("deduped"))})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 1, exc, "The planning run could not finish. Nothing was modified.")
+
+
+_REFLOW_REASON_ALIASES = {
+    "rain": "rain", "weather": "rain",
+    "delay": "delay", "flight_delay": "delay",
+    "tired": "skip_walking", "skip_walking": "skip_walking", "skip walking": "skip_walking",
+    "cheaper": "cut_cost", "cut_cost": "cut_cost", "cut today's cost": "cut_cost",
+}
+
+
+def run_reflow_day(trip_id: str, *, day_index: int | None = None, reason: str = "rain",
+                   instruction: str = "", delay_min: int | None = None,
+                   actor: str | None = None, auth_mode: str | None = None,
+                   mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic reflow_day: simulator/replan estimate -> verified day reflow proposal."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    if isinstance(day_index, bool) or not isinstance(day_index, int):
+        raise TripWiseError("dayIndex must be a whole number", code="invalid_request", status_code=422)
+    days = (state.get("itinerary") or {}).get("days") or []
+    if day_index < 0 or day_index >= len(days):
+        raise TripWiseError("dayIndex is outside this trip's itinerary", code="invalid_request", status_code=422)
+    reason_norm = _REFLOW_REASON_ALIASES.get(str(reason or "").strip().lower())
+    if not reason_norm:
+        raise TripWiseError("reason must be rain, delay, skip_walking or cut_cost",
+                            code="invalid_request", status_code=422)
+    run_id = _start_run(trip_id, "reflow_day_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        trace_steps.append({"step": "read_trip", "ok": True})
+        delay_value = delay_min
+        if delay_value is None and reason_norm == "delay":
+            delay_value = 90
+        state_no_seq = dict(state)
+        state_no_seq.pop("revisionSeq", None)
+        patch, why = today_service.build_day_replan_patch(
+            state_no_seq, day_index, reason_norm, instruction=instruction,
+            delay_min=delay_value,
+        )
+        trace_steps.append({"step": "build_day_reflow", "dayIndex": day_index,
+                            "reason": reason_norm, "found": bool(patch)})
+        if not patch:
+            return _no_proposal(trip_id, run_id,
+                                why or "No safe reflow is available for that day.", trace_steps, 1)
+        ev = evidence_service.mint_evidence(
+            trip_id, provider="local_replan", source_type="estimate",
+            label=f"Day {day_index + 1} reflow estimate ({reason_norm})",
+            value=why, method="deterministic_replan",
+            raw={"dayIndex": day_index, "reason": reason_norm, "delayMin": delay_value,
+                 "date": (days[day_index] or {}).get("date")},
+            run_id=run_id,
+        )
+        title = f"Re-plan Day {day_index + 1} ({reason_norm.replace('_', ' ')})"
+        prop = proposal_service.create_proposal(
+            trip_id, patch=patch, kind="day_reflow", evidence_ids=[ev["id"]],
+            base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+            actor=actor, auth_mode=auth_mode, title=title, summary=why,
+        )
+        trace_steps.append({"step": "propose_reflow", "proposalId": prop["id"]})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
+                    trace_steps=trace_steps, extra_trace={"dayIndex": day_index, "reason": reason_norm})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                "dayIndex": day_index, "reason": reason_norm}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 1, exc, "The day reflow could not finish. Nothing was modified.")
+
+
+_CALENDAR_OP = {"hotel": "update_hotel", "flight": "update_flight", "car": "update_car"}
+
+
+def run_calendar_update(trip_id: str, *, match_id: str | None = None, actor: str | None = None,
+                        auth_mode: str | None = None, mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic calendar_update: pending calendar match -> verified timing patch proposal."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    run_id = _start_run(trip_id, "calendar_update_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        trace_steps.append({"step": "read_trip", "ok": True})
+        matches = calendar_service.list_matches(trip_id, "pending")
+        match = next((m for m in matches if m["id"] == match_id), None) if match_id else (matches[0] if matches else None)
+        trace_steps.append({"step": "read_calendar_matches", "pending": len(matches),
+                            "selected": match["id"] if match else None})
+        if not match:
+            return _no_proposal(trip_id, run_id,
+                                "No pending calendar match with a time change was found.", trace_steps, 1)
+        ops: list[dict[str, Any]] = []
+        for section, fields in (match.get("fields") or {}).items():
+            op_name = _CALENDAR_OP.get(section)
+            if op_name and isinstance(fields, dict) and fields:
+                ops.append({"op": op_name, "fields": fields})
+        if not ops:
+            return _no_proposal(trip_id, run_id,
+                                "That calendar match has no supported trip timing fields.", trace_steps, 1)
+        ev = evidence_service.mint_evidence(
+            trip_id, provider="local_calendar", source_type="official",
+            label=f"Calendar match — {match.get('kind')}: {match.get('summary') or ''}".strip(),
+            value=json.dumps(match.get("fields") or {}, ensure_ascii=False, sort_keys=True),
+            method="calendar_match",
+            raw={"matchId": match["id"], "kind": match.get("kind"),
+                 "eventStart": match.get("eventStart"), "eventEnd": match.get("eventEnd"),
+                 "current": match.get("current") or {}},
+            run_id=run_id,
+        )
+        patch = {
+            "id": uuid.uuid4().hex, "tripId": trip_id,
+            "label": f"Calendar update — {match.get('kind')}",
+            "source": "agent", "ops": ops, "warnings": [],
+        }
+        title = f"Update {match.get('kind')} times from calendar"
+        summary = f"Calendar event \"{match.get('summary') or 'confirmed booking'}\" lists a different time than the trip."
+        prop = proposal_service.create_proposal(
+            trip_id, patch=patch, kind="calendar_update", evidence_ids=[ev["id"]],
+            base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+            actor=actor, auth_mode=auth_mode, title=title, summary=summary,
+        )
+        trace_steps.append({"step": "propose_calendar_update", "proposalId": prop["id"],
+                            "matchId": match["id"]})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
+                    trace_steps=trace_steps, extra_trace={"matchId": match["id"]})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                "matchId": match["id"]}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 1, exc, "The calendar update could not finish. Nothing was modified.")
+
+
+def run_watch_trip_event(trip_id: str, *, event: dict[str, Any] | None = None,
+                         actor: str | None = None, auth_mode: str | None = None,
+                         mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic watch_trip_event: manual flight delay or manual trip event -> reflow proposal."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    goal = event if isinstance(event, dict) else {}
+    run_id = _start_run(trip_id, "watch_trip_event_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        trace_steps.append({"step": "read_trip", "ok": True})
+        event_type = str(goal.get("eventType") or goal.get("type") or "flight_delay").strip().lower()
+        days = (state.get("itinerary") or {}).get("days") or []
+        raw_day = goal.get("dayIndex")
+        day_index = 0 if raw_day is None else raw_day
+        if isinstance(day_index, bool) or not isinstance(day_index, int) or day_index < 0 or day_index >= len(days):
+            raise TripWiseError("dayIndex is outside this trip's itinerary", code="invalid_request", status_code=422)
+        evidence_ids: list[str] = []
+        reason_norm: str | None = None
+        delay_value: int | None = None
+        title = ""
+        summary = ""
+        if event_type in ("flight_delay", "flight", "delay"):
+            flight = catalog.call_tool(trip_id, "get_flight_status", run_id=run_id)
+            trace_steps.append({"step": "get_flight_status", "available": flight.get("available")})
+            status = (flight.get("data") or {}) if flight.get("available") else {}
+            if not flight.get("available"):
+                return _no_proposal(trip_id, run_id,
+                                    "No manual flight status is recorded yet; live tracking needs a provider.",
+                                    trace_steps, 1)
+            flight_state = str(status.get("status") or "").lower()
+            delay = int(status.get("delayMin") or 0)
+            if flight_state not in ("delayed", "cancelled") or delay <= 0:
+                return _no_proposal(trip_id, run_id,
+                                    "The recorded flight status shows no delay that needs a reflow.",
+                                    trace_steps, 1)
+            reason_norm = "delay"
+            delay_value = delay
+            evidence_ids = [e["id"] for e in (flight.get("evidence") or [])]
+            title = f"Flight delayed {delay} min — re-plan Day {day_index + 1}"
+            summary = f"Recorded flight status: {status.get('status')} +{delay} min. Shift arrival-day plans with a buffer."
+        else:
+            reason_norm = _REFLOW_REASON_ALIASES.get(str(goal.get("reason") or "").strip().lower())
+            if not reason_norm:
+                return _no_proposal(trip_id, run_id,
+                                    "No manual trip event reason was provided (rain, delay, skip_walking or cut_cost).",
+                                    trace_steps, 1)
+            delay_value = goal.get("delayMin")
+            description = str(goal.get("description") or goal.get("text") or f"Manual trip event: {reason_norm}")
+            ev = evidence_service.mint_evidence(
+                trip_id, provider="manual_user", source_type="official",
+                label=f"Manual trip event — {reason_norm}",
+                value=description[:500], method="manual_entry",
+                raw={"eventType": event_type, "reason": reason_norm, "dayIndex": day_index,
+                     "delayMin": delay_value},
+                run_id=run_id,
+            )
+            evidence_ids = [ev["id"]]
+            title = f"Manual event on Day {day_index + 1} — re-plan day"
+            summary = description[:240]
+        state_no_seq = dict(state)
+        state_no_seq.pop("revisionSeq", None)
+        patch, why = today_service.build_day_replan_patch(
+            state_no_seq, day_index, reason_norm, delay_min=delay_value,
+        )
+        trace_steps.append({"step": "build_day_reflow", "dayIndex": day_index,
+                            "reason": reason_norm, "found": bool(patch)})
+        if not patch:
+            return _no_proposal(trip_id, run_id,
+                                why or "No safe reflow is available for that event.", trace_steps, 2)
+        prop = proposal_service.create_proposal(
+            trip_id, patch=patch, kind="day_reflow", evidence_ids=evidence_ids,
+            base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+            actor=actor, auth_mode=auth_mode, title=title, summary=summary,
+        )
+        trace_steps.append({"step": "propose_reflow", "proposalId": prop["id"]})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=2,
+                    trace_steps=trace_steps, extra_trace={"dayIndex": day_index, "eventType": event_type})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                "dayIndex": day_index}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 2, exc, "The trip event watch could not finish. Nothing was modified.")
