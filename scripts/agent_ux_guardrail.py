@@ -151,6 +151,14 @@ async def _flow(browser, mobile: bool) -> None:
           return j && j.brief ? j.brief.goal : null;
         }""")
         check(saved_goal == "Guardrail relaxed pace", f"{label}: brief editor saves goal", saved_goal)
+        await page.locator("#agentBriefReset").click()
+        await _wait(600)
+        reset_goal = await page.evaluate("""async () => {
+          const r = await fetch('/api/trips/' + encodeURIComponent(S._serverTripId) + '/agent/brief');
+          const j = await r.json();
+          return j && j.brief ? j.brief.goal : null;
+        }""")
+        check(reset_goal != "Guardrail relaxed pace", f"{label}: brief reset restores defaults", reset_goal)
 
         await page.locator('[data-agent-tab="activity"]').click()
         await _wait(350)
