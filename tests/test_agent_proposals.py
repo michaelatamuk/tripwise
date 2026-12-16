@@ -157,6 +157,28 @@ def test_approve_requires_binding_and_applies_once(env, client):
     assert store.get_trip_state(tid)["revisionSeq"] == 3
 
 
+def test_concurrent_double_approve_applies_once_and_returns_idempotent(env):
+    from concurrent.futures import ThreadPoolExecutor
+    tid = _sample_trip("t_concurrent_approve")
+    prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
+
+    def call(_i):
+        return proposal_service.approve_proposal(
+            prop["id"], preview_hash=prop["previewHash"],
+            base_revision_seq=prop["baseRevisionSeq"], idempotency_key="same",
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(call, range(4)))
+    assert all(r["status"] == "approved" for r in results)
+    assert sum(1 for r in results if r.get("alreadyApplied") is False) == 1
+    assert all(r.get("revisionId") for r in results)
+    state = store.get_trip_state(tid)
+    assert state["revisionSeq"] == 2
+    assert state["selections"]["hotel"]["name"] == "Casa Fuster Hotel"
+    assert proposal_service.get_proposal(prop["id"])["status"] == "approved"
+
+
 def test_stale_proposal_and_undo_conflict(env):
     tid = _sample_trip("t_stale")
     prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")

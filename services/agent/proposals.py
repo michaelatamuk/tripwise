@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -204,80 +205,133 @@ def _calendar_match_for_proposal(conn: Any, trip_id: str, proposal_id: str) -> s
     return str(mid) if mid else None
 
 
+def _approved_response(row: Any) -> dict[str, Any]:
+    return {"status": "approved", "alreadyApplied": True, "proposal": _row_to_proposal(row),
+            "revisionId": row["applied_revision_id"]}
+
+
+def _wait_if_applying(proposal_id: str, timeout: float = 10.0):
+    deadline = time.monotonic() + timeout
+    row = _get_row(proposal_id)
+    while row["status"] == "applying" and time.monotonic() < deadline:
+        time.sleep(0.05)
+        row = _get_row(proposal_id)
+    if row["status"] == "applying":
+        raise TripWiseError("This proposal is being applied by another request",
+                            code="invalid_state", status_code=409)
+    return row
+
+
 def approve_proposal(proposal_id: str, *, preview_hash: str | None = None,
                      base_revision_seq: int | None = None,
                      idempotency_key: str | None = None,
                      actor: str | None = None) -> dict[str, Any]:
     store.init_db()
     row = _expire_if_needed(_get_row(proposal_id))
+    if row["status"] == "applying":
+        row = _wait_if_applying(proposal_id)
     if row["status"] == "approved":
         # Idempotent duplicate approval returns the same applied revision.
-        proposal = _row_to_proposal(row)
-        return {"status": "approved", "alreadyApplied": True, "proposal": proposal,
-                "revisionId": row["applied_revision_id"]}
+        return _approved_response(row)
     if row["status"] != "pending":
         raise TripWiseError("This proposal is no longer pending", code="invalid_state", status_code=409)
     if not preview_hash or str(preview_hash) != row["preview_hash"]:
         raise _invalid("This proposal changed; review the updated version.", code="preview_mismatch", status=409)
     if base_revision_seq is None or int(base_revision_seq) != int(row["base_revision_seq"]):
         raise _invalid("Base revision does not match this proposal", code="stale_proposal", status=409)
-    calendar_match_id = None
-    if row["kind"] == "calendar_update":
-        conn = store.connect()
-        try:
-            calendar_match_id = _calendar_match_for_proposal(conn, row["trip_id"], proposal_id)
-            if calendar_match_id:
-                match_row = conn.execute(
-                    "SELECT status FROM calendar_matches WHERE id=? AND trip_id=?",
-                    (calendar_match_id, row["trip_id"]),
-                ).fetchone()
-                if not match_row or match_row["status"] != "pending":
-                    with store.tx() as wc:
-                        wc.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
-                                   (clock.iso(), proposal_id))
-                    raise TripWiseError("Calendar match is no longer pending", code="stale_proposal", status_code=409)
-        finally:
-            conn.close()
-    patch = json.loads(row["patch_json"] or "{}")
-    evidence_ids = json.loads(row["evidence_ids_json"] or "[]")
-    # Re-verify against the current trip right before applying.
-    try:
-        verified = verifier.verify_patch(row["trip_id"], patch, base_revision_seq=int(row["base_revision_seq"]),
-                                         evidence_ids=evidence_ids)
-    except TripWiseError as exc:
-        if exc.code == "stale_proposal":
-            with store.tx() as conn:
-                conn.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
-                             (clock.iso(), proposal_id))
-        raise
-    recomputed = verifier.compute_preview_hash(
-        proposal_kind=row["kind"], base_revision_seq=verified["baseRevisionSeq"],
-        patch=verified["patchForHash"], evidence_ids=evidence_ids, impacts=verified["impacts"],
-    )
-    if recomputed != row["preview_hash"]:
-        raise _invalid("Proposal content changed during verification", code="preview_mismatch", status=409)
-    patch_to_apply = dict(verified["patch"])
-    patch_to_apply["source"] = "agent"
-    applied = patch_engine.apply_patch(row["trip_id"], patch_to_apply,
-                                       base_revision_seq=int(row["base_revision_seq"]))
-    now = clock.iso()
+    # Atomic claim so concurrent approvals serialize; others wait for the winner's result.
+    claim_now = clock.iso()
     with store.tx() as conn:
-        conn.execute(
-            "UPDATE agent_proposals SET status='approved', resolved_at=?, resolved_by=?, applied_revision_id=? WHERE id=?",
-            (now, actor, applied["revisionId"], proposal_id),
+        cur = conn.execute(
+            "UPDATE agent_proposals SET status='applying', resolved_at=? WHERE id=? AND status='pending'",
+            (claim_now, proposal_id),
         )
-        if calendar_match_id:
+        claimed = int(cur.rowcount or 0) == 1
+    if not claimed:
+        current = _get_row(proposal_id)
+        if current["status"] == "applying":
+            current = _wait_if_applying(proposal_id)
+        if current["status"] == "approved":
+            return _approved_response(current)
+        raise TripWiseError("This proposal is no longer pending", code="invalid_state", status_code=409)
+    row = _get_row(proposal_id)
+    calendar_match_id = None
+    applied_done = False
+    try:
+        if row["kind"] == "calendar_update":
+            conn = store.connect()
+            try:
+                calendar_match_id = _calendar_match_for_proposal(conn, row["trip_id"], proposal_id)
+                if calendar_match_id:
+                    match_row = conn.execute(
+                        "SELECT status FROM calendar_matches WHERE id=? AND trip_id=?",
+                        (calendar_match_id, row["trip_id"]),
+                    ).fetchone()
+                    if not match_row or match_row["status"] != "pending":
+                        with store.tx() as wc:
+                            wc.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
+                                       (clock.iso(), proposal_id))
+                        raise TripWiseError("Calendar match is no longer pending", code="stale_proposal", status_code=409)
+            finally:
+                conn.close()
+        patch = json.loads(row["patch_json"] or "{}")
+        evidence_ids = json.loads(row["evidence_ids_json"] or "[]")
+        # Re-verify against the current trip right before applying.
+        try:
+            verified = verifier.verify_patch(row["trip_id"], patch, base_revision_seq=int(row["base_revision_seq"]),
+                                             evidence_ids=evidence_ids)
+        except TripWiseError as exc:
+            if exc.code == "stale_proposal":
+                with store.tx() as conn:
+                    conn.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
+                                 (clock.iso(), proposal_id))
+            raise
+        recomputed = verifier.compute_preview_hash(
+            proposal_kind=row["kind"], base_revision_seq=verified["baseRevisionSeq"],
+            patch=verified["patchForHash"], evidence_ids=evidence_ids, impacts=verified["impacts"],
+        )
+        if recomputed != row["preview_hash"]:
+            raise _invalid("Proposal content changed during verification", code="preview_mismatch", status=409)
+        patch_to_apply = dict(verified["patch"])
+        patch_to_apply["source"] = "agent"
+        try:
+            applied = patch_engine.apply_patch(row["trip_id"], patch_to_apply,
+                                               base_revision_seq=int(row["base_revision_seq"]))
+        except TripWiseError as exc:
+            if exc.code in ("stale_revision", "stale_proposal"):
+                with store.tx() as conn:
+                    conn.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
+                                 (clock.iso(), proposal_id))
+                raise TripWiseError("The trip changed before this proposal could be applied",
+                                    code="stale_proposal", status_code=409) from exc
+            raise
+        applied_done = True
+        now = clock.iso()
+        with store.tx() as conn:
             conn.execute(
-                "UPDATE calendar_matches SET status='applied', updated_at=? WHERE id=? AND trip_id=? AND status='pending'",
-                (now, calendar_match_id, row["trip_id"]),
+                "UPDATE agent_proposals SET status='approved', resolved_at=?, resolved_by=?, applied_revision_id=? WHERE id=?",
+                (now, actor, applied["revisionId"], proposal_id),
             )
-        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
-    events_service.append_event(row["trip_id"], "proposal.resolved", {
-        "proposalId": proposal_id, "status": "approved", "revisionId": applied["revisionId"],
-    })
-    return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
-            "revisionId": applied["revisionId"], "revisionSeq": applied["revisionSeq"],
-            "trip": applied["trip"], "diff": applied["diff"]}
+            if calendar_match_id:
+                conn.execute(
+                    "UPDATE calendar_matches SET status='applied', updated_at=? WHERE id=? AND trip_id=? AND status='pending'",
+                    (now, calendar_match_id, row["trip_id"]),
+                )
+            row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+        events_service.append_event(row["trip_id"], "proposal.resolved", {
+            "proposalId": proposal_id, "status": "approved", "revisionId": applied["revisionId"],
+        })
+        return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
+                "revisionId": applied["revisionId"], "revisionSeq": applied["revisionSeq"],
+                "trip": applied["trip"], "diff": applied["diff"]}
+    except Exception:
+        if not applied_done:
+            with store.tx() as conn:
+                conn.execute(
+                    "UPDATE agent_proposals SET status='pending', resolved_at=NULL WHERE id=? AND status='applying'",
+                    (proposal_id,),
+                )
+        raise
 
 
 def reject_proposal(proposal_id: str, *, reason: str | None = None, actor: str | None = None) -> dict[str, Any]:
