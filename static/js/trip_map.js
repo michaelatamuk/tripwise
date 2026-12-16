@@ -1,6 +1,9 @@
 /* ── trip map (Leaflet) — dark tiles, day filters, linked itinerary ── */
 let _mapInstance=null;
 let _mapMarkers=[];
+let _mapClusterLayer=null;
+let _mapFocusKey="";
+let _mapRenderBusy=false;
 let _mapCurrentToken=0;
 let _mapSchematicMode=false;
 let _mapSchematicReason="";
@@ -169,7 +172,7 @@ async function initTripMap(){
   const mapEl=document.getElementById("tripMap");
   if(!mapEl) return;
   if(_mapInstance){ _mapInstance.remove(); _mapInstance=null; }
-  _mapMarkers=[];
+  _mapMarkers=[]; _mapClusterLayer=null; _mapFocusKey=""; _mapRenderBusy=false;
   _mapSchematicMode=false;
   const token=++_mapCurrentToken;
   const points=_collectMapPoints();
@@ -187,6 +190,8 @@ async function initTripMap(){
   }
   const map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false});
   _mapInstance=map;
+  _mapClusterLayer=L.layerGroup().addTo(map);
+  map.on("zoomend",()=>{ if(!_mapRenderBusy) _renderMapMarkers(); });
   let tileErrors=0;
   const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
@@ -207,7 +212,6 @@ async function initTripMap(){
     const timeStr=p.time?`<br><span class="popup-time">${icon("clock")} ${esc(p.time)}</span>`:'';
     const noteStr=p.notes?`<br><em class="popup-note">${esc(p.notes)}</em>`:'';
     const marker=L.marker([p._lat,p._lng],{icon:_makeMarkerIcon(color,seqLabel)})
-      .addTo(map)
       .bindPopup(`<div class="map-popup"><span class="popup-day" style="color:${color}">Day ${p.day} · Stop ${p.seq}</span>${timeStr}<br><strong>${esc(p.label)}</strong><br><span class="popup-loc">${icon("compass")} ${esc(p.location||'')}</span>${costStr}${noteStr}<br><button type="button" class="popup-link" onclick="scrollToItineraryStop(${p.day},${p.seq})">Show in itinerary →</button></div>`);
     const markerEl=marker.getElement();
     if(markerEl){
@@ -268,16 +272,7 @@ function applyMapDayFilter(){
   }
   if(!_mapInstance) return;
   const filter=String(S.mapDayFilter||'all');
-  let visible=[];
-  _mapMarkers.forEach(m=>{
-    const show=filter==='all'||Number(filter)===Number(m.day);
-    if(show){
-      if(!_mapInstance.hasLayer(m.marker)) m.marker.addTo(_mapInstance);
-      visible.push(m);
-    } else if(_mapInstance.hasLayer(m.marker)){
-      _mapInstance.removeLayer(m.marker);
-    }
-  });
+  const visible=_mapMarkers.filter(m=>filter==='all'||Number(filter)===Number(m.day));
   document.querySelectorAll('.map-day-chip').forEach(c=>{
     const d=c.dataset.day;
     const on=d==='all'?filter==='all':Number(d)===Number(filter);
@@ -293,10 +288,74 @@ function applyMapDayFilter(){
     const bounds=L.latLngBounds(visible.map(m=>[m.lat,m.lng]));
     _mapInstance.fitBounds(bounds,{padding:[36,36],maxZoom:15});
   }
+  _renderMapMarkers();
+}
+
+function _renderMapMarkers(){
+  if(!_mapInstance||typeof L==="undefined") return;
+  const map=_mapInstance;
+  _mapRenderBusy=true;
+  try{
+    if(_mapClusterLayer) _mapClusterLayer.clearLayers();
+    _mapMarkers.forEach(m=>{ if(map.hasLayer(m.marker)) map.removeLayer(m.marker); });
+    const filter=String(S.mapDayFilter||'all');
+    const visible=_mapMarkers.filter(m=>filter==='all'||Number(filter)===Number(m.day));
+    if(!visible.length) return;
+    const radius=filter==='all'?48:28;
+    const clusters=[];
+    const focusKey=String(_mapFocusKey||"");
+    visible.forEach(m=>{
+      const key=`${m.day}:${m.seq}`;
+      if(key===focusKey) return;
+      const pt=map.latLngToContainerPoint([m.lat,m.lng]);
+      let best=null, bestD=1e9;
+      for(const c of clusters){
+        const d=Math.hypot(c.x-pt.x, c.y-pt.y);
+        if(d<radius && d<bestD){ best=c; bestD=d; }
+      }
+      if(best){ best.items.push(m); best.x=(best.x*best.items.length+pt.x)/(best.items.length+1); best.y=(best.y*best.items.length+pt.y)/(best.items.length+1); }
+      else clusters.push({x:pt.x,y:pt.y,items:[m]});
+    });
+    const addIndividual=(m)=>{
+      m.marker.addTo(map);
+      const el=m.marker.getElement();
+      if(el){
+        const label=_mapUi("Day")+" "+m.day+" · "+_mapUi("Stop")+" "+m.seq;
+        el.setAttribute("aria-label",label); el.setAttribute("title",label);
+      }
+    };
+    clusters.forEach(c=>{
+      if(c.items.length===1){ addIndividual(c.items[0]); return; }
+      const lat=c.items.reduce((s,i)=>s+i.lat,0)/c.items.length;
+      const lng=c.items.reduce((s,i)=>s+i.lng,0)/c.items.length;
+      const days=[...new Set(c.items.map(i=>i.day))];
+      const ring=days.length===1?_DAY_COLORS[(days[0]-1)%_DAY_COLORS.length]:"#E9C46A";
+      const icon=L.divIcon({className:"",html:`<div class="map-cluster" style="border-color:${ring}"><span>${c.items.length}</span></div>`,iconSize:[38,38],iconAnchor:[19,19]});
+      const marker=L.marker([lat,lng],{icon}).addTo(map);
+      const el=marker.getElement();
+      if(el){
+        const label=`${c.items.length} ${_mapUi("stops")} — ${_mapUi("tap to zoom in")}`;
+        el.setAttribute("aria-label",label); el.setAttribute("title",label);
+      }
+      marker.on("click",()=>{
+        const b=L.latLngBounds(c.items.map(i=>[i.lat,i.lng]));
+        const nextZoom=Math.min(17, map.getZoom()+2);
+        if(b.getNorthEast().equals(b.getSouthWest())) map.flyTo([lat,lng],nextZoom);
+        else map.fitBounds(b,{padding:[42,42],maxZoom:nextZoom});
+      });
+    });
+    if(focusKey){
+      const fm=visible.find(m=>`${m.day}:${m.seq}`===focusKey);
+      if(fm) addIndividual(fm);
+    }
+  } finally {
+    _mapRenderBusy=false;
+  }
 }
 
 function setMapDayFilter(day){
   const d=String(day);
+  _mapFocusKey="";
   if(d==='all') S.mapDayFilter='all';
   else S.mapDayFilter=(String(S.mapDayFilter)===d)?'all':d;
   applyMapDayFilter();
@@ -318,14 +377,20 @@ function focusMapStop(day,seq){
     applyMapDayFilter();
   }
   const entry=_mapMarkers.find(m=>m.day===dayNum&&m.seq===seqNum);
+  _mapFocusKey=dayNum+":"+seqNum;
   const mapEl=document.getElementById('tripMap');
   if(mapEl) mapEl.scrollIntoView({behavior:'smooth',block:'center'});
   if(entry&&_mapInstance){
     setTimeout(()=>{
       if(!_mapInstance) return;
       _mapInstance.invalidateSize();
-      _mapInstance.flyTo([entry.lat,entry.lng],Math.max(_mapInstance.getZoom(),14),{duration:.5});
-      entry.marker.openPopup();
+      const zoom=Math.max(_mapInstance.getZoom(),15);
+      _mapInstance.flyTo([entry.lat,entry.lng],zoom,{duration:.5});
+      setTimeout(()=>{
+        if(!_mapInstance) return;
+        if(!_mapInstance.hasLayer(entry.marker)) _renderMapMarkers();
+        try{ entry.marker.openPopup(); }catch(_){}
+      },650);
     },280);
   }
   _highlightItinRow(dayNum,seqNum);
