@@ -10,7 +10,7 @@ import uuid
 from typing import Any
 
 from services import (
-    clock, collab_service, flight_status_service, memory_service, providers,
+    booking_service, clock, collab_service, flight_status_service, memory_service, providers,
     replan_service, routing_service, spend_service, store, travel_info_service, watch_service,
 )
 from services.errors import TripWiseError
@@ -216,9 +216,31 @@ def _tool_get_official_sources(trip_id: str, args: dict[str, Any], run_id: str |
     return {"available": True, "data": info, "summary": "Curated official links (verify before travel).", "evidence": [ev]}
 
 
+_SENSITIVE_BOOKING_KEY_PARTS = ("card", "cvv", "cvc", "pan", "payment", "password", "pin", "secret")
+
+
+def _safe_booking_value(value: Any, key: str = "") -> Any:
+    if key and any(part in key.lower() for part in _SENSITIVE_BOOKING_KEY_PARTS):
+        return None
+    if isinstance(value, str):
+        return booking_service.redact_payment(value)[0]
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            if any(part in str(k).lower() for part in _SENSITIVE_BOOKING_KEY_PARTS):
+                continue
+            out[k] = _safe_booking_value(v, str(k))
+        return out
+    if isinstance(value, list):
+        return [_safe_booking_value(v) for v in value[:50]]
+    if isinstance(value, (int, float, bool)) or value is None:
+        return value
+    return str(booking_service.redact_payment(str(value))[0])[:500]
+
+
 def _tool_get_bookings(trip_id: str, args: dict[str, Any], run_id: str | None) -> dict[str, Any]:
     state = store.get_trip_state(trip_id)
-    bookings = state.get("bookings") or []
+    bookings = [_safe_booking_value(b) for b in (state.get("bookings") or []) if isinstance(b, dict)]
     docs = state.get("documents") or []
     summary = f"{len(bookings)} booking(s), {len(docs)} document(s)"
     return {"available": True, "data": {"bookings": bookings, "documentCount": len(docs)}, "summary": summary, "evidence": []}

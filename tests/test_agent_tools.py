@@ -47,6 +47,25 @@ def test_catalog_is_read_only_and_validates_args(env):
         catalog.call_tool("missing-trip", "get_trip", {})
 
 
+def test_get_bookings_redacts_payment_data(env):
+    import json
+    tid = _sample_trip("t_tools_redact")
+    st = store.get_trip_state(tid)
+    st.pop("revisionSeq", None)
+    st["bookings"] = [{
+        "id": "b1", "type": "hotel", "provider": "Hotel Arts", "confirmation": "CONF-1",
+        "status": "confirmed", "cardNumber": "4111 1111 1111 1111", "cvv": "123",
+        "note": "Paid with 4111-1111-1111-1111, CVV: 456",
+    }]
+    store.save_trip(tid, st, label="Seed sensitive booking", source="manual")
+    res = catalog.call_tool(tid, "get_bookings")
+    text = json.dumps(res)
+    assert "4111" not in text and "CONF-1" in text
+    booking = res["data"]["bookings"][0]
+    assert "cardNumber" not in booking and "cvv" not in booking
+    assert "REDACTED" in booking["note"]
+
+
 def test_catalog_local_tools(env):
     tid = _sample_trip("t_tools_local")
     trip = catalog.call_tool(tid, "get_trip")
