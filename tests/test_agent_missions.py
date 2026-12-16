@@ -218,3 +218,27 @@ def test_manual_check_now_is_rate_limited_but_internal_runs_are_not(client, monk
     monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:31Z")
     third = client.post(f"/api/agent/missions/{mission['id']}/run", json={"manualCheck": True})
     assert third.status_code == 200 and third.json()["status"] == "briefing"
+
+
+def test_daily_mission_run_quota_is_per_trip(client, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_AGENT_RUNS_PER_DAY", "2")
+    tid = _sample_trip("t_quota")
+    tid2 = _sample_trip("t_quota_other")
+    m = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
+    }).json()["mission"]
+    m2 = client.post(f"/api/trips/{tid2}/agent/missions", json={
+        "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
+    }).json()["mission"]
+    assert client.post(f"/api/agent/missions/{m['id']}/run", json={}).status_code == 200
+    assert client.post(f"/api/agent/missions/{m['id']}/run", json={}).status_code == 200
+    over = client.post(f"/api/agent/missions/{m['id']}/run", json={})
+    assert over.status_code == 429
+    err = over.json()["error"]
+    assert err["code"] == "quota_exceeded"
+    assert err["details"]["limit"] == 2 and err["details"]["used"] == 2
+    # Other trips keep their own quota.
+    assert client.post(f"/api/agent/missions/{m2['id']}/run", json={}).status_code == 200
+    # Next UTC day resets the quota.
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-06T00:01:00Z")
+    assert client.post(f"/api/agent/missions/{m['id']}/run", json={}).status_code == 200

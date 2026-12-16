@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from typing import Any
 
@@ -132,6 +133,27 @@ def create_mission(trip_id: str, *, kind: str, goal: dict[str, Any] | None = Non
     return out
 
 
+def _daily_run_limit() -> int:
+    try:
+        return max(1, int(os.environ.get("TRIPWISE_AGENT_RUNS_PER_DAY", "100")))
+    except (TypeError, ValueError):
+        return 100
+
+
+def _runs_today(trip_id: str) -> int:
+    now = clock.now()
+    day_start = clock.iso(now.replace(hour=0, minute=0, second=0, microsecond=0))
+    conn = store.connect()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS c FROM agent_runs WHERE trip_id=? AND started_at >= ?",
+            (trip_id, day_start),
+        ).fetchone()
+    finally:
+        conn.close()
+    return int(row["c"] or 0)
+
+
 def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
     store.init_db()
     row = _get_row(mission_id)
@@ -139,6 +161,12 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
     trip_id = mission["tripId"]
     kind = mission["kind"]
     goal = mission.get("goal") or {}
+    limit = _daily_run_limit()
+    used = _runs_today(trip_id)
+    if used >= limit:
+        raise TripWiseError("Daily agent run quota reached for this trip. Try again tomorrow.",
+                            code="quota_exceeded", status_code=429,
+                            details={"limit": limit, "used": used, "scope": "trip_runs_per_day"})
     common = {"actor": actor, "auth_mode": mission.get("createdAuthMode"), "mission_id": mission_id}
     if kind == "edit_trip":
         instruction = str(goal.get("instruction") or goal.get("text") or "").strip()
