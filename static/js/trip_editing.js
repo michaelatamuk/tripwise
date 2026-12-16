@@ -135,7 +135,7 @@ function setEditTool(tool, opts) {
       const panelHost = document.getElementById('editPanelHost');
       if (panelHost && typeof panelHost.scrollIntoView === 'function') {
         const r = panelHost.getBoundingClientRect();
-        const topLimit = window.matchMedia('(max-width:640px)').matches ? 8 : 76;
+        const topLimit = window.matchMedia('(max-width:820px)').matches ? 8 : 76;
         if (r.top < topLimit || r.top > window.innerHeight * 0.6) {
           panelHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }

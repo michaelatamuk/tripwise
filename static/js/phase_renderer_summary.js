@@ -412,11 +412,14 @@ function renderSummary(){
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
     <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
     <div class="wizard-return-card" data-testid="wizard-return-card">
-      <div class="wizard-return-text">
-        <strong>${icon("edit")} ${esc(t("trip.wizardTitle","Trip details"))}</strong>
-        <span class="muted">${esc(t("trip.wizardHint","Open the guided wizard with this trip's travelers, dates, budget and preferences."))}</span>
-      </div>
-      <button type="button" class="btn small secondary" id="openTripWizardBtn" onclick="openTripWizard()">${icon("chevronLeft")} ${esc(t("trip.openWizard","Open wizard"))}</button>
+      <button type="button" class="wizard-return-row" id="openTripWizardBtn" onclick="openTripWizard()">
+        <span class="wizard-return-ico" aria-hidden="true">${icon("edit")}</span>
+        <span class="wizard-return-text">
+          <strong>${esc(t("trip.wizardTitle","Trip details"))}</strong>
+          <span class="muted">${esc(t("trip.wizardHint","Travelers ? Dates ? Budget ? Preferences"))}</span>
+        </span>
+        <span class="wizard-return-chev" aria-hidden="true">${icon("chevron")}</span>
+      </button>
     </div>
     <div class="work-layout" id="summaryTools" data-testid="edit-workspace">
       ${renderWorkRail()}
@@ -479,34 +482,41 @@ function renderWorkRail(){
   const editToolIds=["change","check","styles","arena","multicity","bookings","today","spending","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const isMobile=typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(max-width:820px)").matches;
-  const btn=(id,ico,label,desc)=>{
-    const on=editTool===id;
-    return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${id}',{focus:true})" title="${esc(desc)}">
-      <span class="edit-tool-icon" aria-hidden="true">${icon(ico)}</span>
-      <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
+  const items=[
+    {id:"change",ico:"edit",label:t("summary.changeTrip","Make changes"),desc:t("work.desc.change","Ask for a change and preview it before anything is applied.")},
+    {id:"styles",ico:"sparkles",label:t("summary.planStyles","Trip style"),desc:t("work.desc.planStyles","Choose a ready style for this trip - Value, Balanced or Experience.")},
+    {id:"check",ico:"check",label:t("summary.checkTrip","Trip check"),desc:t("work.desc.check","Find problems, check facts and apply safe fixes.")},
+    {id:"arena",ico:"lightning",label:t("summary.planArena","Compare planners"),desc:t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results.")},
+    {id:"multicity",ico:"compass",label:t("summary.multicity","Multi-city"),desc:t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates.")},
+    {id:"bookings",ico:"ticket",label:t("summary.bookingInbox","Bookings"),desc:t("work.desc.bookings","Reservations, live prices and provider booking links.")},
+    {id:"today",ico:"clock",label:t("summary.todayWatch","Today & alerts"),desc:t("work.desc.today","What is now and next, test a day, the forecast and Trip Watch alerts.")},
+    {id:"spending",ico:"wallet",label:t("summary.spending","Spending"),desc:t("tools.spendDesc","Log real costs and see what is left for the trip.")},
+    {id:"offline",ico:"refresh",label:t("summary.calendarSync","Calendar"),desc:t("work.desc.calendarSync","Match calendar events with bookings - only apply after preview.")},
+  ];
+  const btn=(it)=>{
+    const on=editTool===it.id;
+    return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${it.id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${it.id}',{focus:true})" title="${esc(it.desc)}">
+      <span class="edit-tool-icon" aria-hidden="true">${icon(it.ico)}</span>
+      <span class="edit-tool-text"><span class="edit-tool-label">${esc(it.label)}</span><span class="edit-tool-desc">${esc(it.desc)}</span></span>
     </button>`;
   };
-  const group=(id,title,ids,html)=>{
-    const open=!isMobile||ids.includes(editTool);
-    return `<details class="edit-tool-group" data-tool-group="${id}"${open?" open":""}>
+  if(isMobile){
+    return `<div class="work-rail work-rail-mobile">
+      <div class="edit-tool-list mobile-tool-chips" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
+        ${items.map(btn).join("")}
+      </div>
+    </div>`;
+  }
+  const gbtn=(id)=>btn(items.find(x=>x.id===id));
+  const group=(id,title,html)=>`<details class="edit-tool-group" data-tool-group="${id}" open>
       <summary class="edit-tool-group-title">${esc(title)}</summary>
       <div class="edit-tool-group-btns">${html}</div>
     </details>`;
-  };
   return `<div class="work-rail">
     <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
-      ${group("plan",t("work.groupPlan","Plan"),["change","styles","check","arena","multicity"],`
-          ${btn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
-          ${btn("styles","sparkles",t("summary.planStyles","Plan styles"),t("work.desc.planStyles","Choose a ready style for this trip — Value, Balanced or Experience."))}
-          ${btn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems, check facts and apply safe fixes."))}
-          ${btn("arena","lightning",t("summary.planArena","Quick vs Deep"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
-          ${btn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}`)}
-      ${group("book",t("work.groupBook","Book"),["bookings"],`
-          ${btn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}`)}
-      ${group("day",t("work.groupDay","On the day"),["today","spending","offline"],`
-          ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, test a day, the forecast and Trip Watch alerts."))}
-          ${btn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
-          ${btn("offline","refresh",t("summary.calendarSync","Calendar sync"),t("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}`)}
+      ${group("plan",t("work.groupPlan","Plan"),gbtn("change")+gbtn("styles")+gbtn("check")+gbtn("arena")+gbtn("multicity"))}
+      ${group("book",t("work.groupBook","Book"),gbtn("bookings"))}
+      ${group("day",t("work.groupDay","On the day"),gbtn("today")+gbtn("spending")+gbtn("offline"))}
     </div>
   </div>`;
 }
