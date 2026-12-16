@@ -171,6 +171,8 @@ def test_weather_watch_no_rain_and_unavailable(client, monkeypatch):
 
 def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
     tid = _sample_trip("t_mission_today")
+    watch_service._insert_event(tid, "weather_rain", "warning", "Rain likely Day 2",
+                                {"source": "live_forecast", "dayIndex": 1})
     mission = client.post(f"/api/trips/{tid}/agent/missions", json={
         "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
     }).json()["mission"]
@@ -181,6 +183,8 @@ def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
     briefing = body["briefing"]
     assert briefing["dayNumber"] == 1 and briefing["next"] is not None
     assert "remainingBudget" in briefing
+    assert briefing["alerts"][0]["title"] == "Rain likely Day 2"
+    assert briefing["alerts"][0]["source"] == "live_forecast"
     assert store.get_trip_state(tid)["revisionSeq"] == 1
 
     # unavailable mission kind returns capability error before creating anything

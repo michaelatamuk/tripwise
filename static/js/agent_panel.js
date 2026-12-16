@@ -113,6 +113,48 @@
     return bits.map((b) => `<span class="agent-chip">${escHtml(b)}</span>`).join("");
   }
 
+  function renderBriefingCard(b) {
+    const next = b.next || null;
+    const weather = b.weatherSummary || {};
+    const weatherBits = [];
+    if (typeof weather === "string") weatherBits.push(weather);
+    else if (weather && typeof weather === "object") {
+      if (weather.summary) weatherBits.push(weather.summary);
+      else if (weather.peakProbability != null) weatherBits.push(`Rain ${Math.round(Number(weather.peakProbability) * 100)}%`);
+    }
+    const legsObj = b.legs && !Array.isArray(b.legs) ? b.legs : { legs: Array.isArray(b.legs) ? b.legs : [] };
+    const legCount = (legsObj.legs || []).length;
+    const codes = Array.isArray(b.bookingCodes) ? b.bookingCodes : [];
+    const alerts = Array.isArray(b.alerts) ? b.alerts : [];
+    const rows = [];
+    rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.nextStop", "Next stop"))}</span><span>${escHtml(next ? [next.time, next.activity, next.location].filter(Boolean).join(" · ") : at("agent.noMoreToday", "No more activities today"))}</span></div>`);
+    if (b.remainingBudget != null) {
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.remaining", "Remaining"))}</span><span>${escHtml(String(b.remainingBudget))}${b.budgetTotal != null ? " / " + escHtml(String(b.budgetTotal)) : ""}</span></div>`);
+    }
+    if (weatherBits.length) {
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.weather", "Weather"))}</span><span>${escHtml(weatherBits.join(" · "))}</span></div>`);
+    }
+    if (legCount) {
+      const summary = `${legsObj.totalKm != null ? legsObj.totalKm + " km" : legCount + " legs"}${legsObj.totalMinutes != null ? " · ~" + Math.round(Number(legsObj.totalMinutes)) + " min" : ""} · ${at("agent.estimates", "estimates")}`;
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.gettingAround", "Getting around"))}</span><span>${escHtml(summary)}</span></div>`);
+    }
+    if (b.transitNote) {
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.transitNote", "Transit note"))}</span><span>${escHtml(b.transitNote)}</span></div>`);
+    }
+    if (codes.length) {
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.bookingRefs", "Bookings"))}</span><span>${codes.slice(0, 4).map((c) => escHtml([c.type, c.provider, c.confirmation].filter(Boolean).join(" · "))).join("<br>")}</span></div>`);
+    }
+    if (alerts.length) {
+      rows.push(`<div class="agent-today-row"><span class="agent-today-key">${escHtml(at("agent.alerts", "Alerts"))}</span><span>${alerts.map((a) => escHtml(a.title || "")).join("<br>")}</span></div>`);
+    }
+    return `<section class="agent-briefing-note agent-today-card" data-testid="agent-today-card">
+      <div class="agent-today-head"><strong>${escHtml(at("agent.today", "Today briefing"))}</strong><span class="agent-chip">${escHtml(at("agent.briefingForDay", "Day"))} ${escHtml(String(b.dayNumber || ""))}</span></div>
+      <div class="agent-today-title">${escHtml(b.title || "")}</div>
+      <div class="agent-muted">${escHtml(b.date || "")}</div>
+      ${rows.join("")}
+    </section>`;
+  }
+
   function renderProposals() {
     const rows = state.proposals || [];
     const pending = rows.filter((p) => p.status === "pending");
@@ -125,11 +167,7 @@
       <button type="button" class="agent-quick-btn" id="agentWeatherBtn">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
       <button type="button" class="agent-quick-btn" id="agentTodayBtn">${escHtml(at("agent.today", "Today briefing"))}</button>
     </div>`;
-    if (state.briefing) {
-      const b = state.briefing;
-      const next = b.next ? `${b.next.time || ""} ${b.next.activity || ""}` : "—";
-      html += `<div class="agent-briefing-note"><strong>${escHtml(at("agent.today", "Today briefing"))}</strong><br>${escHtml(`Day ${b.dayNumber || ""} · ${next}`)}</div>`;
-    }
+    if (state.briefing) html += renderBriefingCard(state.briefing);
     html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))}${pending.length ? ` (${pending.length})` : ""}</div>`;
     if (!pending.length) {
       html += `<div class="agent-empty">${escHtml(at("agent.emptyProposals", "Nothing needs your decision."))}</div>`;

@@ -10,13 +10,13 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=176" in html
-    assert "/static/js/agent_panel.js?v=176" in html
-    assert "/static/css/style.css?v=176" in html
+    assert "/static/js/agent.js?v=177" in html
+    assert "/static/js/agent_panel.js?v=177" in html
+    assert "/static/css/style.css?v=177" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=176";' in style
+    assert '@import "agent.css?v=177";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v149" in sw
+    assert "tripwise-shell-v150" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     main = _read("static/js/main_renderer.js")
@@ -48,7 +48,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
                 "agent.watchWeather", "agent.today", "agent.refresh", "agent.close",
                 "agent.saveBrief", "agent.sections", "agent.kind.watch_weather",
                 "agent.status.active", "agent.checksWhileOpen", "agent.checkNow",
-                "agent.checkIn", "agent.manualRateLimited"):
+                "agent.checkIn", "agent.manualRateLimited", "agent.nextStop", "agent.alerts", "agent.briefingForDay", "agent.gettingAround"):
         assert i18n.count(f'"{key}":') == 3, f"{key} expected in ru/he/zh"
     js = _read("static/js/agent_panel.js")
     assert 'ev.key === "Escape"' in js
@@ -57,6 +57,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     # missions show last/next check + paused-while-asleep state and manual check cooldown
     assert "missionScheduleNote" in js and "manualCheck: true" in js
     assert "manual_check_rate_limited" in js and "data-mission-run" in js
+    assert "renderBriefingCard" in js and "agent-today-card" in js
     # SSE with polling fallback
     assert "EventSource" in js and "pollAgentEvents" in js
     assert "events/stream" in js and "setInterval(pollAgentEvents" in js

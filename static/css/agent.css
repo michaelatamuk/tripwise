@@ -51,6 +51,12 @@ body.agent-sheet-open{overflow:hidden}
 .agent-quick-btn{min-height:36px;border:1px solid var(--border-strong);background:rgba(255,255,255,.035);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 12.5px var(--body);cursor:pointer}
 .agent-quick-btn:hover{background:rgba(255,255,255,.08)}
 .agent-briefing-note{padding:10px 12px;border-radius:12px;background:rgba(233,196,106,.07);border:1px solid rgba(233,196,106,.25);font-size:13px;line-height:1.5;color:#EFE4C8}
+.agent-today-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.agent-today-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-today-title{font-size:15px;font-weight:600;color:#FFF7EA}
+.agent-today-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;line-height:1.45}
+.agent-today-key{flex:none;min-width:92px;color:var(--fg-dim);font-weight:600}
+.agent-today-row span:last-child{min-width:0;overflow-wrap:anywhere}
 .agent-section-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-dim);margin-top:4px}
 .agent-empty{padding:16px 12px;border:1px dashed var(--border-strong);border-radius:14px;color:var(--fg-dim);font-size:13px;text-align:center}
 .agent-proposal,.agent-mission{border:1px solid var(--border);border-radius:16px;background:rgba(255,255,255,.025);padding:13px 14px;display:flex;flex-direction:column;gap:8px}

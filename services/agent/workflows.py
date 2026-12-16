@@ -300,6 +300,11 @@ def run_today_briefing(trip_id: str, *, demo_day: int | None = None, demo_time: 
             "weatherSummary": today.get("weatherSummary") or {},
             "transitNote": today.get("transitNote") or "",
             "legs": today.get("legs") or [],
+            "alerts": [
+                {"id": e.get("id"), "title": e.get("title"), "severity": e.get("severity"),
+                 "source": (e.get("detail") or {}).get("source")}
+                for e in watch_service.list_events(trip_id, "open")[:5]
+            ],
         }
         _finish_run(run_id, status="done", steps=2, tool_calls=1, trace_steps=trace_steps,
                     extra_trace={"briefing": briefing})
