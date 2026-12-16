@@ -60,7 +60,7 @@
     el.hidden = true;
     el.innerHTML = `<aside class="agent-sheet" role="dialog" aria-modal="true" aria-labelledby="agentSheetTitle" tabindex="-1">
       <div class="agent-sheet-head">
-        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Watches log would-notify events without sending notifications."))}" hidden>${escHtml(at("agent.shadowBadge", "Shadow watches"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Agent"))}</h2></div>
+        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Watches log would-notify events without sending notifications."))}" hidden>${escHtml(at("agent.shadowBadge", "Shadow watches"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2></div>
         <div class="agent-sheet-head-actions">
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
@@ -704,7 +704,7 @@
       const sw = mast.querySelector(".trip-mode-switch");
       if (!sw) return;
       const iconSvg = typeof icon === "function" ? icon("sparkles") : "";
-      sw.insertAdjacentHTML("afterend", `<span class="agent-masthead-divider" aria-hidden="true"></span><button type="button" id="agentOpenBtn" class="agent-masthead-btn" aria-label="${escHtml(at("agent.open", "Open Agent"))}" aria-haspopup="dialog" aria-controls="agentSheetOverlay" aria-expanded="false" title="${escHtml(at("agent.open", "Open Agent"))}"><span class="agent-masthead-ico" aria-hidden="true">${iconSvg}</span><span class="agent-masthead-label">${escHtml(at("agent.title", "Agent"))}</span><span class="agent-pending-dot" id="agentPendingDot" hidden></span></button>`);
+      sw.insertAdjacentHTML("afterend", `<span class="agent-masthead-divider" aria-hidden="true"></span><button type="button" id="agentOpenBtn" class="agent-masthead-btn" aria-label="${escHtml(at("agent.open", "Open assistant"))}" aria-haspopup="dialog" aria-controls="agentSheetOverlay" aria-expanded="false" title="${escHtml(at("agent.open", "Open assistant"))}"><span class="agent-masthead-ico" aria-hidden="true">${iconSvg}</span><span class="agent-masthead-label">${escHtml(at("agent.title", "Assistant"))}</span><span class="agent-pending-dot" id="agentPendingDot" hidden></span></button>`);
       document.getElementById("agentOpenBtn").addEventListener("click", openSheet);
     }
     refreshProposalDot();
