@@ -45,6 +45,7 @@ function render(){
   app.innerHTML=msgs()+banner+bodyHtml;
   bindInputs();
   if(typeof injectWizardActions==="function") injectWizardActions(app);
+  if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const navRail=document.getElementById("navRail");
   const navInner=document.getElementById("navRailInner");

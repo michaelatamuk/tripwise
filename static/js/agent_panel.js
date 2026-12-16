@@ -995,6 +995,7 @@
     if (S._serverTripId) startEventWatch(S._serverTripId);
   }
 
+  window.tripwiseAgentCapabilities = capabilities;
   window.openAgentSheet = openSheet;
   window.closeAgentSheet = closeSheet;
   window.refreshAgentShell = refreshAgentShell;

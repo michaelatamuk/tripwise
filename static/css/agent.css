@@ -139,3 +139,29 @@ body.agent-sheet-open{overflow:hidden}
 .offline-queue-row.is-failed .offline-queue-status{border-color:rgba(255,139,122,.55);color:#FFC6BA}
 .offline-queue-error{font-size:12px;color:#FFC6BA}
 @media(max-width:640px){.offline-queue-actions .btn{min-height:44px}.offline-queue-row{padding:11px 12px}}
+
+/* TripWise 4.0 M2.1a Assistant planning composer */
+.pa-card{margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:16px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:10px}
+.pa-head{display:flex;flex-direction:column;gap:3px}
+.pa-title{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--fg)}
+.pa-spark{color:#57c7b8}
+.pa-sub{font-size:12.5px;line-height:1.5;color:var(--fg-dim)}
+.pa-composer{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.pa-composer textarea{flex:1;min-width:220px;min-height:44px;resize:vertical}
+.pa-composer .btn{min-height:44px;white-space:normal}
+.pa-steps{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--fg-dim)}
+.pa-steps-label{font-weight:600;color:var(--fg-dim)}
+.pa-step{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--fg-faint)}
+.pa-step.is-done{color:#BFE8E1;border-color:rgba(42,157,143,.35)}
+.pa-step.is-active{color:#EFE4C8;border-color:rgba(233,196,106,.4)}
+.pa-step-row,.pa-phase8{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pa-hint{font-size:12px;line-height:1.45;color:var(--fg-faint);flex:1;min-width:180px}
+.pa-note{font-size:12.5px;line-height:1.45;color:#BFE8E1;background:rgba(42,157,143,.08);border:1px solid rgba(42,157,143,.28);border-radius:10px;padding:8px 10px}
+.pa-error{font-size:12.5px;line-height:1.45;color:#FFC6BA;background:rgba(255,139,122,.09);border:1px solid rgba(255,139,122,.45);border-radius:10px;padding:8px 10px}
+.pa-result{border:1px solid rgba(42,157,143,.3);border-radius:12px;background:rgba(42,157,143,.06);padding:12px;display:flex;flex-direction:column;gap:8px}
+.pa-result-title{font-weight:700;font-size:13.5px;color:var(--fg)}
+.pa-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pa-result-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;overflow-wrap:anywhere}
+.pa-result-note{font-size:12px;line-height:1.45;color:var(--fg-dim)}
+.pa-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.pa-card{padding:12px}.pa-composer{flex-direction:column}.pa-composer textarea{min-width:0}.pa-result-grid{grid-template-columns:1fr}}
