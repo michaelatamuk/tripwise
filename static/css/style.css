@@ -1,15 +1,15 @@
-@import "theme.css?v=347";
-@import "app-shell.css?v=347";
-@import "components.css?v=347";
-@import "events.css?v=347";
-@import "itinerary.css?v=347";
-@import "responsive.css?v=347";
-@import "agent.css?v=347";
-@import "settings.css?v=347";
-@import "help.css?v=347";
-@import "trips.css?v=347";
-@import "workspace.css?v=347";
-@import "group.css?v=347";
+@import "theme.css?v=348";
+@import "app-shell.css?v=348";
+@import "components.css?v=348";
+@import "events.css?v=348";
+@import "itinerary.css?v=348";
+@import "responsive.css?v=348";
+@import "agent.css?v=348";
+@import "settings.css?v=348";
+@import "help.css?v=348";
+@import "trips.css?v=348";
+@import "workspace.css?v=348";
+@import "group.css?v=348";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1409,3 +1409,29 @@ html:has(#app.entry-stage):not(.entry-needs-scroll),
 body:has(#app.entry-stage):not(.entry-needs-scroll){overflow-y:hidden!important}
 html:has(#app.entry-stage).entry-needs-scroll,
 body:has(#app.entry-stage).entry-needs-scroll{overflow-y:auto!important}
+
+
+/* Clean mobile build-progress layout */
+@media (max-width:820px){
+  .entry-panel .pa-hero .pa-steps{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-steps-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-steps-title{flex:1 1 auto!important;min-width:0!important;display:inline-flex!important;align-items:center!important;gap:8px!important;font:600 13.5px/1.35 var(--body)!important;white-space:normal!important;text-align:left!important}
+  .entry-panel .pa-hero .pa-steps-head-right{display:none!important}
+  .entry-panel .pa-hero .pa-stop-btn{flex:none!important;min-height:36px!important;padding:0 14px!important;font-size:12px!important;border-radius:999px!important}
+  .entry-panel .pa-hero .pa-steps-meta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-mode-chip{font-size:11px!important;padding:2px 9px!important;line-height:1.5!important}
+  .entry-panel .pa-hero .pa-steps-count{font:600 11.5px var(--body)!important;color:#8F8A82!important;white-space:nowrap!important}
+  .entry-panel .pa-hero .pa-live-bar{height:4px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-steps-list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px 8px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-step{display:inline-flex!important;align-items:center!important;gap:5px!important;min-width:0!important;font:500 11.5px/1.25 var(--body)!important;color:#8F8A82!important;white-space:nowrap!important;overflow:hidden!important}
+  .entry-panel .pa-hero .pa-step.is-done{color:#BFE9E2!important}
+  .entry-panel .pa-hero .pa-step.is-active{color:#FFF3E6!important;font-weight:700!important}
+  .entry-panel .pa-hero .pa-step-mark{width:13px!important;height:13px!important;border-radius:50%!important;border:1.5px solid rgba(255,255,255,.22)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;box-sizing:border-box!important}
+  .entry-panel .pa-hero .pa-step-mark svg{width:9px!important;height:9px!important}
+  .entry-panel .pa-hero .pa-step.is-done .pa-step-mark{background:#2A9D8F!important;border-color:#2A9D8F!important;color:#0B1F18!important}
+  .entry-panel .pa-hero .pa-step.is-active .pa-step-mark{border-color:#E9C46A!important;background:rgba(233,196,106,.25)!important}
+  .entry-panel .pa-hero .pa-step-label{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+  .entry-panel .pa-hero.is-busy .pa-hero-btn:disabled{background:rgba(231,111,81,.30)!important;border-color:rgba(231,111,81,.5)!important;color:#FFE4DA!important}
+  body:has(.pa-steps) .pa-trust-line{display:none!important}
+  body:has(#app.entry-stage) .header .header-right #newTripHeaderBtn{display:none!important}
+}
