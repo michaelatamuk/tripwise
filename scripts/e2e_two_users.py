@@ -151,6 +151,30 @@ def main(argv=None) -> int:
             if topic.get("winner") != "Hotel Arts" or int(topic.get("totalVotes") or 0) != 2:
                 raise RuntimeError(f"unexpected vote topic: {topic}")
 
+            # TW 4.1a: group negotiation summary + approval-only group_choice proposal
+            neg = step("group negotiation summary", lambda: _check_ok(
+                rb.get(base + f"/api/trips/{trip_id}/group/negotiation"), "negotiation"))
+            ntopic = next((t for t in neg.get("topics", []) if t.get("optionRef") == "hotel"), None)
+            if not ntopic or ntopic.get("winner") != "Hotel Arts" or not ntopic.get("readyForProposal"):
+                raise RuntimeError(f"unexpected negotiation summary: {neg}")
+            gprop = step("B creates group choice proposal", lambda: _check_ok(
+                rb.post(base + f"/api/trips/{trip_id}/group/negotiation/propose",
+                        data=json.dumps({"optionRef": "hotel", "choice": "Hotel Arts"}), headers=hdr(csrf_b)),
+                "group choice proposal"))
+            if gprop.get("proposal", {}).get("kind") != "group_choice" or gprop["proposal"].get("status") != "pending":
+                raise RuntimeError(f"unexpected group choice proposal: {gprop}")
+            trip_after_prop = _check_ok(ra.get(base + f"/api/trips/{trip_id}"), "state after proposal")["trip"]
+            if trip_after_prop.get("groupChoices"):
+                raise RuntimeError("group choice mutated trip before approval")
+            providers = step("provider capabilities API", lambda: _check_ok(
+                ra.get(base + f"/api/trips/{trip_id}/providers"), "providers"))
+            if providers.get("schemaVersion") != "4.1a" or "providers" not in providers:
+                raise RuntimeError(f"unexpected provider capabilities: {providers.get('schemaVersion')}")
+            debrief = step("post-trip debrief API", lambda: _check_ok(
+                ra.get(base + f"/api/trips/{trip_id}/debrief"), "debrief"))
+            if "suggestions" not in debrief.get("debrief", {}):
+                raise RuntimeError("debrief suggestions missing")
+
             # shared expense split
             exp = step("A adds shared expense", lambda: _check_ok(ra.post(base + f"/api/trips/{trip_id}/expenses",
                        data=json.dumps({"amount": 100, "currency": "USD", "category": "food", "note": "E2E dinner",

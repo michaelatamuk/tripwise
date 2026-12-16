@@ -111,5 +111,8 @@ explicit approval and undo.
   map manifest + offline pack embed, group negotiation approval/undo, debrief
   memory proposal approval/undo, UI hooks/i18n).
 - Existing route access audit covers all new trip-scoped endpoints.
+- `scripts/e2e_two_users.py` additionally covers the group negotiation summary,
+  approval-only `group_choice` proposal creation (no mutation before approval),
+  provider capability endpoint and post-trip debrief endpoint in account mode.
 - `python scripts/test_fast.py`, `python scripts/test_all.py`,
   `python scripts/release_check.py --browser --url <server>`.
