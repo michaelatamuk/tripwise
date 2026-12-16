@@ -33,6 +33,8 @@ body.agent-sheet-open{overflow:hidden}
 @keyframes agentIn{from{opacity:.6;transform:translateX(20px)}to{opacity:1;transform:none}}
 .agent-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 12px;border-bottom:1px solid var(--border)}
 .agent-sheet-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-soft)}
+.agent-shadow-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(233,196,106,.45);background:rgba(233,196,106,.12);color:#F2D79B;font-size:9.5px;letter-spacing:.06em;vertical-align:middle}
+.agent-shadow-badge[hidden]{display:none}
 .agent-sheet-title{margin:2px 0 0;font-family:var(--heading);font-size:24px;line-height:1.1;color:#FFF9F2}
 .agent-sheet-head-actions{display:flex;gap:6px}
 .agent-icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.035);color:var(--fg);font-size:18px;cursor:pointer}

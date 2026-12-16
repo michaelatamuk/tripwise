@@ -55,10 +55,30 @@ async def _flow(browser, mobile: bool) -> None:
     page.on("response", lambda r: bad.append((r.status, r.url)) if r.status >= 400 else None)
     try:
         await _open_rich_demo(page)
+        caps = await page.evaluate("fetch('/api/agent/capabilities').then(r => r.json()).catch(() => null)")
+        agent_enabled = bool(caps and caps.get("agentEnabled"))
+        if not agent_enabled:
+            # Free-host/disabled state: no Agent entry, but the offline queue remains usable.
+            check(await page.locator("#agentOpenBtn").count() == 0,
+                  f"{label}: Agent button hidden when capabilities disabled")
+            await page.evaluate("openOfflineQueueModal()")
+            await page.wait_for_selector("#offlineQueueContent", timeout=5000)
+            qtx = await page.locator("#offlineQueueContent").inner_text()
+            check("Offline queue" in qtx or "No offline items" in qtx or len(qtx.strip()) > 0,
+                  f"{label}: offline queue modal opens when agent disabled", qtx[:120])
+            await page.evaluate("closeOfflineQueueModal()")
+            check(not errors, f"{label}: no page errors", errors[:3])
+            real_bad = [(s, u) for s, u in bad if "favicon" not in u]
+            check(not real_bad, f"{label}: no 4xx/5xx responses", real_bad[:3])
+            return
         await page.wait_for_selector("#agentOpenBtn", timeout=8000)
         await page.locator("#agentOpenBtn").click()
         await page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
         await _wait(700)
+        if caps.get("shadowWatches"):
+            check(await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow watch badge visible")
+        else:
+            check(not await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow badge hidden when off")
         geo = await page.evaluate("""() => {
           const o = document.getElementById('agentSheetOverlay');
           const s = o && o.querySelector('.agent-sheet');
@@ -116,6 +136,20 @@ async def _flow(browser, mobile: bool) -> None:
             check(disabled > 0 or "Check again" in body_txt or "Proposal" in body_txt or "Today" in body_txt,
                   f"{label}: manual Check now enters cooldown or result state")
 
+        # Brief editor saves via API and updates the sheet.
+        await page.locator('[data-agent-tab="brief"]').click()
+        await _wait(350)
+        await page.fill("#agentBriefGoal", "Guardrail relaxed pace")
+        await page.select_option("#agentBriefPace", "relaxed")
+        await page.locator("#agentBriefSave").click()
+        await _wait(700)
+        saved_goal = await page.evaluate("""async () => {
+          const r = await fetch('/api/trips/' + encodeURIComponent(S._serverTripId) + '/agent/brief');
+          const j = await r.json();
+          return j && j.brief ? j.brief.goal : null;
+        }""")
+        check(saved_goal == "Guardrail relaxed pace", f"{label}: brief editor saves goal", saved_goal)
+
         overflow = await page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
         check(overflow["sw"] <= overflow["cw"], f"{label}: no horizontal overflow after flows", overflow)
         await page.keyboard.press("Escape")
@@ -124,6 +158,21 @@ async def _flow(browser, mobile: bool) -> None:
         focus = await page.evaluate("document.activeElement && document.activeElement.id")
         check(hidden, f"{label}: Escape closes sheet")
         check(focus == "agentOpenBtn", f"{label}: focus returns to Agent button", focus)
+
+        # Offline queue modal captures pending items locally and allows removal while offline.
+        await ctx.set_offline(True)
+        await page.evaluate("OfflineQueue.enqueue(S._serverTripId, 'transit_note', {dayIndex: 0, note: 'Offline guardrail note'})")
+        await page.evaluate("openOfflineQueueModal()")
+        await page.wait_for_selector("#offlineQueueContent .offline-queue-row", timeout=5000)
+        qtext = await page.locator("#offlineQueueContent").inner_text()
+        check("Offline guardrail note" in qtext, f"{label}: offline queue modal shows pending capture", qtext[:160])
+        await page.evaluate("removeOfflineQueueItem(OfflineQueue.list(S._serverTripId).slice(-1)[0].id)")
+        await _wait(250)
+        check(await page.evaluate("OfflineQueue.list(S._serverTripId).length") == 0,
+              f"{label}: offline queue item removable")
+        await page.evaluate("closeOfflineQueueModal()")
+        await ctx.set_offline(False)
+        await _wait(250)
         check(not errors, f"{label}: no page errors", errors[:3])
         real_bad = [(s, u) for s, u in bad if "favicon" not in u]
         check(not real_bad, f"{label}: no 4xx/5xx responses", real_bad[:3])
