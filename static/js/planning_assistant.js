@@ -442,8 +442,8 @@
         return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
       }).join("")}
       <div class="pa-actions">
-        <button type="button" class="pa-q-skip" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip / use current settings"))}</button>
-        <button type="button" class="pa-q-continue" id="paContinueBtn"><span>${_esc(T("pa.continue", "Continue planning"))}</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="pa-q-skip" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip — Assistant decides"))}</button>
+        <button type="button" class="pa-q-continue" id="paContinueBtn"><span>${_esc(T("pa.continue", "Continue with my choices"))}</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
     </div>`;
   }
