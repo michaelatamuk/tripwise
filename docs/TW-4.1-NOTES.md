@@ -68,8 +68,17 @@ explicit approval and undo.
   `<script id="tripwise-region-manifest" type="application/json">`; no external
   tiles or requests are added.
 - Optional operator metadata env: `TRIPWISE_MAP_TILE_PROVIDER` and
-  `TRIPWISE_MAP_TILE_LICENSE` mark a tile provider/license as configured, while
-  `tilesIncluded` stays `false` until a licensed tile adapter is implemented.
+  `TRIPWISE_MAP_TILE_LICENSE` mark a tile provider/license as configured.
+- **Optional licensed tile pack ZIP:** `GET /api/trips/{trip_id}/offline-map-pack/tiles`
+  builds a small ZIP (`manifest.json` + `tiles/{z}/{x}/{y}.png`) only when
+  `TRIPWISE_MAP_TILE_PROVIDER`, `TRIPWISE_MAP_TILE_LICENSE` and an HTTPS
+  `TRIPWISE_MAP_TILE_URL_TEMPLATE` with `{z}/{x}/{y}` are configured; optional
+  `TRIPWISE_MAP_TILE_API_KEY` is appended as `key=` to tile requests only and is
+  never stored in the ZIP manifest. Zoom is reduced until tile count fits
+  `TRIPWISE_MAP_TILE_MAX_TILES` (default 24, max 64); each tile ≤2 MB, pack ≤5 MB.
+  Without configuration the endpoint returns honest `409 tile_provider_not_configured`;
+  missing mapped stops returns `422 no_map_coordinates`. No external tiles are
+  bundled in the default Offline Pack; attribution/license stay in the tile manifest.
 
 ## Optional live provider env / contracts
 - No adapter is included by default; `watch_prices` capability turns on only

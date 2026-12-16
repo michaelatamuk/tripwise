@@ -310,6 +310,61 @@ def test_group_consensus_and_debrief_missions_are_approval_only(env):
         assert not any(m.get("key") == ddata["suggestionKey"] for m in memory_service.list_memories())
 
 
+def test_licensed_tile_pack_download_is_gated_capped_and_contains_no_keys(env, monkeypatch):
+    import io
+    import zipfile
+    tid = _trip("t41_tiles")
+    from main import app
+    with TestClient(app) as client:
+        r = client.get(f"/api/trips/{tid}/offline-map-pack/tiles")
+        assert r.status_code == 409
+        assert r.json()["error"]["code"] == "tile_provider_not_configured"
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_PROVIDER", "maptiler-test")
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_LICENSE", "commercial-test")
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_URL_TEMPLATE", "https://tiles.example/{z}/{x}/{y}.png")
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_API_KEY", "secret-tile-key")
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_ATTRIBUTION", "© Test Tiles")
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_MAX_TILES", "3")
+        urls = []
+
+        def fake_tile(url, timeout):
+            urls.append(url)
+            return b"PNG-" + url.rsplit("/", 1)[-1].encode()
+
+        monkeypatch.setattr(map_pack_service, "_fetch_tile_bytes", fake_tile)
+        manifest = client.get(f"/api/trips/{tid}/offline-map-pack").json()["manifest"]
+        assert manifest["map"]["downloadAvailable"] is True
+        r = client.get(f"/api/trips/{tid}/offline-map-pack/tiles?language=ru")
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"].startswith("application/zip")
+        assert "tripwise-t41_tiles-tiles.zip" in r.headers.get("content-disposition", "")
+        with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+            names = zf.namelist()
+            assert "manifest.json" in names
+            tm = json.loads(zf.read("manifest.json"))
+            assert tm["schemaVersion"] == "tripwise-tile-pack-v1" and tm["language"] == "ru"
+            assert tm["map"]["tileProvider"] == "maptiler-test"
+            assert tm["map"]["license"] == "commercial-test"
+            assert tm["map"]["attribution"] == "© Test Tiles"
+            assert tm["map"]["tileCount"] == len(tm["tiles"]) <= 3
+            assert tm["map"]["zoom"] <= 14
+            assert tm["tiles"] and all(t["path"] in names for t in tm["tiles"])
+            blob = json.dumps(tm)
+            assert "secret-tile-key" not in blob and "tiles.example" not in blob
+        assert urls and all(u.startswith("https://tiles.example/") and "key=secret-tile-key" in u for u in urls)
+        # Non-HTTPS template is still honestly unavailable.
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_URL_TEMPLATE", "http://insecure.example/{z}/{x}/{y}.png")
+        r2 = client.get(f"/api/trips/{tid}/offline-map-pack/tiles")
+        assert r2.status_code == 409 and r2.json()["error"]["code"] == "tile_provider_not_configured"
+        # No coordinates -> honest 422 even when configured.
+        monkeypatch.setenv("TRIPWISE_MAP_TILE_URL_TEMPLATE", "https://tiles.example/{z}/{x}/{y}.png")
+        empty_state = sample_v2.build_sample_state("t41_tiles_empty")
+        empty_state["itinerary"] = {"days": []}
+        store.create_trip(empty_state, label="Created", source="manual")
+        r3 = client.get("/api/trips/t41_tiles_empty/offline-map-pack/tiles")
+        assert r3.status_code == 422 and r3.json()["error"]["code"] == "no_map_coordinates"
+
+
 def test_concrete_live_adapters_are_opt_in_fixed_host_and_key_safe(env, monkeypatch):
     import json as _json
     routing_service.clear_adapters()

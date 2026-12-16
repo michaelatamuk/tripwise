@@ -262,6 +262,18 @@ def get_offline_map_pack(trip_id: str, request: Request, language: str = "en"):
     return {"manifest": map_pack_service.build_region_manifest(trip_id, language=language)}
 
 
+@router.get("/trips/{trip_id}/offline-map-pack/tiles")
+def get_offline_map_pack_tiles(trip_id: str, request: Request, language: str = "en"):
+    from fastapi.responses import Response
+    from services import map_pack_service
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    pack = map_pack_service.build_tile_pack(trip_id, language=language)
+    return Response(pack["zipBytes"], media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{pack["filename"]}"',
+    })
+
+
 @router.get("/trips/{trip_id}/debrief")
 def get_trip_debrief(trip_id: str, request: Request):
     from services import post_trip_debrief
