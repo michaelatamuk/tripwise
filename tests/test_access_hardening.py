@@ -109,6 +109,9 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
         assert guest.post("/api/memories", json={"key": "guest_pref", "value": "x"}).status_code == 403
         assert owner.post("/api/memories", json={"key": "owner_pref", "value": "y"}).status_code == 201
         assert guest.post("/api/currency/refresh").status_code == 403
+        assert anon.get("/api/health/detail").status_code == 401
+        assert guest.get("/api/health/detail").status_code == 403
+        assert owner.get("/api/health/detail").status_code == 200
 
         # Body-based travel/read routes also enforce trip membership in account mode.
         for path, body in (

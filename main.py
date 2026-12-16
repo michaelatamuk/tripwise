@@ -162,7 +162,7 @@ async def _trip_access_guard(request, call_next):
                 agent_access.require_authenticated_actor(request)
             else:
                 agent_access.require_workspace_admin(request)
-        elif path == "/api/currency/refresh":
+        elif path == "/api/currency/refresh" or path == "/api/health/detail":
             agent_access.require_workspace_admin(request)
         elif path.startswith("/api/evals") or path.startswith("/api/feedback"):
             if path == "/api/feedback" and method == "POST":
