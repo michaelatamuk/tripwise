@@ -5,6 +5,8 @@
 > **Date:** 2026-12-16  
 > **Version note:** v2 narrowed 4.0 to a safer, buildable agentic core (auto-apply, group negotiation, post-trip learning, offline maps and live price/flight adapters moved to 4.1). v3 adds the remaining execution artifacts: canonical JSON schemas, full endpoint authorization matrix, mode × mission capability matrix, wireframes and state inventory, error/retry/timeout/retention catalog, and staffing/sequence/sign-off plan. v4 adds proactive planning guardrails during option steps 3–7 so the agent gives useful proactive advice before the trip exists, not only after Your trip.
 
+> **Implementation status (repository):** the checklists below remain the planning artifacts; see [`docs/TW-4.0-RELEASE-NOTES.md`](TW-4.0-RELEASE-NOTES.md) for what is implemented in this repo, operator flags, verification commands and the honest list of 4.1 deferrals/partial items.
+
 **Core idea:** TripWise becomes a proactive travel agent with brakes: it holds the trip brief, watches the trip while TripWise is running and reachable, uses approved tools, notices problems, proposes verified changes, and applies them only with traveler approval.
 
 ---

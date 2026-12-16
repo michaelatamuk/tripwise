@@ -17,6 +17,8 @@ def test_tw40_release_notes_exist_and_readmes_link_them():
     for rel in ("README.md", "README-RU.md", "README-HE.md", "README-ZH.md"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "docs/TW-4.0-RELEASE-NOTES.md" in text, f"{rel} should link TW 4.0 release notes"
+    plan = (ROOT / "docs" / "TW-4.0-PLAN.md").read_text(encoding="utf-8")
+    assert "TW-4.0-RELEASE-NOTES.md" in plan and "Implementation status" in plan
 
 
 def test_tw40_agent_eval_and_guardrail_are_release_gates():
