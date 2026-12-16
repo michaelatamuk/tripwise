@@ -397,7 +397,7 @@
   }
 
   function _renderStepList(u) {
-    if (!u.busy && !u.complete.length) return "";
+    if (!u.busy) return "";
     const active = (u.steps || []).find((s) => s.id === u.current);
     const doneCount = (u.complete || []).length;
     const total = Math.max(1, (u.steps || []).length);
@@ -495,9 +495,9 @@
           <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
         </button>`).join("")}</div>
     </div>` : "";
-    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}${u.result ? " is-result" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
-        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500"${(asking || busy) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
+        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500"${(asking || busy || u.result) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || asking) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       ${ideasHtml}

@@ -1,15 +1,15 @@
-@import "theme.css?v=293";
-@import "app-shell.css?v=293";
-@import "components.css?v=293";
-@import "events.css?v=293";
-@import "itinerary.css?v=293";
-@import "responsive.css?v=293";
-@import "agent.css?v=293";
-@import "settings.css?v=293";
-@import "help.css?v=293";
-@import "trips.css?v=293";
-@import "workspace.css?v=293";
-@import "group.css?v=293";
+@import "theme.css?v=294";
+@import "app-shell.css?v=294";
+@import "components.css?v=294";
+@import "events.css?v=294";
+@import "itinerary.css?v=294";
+@import "responsive.css?v=294";
+@import "agent.css?v=294";
+@import "settings.css?v=294";
+@import "help.css?v=294";
+@import "trips.css?v=294";
+@import "workspace.css?v=294";
+@import "group.css?v=294";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -766,4 +766,25 @@ body:has(.pa-questions) .entry-panel .entry-lead{display:block}
   body:has(#app.entry-stage.entry-expanded){overflow:auto}
   body:has(#app.entry-stage.entry-expanded) .main-content,body:has(#app.entry-stage.entry-expanded) .content.entry-shell{height:auto;min-height:0;overflow:visible}
   #app.entry-stage,#app.entry-stage.entry-expanded{height:auto;min-height:0;overflow:visible;padding:12px 12px 24px}
+}
+
+/* Draft result: compact aligned summary card, single action area, no duplicate progress */
+body:has(.pa-result) .entry-alts{display:none}
+.pa-hero.is-result .pa-hero-btn{display:none}
+.pa-hero.is-result .pa-hero-composer textarea{opacity:.92;cursor:default}
+.entry-panel .pa-hero .pa-result{width:100%;max-width:640px;margin:0 auto;text-align:left;display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.028)}
+.entry-panel .pa-hero .pa-result-title{font-size:14px;font-weight:650;color:#F4F0E8;text-align:left}
+.entry-panel .pa-hero .pa-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;text-align:left}
+.entry-panel .pa-hero .pa-result-grid > div{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.entry-panel .pa-hero .pa-result-grid .muted{font-size:11px;color:#8F8A82}
+.entry-panel .pa-hero .pa-result-grid strong{font-size:12.5px;font-weight:600;line-height:1.35;color:#F4F0E8;overflow-wrap:anywhere}
+.entry-panel .pa-hero .pa-result-note{font-size:11.5px;line-height:1.4;color:#9E9990;margin:0;text-align:left}
+.entry-panel .pa-hero .pa-result .pa-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding-top:2px}
+.entry-panel .pa-hero .pa-result .pa-actions .btn{min-height:44px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:700}
+.entry-panel .pa-hero .pa-result .pa-actions .pa-teal-btn{border-color:rgba(42,157,143,.55);background:rgba(42,157,143,.16);color:#C9F2EC}
+.entry-panel .pa-hero .pa-result .pa-actions .pa-teal-btn:hover{background:rgba(42,157,143,.26);border-color:rgba(42,157,143,.8);color:#fff}
+@media (max-width:700px){
+  .entry-panel .pa-hero .pa-result-grid{grid-template-columns:1fr;gap:8px}
+  .entry-panel .pa-hero .pa-result .pa-actions{flex-direction:column-reverse;align-items:stretch}
+  .entry-panel .pa-hero .pa-result .pa-actions .btn{width:100%}
 }
