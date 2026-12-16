@@ -149,7 +149,8 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
         threshold = float(goal.get("threshold") if goal.get("threshold") is not None else 0.4)
         day_index = goal.get("dayIndex")
         res = workflows.run_watch_weather(trip_id, threshold=threshold,
-                                          day_index=int(day_index) if day_index is not None else None, **common)
+                                          day_index=int(day_index) if day_index is not None else None,
+                                          force=bool(goal.get("force")), **common)
     elif kind == "today_briefing":
         res = workflows.run_today_briefing(trip_id, demo_day=goal.get("demoDay"),
                                            demo_time=goal.get("demoTime"), **common)

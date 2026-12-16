@@ -11,7 +11,7 @@ from services import calendar_service, checker, clock, replan_service, store, to
 from services.errors import TripWiseError
 from services.agent import brief as brief_service
 from services.agent import catalog, events as events_service, proposals as proposal_service
-from services.agent import evidence as evidence_service
+from services.agent import evidence as evidence_service, watch_state as watch_state_service
 
 SCHEMA_VERSION = "1.0"
 
@@ -157,7 +157,11 @@ def run_edit_trip(trip_id: str, instruction: str, *, base_revision_seq: int | No
                             code="internal_error", status_code=500) from exc
 
 
+WATCH_WEATHER_KEY = "weather_rain_v1"
+
+
 def run_watch_weather(trip_id: str, *, threshold: float = 0.4, day_index: int | None = None,
+                      force: bool = False,
                       actor: str | None = None, auth_mode: str | None = None,
                       mission_id: str | None = None) -> dict[str, Any]:
     """Deterministic weather watch: live forecast -> rainy outdoor day -> verified reflow proposal."""
@@ -168,10 +172,19 @@ def run_watch_weather(trip_id: str, *, threshold: float = 0.4, day_index: int | 
                         actor=actor, auth_mode=auth_mode, mission_id=mission_id)
     trace_steps: list[dict[str, Any]] = []
     try:
+        cooldown_until = None if force else watch_state_service.cooldown_remaining(trip_id, WATCH_WEATHER_KEY)
+        if cooldown_until:
+            trace_steps.append({"step": "cooldown", "until": cooldown_until})
+            reason = f"Weather watch is cooling down until {cooldown_until}."
+            return _no_proposal(trip_id, run_id, reason, trace_steps, 0)
         weather = catalog.call_tool(trip_id, "get_weather", run_id=run_id)
         trace_steps.append({"step": "get_weather", "available": weather.get("available")})
         if not weather.get("available"):
             reason = f"Live forecast unavailable: {weather.get('reason') or 'unknown'}"
+            watch_state_service.upsert_watch_state(
+                trip_id, WATCH_WEATHER_KEY, last_value={"status": "unavailable",
+                                                        "reason": weather.get("reason")},
+            )
             _finish_run(run_id, status="done", steps=1, tool_calls=1, trace_steps=trace_steps,
                         extra_trace={"noProposalReason": reason})
             _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": []})
@@ -181,6 +194,9 @@ def run_watch_weather(trip_id: str, *, threshold: float = 0.4, day_index: int | 
         rainy = [d for d in days if float(d.get("precipProbability") or 0) >= float(threshold)]
         if not rainy:
             reason = f"No day with rain probability ≥ {int(threshold * 100)}% in the forecast window."
+            watch_state_service.upsert_watch_state(
+                trip_id, WATCH_WEATHER_KEY, last_value={"status": "clear", "threshold": threshold},
+            )
             _finish_run(run_id, status="done", steps=2, tool_calls=1, trace_steps=trace_steps,
                         extra_trace={"noProposalReason": reason})
             _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": []})
@@ -231,6 +247,11 @@ def run_watch_weather(trip_id: str, *, threshold: float = 0.4, day_index: int | 
             trip_id, patch=patch, kind="day_reflow", evidence_ids=evidence_ids,
             base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
             actor=actor, auth_mode=auth_mode, title=title, summary=summary,
+        )
+        watch_state_service.start_cooldown(
+            trip_id, WATCH_WEATHER_KEY,
+            value={"date": target_day.get("date"), "dayIndex": target_index,
+                   "probability": target_day.get("precipProbability"), "proposalId": prop["id"]},
         )
         trace_steps.append({"step": "propose_reflow", "proposalId": prop["id"]})
         _finish_run(run_id, status="done", steps=3, tool_calls=1, trace_steps=trace_steps)
