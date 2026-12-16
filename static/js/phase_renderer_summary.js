@@ -411,6 +411,13 @@ function renderSummary(){
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
     <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Edit trip"))}</h1>
+    <div class="wizard-return-card" data-testid="wizard-return-card">
+      <div class="wizard-return-text">
+        <strong>${icon("edit")} ${esc(t("trip.wizardTitle","Trip setup"))}</strong>
+        <span class="muted">${esc(t("trip.wizardHint","Change travelers, dates, budget or preferences in the guided wizard."))}</span>
+      </div>
+      <button type="button" class="btn small secondary" id="openTripWizardBtn" onclick="setPhase(0)">${icon("chevronLeft")} ${esc(t("trip.openWizard","Open wizard"))}</button>
+    </div>
     <div class="work-layout" id="summaryTools" data-testid="edit-workspace">
       ${renderWorkRail()}
       <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
