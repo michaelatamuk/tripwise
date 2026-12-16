@@ -29,7 +29,7 @@ const _PHRASE_LANG={
   'Mexico':'Spanish','Brazil':'Portuguese','Netherlands':'Dutch','Austria':'German',
   'UAE':'Arabic','Egypt':'Arabic',
 };
-function togglePhrases(){ S.phrasesOpen=!S.phrasesOpen; render(); }
+function togglePhrases(){ S._phrasesTouched=true; S.phrasesOpen=!S.phrasesOpen; render(); }
 function renderLocalPhrasesCard(){
   const ps=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const pr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
@@ -40,7 +40,8 @@ function renderLocalPhrasesCard(){
   const phrases=matchedKey?_PHRASES[matchedKey]:null;
   if(!phrases) return '';
   const lang=_PHRASE_LANG[matchedKey]||matchedKey||"the local language";
-  const open=!!S.phrasesOpen;
+  const isMobile=typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+  const open=!!S.phrasesOpen && !(isMobile && !S._phrasesTouched);
   return `<section class="card phrases-card" aria-labelledby="phrasesTitle">
     <button type="button" class="accordion-head" aria-expanded="${open?"true":"false"}" aria-controls="phrasesBody" onclick="togglePhrases()">
       <span class="section-title" id="phrasesTitle">${icon("chat")} ${esc(typeof uiText==="function"?uiText("Useful phrases in"):"Useful phrases in")} ${esc(typeof uiText==="function"?uiText(lang):lang)}</span>
