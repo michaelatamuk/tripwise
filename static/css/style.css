@@ -1,15 +1,15 @@
-@import "theme.css?v=304";
-@import "app-shell.css?v=304";
-@import "components.css?v=304";
-@import "events.css?v=304";
-@import "itinerary.css?v=304";
-@import "responsive.css?v=304";
-@import "agent.css?v=304";
-@import "settings.css?v=304";
-@import "help.css?v=304";
-@import "trips.css?v=304";
-@import "workspace.css?v=304";
-@import "group.css?v=304";
+@import "theme.css?v=305";
+@import "app-shell.css?v=305";
+@import "components.css?v=305";
+@import "events.css?v=305";
+@import "itinerary.css?v=305";
+@import "responsive.css?v=305";
+@import "agent.css?v=305";
+@import "settings.css?v=305";
+@import "help.css?v=305";
+@import "trips.css?v=305";
+@import "workspace.css?v=305";
+@import "group.css?v=305";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -837,3 +837,8 @@ body:has(.pa-result) .entry-alts{display:none}
 
 /* Vertically center placeholder/text in the 52px one-line composer */
 .entry-panel .pa-hero .pa-hero-composer textarea{padding:15px 14px;line-height:22px;min-height:52px}
+
+/* Shorter viewports: move entry up so questions/result never clip; dim placeholder, clear disabled CTA */
+#app.entry-stage,#app.entry-stage.entry-expanded{padding-top:clamp(64px,15vh,150px)}
+.entry-panel .pa-hero .pa-hero-composer textarea::placeholder{color:#817C75}
+.entry-panel .pa-hero .pa-hero-btn:disabled{opacity:.5;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
