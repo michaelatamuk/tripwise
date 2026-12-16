@@ -19,10 +19,43 @@ SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_
 MASKED_SETTING_KEYS = {"openjiuwen_api_key", "jiuwenswarm_ws_url", "openjiuwen_base_url", "openjiuwen_model", "smtp_password", "notify_webhook_token"}
 
 
+def _account_actor(request: Request | None):
+    """Return the signed-in actor in account mode, or None for local-first mode."""
+    from services.agent import access as agent_access
+    if agent_access.accounts_present():
+        return agent_access.require_authenticated_actor(request)
+    return None
+
+
+def _assign_trip_owner(trip_id: str, actor) -> None:
+    if not actor or not actor.get("userId") or not trip_id:
+        return
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO trip_members(trip_id, user_id, role, added_at) VALUES(?,?,?,?)",
+            (trip_id, actor["userId"], "owner", clock.iso()),
+        )
+
+
 @router.get("/trips")
-def list_trips(status: Optional[str] = None):
+def list_trips(status: Optional[str] = None, request: Request = None):
     store.init_db()
-    return {"trips": store.list_trips(status)}
+    trips = store.list_trips(status)
+    actor = _account_actor(request)
+    if actor:
+        conn = store.connect()
+        try:
+            mine = {r["trip_id"] for r in conn.execute(
+                "SELECT trip_id FROM trip_members WHERE user_id=?", (actor["userId"],)
+            ).fetchall()}
+            claimed = {r["trip_id"] for r in conn.execute(
+                "SELECT DISTINCT trip_id FROM trip_members"
+            ).fetchall()}
+        finally:
+            conn.close()
+        # Show own trips plus unowned legacy/sample trips that can still be claimed.
+        trips = [t for t in trips if t["id"] in mine or t["id"] not in claimed]
+    return {"trips": trips}
 
 
 def _draft_state(body: dict[str, Any]) -> dict[str, Any]:
@@ -53,7 +86,7 @@ def _draft_state(body: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/trips", status_code=201)
-def create_trip(body: dict[str, Any] = Body(default_factory=dict)):
+def create_trip(body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     store.init_db()
     raw = body.get("state") if isinstance(body.get("state"), dict) else _draft_state(body or {})
     if isinstance(body.get("state"), dict):
@@ -67,6 +100,8 @@ def create_trip(body: dict[str, Any] = Body(default_factory=dict)):
         raise
     except Exception as exc:
         raise TripWiseError(f"Invalid trip state: {exc}", code="invalid_schema", status_code=422) from exc
+    actor = _account_actor(request)
+    _assign_trip_owner(trip["id"], actor)
     return {"trip": trip}
 
 
@@ -123,9 +158,10 @@ def delete_trip(trip_id: str):
 
 
 @router.post("/trips/{trip_id}/duplicate", status_code=201)
-def duplicate_trip(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+def duplicate_trip(trip_id: str, body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     store.init_db()
     trip = store.duplicate_trip(trip_id, (body or {}).get("title"))
+    _assign_trip_owner(trip["id"], _account_actor(request))
     return {"trip": trip}
 
 
@@ -156,9 +192,10 @@ def export_trip(trip_id: str):
 
 
 @router.post("/trips/import", status_code=201)
-def import_trip(body: dict[str, Any] = Body(...)):
+def import_trip(body: dict[str, Any] = Body(...), request: Request = None):
     store.init_db()
     trip = store.import_trip(body)
+    _assign_trip_owner(trip.get("id"), _account_actor(request))
     return {"trip": trip, "warnings": []}
 
 

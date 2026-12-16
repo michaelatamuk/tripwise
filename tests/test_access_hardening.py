@@ -68,6 +68,20 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
         state["title"] = "Owner edit"
         assert owner.put("/api/trips/t_guard", json={"state": state}).status_code == 200
 
+        # Trip lists are scoped to owned/member trips (plus unowned legacy/sample trips).
+        owner_ids = {t["id"] for t in owner.get("/api/trips").json()["trips"]}
+        assert "t_guard" in owner_ids
+        guest_ids = {t["id"] for t in guest.get("/api/trips").json()["trips"]}
+        assert "t_guard" not in guest_ids
+        created_owner = owner.post("/api/trips", json={"title": "Owner new trip"}).json()["trip"]
+        created_guest = guest.post("/api/trips", json={"title": "Guest new trip"}).json()["trip"]
+        assert created_guest["id"] not in {t["id"] for t in owner.get("/api/trips").json()["trips"]}
+        assert created_owner["id"] not in {t["id"] for t in guest.get("/api/trips").json()["trips"]}
+        dup = owner.post("/api/trips/t_guard/duplicate", json={"title": "Copy"}).json()["trip"]
+        assert guest.get(f"/api/trips/{dup['id']}").status_code == 403
+        assert owner.delete(f"/api/trips/{created_owner['id']}").status_code == 204
+        assert guest.delete(f"/api/trips/{created_guest['id']}").status_code == 204
+
         # Non-member signed-in user cannot read or write another user's trip.
         for method, path, body in (
             ("GET", "/api/trips/t_guard", None),
