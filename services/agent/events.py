@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 import uuid
 from typing import Any, AsyncIterator
@@ -11,6 +12,14 @@ from services import clock, store
 from services.errors import TripWiseError
 
 SCHEMA_VERSION = "1.0"
+DEFAULT_EVENT_RETENTION = 500
+
+
+def retention_limit() -> int:
+    try:
+        return max(1, int(os.environ.get("TRIPWISE_AGENT_EVENT_RETENTION", str(DEFAULT_EVENT_RETENTION))))
+    except (TypeError, ValueError):
+        return DEFAULT_EVENT_RETENTION
 
 
 def _row_to_event(row: Any) -> dict[str, Any]:
@@ -37,8 +46,36 @@ def append_event(trip_id: str, event_type: str, payload: dict[str, Any] | None =
             "INSERT INTO agent_events(id, trip_id, seq, type, payload_json, created_at) VALUES(?,?,?,?,?,?)",
             (event_id, trip_id, seq, event_type, json.dumps(payload or {}, ensure_ascii=False), now),
         )
+        keep = retention_limit()
+        if seq > keep:
+            conn.execute("DELETE FROM agent_events WHERE trip_id=? AND seq <= ?", (trip_id, seq - keep))
         row = conn.execute("SELECT * FROM agent_events WHERE id=?", (event_id,)).fetchone()
     return _row_to_event(row)
+
+
+def prune_events(trip_id: str | None = None, keep: int | None = None) -> int:
+    """Retention sweep: keep the newest `keep` events per trip (latest seq stays monotonic)."""
+    store.init_db()
+    limit = max(1, int(keep if keep is not None else retention_limit()))
+    conn = store.connect()
+    try:
+        if trip_id:
+            trip_ids = [trip_id]
+        else:
+            trip_ids = [r["trip_id"] for r in conn.execute(
+                "SELECT DISTINCT trip_id FROM agent_events").fetchall()]
+    finally:
+        conn.close()
+    removed = 0
+    for tid in trip_ids:
+        with store.tx() as conn:
+            row = conn.execute("SELECT COALESCE(MAX(seq),0) AS m FROM agent_events WHERE trip_id=?", (tid,)).fetchone()
+            max_seq = int(row["m"] or 0)
+            if max_seq <= limit:
+                continue
+            cur = conn.execute("DELETE FROM agent_events WHERE trip_id=? AND seq <= ?", (tid, max_seq - limit))
+            removed += int(cur.rowcount or 0)
+    return removed
 
 
 def list_events(trip_id: str, after_seq: int = 0, limit: int = 100) -> dict[str, Any]:
