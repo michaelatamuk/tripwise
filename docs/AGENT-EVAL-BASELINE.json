@@ -1,0 +1,72 @@
+{
+  "benchmark": "tripwise-agent",
+  "version": 1,
+  "score": 100.0,
+  "passed": 9,
+  "total": 9,
+  "cases": [
+    {
+      "id": "brief_to_plan",
+      "name": "Brief to deterministic plan proposal/apply",
+      "passed": true,
+      "score": 1.0,
+      "detail": "hotel=Casa Fuster Hotel source=sample_preset"
+    },
+    {
+      "id": "rain_reflow",
+      "name": "Live rain watch creates verified indoor reflow",
+      "passed": true,
+      "score": 1.0,
+      "detail": "evidence=live indoor=True"
+    },
+    {
+      "id": "stale_proposal",
+      "name": "Stale proposal approval is rejected",
+      "passed": true,
+      "score": 1.0,
+      "detail": "stale_proposal rejected; trip unchanged"
+    },
+    {
+      "id": "conflict_undo",
+      "name": "Undo after later user edit reports conflict",
+      "passed": true,
+      "score": 1.0,
+      "detail": "undo_conflict raised; later edit preserved"
+    },
+    {
+      "id": "manual_flight_delay",
+      "name": "Manual flight delay creates reflow proposal",
+      "passed": true,
+      "score": 1.0,
+      "detail": "evidence=manual_user/manual_entry"
+    },
+    {
+      "id": "injection_rejection",
+      "name": "Unsupported/injected instruction is not executed",
+      "passed": true,
+      "score": 1.0,
+      "detail": "unsupported instruction became no_proposal; no mutation"
+    },
+    {
+      "id": "no_key_lite",
+      "name": "No-key lite capabilities stay honest",
+      "passed": true,
+      "score": 1.0,
+      "detail": "sample_only planning/edit/reflow; prices/memory disabled; advisories on"
+    },
+    {
+      "id": "offline_replay",
+      "name": "Offline queue replay is idempotent and rejects external actions",
+      "passed": true,
+      "score": 1.0,
+      "detail": "synced=2 duplicate=2 failed=1; external action rejected"
+    },
+    {
+      "id": "duplicate_notification",
+      "name": "Repeated weather check does not duplicate notifications",
+      "passed": true,
+      "score": 1.0,
+      "detail": "notifications=1 liveEvents=1 duplicate=False"
+    }
+  ]
+}
