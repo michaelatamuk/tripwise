@@ -225,6 +225,26 @@ def test_brief_delete_resets_to_defaults(env, client):
     assert client.delete(f"/api/trips/{tid}/agent/brief").status_code == 200
 
 
+def test_brief_export_import_roundtrip(env, client):
+    tid = _sample_trip("t_brief_io")
+    client.put(f"/api/trips/{tid}/agent/brief", json={
+        "goal": "Roundtrip goal", "pace": "relaxed", "walkingLimitKmPerDay": 8.5,
+        "quietHours": {"timezone": "Europe/Berlin", "start": "22:30", "end": "06:30"},
+    })
+    exp = client.get(f"/api/trips/{tid}/agent/brief/export")
+    assert exp.status_code == 200
+    payload = exp.json()
+    assert payload["tripId"] == tid and payload["brief"]["goal"] == "Roundtrip goal"
+    assert client.delete(f"/api/trips/{tid}/agent/brief").status_code == 200
+    imp = client.post(f"/api/trips/{tid}/agent/brief/import", json=payload)
+    assert imp.status_code == 200, imp.text
+    restored = client.get(f"/api/trips/{tid}/agent/brief").json()["brief"]
+    assert restored["goal"] == "Roundtrip goal" and restored["pace"] == "relaxed"
+    assert restored["walkingLimitKmPerDay"] == 8.5
+    assert restored["quietHours"]["timezone"] == "Europe/Berlin"
+    assert client.post(f"/api/trips/{tid}/agent/brief/import", json={"brief": "bad"}).status_code == 422
+
+
 def test_agent_schema_files_are_valid_json():
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schemas", "agent")
     expected = {

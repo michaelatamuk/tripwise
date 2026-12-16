@@ -57,6 +57,29 @@ def delete_agent_brief(trip_id: str, request: Request):
     return {"deleted": True, "role": actor.get("role")}
 
 
+@router.get("/trips/{trip_id}/agent/brief/export")
+def export_agent_brief(trip_id: str, request: Request):
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    return {"schemaVersion": "1.0", "exportedAt": clock.iso(), "tripId": trip_id,
+            "brief": brief_service.get_brief(trip_id)}
+
+
+@router.post("/trips/{trip_id}/agent/brief/import")
+def import_agent_brief(trip_id: str, request: Request, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, owner=True, allow_disabled=False)
+    data = body.get("brief") if isinstance(body, dict) and "brief" in body else body
+    if not isinstance(data, dict):
+        raise TripWiseError("Provide a brief object", code="invalid_request", status_code=422)
+    allowed = ("autonomyLevel", "goal", "origin", "dates", "travelers", "budget", "pace",
+               "walkingLimitKmPerDay", "interests", "mustSee", "avoid", "lockedItemIds",
+               "lockedDays", "quietHours", "limits", "memoryIds", "expectedUpdatedAt")
+    payload = {k: data[k] for k in allowed if k in data}
+    brief = brief_service.put_brief(trip_id, payload)
+    return {"brief": brief, "role": actor.get("role"), "authMode": actor.get("authMode")}
+
+
 @router.get("/trips/{trip_id}/agent/proposals")
 def list_agent_proposals(trip_id: str, request: Request, status: str | None = None):
     store.init_db()
