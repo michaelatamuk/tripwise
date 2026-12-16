@@ -478,7 +478,7 @@ async def shared_trip(token: str):
 async def index():
     html_path = os.path.join(_static_dir, "index.html")
     if os.path.exists(html_path):
-        return FileResponse(html_path, media_type="text/html")
+        return FileResponse(html_path, media_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
     return {"message": "TripWise Python API — see /docs for Swagger UI"}
 
 
