@@ -143,26 +143,29 @@ def run_desktop_flow(browser):
     page.wait_for_selector("[data-testid=assistant-entry]", timeout=8000)
     assist_entry = page.evaluate("""() => {
       const pa=document.querySelector('#entryAssistantHost .pa-hero[data-testid=planning-assistant]');
-      return {mode:S.planEntry, planner:!!pa,
+      const panel=document.querySelector('.entry-panel');
+      const r=panel?panel.getBoundingClientRect():null;
+      return {mode:S.planEntry, planner:!!pa, panel:!!panel,
               composer:!!document.querySelector('#entryAssistantHost #paGoalInput'),
               planBtn:!!document.querySelector('#entryAssistantHost #paPlanBtn'),
-              heroImg:!!document.querySelector('.entry-hero-art img') && document.querySelector('.entry-hero-art img').naturalWidth > 0,
+              ideas:document.querySelectorAll('#entryAssistantHost .pa-idea').length,
+              alts:document.querySelectorAll('.entry-alt').length,
+              heroArt:!!document.querySelector('.entry-hero-art'),
               lead:(document.querySelector('.entry-lead')?.innerText||'').trim(),
-              heroW:Math.round(document.querySelector('.entry-hero-art')?.getBoundingClientRect().width||0),
-              texts:document.querySelectorAll('#entryAssistantHost .pa-hero-lead, #entryAssistantHost .pa-chip, .entry-tagline').length,
-              inputs:document.querySelectorAll('#app input').length, next:!!document.getElementById('wizardNextBtn'),
-              manualSwitch:!!document.getElementById('entryManualBtn'),
+              panelW:r?Math.round(r.width):0, panelCenterX:r?Math.round(r.left + r.width/2):0,
+              scrollH:document.documentElement.scrollHeight, innerH:innerHeight,
+              next:!!document.getElementById('wizardNextBtn'), manualSwitch:!!document.getElementById('entryManualBtn'),
               nav: !!(document.getElementById('navRail') && document.getElementById('navRail').offsetParent),
               side: !!(document.getElementById('sideCol') && document.getElementById('sideCol').offsetParent),
-              scrollH:document.documentElement.scrollHeight, innerH:innerHeight,
-              title:(document.querySelector('.entry-title')?.innerText||'').toLowerCase(), rect:(()=>{const col=document.querySelector('.entry-column'); if(!col) return null; const r=col.getBoundingClientRect(); return {top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight};})()};
+              title:(document.querySelector('.entry-title')?.innerText||'').toLowerCase()};
     }""")
-    check(assist_entry["mode"] == "assistant" and assist_entry["planner"] and assist_entry["composer"] and
-          assist_entry["planBtn"] and assist_entry["heroImg"] and 500 <= assist_entry["heroW"] <= 950 and assist_entry["texts"] == 0 and
-          assist_entry["lead"] and len(assist_entry["lead"]) < 130 and assist_entry["inputs"] == 0 and
-          not assist_entry["next"] and assist_entry["manualSwitch"] and not assist_entry["nav"] and not assist_entry["side"] and
-          assist_entry["title"] == "where to next?" and assist_entry["scrollH"] <= assist_entry["innerH"] + 1,
-          "first screen is the editorial Night Atlas entry: large route art, big serif title, short explanation, coral CTA, trust + manual link, no scrollbar", assist_entry)
+    check(assist_entry["mode"] == "assistant" and assist_entry["panel"] and assist_entry["planner"] and assist_entry["composer"] and
+          assist_entry["planBtn"] and assist_entry["ideas"] == 3 and assist_entry["alts"] == 2 and not assist_entry["heroArt"] and
+          assist_entry["lead"] and len(assist_entry["lead"]) < 130 and abs(assist_entry["panelW"] - 880) <= 4 and
+          abs(assist_entry["panelCenterX"] - 720) <= 2 and not assist_entry["next"] and assist_entry["manualSwitch"] and
+          not assist_entry["nav"] and not assist_entry["side"] and assist_entry["title"] == "where to next?" and
+          assist_entry["scrollH"] <= assist_entry["innerH"] + 1,
+          "first screen is one centered Trip Desk panel: composer + coral CTA, 3 idea tiles, manual/sample tiles, no hero art, no scrollbar", assist_entry)
     page.locator("#entryManualBtn").click()
     page.wait_for_timeout(320)
     check("tell us who's traveling" in page.locator(".title").inner_text().lower(), "choosing Plan it myself opens the manual Travelers step")

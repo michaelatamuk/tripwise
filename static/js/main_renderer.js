@@ -1,22 +1,31 @@
 /* ── main render ──────────────────────────────────────────────────── */
 function renderAssistantEntry(){
   const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-  return `<div class="entry-hero-art" aria-hidden="true"><img src="/static/assets/hero-entry.svg" alt="" width="780" height="460"></div>
-  <div class="column entry-column entry-assistant" data-testid="assistant-entry">
-    <div class="entry-head">
-      <span class="entry-kicker">${esc(_t("entry.kicker","New trip"))}</span>
-      <div class="step-head"><h1 class="title entry-title">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1></div>
+  const arrow=`<svg class="entry-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+  const lock=`<svg class="entry-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
+  return `<section class="entry-panel" data-testid="assistant-entry" aria-labelledby="entryTitle">
+    <header class="entry-panel-head">
+      <span class="entry-kicker"><span class="entry-mark" aria-hidden="true"><i></i><i></i><i></i></span>${esc(_t("entry.kicker","New trip"))}</span>
+      <span class="entry-trust">${lock}${esc(_t("entry.trust","Draft only · no booking or payment"))}</span>
+    </header>
+    <div class="entry-intro">
+      <h1 class="entry-title" id="entryTitle">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1>
       <p class="entry-lead">${esc(_t("entry.lead","A few words about your trip — AI drafts it, you review and edit."))}</p>
     </div>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
-    <div class="entry-meta">
-      <span class="entry-trust">${esc(_t("entry.trust","Draft only · no booking or payment"))}</span>
-      <div class="entry-alt-actions">
-        <button type="button" class="entry-manual" id="entryManualBtn" onclick="choosePlanEntry('manual')">${esc(_t("entry.manualLink","Or plan step by step — no AI →"))}</button>
-        <button type="button" class="entry-manual entry-sample" id="entrySampleBtn" onclick="previewFinishedTrip()">${esc(_t("entry.sampleBtn","Open sample trip"))} →</button>
-      </div>
+    <div class="entry-alts">
+      <button type="button" class="entry-alt" id="entryManualBtn" onclick="choosePlanEntry('manual')">
+        <span class="entry-alt-icon" aria-hidden="true">${icon("timeline")}</span>
+        <span class="entry-alt-text"><strong>${esc(_t("entry.manualTitle","Plan step by step"))}</strong><small>${esc(_t("entry.manualSub","No AI · you pick each option"))}</small></span>
+        ${arrow}
+      </button>
+      <button type="button" class="entry-alt" id="entrySampleBtn" onclick="previewFinishedTrip()">
+        <span class="entry-alt-icon is-gold" aria-hidden="true">${icon("map")}</span>
+        <span class="entry-alt-text"><strong>${esc(_t("entry.sampleTitle","See a sample trip"))}</strong><small>${esc(_t("entry.sampleSub","A finished plan to explore"))}</small></span>
+        ${arrow}
+      </button>
     </div>
-  </div>`;
+  </section>`;
 }
 function choosePlanEntry(mode){
   S.planEntry = mode === "assistant" ? "assistant" : "manual";

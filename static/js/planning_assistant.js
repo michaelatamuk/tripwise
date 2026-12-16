@@ -469,19 +469,27 @@
         <span class="pa-hint">${_esc(T("pa.perStepHint", "Picks from the options in this step using your goal and budget; you can change it anytime."))}</span>
       </div>`;
     }
-    const suggestions = [
-      T("pa.suggest1", "5 relaxed days, local food, under $2000"),
-      T("pa.suggest2", "Weekend city break with museums and cafes"),
-      T("pa.suggest3", "Calm beach holiday for two, slow pace"),
+    const ideas = [
+      { icon: "sun", title: T("pa.suggest1Title", "Slow food days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
+      { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
+      { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
+    const showIdeas = !asking && !busy && !step && !u.result;
+    const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-labelledby="paIdeasLabel">
+      <div class="pa-ideas-label" id="paIdeasLabel"><span>${_esc(T("pa.ideaLabel", "Start from an idea"))}</span><span>${_esc(T("pa.ideaHint", "fills the brief"))}</span></div>
+      <div class="pa-idea-grid">${ideas.map((it) => `
+        <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">
+          <span class="pa-idea-icon" aria-hidden="true">${icon(it.icon)}</span>
+          <span class="pa-idea-text"><strong>${_esc(it.title)}</strong><small>${_esc(it.meta)}</small></span>
+        </button>`).join("")}</div>
+    </div>` : "";
     return `<section class="pa-hero" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
-        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
+        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Draft my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
-      <div class="pa-hero-chips" aria-label="${_esc(T("pa.suggestLabel", "Try an example"))}">
-        ${suggestions.map((txt) => `<button type="button" class="pa-chip" data-pa-suggest="${_esc(txt)}">${_esc(txt)}</button>`).join("")}
-      </div>
+      ${ideasHtml}
+      <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
       ${asking ? _renderQuestions(u) : ""}
       ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
     </section>`;
@@ -500,16 +508,23 @@
     if (!root) return;
     const goal = root.querySelector("#paGoalInput");
     if (goal) {
-      goal.addEventListener("input", () => { const u = ui(); if (u) u.goal = goal.value; });
-      goal.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runFullPlan(); } });
-      root.querySelectorAll("[data-pa-suggest]").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          goal.value = chip.getAttribute("data-pa-suggest") || "";
-          const u = ui(); if (u) u.goal = goal.value;
-          goal.focus();
-        });
+      goal.addEventListener("input", () => {
+        const u = ui(); if (u) u.goal = goal.value;
+        root.querySelectorAll(".pa-idea").forEach((x) => x.classList.remove("is-picked"));
       });
+      goal.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runFullPlan(); } });
     }
+    root.querySelectorAll(".pa-idea").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        const val = tile.getAttribute("data-pa-suggest") || "";
+        if (goal) { goal.value = val; const u0 = ui(); if (u0) u0.goal = val; }
+        root.querySelectorAll(".pa-idea").forEach((x) => x.classList.toggle("is-picked", x === tile));
+        const status = root.querySelector("#paIdeaStatus");
+        if (status) status.textContent = T("pa.ideaAdded", "Idea added to your brief. Press Draft my trip.");
+        const btn = root.querySelector("#paPlanBtn");
+        if (btn) btn.focus({ preventScroll: true });
+      });
+    });
     const planBtn = root.querySelector("#paPlanBtn");
     if (planBtn) planBtn.addEventListener("click", runFullPlan);
     const continueBtn = root.querySelector("#paContinueBtn");

@@ -223,8 +223,9 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     assert "pa-hero" in planner_js and "pa-hero-composer" in planner_js
     mr_js = (root / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "entry.headingLead" in mr_js and "entry.headingAccent" in mr_js and "entry.trust" in mr_js
-    assert "entry-hero-art" in mr_js and "/static/assets/hero-entry.svg" in mr_js and "entry.tagline" not in mr_js
-    assert "function renderAssistantEntry" in mr_js and "entryManualBtn" in mr_js and "entry-meta" in mr_js
+    assert "entry-hero-art" not in mr_js and "entry-panel" in mr_js and "entry.tagline" not in mr_js
+    assert "function renderAssistantEntry" in mr_js and "entryManualBtn" in mr_js and "entry-panel" in mr_js and "entry-alts" in mr_js
+    assert "entry-hero-art" not in mr_js
     assert "entryScreen" in mr_js and "function choosePlanEntry" in mr_js
     assert "renderPlanEntry" not in mr_js and "entryAssistantBtn" not in mr_js
     assert 'planEntry: "assistant"' in (root / "static" / "js" / "state.js").read_text(encoding="utf-8")
