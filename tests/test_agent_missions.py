@@ -269,3 +269,15 @@ def test_mission_pause_resume_api_and_scheduler_skip(client):
     # Validation: invalid status and empty update rejected.
     assert client.patch(f"/api/agent/missions/{mid}", json={"status": "bogus"}).status_code == 422
     assert client.patch(f"/api/agent/missions/{mid}", json={}).status_code == 422
+
+
+def test_run_trace_reports_unreported_cost_honestly(client):
+    tid = _sample_trip("t_cost_trace")
+    mission = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
+    }).json()["mission"]
+    rr = client.post(f"/api/agent/missions/{mission['id']}/run", json={})
+    assert rr.status_code == 200
+    run = rr.json()["run"]
+    assert run["costReported"] is False
+    assert run["costUsd"] is None and run["tokensIn"] is None and run["tokensOut"] is None
