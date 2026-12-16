@@ -60,7 +60,7 @@
     el.hidden = true;
     el.innerHTML = `<aside class="agent-sheet" role="dialog" aria-modal="true" aria-labelledby="agentSheetTitle" tabindex="-1">
       <div class="agent-sheet-head">
-        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Watches log would-notify events without sending notifications."))}" hidden>${escHtml(at("agent.shadowBadge", "Shadow watches"))}</span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Agent"))}</h2></div>
+        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Watches log would-notify events without sending notifications."))}" hidden>${escHtml(at("agent.shadowBadge", "Shadow watches"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Agent"))}</h2></div>
         <div class="agent-sheet-head-actions">
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
@@ -339,6 +339,16 @@
     if (!body) return;
     const shadowBadge = document.getElementById("agentShadowBadge");
     if (shadowBadge) shadowBadge.hidden = !(state.capabilities && state.capabilities.shadowWatches);
+    const capBadge = document.getElementById("agentCapabilityBadge");
+    if (capBadge) {
+      const planCap = state.capabilities && state.capabilities.capabilities && state.capabilities.capabilities.plan_trip;
+      const sampleOnly = !!(planCap && planCap.state === "sample_only");
+      capBadge.hidden = !sampleOnly;
+      if (sampleOnly) {
+        capBadge.textContent = at("agent.sampleOnlyBadge", "Sample presets only");
+        capBadge.title = planCap.reason || at("agent.sampleOnlyHint", "Add a model key for live planning.");
+      }
+    }
     document.querySelectorAll("#agentSheetOverlay [data-agent-tab]").forEach((b) => {
       const active = b.getAttribute("data-agent-tab") === state.tab;
       b.classList.toggle("active", active);

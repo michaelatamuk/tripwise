@@ -10,6 +10,8 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.sampleOnlyBadge": "Только примеры",
+      "agent.sampleOnlyHint": "Добавьте ключ модели для живого планирования.",
       "agent.checkBooking": "Проверить бронь",
       "agent.resetBrief": "Сбросить настройки",
       "agent.briefReset": "Бриф сброшен к значениям поездки.",
@@ -656,6 +658,8 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.sampleOnlyBadge": "דוגמאות בלבד",
+      "agent.sampleOnlyHint": "הוסיפו מפתח מודל לתכנון חי.",
       "agent.checkBooking": "בדיקת הזמנה",
       "agent.resetBrief": "איפוס לברירת מחדל",
       "agent.briefReset": "התדריך אופס לברירות המחדל של הטיול.",
@@ -1302,6 +1306,8 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.sampleOnlyBadge": "仅示例预设",
+      "agent.sampleOnlyHint": "添加模型密钥以启用实时规划。",
       "agent.checkBooking": "检查预订",
       "agent.resetBrief": "重置为默认",
       "agent.briefReset": "简报已重置为行程默认值。",

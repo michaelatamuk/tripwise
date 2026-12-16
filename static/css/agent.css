@@ -35,6 +35,8 @@ body.agent-sheet-open{overflow:hidden}
 .agent-sheet-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-soft)}
 .agent-shadow-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(233,196,106,.45);background:rgba(233,196,106,.12);color:#F2D79B;font-size:9.5px;letter-spacing:.06em;vertical-align:middle}
 .agent-shadow-badge[hidden]{display:none}
+.agent-capability-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(87,199,184,.45);background:rgba(87,199,184,.12);color:#BFE8E1;font-size:9.5px;letter-spacing:.06em;vertical-align:middle}
+.agent-capability-badge[hidden]{display:none}
 .agent-sheet-title{margin:2px 0 0;font-family:var(--heading);font-size:24px;line-height:1.1;color:#FFF9F2}
 .agent-sheet-head-actions{display:flex;gap:6px}
 .agent-icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.035);color:var(--fg);font-size:18px;cursor:pointer}

@@ -10,14 +10,14 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=190" in html
-    assert "/static/js/agent_panel.js?v=190" in html
-    assert "/static/js/offline_queue_ui.js?v=190" in html
-    assert "/static/css/style.css?v=190" in html
+    assert "/static/js/agent.js?v=191" in html
+    assert "/static/js/agent_panel.js?v=191" in html
+    assert "/static/js/offline_queue_ui.js?v=191" in html
+    assert "/static/css/style.css?v=191" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=190";' in style
+    assert '@import "agent.css?v=191";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v163" in sw
+    assert "tripwise-shell-v164" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     assert "'/static/js/offline_queue_ui.js'" in sw
@@ -50,7 +50,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
                 "agent.watchWeather", "agent.today", "agent.refresh", "agent.close",
                 "agent.saveBrief", "agent.sections", "agent.kind.watch_weather",
                 "agent.status.active", "agent.checksWhileOpen", "agent.checkNow",
-                "agent.checkIn", "agent.manualRateLimited", "agent.nextStop", "agent.alerts", "agent.briefingForDay", "agent.gettingAround", "agent.requestFailed", "agent.dismissReason", "offlineQueue.modalTitle", "offlineQueue.status.pending", "offlineQueue.replay", "agent.shadowBadge", "agent.shadowBadgeHint", "agent.pause", "agent.resume", "today.openAlert", "agent.activity", "agent.event.proposal.created", "agent.status.pending", "agent.status.stale", "agent.resetBrief", "agent.briefReset", "agent.checkBooking"):
+                "agent.checkIn", "agent.manualRateLimited", "agent.nextStop", "agent.alerts", "agent.briefingForDay", "agent.gettingAround", "agent.requestFailed", "agent.dismissReason", "offlineQueue.modalTitle", "offlineQueue.status.pending", "offlineQueue.replay", "agent.shadowBadge", "agent.shadowBadgeHint", "agent.pause", "agent.resume", "today.openAlert", "agent.activity", "agent.event.proposal.created", "agent.status.pending", "agent.status.stale", "agent.resetBrief", "agent.briefReset", "agent.checkBooking", "agent.sampleOnlyBadge"):
         assert i18n.count(f'"{key}":') == 3, f"{key} expected in ru/he/zh"
     js = _read("static/js/agent_panel.js")
     assert 'ev.key === "Escape"' in js
@@ -65,6 +65,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     assert "ArrowRight" in js and "role=\"tabpanel\"" in js and "aria-controls=\"agentSheetBody\"" in js
     assert "while_open" in js and "everySeconds: 3600" in js
     assert "agentBookingBtn" in js and "booking_mismatch" in js
+    assert "agentCapabilityBadge" in js and "sample_only" in js
     assert "agentShadowBadge" in js and "shadowWatches" in js
     assert "data-mission-toggle" in js and "agent.missionPaused" in js
     # SSE with polling fallback
