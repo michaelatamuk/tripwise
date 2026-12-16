@@ -10,14 +10,17 @@ Security/scope boundaries:
 from __future__ import annotations
 
 import os
+import time
 from typing import Any, Callable
 
 import httpx
 
-from services import clock, flight_status_service, routing_service
+from services import clock, flight_status_service, providers, routing_service
 
 ORS_DEFAULT_BASE = "https://api.openrouteservice.org"
 AVIATIONSTACK_DEFAULT_BASE = "https://api.aviationstack.com/v1"
+AMADEUS_TEST_BASE = "https://test.api.amadeus.com"
+AMADEUS_PRODUCTION_BASE = "https://api.amadeus.com"
 
 
 def _env(name: str) -> str:
@@ -34,10 +37,17 @@ def _timeout_sec() -> float:
 
 def _http_json(method: str, url: str, *, params: dict[str, Any] | None = None,
                headers: dict[str, str] | None = None, json_body: Any = None,
-               timeout: float | None = None) -> Any:
+               form_body: Any = None, timeout: float | None = None) -> Any:
     """Single HTTP boundary for provider adapters (monkeypatched in tests)."""
-    resp = httpx.request(method, url, params=params, headers=headers, json=json_body,
-                         timeout=timeout if timeout is not None else _timeout_sec())
+    kwargs: dict[str, Any] = {
+        "params": params, "headers": headers,
+        "timeout": timeout if timeout is not None else _timeout_sec(),
+    }
+    if json_body is not None:
+        kwargs["json"] = json_body
+    if form_body is not None:
+        kwargs["data"] = form_body
+    resp = httpx.request(method, url, **kwargs)
     resp.raise_for_status()
     return resp.json()
 
@@ -148,9 +158,106 @@ class AviationStackFlightStatusAdapter:
         }
 
 
+class AmadeusFlightQuoteAdapter:
+    """Live flight-price quote via Amadeus Self-Service API (flight offers search).
+
+    Env: TRIPWISE_AMADEUS_CLIENT_ID + TRIPWISE_AMADEUS_CLIENT_SECRET
+    (TRIPWISE_AMADEUS_ENV=production switches from test.api.amadeus.com to api.amadeus.com).
+    Only flight item refs are supported; hotels/cars/attractions need their own adapters.
+    """
+
+    provider = "amadeus"
+
+    def __init__(self, client_id: str, client_secret: str, *, base_url: str | None = None,
+                 http_json: Callable[..., Any] | None = None):
+        self.client_id = str(client_id or "").strip()
+        self.client_secret = str(client_secret or "").strip()
+        default_base = AMADEUS_PRODUCTION_BASE if _env("TRIPWISE_AMADEUS_ENV").lower() == "production" else AMADEUS_TEST_BASE
+        self.base_url = str(base_url or default_base).rstrip("/")
+        self._http_json = http_json or _http_json
+        self._token: str = ""
+        self._token_expires_at: float = 0.0
+
+    def _access_token(self) -> str:
+        if self._token and time.time() < self._token_expires_at:
+            return self._token
+        if not self.client_id or not self.client_secret:
+            raise providers.ProviderError("Amadeus credentials are missing", "provider_auth_failed")
+        data = self._http_json(
+            "POST", f"{self.base_url}/v1/security/oauth2/token",
+            headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+            form_body={"grant_type": "client_credentials", "client_id": self.client_id,
+                       "client_secret": self.client_secret},
+        )
+        token = str((data or {}).get("access_token") or "").strip()
+        if not token:
+            raise providers.ProviderError("Amadeus authentication failed", "provider_auth_failed")
+        try:
+            expires = int((data or {}).get("expires_in") or 1800)
+        except (TypeError, ValueError):
+            expires = 1800
+        self._token = token
+        self._token_expires_at = time.time() + max(30, expires - 60)
+        return token
+
+    def fetch_quote(self, state: dict[str, Any], item_ref: str) -> dict[str, Any]:
+        if str(item_ref or "") != "flight":
+            raise providers.ProviderError("Amadeus adapter supports flight quotes only", "unsupported_quote_area")
+        sel = state.get("selections") or {}
+        flight = sel.get("flight") or {}
+        origin = str(flight.get("from") or state.get("originCode") or "").strip().upper()
+        destination = str(flight.get("to") or state.get("destinationCode") or "").strip().upper()
+        departure = str(state.get("dateFrom") or "").strip()[:10]
+        if len(origin) != 3 or len(destination) != 3:
+            raise providers.ProviderError("Flight origin/destination airport codes are required for live quotes",
+                                          "invalid_quote_request")
+        if len(departure) != 10:
+            raise providers.ProviderError("Trip start date is required for live flight quotes", "invalid_quote_request")
+        try:
+            adults = max(1, int((state.get("travelers") or {}).get("adults") or 1))
+        except (TypeError, ValueError):
+            adults = 1
+        token = self._access_token()
+        data = self._http_json(
+            "GET", f"{self.base_url}/v2/shopping/flight-offers",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            params={"originLocationCode": origin, "destinationLocationCode": destination,
+                    "departureDate": departure, "adults": adults,
+                    "currencyCode": str(state.get("currency") or "USD")[:3].upper(), "max": 1},
+        )
+        offers = (data or {}).get("data") or []
+        if not offers:
+            raise providers.ProviderError("Amadeus returned no flight offers", "no_quote_available")
+        price_obj = (offers[0] or {}).get("price") or {}
+        raw_price = price_obj.get("grandTotal") if price_obj.get("grandTotal") is not None else price_obj.get("total")
+        try:
+            price = float(raw_price)
+        except (TypeError, ValueError) as exc:
+            raise providers.ProviderError("Amadeus returned an invalid price", "invalid_quote") from exc
+        if price < 0:
+            raise providers.ProviderError("Amadeus returned an invalid price", "invalid_quote")
+        currency = str(price_obj.get("currency") or state.get("currency") or "USD").strip().upper()[:8] or "USD"
+        return {
+            "provider": self.provider,
+            "sourceType": "live",
+            "price": round(price, 2),
+            "currency": currency,
+            "deepLink": None,
+            "note": f"Amadeus flight offer {origin}->{destination} {departure}",
+        }
+
+
 def register_configured_live_adapters() -> dict[str, Any]:
     """Register real adapters only when their env keys are configured (idempotent)."""
-    registered: dict[str, Any] = {"routing": [], "flightStatus": []}
+    registered: dict[str, Any] = {"quotes": [], "routing": [], "flightStatus": []}
+    flight_quote_configured = any(
+        p.get("area") == "flights" and p.get("configured") for p in providers.list_providers()
+    )
+    amadeus_id = _env("TRIPWISE_AMADEUS_CLIENT_ID")
+    amadeus_secret = _env("TRIPWISE_AMADEUS_CLIENT_SECRET")
+    if amadeus_id and amadeus_secret and not flight_quote_configured:
+        providers.register_adapter("flights", AmadeusFlightQuoteAdapter(amadeus_id, amadeus_secret))
+        registered["quotes"].append("amadeus")
     ors_key = _env("TRIPWISE_ORS_API_KEY")
     if ors_key and "openrouteservice" not in routing_service.list_adapters():
         routing_service.register_adapter(OpenRouteServiceRoutingAdapter(ors_key))

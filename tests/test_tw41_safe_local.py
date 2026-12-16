@@ -26,8 +26,11 @@ def env(tmp_path, monkeypatch):
     monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
     monkeypatch.delenv("RENDER", raising=False)
     for key in ("TRIPWISE_MAP_TILE_PROVIDER", "TRIPWISE_MAP_TILE_LICENSE",
+                "TRIPWISE_MAP_TILE_URL_TEMPLATE", "TRIPWISE_MAP_TILE_API_KEY",
+                "TRIPWISE_MAP_TILE_MAX_TILES", "TRIPWISE_MAP_TILE_ATTRIBUTION",
                 "TRIPWISE_ORS_API_KEY", "TRIPWISE_AVIATIONSTACK_API_KEY",
-                "TRIPWISE_LIVE_PROVIDER_TIMEOUT_SEC",
+                "TRIPWISE_AMADEUS_CLIENT_ID", "TRIPWISE_AMADEUS_CLIENT_SECRET",
+                "TRIPWISE_AMADEUS_ENV", "TRIPWISE_LIVE_PROVIDER_TIMEOUT_SEC",
                 "OPENJIUWEN_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     providers.clear_adapters()
@@ -369,7 +372,7 @@ def test_concrete_live_adapters_are_opt_in_fixed_host_and_key_safe(env, monkeypa
     import json as _json
     routing_service.clear_adapters()
     flight_status_service.clear_live_adapters()
-    assert live_providers.register_configured_live_adapters() == {"routing": [], "flightStatus": []}
+    assert live_providers.register_configured_live_adapters() == {"quotes": [], "routing": [], "flightStatus": []}
     assert routing_service.list_adapters() == [] and flight_status_service.list_live_adapters() == []
 
     calls = []
@@ -418,7 +421,7 @@ def test_concrete_live_adapters_are_opt_in_fixed_host_and_key_safe(env, monkeypa
     monkeypatch.setenv("TRIPWISE_ORS_API_KEY", "env-ors")
     monkeypatch.setenv("TRIPWISE_AVIATIONSTACK_API_KEY", "env-av")
     reg = live_providers.register_configured_live_adapters()
-    assert reg == {"routing": ["openrouteservice"], "flightStatus": ["aviationstack"]}
+    assert reg == {"quotes": [], "routing": ["openrouteservice"], "flightStatus": ["aviationstack"]}
     live_providers.register_configured_live_adapters()  # idempotent
     assert routing_service.list_adapters() == ["openrouteservice"]
     assert flight_status_service.list_live_adapters() == ["aviationstack"]
@@ -426,6 +429,58 @@ def test_concrete_live_adapters_are_opt_in_fixed_host_and_key_safe(env, monkeypa
     assert caps["liveData"]["routing"] is True and caps["liveData"]["flightStatus"] is True
     blob = _json.dumps(caps)
     assert "env-ors" not in blob and "env-av" not in blob
+
+
+def test_amadeus_flight_quote_adapter_is_opt_in_cached_and_honest(env, monkeypatch):
+    calls = []
+
+    def fake_http(method, url, **kw):
+        calls.append((method, url, kw))
+        if url.endswith("/v1/security/oauth2/token"):
+            assert kw["form_body"]["grant_type"] == "client_credentials"
+            assert kw["form_body"]["client_id"] == "cid"
+            assert kw["form_body"]["client_secret"] == "csecret"
+            return {"access_token": "tok-123", "expires_in": 1799}
+        if url.endswith("/v2/shopping/flight-offers"):
+            assert kw["headers"]["Authorization"] == "Bearer tok-123"
+            assert kw["params"]["originLocationCode"] == "CDG"
+            assert kw["params"]["destinationLocationCode"] == "BCN"
+            assert kw["params"]["departureDate"] == "2027-06-12"
+            assert kw["params"]["adults"] == 2 and kw["params"]["max"] == 1
+            return {"data": [{"price": {"grandTotal": "512.40", "currency": "EUR"}}]}
+        raise AssertionError(f"unexpected provider URL {url}")
+
+    tid = _trip("t41_amadeus")
+    state = store.get_trip_state(tid)
+    adapter = live_providers.AmadeusFlightQuoteAdapter("cid", "csecret", http_json=fake_http)
+    q1 = adapter.fetch_quote(state, "flight")
+    assert q1["provider"] == "amadeus" and q1["sourceType"] == "live"
+    assert q1["price"] == 512.4 and q1["currency"] == "EUR"
+    q2 = adapter.fetch_quote(state, "flight")
+    assert q2["price"] == 512.4 and len(calls) == 3  # token cached across quote calls
+    with pytest.raises(providers.ProviderError) as exc:
+        adapter.fetch_quote(state, "hotel")
+    assert exc.value.code == "unsupported_quote_area"
+
+    providers.clear_adapters()
+    monkeypatch.setenv("TRIPWISE_AMADEUS_CLIENT_ID", "cid")
+    monkeypatch.setenv("TRIPWISE_AMADEUS_CLIENT_SECRET", "csecret")
+    monkeypatch.setattr(live_providers, "_http_json", fake_http)
+    reg = live_providers.register_configured_live_adapters()
+    assert reg["quotes"] == ["amadeus"]
+    from main import app
+    with TestClient(app) as client:
+        r = client.post(f"/api/trips/{tid}/quotes/refresh", json={"itemRefs": ["flight"]})
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["refreshed"] == 1 and data["errors"] == []
+        live_quotes = [q for q in data["quotes"] if q["itemRef"] == "flight"]
+        assert live_quotes and live_quotes[-1]["provider"] == "amadeus"
+        assert live_quotes[-1]["price"] == 512.4 and live_quotes[-1]["sourceType"] == "live"
+    caps = provider_hub.get_capabilities()
+    assert caps["liveData"]["quotes"] is True
+    blob = json.dumps(caps)
+    assert "csecret" not in blob and "tok-123" not in blob
 
 
 def test_tw41_ui_hooks_and_i18n_present():

@@ -94,6 +94,13 @@ explicit approval and undo.
     `on_time`, `delayed` keeps provider delay (default 30 if missing),
     `cancelled` maps to `cancelled`. Fixed host:
     `https://api.aviationstack.com/v1`.
+  - `TRIPWISE_AMADEUS_CLIENT_ID` + `TRIPWISE_AMADEUS_CLIENT_SECRET` →
+    Amadeus Self-Service flight offers search for `flight` quote refs
+    (`originLocationCode`/`destinationLocationCode` from the selected flight or
+    `originCode`/`destinationCode`, trip start date, adults, currency). OAuth
+    token is cached in memory until shortly before expiry. Test host by default,
+    `TRIPWISE_AMADEUS_ENV=production` switches to `https://api.amadeus.com`.
+    Hotels/cars/attractions remain on separate/quote adapters.
   - `TRIPWISE_LIVE_PROVIDER_TIMEOUT_SEC` (default 10, clamped 1–30).
   - Adapter hosts are fixed constants (callers cannot supply URLs); env keys are
     sent only to the provider and are never exposed in capabilities/evidence.
