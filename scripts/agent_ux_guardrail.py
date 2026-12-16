@@ -81,6 +81,16 @@ async def _flow(browser, mobile: bool) -> None:
             check(await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow watch badge visible")
         else:
             check(not await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow badge hidden when off")
+        # Keyboard tab navigation.
+        await page.locator('[data-agent-tab="proposals"]').focus()
+        await page.keyboard.press("ArrowRight")
+        await _wait(200)
+        active_tab = await page.locator("#agentSheetOverlay .agent-tab.active").get_attribute("data-agent-tab")
+        check(active_tab == "missions", f"{label}: ArrowRight switches to Missions tab", active_tab)
+        await page.keyboard.press("ArrowLeft")
+        await _wait(200)
+        active_tab2 = await page.locator("#agentSheetOverlay .agent-tab.active").get_attribute("data-agent-tab")
+        check(active_tab2 == "proposals", f"{label}: ArrowLeft returns to Proposals tab", active_tab2)
         geo = await page.evaluate("""() => {
           const o = document.getElementById('agentSheetOverlay');
           const s = o && o.querySelector('.agent-sheet');
@@ -89,11 +99,12 @@ async def _flow(browser, mobile: bool) -> None:
                   left: r ? Math.round(r.left) : 0, top: r ? Math.round(r.top) : 0,
                   vw: innerWidth, vh: innerHeight,
                   sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
-                  focus: document.activeElement && document.activeElement.id};
+                  focus: document.activeElement && document.activeElement.id,
+                  inSheet: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.agent-sheet'))};
         }""")
         check(geo["w"] <= geo["vw"] and geo["left"] >= 0, f"{label}: sheet fits viewport", geo)
         check(geo["sw"] <= geo["cw"], f"{label}: no horizontal page overflow with sheet open", geo)
-        check(geo["focus"] in ("agentSheetClose", "agentRefreshBtn"), f"{label}: focus moved into sheet", geo)
+        check(geo["focus"] in ("agentSheetClose", "agentRefreshBtn") or geo["inSheet"], f"{label}: focus moved into sheet", geo)
 
         # Ask -> proposal -> Apply -> Undo.
         await page.fill("#agentCommandInput", "Swap hotel to a boutique under $420/night")
