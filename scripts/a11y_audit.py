@@ -79,6 +79,20 @@ def main(argv=None):
         pg.wait_for_function("S._richDemo === true && S.phase === 9", timeout=20000)
         pg.wait_for_timeout(900)
         audit("demo-overview")
+        # TW 4.0 Agent sheet surfaces (when the agent is enabled on this server).
+        if pg.locator("#agentOpenBtn").count():
+            pg.locator("#agentOpenBtn").click()
+            pg.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
+            pg.wait_for_timeout(500)
+            audit("agent-sheet-proposals")
+            pg.locator('[data-agent-tab="missions"]').click()
+            pg.wait_for_timeout(350)
+            audit("agent-sheet-missions")
+            pg.locator('[data-agent-tab="brief"]').click()
+            pg.wait_for_timeout(350)
+            audit("agent-sheet-brief")
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(300)
         # Plan stage with side rail of 6 section tabs
         pg.evaluate("setPhase(3)")
         pg.wait_for_timeout(500)
@@ -165,6 +179,13 @@ def main(argv=None):
         pg.set_viewport_size({"width": 390, "height": 844})
         pg.wait_for_timeout(500)
         audit("mobile-390-manage")
+        if pg.locator("#agentOpenBtn").count():
+            pg.locator("#agentOpenBtn").click()
+            pg.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
+            pg.wait_for_timeout(450)
+            audit("mobile-390-agent-sheet")
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(250)
         browser.close()
     # Cleanup any server trips created by the audit itself.
     after = _server_trip_ids(base)
