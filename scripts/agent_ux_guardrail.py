@@ -10,6 +10,8 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
+from pathlib import Path
 
 from playwright.async_api import async_playwright
 
@@ -241,6 +243,53 @@ async def _rtl_flow(browser, mobile: bool) -> None:
         await ctx.close()
 
 
+async def _offline_pack_flow(browser) -> None:
+    label = "offline-pack"
+    ctx = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = await ctx.new_page()
+    try:
+        await _open_rich_demo(page)
+        html = await page.evaluate("""async () => {
+          const r = await fetch('/api/trips/' + encodeURIComponent(S._serverTripId) + '/offline-pack',
+            {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+          return await r.text();
+        }""")
+        check("Trip wallet" in html and "Privacy:" in html and "<script src=" not in html.lower(),
+              f"{label}: generated self-contained pack with wallet")
+    except Exception as exc:  # noqa: BLE001
+        FAILURES.append(f"{label}: generation failed: {type(exc).__name__}: {exc}")
+        await ctx.close()
+        return
+    await ctx.close()
+    path = Path(tempfile.mktemp(prefix="tripwise-offline-", suffix=".html"))
+    path.write_text(html, encoding="utf-8")
+    reqs: list[str] = []
+    errors: list[str] = []
+    octx = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    await octx.set_offline(True)
+    opage = await octx.new_page()
+    opage.on("request", lambda r: reqs.append(r.url))
+    opage.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        await opage.goto(path.as_uri(), wait_until="domcontentloaded")
+        await _wait(500)
+        body = await opage.locator("body").inner_text()
+        check("Trip wallet" in body and "Privacy:" in body, f"{label}: opens offline with wallet/privacy")
+        ext = [u for u in reqs if u.startswith("http://") or u.startswith("https://")]
+        check(not ext, f"{label}: no external requests while offline", ext[:3])
+        geo = await opage.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
+        check(geo["sw"] <= geo["cw"], f"{label}: no horizontal overflow on 390px", geo)
+        check(not errors, f"{label}: no page errors", errors[:3])
+    except Exception as exc:  # noqa: BLE001
+        FAILURES.append(f"{label}: offline open failed: {type(exc).__name__}: {exc}")
+    finally:
+        await octx.close()
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+
 async def main() -> int:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -249,6 +298,7 @@ async def main() -> int:
             await _flow(browser, mobile=True)
             await _rtl_flow(browser, mobile=False)
             await _rtl_flow(browser, mobile=True)
+            await _offline_pack_flow(browser)
         finally:
             await browser.close()
     print(f"Agent UX guardrail: {len(NOTES)} checks passed, {len(FAILURES)} failure(s)")
