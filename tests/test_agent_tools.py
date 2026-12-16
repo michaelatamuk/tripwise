@@ -47,6 +47,22 @@ def test_catalog_is_read_only_and_validates_args(env):
         catalog.call_tool("missing-trip", "get_trip", {})
 
 
+def test_all_read_tools_never_mutate_trip_or_proposals(env, monkeypatch):
+    import json
+    tid = _sample_trip("t_tools_no_mutate")
+    monkeypatch.setattr(watch_service, "get_live_forecast", lambda trip_id, force=False: {
+        "status": "unavailable", "reason": "no_coordinates", "days": [], "summary": "unavailable",
+    })
+    before = json.dumps(store.get_trip_state(tid), sort_keys=True)
+    for name in sorted(t["name"] for t in catalog.list_tools()):
+        args = {"dayIndex": 0} if name == "get_routing" else {}
+        res = catalog.call_tool(tid, name, args)
+        assert "available" in res
+    after = json.dumps(store.get_trip_state(tid), sort_keys=True)
+    assert after == before
+    assert proposal_service.list_proposals(tid) == []
+
+
 def test_get_bookings_redacts_payment_data(env):
     import json
     tid = _sample_trip("t_tools_redact")
