@@ -65,8 +65,8 @@ function renderStepper(){
   const reachable=Math.max(S.maxPhase||0,S.phase);
   const activeStage=S.phase<=2?"brief":(S.phase<=8?"plan":"trip");
   const stageDefs=[
-    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip details"), short:t("stage.short.brief","Details"), target:0, can:true},
-    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Choose options"), short:t("stage.short.plan","Options"), target:3, can:reachable>=3||!!S.itinerary},
+    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip setup"), short:t("stage.short.brief","Details"), target:0, can:true},
+    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Trip options"), short:t("stage.short.plan","Options"), target:3, can:reachable>=3||!!S.itinerary},
     {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), short:t("stage.short.trip","Your trip"), target:9, can:reachable>=9||!!S.itinerary},
   ];
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
@@ -144,10 +144,10 @@ function renderUnifiedNav(){
     ? `<button type="button" id="navYourTrip" class="${tripCls}" data-trip-step="9" onclick="setPhase(9)">${tripInner}</button>`
     : `<div id="navYourTrip" class="${tripCls}" data-trip-step="9"${tripActive?' aria-current="step"':""}>${tripInner}</div>`;
   return `<div class="plan-subtabs unified-nav" id="unifiedNav" data-testid="unified-nav" role="navigation" aria-label="${esc(t("wizard.nav","Trip planner steps"))}">
-    <div class="nav-topic" id="navTopicBrief"><span>${esc(t("stage.brief","Trip details"))}</span></div>
-    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.brief","Trip details"))}">${briefItems}</div>
-    <div class="nav-topic" id="navTopicPlan"><span>${esc(t("stage.plan","Choose options"))}</span></div>
-    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.plan","Choose options"))}">${planItems}</div>
+    <div class="nav-topic" id="navTopicBrief"><span>${esc(t("stage.brief","Trip setup"))}</span></div>
+    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.brief","Trip setup"))}">${briefItems}</div>
+    <div class="nav-topic" id="navTopicPlan"><span>${esc(t("stage.plan","Trip options"))}</span></div>
+    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.plan","Trip options"))}">${planItems}</div>
     <div class="nav-trip-wrap">${tripItem}</div>
   </div>`;
 }
@@ -169,7 +169,7 @@ function renderBriefSubtabs(){
     const inner=`<span class="plan-subtab-icon">${icon(done?"check":d.icon)}</span><span class="plan-subtab-label">${esc(d.label)}</span>`;
     return canGo?`<button type="button" id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs} onclick="setPhase(${i})">${inner}</button>`:`<div id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs}>${inner}</div>`;
   }).join("");
-  return `<div class="plan-subtabs brief-subtabs" id="briefSubtabs" data-testid="brief-subtabs" role="group" aria-label="${esc(t("stage.brief","Trip details"))}" tabindex="0">${items}</div>`;
+  return `<div class="plan-subtabs brief-subtabs" id="briefSubtabs" data-testid="brief-subtabs" role="group" aria-label="${esc(t("stage.brief","Trip setup"))}" tabindex="0">${items}</div>`;
 }
 function renderPlanSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
@@ -194,7 +194,7 @@ function renderPlanSubtabs(){
     const inner=`<span class="plan-subtab-icon">${icon(done?"check":p.icon)}</span><span class="plan-subtab-label">${esc(t("phase."+p.id,p.label))}</span>`;
     return canGo?`<button type="button" id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs} onclick="setPhase(${idx})">${inner}</button>`:`<div id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs}>${inner}</div>`;
   }).join("");
-  return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Choose options"))}" tabindex="0">${items}</div>`;
+  return `<div class="plan-subtabs" id="planSubtabs" data-testid="plan-subtabs" role="group" aria-label="${esc(t("stage.plan","Trip options"))}" tabindex="0">${items}</div>`;
 }
 function _centerPlanSubtab(){
   document.querySelectorAll(".plan-subtabs").forEach(sc=>{

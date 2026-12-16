@@ -197,7 +197,12 @@ explicit approval and undo.
   teal; destination cards and Cost breakdown show no guessed flight/hotel
   prices before options are compared; money/date strings contain no invisible
   bidi control characters outside Hebrew RTL (and use plain ≈ wording instead
-  of ~)
+  of ~). Right-rail naming/behaviour: **Your choices** holds trip facts only;
+  **Budget & costs** holds only numbers: Total budget, confirmed previous-step
+  rows and a golden-highlighted pending row for the current-step selection; the
+  progress bar appears only when something is confirmed; no "Budget math",
+  "confirmed so far", "unpriced costs" or "Press Next…" explanations. Left
+  sections are renamed **Trip setup** and **Trip options**.
   instead of filled orange so Next/Save remains the only primary; desktop
   center content top-aligns with the left menu and right rail (no top gap).
   The Who & from where step orders Departing From first, then Adults/Children

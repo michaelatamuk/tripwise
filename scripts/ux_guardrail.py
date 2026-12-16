@@ -178,8 +178,8 @@ def run_desktop_flow(browser):
     }""")
     ut = unified["text"].lower()
     check(unified["brief"] and unified["plan"] and unified["trip"] and not unified["stepperVisible"] and unified["noNums"] and
-          all(k in ut for k in ("trip details", "who & from where", "dates & budget", "preferences",
-                                "choose options", "destinations", "flights", "hotels", "car rental",
+          all(k in ut for k in ("trip setup", "who & from where", "dates & budget", "preferences",
+                                "trip options", "destinations", "flights", "hotels", "car rental",
                                 "attractions", "itinerary", "your trip")),
           "desktop planning uses one clean unified left menu (no numbers) with topics and sub-options (no duplicate top stepper)", unified)
     rail0 = page.evaluate("""() => {
@@ -321,15 +321,19 @@ def run_desktop_flow(browser):
     check(sel_check.get("ts") == 0 and sel_check.get("s") == 0, "TripStore records destination selection and mirrors legacy state", sel_check)
     check(page.locator("#app .card.selectable.selected .badge").count() == 1, "selected destination shows Selected badge")
     rail_selected = page.locator("#tripDraftRail").inner_text()
-    check("destination picked" in rail_selected.lower() and "estimated flights" not in rail_selected.lower() and
-          "estimated hotel" not in rail_selected.lower() and "≈" not in rail_selected and "\u2066" not in rail_selected,
-          "destination step shows no guessed flight/hotel prices before options are compared", rail_selected)
+    rsel = rail_selected.lower()
+    check("your choices" in rsel and "budget & costs" in rsel and "total budget" in rsel and "$2,000" in rsel and
+          all(x not in rsel for x in ("confirmed", "estimated flights", "estimated hotel", "unpriced", "press next", "budget math", "per person")) and
+          "≈" not in rail_selected and "\u2066" not in rail_selected,
+          "destination step shows only Total budget (no guessed prices, per-person math or extra explanations)", rail_selected)
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
     page.wait_for_timeout(300)
     rail_flights = page.locator("#tripDraftRail").inner_text()
-    check("pick a flight" in rail_flights.lower() and "estimated flights" not in rail_flights.lower(),
-          "flight step states the next choice clearly without guessed prices", rail_flights)
+    rfl = rail_flights.lower()
+    check("budget & costs" in rfl and "total budget" in rfl and "$2,000" in rfl and
+          all(x not in rfl for x in ("confirmed", "pick a flight", "unpriced", "press next", "budget math", "per person")),
+          "flight step before selection shows only Total budget — no guessed prices or extra explanations", rail_flights)
     check(page.locator("#tripDraftRail [data-testid=rail-assistant-log]").is_visible(),
           "right rail keeps an Assistant activity log visible on destination/flight steps")
     page.evaluate("S.agentEventLog.push({icon:'plane',text:'Picked Vueling Airlines for Flights',time:'12:00',type:'tool'}); render();")
@@ -350,8 +354,15 @@ def run_desktop_flow(browser):
     select_first_card(page)
     page.wait_for_timeout(300)
     rail_flight_picked = page.locator("#tripDraftRail").inner_text()
-    check("compare hotels" in rail_flight_picked.lower() and "unpriced" in rail_flight_picked.lower(),
-          "rail moves to the hotel hint right after a flight is picked", rail_flight_picked)
+    rfp = rail_flight_picked.lower()
+    pending_ui = page.evaluate("""() => {
+      const p=document.querySelector('#tripDraftRail .rail-break-row.is-pending');
+      return {text:p?p.innerText.replace(/\\n/g,' | '):'', color:p?getComputedStyle(p).borderColor:'',
+              bars:document.querySelectorAll('#tripDraftRail [role=progressbar]').length};
+    }""")
+    check("flights" in pending_ui["text"].lower() and "$" in pending_ui["text"] and pending_ui["bars"] == 0 and
+          all(x not in rfp for x in ("confirmed", "this step", "not confirmed", "press next", "unpriced", "compare hotels")),
+          "selected flight is highlighted as a special-color pending row, without explanations or a filled bar", (rail_flight_picked, pending_ui))
     page.locator("#railAssistantChip").click()
     page.wait_for_timeout(300)
     assist_flights = page.evaluate("""() => { const r=document.getElementById('tripAssistantRail'); return {text:r?r.innerText:'', composer:!!r?.querySelector('.pa-card'), stepLog:(S._assistantStepLog||[]).length}; }""")
@@ -363,10 +374,23 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(250)
     click_primary(page, "Find Hotels")
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
-    page.wait_for_timeout(1600)
+    page.wait_for_timeout(300)
+    rail_hotels = page.locator("#tripDraftRail").inner_text()
+    rh = rail_hotels.lower()
+    bar_after = page.evaluate("document.querySelector('#tripDraftRail [role=progressbar]')?.getAttribute('aria-valuenow')")
+    check("flights" in rh and "confirmed" not in rh and "this step" not in rh and bar_after not in (None, "0", ""),
+          "after pressing Next the flight becomes a normal cost row and the budget bar reflects it", (rail_hotels, bar_after))
+    page.wait_for_timeout(1300)
     assert_no_overflow(page, "hotels")
     shot(page, "desktop_04_hotels")
     select_first_card(page)
+    page.wait_for_timeout(250)
+    hotel_pending = page.evaluate("""() => {
+      const p=document.querySelector('#tripDraftRail .rail-break-row.is-pending');
+      return {text:p?p.innerText.replace(/\\n/g,' | '):'', normal:[...document.querySelectorAll('#tripDraftRail .rail-break-row:not(.is-pending)')].map(r=>r.innerText.replace(/\\n/g,' '))};
+    }""")
+    check("hotels" in hotel_pending["text"].lower() and any("flights" in x.lower() for x in hotel_pending["normal"]),
+          "selected hotel is highlighted as pending while confirmed flight stays a normal row", hotel_pending)
     click_primary(page, "Find Car Rentals")
     page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
     page.wait_for_timeout(1200)
@@ -409,8 +433,8 @@ def run_desktop_flow(browser):
       };
     }""")
     t8 = rail8["text"].lower()
-    check("trip summary" in t8 and "cost breakdown" in t8 and "day 1 preview" in t8 and "first stop" in t8 and "forecast" in t8 and "everything fits" in t8,
-          "itinerary right rail shows trip summary, cost breakdown, Day 1 preview (First stop, forecast) and checks", rail8)
+    check("your choices" in t8 and "budget & costs" in t8 and "day 1 preview" in t8 and "first stop" in t8 and "forecast" in t8 and "everything fits" in t8,
+          "itinerary right rail shows Your choices, Budget & costs, Day 1 preview (First stop, forecast) and checks", rail8)
     check(rail8["hasRoute"] and rail8["hasMeter"] and not rail8["overflow"] and rail8["width"] >= 280,
           "itinerary rail owns route facts + budget meter and stays within the right column", rail8)
     check(page.locator('[data-testid="planning-assistant"]').count() == 0,

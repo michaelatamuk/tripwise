@@ -59,32 +59,17 @@
     }
     const itineraryReady = !!(res.itinerary && Array.isArray(res.itinerary.days) && res.itinerary.days.length);
     const cats = [
-      { key: "flights", label: T("rail.flights", "Flights"), priced: sel.flight != null || skipped(res, "flights"), amount: Number(b.flights || 0) },
-      { key: "hotels", label: T("rail.hotels", "Hotels"), priced: sel.hotel != null || skipped(res, "hotels"), amount: Number(b.hotels || 0) },
-      { key: "car", label: T("rail.car", "Car"), priced: sel.car != null || skipped(res, "car"), amount: Number(b.car || 0) },
-      { key: "attractions", label: T("rail.attractions", "Attractions"), priced: skipped(res, "attractions") || (Array.isArray(sel.attractions) && sel.attractions.length > 0), amount: Number(b.attractions || 0) },
-      { key: "onsite", label: T("rail.onsite", "Food & local"), priced: itineraryReady, amount: Number(b.onSite || 0) },
+      { key: "flights", stepPhase: 4, label: T("rail.flights", "Flights"), priced: sel.flight != null || skipped(res, "flights"), amount: Number(b.flights || 0) },
+      { key: "hotels", stepPhase: 5, label: T("rail.hotels", "Hotels"), priced: sel.hotel != null || skipped(res, "hotels"), amount: Number(b.hotels || 0) },
+      { key: "car", stepPhase: 6, label: T("rail.car", "Car"), priced: sel.car != null || skipped(res, "car"), amount: Number(b.car || 0) },
+      { key: "attractions", stepPhase: 7, label: T("rail.attractions", "Attractions"), priced: skipped(res, "attractions") || (Array.isArray(sel.attractions) && sel.attractions.length > 0), amount: Number(b.attractions || 0) },
+      { key: "onsite", stepPhase: 8, label: T("rail.onsite", "Food & local"), priced: itineraryReady, amount: Number(b.onSite || 0) },
     ];
     const priced = cats.filter((c) => c.priced);
     const unpriced = cats.filter((c) => !c.priced);
     const planned = priced.reduce((sum, c) => sum + Number(c.amount || 0), 0);
     const totalBudget = Number((inp.budget && inp.budget.total) || 0);
     return { inp, sel, res, sk: (res && res.skipped) || {}, b, cats, priced, unpriced, planned, totalBudget, itineraryReady };
-  }
-
-  function targetMath(m) {
-    const total = m.totalBudget;
-    const travelers = Math.max(1, Number(m.b.travelers || 1));
-    const days = Math.max(1, Number(m.b.days || 1));
-    if (!(total > 0)) return `<div class="rail-card" data-testid="rail-budget-target"><div class="rail-card-title">${_e(T("rail.budgetMath", "Budget math"))}</div><div class="rail-muted">${_e(T("rail.checkBudget", "Set a trip budget."))}</div></div>`;
-    const perPerson = total / travelers;
-    const perDay = total / (travelers * days);
-    return `<div class="rail-card" data-testid="rail-budget-target">
-      <div class="rail-card-title">${_e(T("rail.budgetMath", "Budget math"))}</div>
-      <div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.perPerson", "per person"))}</span><strong>${_e(money(perPerson))}</strong></div>
-      <div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.perDay", "per person / day"))}</span><strong>${_e(money(perDay))}</strong></div>
-      <div class="rail-muted">${_e(T("rail.targetNote", `Target for ${days} day${days === 1 ? "" : "s"} · ${travelers} traveler${travelers === 1 ? "" : "s"}`).replace("{days}", String(days)).replace("{travelers}", String(travelers)))}</div>
-    </div>`;
   }
 
   function tripFactsCard(m) {
@@ -110,36 +95,28 @@
         const d = days(b.dateFrom, b.dateTo);
         rows.push(`<div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.dates", "Dates"))}</span><span>${_e(fmtDate(b.dateFrom) + " – " + fmtDate(b.dateTo))}${n > 0 ? `<br><span class="rail-muted">${_e(plural(n, "night") + " · " + plural(d, "day"))}</span>` : ""}</span></div>`);
       }
-      if (m.totalBudget > 0) {
-        rows.push(`<div class="rail-frame-row"><span class="rail-muted">${_e(T("budget.howMuch", "Budget"))}</span><strong>${_e(money(m.totalBudget))}</strong></div>`);
-        const spent = Number(m.b.total || 0);
-        const pct = Math.min(100, Math.max(0, Math.round(spent / m.totalBudget * 100)));
-        rows.push(`<div class="rail-facts-meter"><div class="rail-facts-track" role="progressbar" aria-label="${_e(T("a11y.budgetUsed", "Trip budget used"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct}%"><div class="rail-facts-fill" style="width:${pct}%;background:${spent > m.totalBudget ? "var(--danger)" : spent / m.totalBudget > 0.85 ? "var(--gold)" : "var(--accent2)"}"></div></div></div>`);
-      }
     }
     if (!rows.length) return "";
-    return `<div class="rail-card rail-facts" data-testid="rail-trip-facts"><div class="rail-card-title">${_e(T("rail.tripSummary", "Trip summary"))}</div>${rows.join("")}</div>`;
+    return `<div class="rail-card rail-facts" data-testid="rail-trip-facts"><div class="rail-card-title">${_e(T("rail.tripSummary", "Your choices"))}</div>${rows.join("")}</div>`;
   }
 
   function budgetCard(m) {
-    // Only real option picks are priced. Before flights/hotels are compared
-    // there are no guessed dollar amounts here — just a calm next-step hint.
-    const priced = m.cats.filter((c) => c.priced);
-    const rows = priced.map((c) => `<div class="rail-break-row"><span>${_e(c.label)}</span><span>${_e(money(c.amount))}</span></div>`).join("");
-    const nUnpriced = m.unpriced.length;
-    const unpricedFallback = `${nUnpriced} unpriced cost${nUnpriced === 1 ? "" : "s"}`;
-    const unpriced = nUnpriced ? `<div class="rail-budget-status is-partial">${_e(T("rail.unpriced", unpricedFallback).replace("{n}", String(nUnpriced)))}</div>` : "";
-    if (!priced.length) {
-      const hint = currentPhaseCard() || T("rail.costsLater", "Costs will appear here as you choose options.");
-      return `<div class="rail-card rail-budget" data-testid="rail-budget">
-        <div class="rail-card-title">${_e(T("rail.costBreakdown", "Cost breakdown"))}</div>
-        <div class="rail-muted">${_e(hint)}</div>
-      </div>`;
-    }
-    const nextHint = currentPhaseCard();
+    const phase = Number(S.phase || 0);
+    const pricedCats = m.cats.filter((c) => c.priced);
+    // Confirmed = chosen on previous steps; pending = chosen on the current step.
+    const approvedCats = pricedCats.filter((c) => c.key === "onsite" ? phase >= 8 : phase > c.stepPhase).filter((c) => Number(c.amount || 0) > 0);
+    const pendingCats = pricedCats.filter((c) => c.key !== "onsite" && phase === c.stepPhase).filter((c) => Number(c.amount || 0) > 0);
+    const approvedTotal = approvedCats.reduce((n, c) => n + Number(c.amount || 0), 0);
+    const totalBudget = Number(m.totalBudget || 0);
+    const pct = totalBudget > 0 ? Math.min(100, Math.max(0, Math.round(approvedTotal / totalBudget * 100))) : 0;
+    const rowHtml = (c, pending) => `<div class="rail-break-row${pending ? " is-pending" : ""}"${pending ? ' data-pending="true"' : ""}><span>${_e(c.label)}</span><span>${_e(money(c.amount))}</span></div>`;
+    const approvedRows = approvedCats.map((c) => rowHtml(c, false)).join("");
+    const pendingRows = pendingCats.map((c) => rowHtml(c, true)).join("");
     return `<div class="rail-card rail-budget" data-testid="rail-budget">
-      <div class="rail-card-title">${_e(T("rail.costBreakdown", "Cost breakdown"))}</div>
-      ${rows}${unpriced}${nextHint ? `<div class="rail-budget-status">${_e(nextHint)}</div>` : ""}
+      <div class="rail-card-title">${_e(T("rail.costBreakdown", "Budget & costs"))}</div>
+      <div class="rail-frame-row rail-budget-total"><span class="rail-muted">${_e(T("rail.totalBudget", "Total budget"))}</span><strong>${_e(totalBudget > 0 ? money(totalBudget) : "—")}</strong></div>
+      ${approvedTotal > 0 ? `<div class="rail-facts-meter"><div class="rail-facts-track" role="progressbar" aria-label="${_e(T("a11y.budgetUsed", "Trip budget used"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct}%"><div class="rail-facts-fill" style="width:${pct}%;background:${approvedTotal > totalBudget ? "var(--danger)" : approvedTotal / totalBudget > 0.85 ? "var(--gold)" : "var(--accent2)"}"></div></div></div>` : ""}
+      ${approvedRows}${pendingRows}
     </div>`;
   }
 
@@ -190,7 +167,7 @@
     // Phase 1 is Dates & budget itself: do not calculate budget math from
     // values the user is still editing.
     if (phase === 1) return tripFactsCard(m);
-    return tripFactsCard(m) + targetMath(m) + checksHtml(m);
+    return tripFactsCard(m) + budgetCard(m) + checksHtml(m);
   }
 
   function ledgerHtml() {
@@ -198,40 +175,6 @@
     return tripFactsCard(m) + budgetCard(m) + checksHtml(m);
   }
 
-  function currentPhaseCard() {
-    // Reflect the actual selection immediately so a pick never leaves a stale
-    // "Pick one destination..." hint behind.
-    const phase = Number(S.phase || 0);
-    const m = budgetModel();
-    const sel = m.sel || {};
-    const sk = (m.res && m.res.skipped) || {};
-    if (phase === 3) {
-      return sel.destination != null
-        ? T("rail.stepDestPicked", "Destination picked. Press Next to compare flights — estimates only until you choose.")
-        : T("rail.stepDest", "Pick one destination from the list. Nothing is booked.");
-    }
-    if (phase === 4) {
-      return (sel.flight != null || sk.flights || S.flightsSkipped)
-        ? T("rail.stepFlightsPicked", "Flight step done. Press Next to compare hotels.")
-        : T("rail.stepFlights", "Pick a flight or skip it if you book on your own.");
-    }
-    if (phase === 5) {
-      return (sel.hotel != null || sk.hotels || S.hotelsSkipped)
-        ? T("rail.stepHotelsPicked", "Hotel step done. Press Next to see car rentals or skip.")
-        : T("rail.stepHotels", "Pick a stay or skip it and arrange your own.");
-    }
-    if (phase === 6) {
-      return (sel.car != null || sk.car || S.carSkipped)
-        ? T("rail.stepCarPicked", "Car step done. Press Next to choose attractions.")
-        : T("rail.stepCar", "A car is optional — skip it if you don't need one.");
-    }
-    if (phase === 7) {
-      return (Array.isArray(sel.attractions) && sel.attractions.length > 0) || sk.attractions || S.attractionsSkipped
-        ? T("rail.stepAttractionsPicked", "Attractions picked. Press Next to build your day-by-day itinerary.")
-        : T("rail.stepAttractions", "Choose the attractions you want in the plan.");
-    }
-    return "";
-  }
 
   function day1Html() {
     const m = budgetModel();

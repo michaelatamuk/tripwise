@@ -62,7 +62,7 @@ def test_wizard_budget_preferences_translated_and_ai_language_supported():
     for key in ("budget.eyebrow", "budget.title", "budget.fxNote", "budget.back", "budget.continue",
                 "prefs.eyebrow", "prefs.title", "prefs.discover", "prefs.showSample"):
         assert js.count(f'"{key}"') >= 3, f"wizard key missing from translations: {key}"
-    for phrase in ("Даты и бюджет", "Кто и откуда", "О поездке"):
+    for phrase in ("Даты и бюджет", "Кто и откуда", "Настройка поездки"):
         assert phrase in js, f"missing wizard translation: {phrase}"
     for key in ("budget.when", "budget.howMuch", "stage.brief", "stage.plan", "stage.trip"):
         assert js.count(f'"{key}"') >= 3, f"stage/budget key missing translations: {key}"

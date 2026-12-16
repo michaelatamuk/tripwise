@@ -1,15 +1,15 @@
-@import "theme.css?v=250";
-@import "app-shell.css?v=250";
-@import "components.css?v=250";
-@import "events.css?v=250";
-@import "itinerary.css?v=250";
-@import "responsive.css?v=250";
-@import "agent.css?v=250";
-@import "settings.css?v=250";
-@import "help.css?v=250";
-@import "trips.css?v=250";
-@import "workspace.css?v=250";
-@import "group.css?v=250";
+@import "theme.css?v=252";
+@import "app-shell.css?v=252";
+@import "components.css?v=252";
+@import "events.css?v=252";
+@import "itinerary.css?v=252";
+@import "responsive.css?v=252";
+@import "agent.css?v=252";
+@import "settings.css?v=252";
+@import "help.css?v=252";
+@import "trips.css?v=252";
+@import "workspace.css?v=252";
+@import "group.css?v=252";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -424,3 +424,7 @@ html[dir="rtl"] .nav-rail .nav-subitems{margin:0 0 4px 0;margin-inline-start:8px
 .rail-facts-meter{margin-top:2px}
 .rail-facts-track{height:5px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
 .rail-facts-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.rail-budget-total strong{font-size:14px}
+.rail-budget .rail-break-row.is-pending{margin:2px -9px 0;padding:7px 9px;border-radius:10px;border:1px solid rgba(233,196,106,.32);background:rgba(233,196,106,.12)}
+.rail-budget .rail-break-row.is-pending span{color:#F3D389;font-weight:700}
+.rail-budget .rail-break-row.is-pending span:last-child{color:#FFD97D;font-size:13.5px}

@@ -212,7 +212,11 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     rail = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     assert "rail-assistant-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" not in rail
-    assert "Costs will appear here as you choose options." in rail
+    assert "Budget & costs" in rail and "Your choices" in rail and "Total budget" in rail
+    assert 'class="rail-break-row${pending ? " is-pending" : ""}"' in rail
+    for gone in ("Confirmed so far", "No confirmed costs yet", "This step — not confirmed yet",
+                 "Left after confirmed", "unpriced cost", "Press Next to compare", "Flight step done", "Budget math", "per person / day"):
+        assert gone not in rail, gone
     assert "function draftHtml(includeProgress)" in rail and "draftHtml(true)" in rail and 'draftHtml()' in rail
     assert "const progress = includeProgress ? tripProgressCardHtml" in rail
     assert "isOptionsStage && S._railMode" not in rail and 'assistant.appendChild(pending)' in rail
@@ -332,6 +336,7 @@ def test_consistency_audit_gui_and_state_contracts():
                 "rail.mobilePickDest", "rail.mobilePickFlights", "rail.mobilePickHotels",
                 "rail.mobilePickCar", "rail.mobilePickAttractions",
                 "rail.tripSummary", "rail.emptyDraftHint", "rail.startsHere", "profile.moreOptions",
+                "rail.totalBudget",
                 "step.destinations.title", "step.flights.title", "step.hotels.title", "step.cars.title",
                 "step.attractions.title", "step.itinerary.title"):
         assert i18n.count(f'"{key}":') == 3, key
