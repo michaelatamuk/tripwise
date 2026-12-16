@@ -10,6 +10,8 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.resetBrief": "Сбросить настройки",
+      "agent.briefReset": "Бриф сброшен к значениям поездки.",
       "agent.status.pending": "Ожидает",
       "agent.status.approved": "Применено",
       "agent.status.rejected": "Отклонено",
@@ -653,6 +655,8 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.resetBrief": "איפוס לברירת מחדל",
+      "agent.briefReset": "התדריך אופס לברירות המחדל של הטיול.",
       "agent.status.pending": "ממתינה",
       "agent.status.approved": "אושרה",
       "agent.status.rejected": "נדחתה",
@@ -1296,6 +1300,8 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.resetBrief": "重置为默认",
+      "agent.briefReset": "简报已重置为行程默认值。",
       "agent.status.pending": "待处理",
       "agent.status.approved": "已应用",
       "agent.status.rejected": "已忽略",

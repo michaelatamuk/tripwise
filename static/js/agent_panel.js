@@ -299,7 +299,10 @@
         <label class="agent-field"><span>${escHtml(at("agent.quietEnd", "to"))}</span><input id="agentBriefQuietEnd" class="input" type="time" value="${escHtml(q.end || "07:00")}"></label>
       </div>
       <div class="agent-muted">${escHtml(`maxSteps ${limits.maxSteps || 6} · maxToolCalls ${limits.maxToolCalls || 8} · maxSeconds ${limits.maxSeconds || 30}`)}</div>
-      <button type="submit" class="btn small primary" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save brief"))}</button>
+      <div class="agent-prop-actions">
+        <button type="submit" class="btn small primary" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save brief"))}</button>
+        <button type="button" class="btn small secondary" id="agentBriefReset">${escHtml(at("agent.resetBrief", "Reset to defaults"))}</button>
+      </div>
     </form>`;
   }
 
@@ -501,6 +504,21 @@
     }));
     const newEdit = body.querySelector("#agentNewEditBtn");
     if (newEdit) newEdit.addEventListener("click", () => { state.tab = "proposals"; renderSheet(); const inp = document.getElementById("agentCommandInput"); if (inp) inp.focus(); });
+    const resetBrief = body.querySelector("#agentBriefReset");
+    if (resetBrief) resetBrief.addEventListener("click", async () => {
+      if (state.busy) return;
+      state.busy = true; resetBrief.disabled = true;
+      try {
+        await apiFetch(`/api/trips/${state.tripId}/agent/brief`, { method: "DELETE" });
+        state.busy = false;
+        setMessage(at("agent.briefReset", "Brief reset to trip defaults."), "ok");
+        await loadAll(false);
+      } catch (e) {
+        state.busy = false;
+        setMessage(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
+        state.loading = false; renderSheet();
+      }
+    });
     const form = body.querySelector("#agentBriefForm");
     if (form) form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
