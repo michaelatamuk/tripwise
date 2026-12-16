@@ -87,6 +87,27 @@ function render(){
 if(typeof window!=="undefined"){
   window.addEventListener("resize",function(){ if(typeof applyEventsOpenState==="function") applyEventsOpenState(); });
 }
+async function _applySmartDefaultMode(){
+  // Respect an explicit saved choice; only auto-pick a working tool for first run.
+  let saved=null;
+  try{ saved=JSON.parse(localStorage.getItem('tw_settings_v1')||'null'); }catch(_){}
+  if(saved && saved.serverMode) return;
+  try{
+    const cfg=await fetch('/api/config').then(r=>r.json());
+    S._modeAvailability=cfg.modes||{};
+    const cur=cfg.modes && cfg.modes[S.serverMode];
+    if(cur && cur.available===false){
+      const pref=cfg.default_server_mode;
+      const pick=(pref && cfg.modes[pref] && cfg.modes[pref].available) ? pref
+        : ((cfg.modes.openjiuwen && cfg.modes.openjiuwen.available) ? 'openjiuwen'
+          : ((cfg.modes.sample && cfg.modes.sample.available) ? 'sample' : S.serverMode));
+      if(pick && pick!==S.serverMode){
+        S.serverMode=pick;
+        if(typeof updateModeBadge==="function") updateModeBadge();
+      }
+    }
+  }catch(_){}
+}
 (async()=>{
   let fromLink=false;
   try{ fromLink=await _loadFromHash(); }catch(_){}
@@ -94,6 +115,7 @@ if(typeof window!=="undefined"){
     try{
       if(typeof restoreActiveTripOffline==="function") restoreActiveTripOffline();
     }catch(_){}
+    try{ await _applySmartDefaultMode(); }catch(_){}
   }
   render();
   if(typeof loadMemoryDefaults==="function") loadMemoryDefaults(true);

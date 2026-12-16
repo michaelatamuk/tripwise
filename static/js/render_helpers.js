@@ -277,15 +277,30 @@ function bindInputs(){
     el.addEventListener("change",handler);
   });
 }
+function _errorRecoveryActionsHtml(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const msg=String(S.error||"");
+  const retryBtn=S.lastFailedTask
+    ? `<button type="button" class="btn small secondary" onclick="${S.lastFailedTask}()">${icon("refresh")} ${esc(_t("common.tryAgain","Try Again"))}</button>`
+    : "";
+  const previewBtn=`<button type="button" class="btn small" onclick="continueWithInstantPreview()">${esc(_t("error.useInstantPreview","Continue with Instant Preview"))}</button>`;
+  const settingsBtn=`<button type="button" class="btn small secondary" onclick="openPlanningModeSettings()">${esc(_t("error.openPlanningSettings","Open Settings → Planning & AI"))}</button>`;
+  if(S.serverMode==="jiuwenswarm" && /jiuwenswarm|gateway|шлюз|שער|网关/i.test(msg)){
+    return `<div class="notice-actions">${previewBtn}${settingsBtn}${retryBtn}</div>`;
+  }
+  if(S.serverMode==="openjiuwen" && /api key|ключ|מפתח|密钥/i.test(msg)){
+    return `<div class="notice-actions">${previewBtn}${settingsBtn}${retryBtn}</div>`;
+  }
+  return retryBtn ? `<div class="notice-actions">${retryBtn}</div>` : "";
+}
 function msgs(){
   let errorHtml="";
   if(S.error){
     const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-    const retryBtn=S.lastFailedTask?`<button type="button" class="btn small" onclick="${S.lastFailedTask}()" style="margin-top:12px">${icon("refresh")} ${esc(_t("common.tryAgain","Try Again"))}</button>`:"";
     errorHtml=`<div class="notice" role="alert">
       <div class="notice-title">${icon("warning")} ${esc(_t("error.title","Something went wrong"))}</div>
       <div>${esc(S.error)}</div>
-      ${retryBtn}
+      ${_errorRecoveryActionsHtml()}
     </div>`;
   }
   const infoHtml=S.info?`<div class="okbox" role="status">${icon("check")} ${esc(S.info)}</div>`:"";

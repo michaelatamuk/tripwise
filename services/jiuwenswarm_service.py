@@ -1,11 +1,34 @@
 import asyncio
 import json
+import time
 import uuid
 from typing import AsyncGenerator
 
 import websockets
 
 from config import settings
+
+_AVAIL_CACHE: dict[str, object] = {"at": 0.0, "value": False, "url": ""}
+
+
+async def is_available(force: bool = False) -> bool:
+    """Short, cached reachability probe for the local JiuwenSwarm gateway."""
+    now = time.monotonic()
+    url = str(settings.jiuwenswarm_ws_url or "")
+    try:
+        if (not force and _AVAIL_CACHE.get("url") == url
+                and now - float(_AVAIL_CACHE.get("at") or 0.0) < 15.0):
+            return bool(_AVAIL_CACHE.get("value"))
+    except Exception:
+        pass
+    ok = False
+    try:
+        async with websockets.connect(url, open_timeout=0.6, close_timeout=0.15, max_size=None):
+            ok = True
+    except Exception:
+        ok = False
+    _AVAIL_CACHE.update({"at": now, "value": ok, "url": url})
+    return ok
 
 # Current JiuwenSwarm gates *.plan modes behind an interactive plan-approval
 # interrupt (chat.ask_user_question) and returns an empty chat.final until a

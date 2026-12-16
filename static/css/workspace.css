@@ -473,8 +473,8 @@ html[dir="rtl"] .mc-builder select{background-position:left 13px center;padding:
 .trip-more-wrap{position:relative;display:inline-flex}
 .trip-btn.more-toggle{display:inline-flex}
 .trip-more-menu{
-  position:absolute;bottom:calc(100% + 8px);inset-inline-end:0;z-index:90;
-  min-width:200px;display:flex;flex-direction:column;gap:4px;padding:6px;
+  position:fixed;z-index:3000;
+  min-width:220px;max-width:min(280px,calc(100vw - 16px));display:flex;flex-direction:column;gap:4px;padding:6px;
   border-radius:14px;background:#1A202D;border:1px solid rgba(255,255,255,.16);
   box-shadow:0 20px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
 }

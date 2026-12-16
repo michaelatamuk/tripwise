@@ -217,7 +217,33 @@ function closeMoreActions(){
   const btn=bar.querySelector('.more-toggle');
   if(btn) btn.setAttribute('aria-expanded','false');
   const menu=document.getElementById('tripMoreMenu');
-  if(menu) menu.hidden=true;
+  if(menu){
+    menu.hidden=true;
+    ['position','left','top','bottom','insetInlineEnd','zIndex'].forEach(k=>{ menu.style[k]=''; });
+  }
+}
+function _positionMoreMenu(btn, menu){
+  if(!btn || !menu) return;
+  if(window.matchMedia && window.matchMedia('(max-width:820px)').matches){
+    ['position','left','top','bottom','insetInlineEnd','zIndex'].forEach(k=>{ menu.style[k]=''; });
+    return;
+  }
+  menu.style.position='fixed';
+  menu.style.zIndex='3000';
+  menu.style.bottom='auto';
+  menu.style.insetInlineEnd='auto';
+  const r=btn.getBoundingClientRect();
+  const mr=menu.getBoundingClientRect();
+  const vw=window.innerWidth || document.documentElement.clientWidth || 0;
+  const vh=window.innerHeight || document.documentElement.clientHeight || 0;
+  const rtl=document.documentElement.dir==='rtl';
+  let left=rtl ? r.left : (r.right - mr.width);
+  left=Math.max(8, Math.min(left, Math.max(8, vw - mr.width - 8)));
+  let top=r.top - mr.height - 8;
+  if(top < 8) top=r.bottom + 8;
+  if(top + mr.height > vh - 8) top=Math.max(8, vh - mr.height - 8);
+  menu.style.left=Math.round(left)+'px';
+  menu.style.top=Math.round(top)+'px';
 }
 function toggleMoreActions(btn){
   const bar=document.getElementById('tripActions');
@@ -226,7 +252,10 @@ function toggleMoreActions(btn){
   bar.classList.toggle('expanded', open);
   btn.setAttribute('aria-expanded', open?'true':'false');
   const menu=document.getElementById('tripMoreMenu');
-  if(menu) menu.hidden=!open;
+  if(menu){
+    menu.hidden=!open;
+    if(open) _positionMoreMenu(btn, menu);
+  }
 }
 document.addEventListener('click', function(e){
   const bar=document.getElementById('tripActions');
@@ -235,3 +264,5 @@ document.addEventListener('click', function(e){
   closeMoreActions();
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeMoreActions(); });
+window.addEventListener('resize', function(){ closeMoreActions(); });
+window.addEventListener('scroll', function(){ closeMoreActions(); }, { passive: true });

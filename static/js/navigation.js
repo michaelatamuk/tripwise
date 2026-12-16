@@ -86,6 +86,26 @@ function exitInstantPreview(){
   if(typeof updateModeBadge==="function") updateModeBadge();
   render();
 }
+function continueWithInstantPreview(){
+  S.serverMode="sample";
+  S.error=""; S.info="";
+  if(typeof applyCanonicalSampleState==="function") applyCanonicalSampleState({resetResults:false});
+  if(typeof _saveSettings==="function") _saveSettings();
+  if(typeof updateModeBadge==="function") updateModeBadge();
+  S.phase=0; S.maxPhase=0; S.editingFromSummary=false; S._summaryView="overview";
+  render();
+  if(typeof showToast==="function"){
+    showToast(typeof i18nT==="function"
+      ? i18nT("error.switchedToPreview","Switched to Instant Preview — a ready-made example with no AI model needed.")
+      : "Switched to Instant Preview — a ready-made example with no AI model needed.");
+  }
+}
+function openPlanningModeSettings(){
+  if(typeof showSettingsModal==="function"){
+    showSettingsModal();
+    if(typeof settingsSelectPane==="function") settingsSelectPane("planning");
+  }
+}
 function selectDestination(i){
   if(S.selectedDest!==i){
     if(window.TripStore && typeof TripStore.setSelection==="function") TripStore.setSelection("destination", i);

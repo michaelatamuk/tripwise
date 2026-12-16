@@ -333,6 +333,11 @@ def _resolve_api_key() -> str:
     ).strip()
 
 
+def model_key_configured() -> bool:
+    """True when Quick Planning has a model API key (env or Settings)."""
+    return bool(_resolve_api_key())
+
+
 def _resolve_model_config() -> tuple[str, str]:
     """Resolve (model, base_url), allowing values saved in Settings to override defaults."""
     model = _saved_setting("openjiuwen_model") or settings.openjiuwen_model

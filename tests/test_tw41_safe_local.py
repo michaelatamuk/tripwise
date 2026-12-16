@@ -100,7 +100,9 @@ def test_provider_hub_reports_honest_unconfigured_state_and_capabilities(env):
         data = r.json()
         assert data["schemaVersion"] == "4.1a" and data["tripId"] == tid
         assert data["liveData"] == {"anyConfigured": False, "quotes": False, "routing": False,
-                                    "flightStatus": False, "offlineMaps": False}
+                                    "flightStatus": False, "offlineMaps": False, "weather": True}
+        assert data["providers"]["weather"]["provider"] == "open-meteo"
+        assert data["providers"]["weather"]["windowDays"] == 15
         assert data["providers"]["quotes"]["sourceType"] == "none"
         assert data["providers"]["routing"]["sourceType"] == "estimate"
         assert data["providers"]["flightStatus"]["sourceType"] == "manual"

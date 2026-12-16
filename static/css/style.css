@@ -1,15 +1,15 @@
 @import "theme.css?v=90";
-@import "app-shell.css?v=218";
-@import "components.css?v=218";
+@import "app-shell.css?v=219";
+@import "components.css?v=219";
 @import "events.css?v=90";
 @import "itinerary.css?v=90";
-@import "responsive.css?v=218";
-@import "agent.css?v=218";
-@import "settings.css?v=218";
-@import "help.css?v=218";
-@import "trips.css?v=218";
-@import "workspace.css?v=218";
-@import "group.css?v=218";
+@import "responsive.css?v=219";
+@import "agent.css?v=219";
+@import "settings.css?v=219";
+@import "help.css?v=219";
+@import "trips.css?v=219";
+@import "workspace.css?v=219";
+@import "group.css?v=219";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -192,3 +192,10 @@ body{background:radial-gradient(1100px 620px at 12% -8%,rgba(231,111,81,.115),tr
   .debrief-suggestion .btn{min-height:40px}
 }
 .debrief-suggestion .btn{flex:none}
+.welcome-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.085);background:linear-gradient(180deg,rgba(42,157,143,.08),rgba(255,255,255,.015)),var(--surface-1)}
+.welcome-note-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.welcome-note-copy strong{font-size:13px;font-weight:650;color:var(--fg)}
+.welcome-note-copy p{margin:0;font-size:12.5px;line-height:1.45;color:var(--fg-dim)}
+.welcome-note .btn{flex:none;min-height:38px}
+.notice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media (max-width:640px){.welcome-note{flex-direction:column;align-items:flex-start}.welcome-note .btn{min-height:44px}}

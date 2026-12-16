@@ -34,10 +34,10 @@ function _streamErrorText(e){
   const msg=String((e&&e.message)||"");
   const code=e&&e.code;
   if(code==="gateway_unavailable"||/connect call failed|connection refused|failed to connect|getaddrinfo|name or service not known|no route to host|invalid uri/i.test(msg)){
-    return _errText("err.gatewayUnavailable","Deep Planning needs a local JiuwenSwarm gateway, and it is not reachable right now. Choose Quick Planning (with a model API key) or Instant Preview in Settings, or start the gateway.");
+    return _errText("err.gatewayUnavailable","Deep Planning needs a local JiuwenSwarm helper that isn't running right now. Continue with Instant Preview, or choose another planning mode in Settings.");
   }
   if(code==="missing_key"||/no model api key/i.test(msg)){
-    return _errText("err.missingKey","Quick Planning needs a model API key. Open Settings → Quick Planning, paste your key and click Save connections, or use Instant Preview on the free demo.");
+    return _errText("err.missingKey","Quick Planning needs a model API key. Add one in Settings → Planning & AI, or continue with Instant Preview.");
   }
   if(code==="sdk_missing"||/sdk is not installed|openjiuwen native sdk/i.test(msg)){
     return _errText("err.sdkMissing","The openJiuwen Native package is not available on this server. Use Instant Preview, or run TripWise locally with full dependencies.");

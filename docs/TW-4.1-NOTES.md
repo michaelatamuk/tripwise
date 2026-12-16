@@ -15,8 +15,10 @@ explicit approval and undo.
   - offline maps (`services/map_pack_service.py` manifest/license metadata).
 - `GET /api/trips/{trip_id}/providers` returns `schemaVersion: "4.1a"`,
   per-area `configured`, `sourceType` (`none`/`estimate`/`manual`/`schematic`
-  unless an adapter is configured) and honest limits. No credentials are
-  exposed and no live data is invented without a registered adapter.
+  unless an adapter is configured) and honest limits. It also reports the
+  built-in Open-Meteo live weather provider with its 15-day window limit.
+  No credentials are exposed and no live data is invented without a registered
+  adapter.
 - `POST /api/trips/{trip_id}/flight-status/refresh` asks registered live
   flight-status adapters (`fetch_status(flight, state)` returning
   `sourceType: "live"`). With no adapter it returns `provider_not_configured`

@@ -69,7 +69,7 @@ def wait_task(page, phase=None, min_len=None):
         page.wait_for_function(min_len, timeout=5000)
 
 
-def new_page(browser, mobile=False):
+def new_page(browser, mobile=False, seed_saved_mode="jiuwenswarm"):
     ctx = browser.new_context(
         viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 920},
         is_mobile=mobile,
@@ -77,6 +77,11 @@ def new_page(browser, mobile=False):
         device_scale_factor=2 if mobile else 1,
         permissions=["clipboard-read", "clipboard-write"],
     )
+    if seed_saved_mode:
+        ctx.add_init_script(
+            "try{localStorage.setItem('tw_settings_v1', JSON.stringify({serverMode:'%s'}));}catch(e){}"
+            % seed_saved_mode
+        )
     page = ctx.new_page()
     errors = []
     bad = []
@@ -104,6 +109,8 @@ def run_desktop_flow(browser):
 
     check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
+    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').is_visible(),
+          "landing includes a compact value note and quiet sample link")
     check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden on a fresh untouched trip")
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(300)
@@ -837,6 +844,25 @@ def run_v2_tools_flow(browser):
     page.locator("#tripActions .more-toggle").click()
     page.wait_for_timeout(200)
     check(page.locator("#tripMoreMenu").is_visible() and page.locator("#tripMoreMenu #offlinePackBtn").is_visible() and page.locator("#tripMoreMenu #icsBtn").is_visible(), "View trip More menu holds offline pack and calendar export actions")
+    more_clickable = page.evaluate("""() => {
+      const menu = document.getElementById('tripMoreMenu');
+      const items = [...menu.querySelectorAll('button')];
+      return items.map(b => {
+        const r = b.getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return {id: b.id, inside: !!(el && el.closest && el.closest('#tripMoreMenu') === menu), top: Math.round(r.top), bottom: Math.round(r.bottom)};
+      });
+    }""")
+    check(len(more_clickable) >= 5 and all(x["inside"] for x in more_clickable) and all(x["top"] >= 0 for x in more_clickable),
+          "View trip More menu sits above the hero and every item is pointer-clickable", more_clickable)
+    page.locator("#debriefOpenBtn").click()
+    page.wait_for_timeout(600)
+    check(page.locator("#debriefModal").is_visible() and len(page.locator("#debriefSummary").inner_text().strip()) > 10,
+          "Trip debrief opens from More and shows the deterministic summary")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    page.locator("#tripActions .more-toggle").click()
+    page.wait_for_timeout(200)
     with page.expect_download(timeout=15000) as dl:
         page.locator("#offlinePackBtn").click()
     fname = dl.value.suggested_filename
@@ -1043,12 +1069,45 @@ def run_rich_demo_flow(browser):
     ctx.close()
 
 
+def run_first_run_flow(browser):
+    print("\n=== First-run onboarding / mode recovery ===")
+    ctx, page, errors, bad = new_page(browser, seed_saved_mode=None)
+    page.goto(BASE + "/?guard=firstrun", wait_until="domcontentloaded")
+    page.wait_for_timeout(1300)
+    cfg = page.evaluate("fetch('/api/config').then(r=>r.json())")
+    expected = cfg.get("default_server_mode") if isinstance(cfg, dict) else None
+    mode = page.evaluate("S.serverMode")
+    check(bool(expected) and mode == expected, "first visit picks an available planning mode instead of an unreachable default", (mode, expected))
+    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').is_visible(),
+          "first-run welcome explains the product and offers a quiet sample link")
+    assert_no_overflow(page, "first-run landing")
+    page.evaluate("S.serverMode='jiuwenswarm'; S.error='Deep Planning needs a local JiuwenSwarm helper that is not running right now.'; render();")
+    page.wait_for_timeout(250)
+    check(page.locator('.notice-actions button:has-text("Continue with Instant Preview")').is_visible()
+          and page.locator('.notice-actions button:has-text("Open Settings")').is_visible(),
+          "unavailable-mode error gives inline recovery actions (not just Try Again)")
+    page.locator('.notice-actions button:has-text("Open Settings")').click()
+    page.wait_for_timeout(450)
+    check(page.locator("#settingsModal").is_visible() and "Planning" in page.locator("#settingsPaneTitle").inner_text(),
+          "Open Settings action lands on Settings → Planning & AI")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    page.evaluate("S.serverMode='jiuwenswarm'; S.error='Deep Planning needs a local JiuwenSwarm helper that is not running right now.'; render();")
+    page.wait_for_timeout(200)
+    page.locator('.notice-actions button:has-text("Continue with Instant Preview")').click()
+    page.wait_for_timeout(450)
+    check(page.evaluate("S.serverMode==='sample' && S.phase===0 && !S.error"), "Continue with Instant Preview recovers to a working mode")
+    check(len(errors) == 0, "first-run flow has zero console/page errors", errors[:5])
+    ctx.close()
+
+
 def main():
     t0 = time.time()
     before_ids = _server_trip_ids()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
+            run_first_run_flow(browser)
             run_desktop_flow(browser)
             run_skip_flow(browser)
             run_settings_flow(browser)

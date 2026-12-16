@@ -376,9 +376,27 @@ if os.path.isdir(_static_dir):
 
 @app.get("/api/config")
 async def get_config():
+    try:
+        from services import jiuwenswarm_service
+        gateway_ok = await jiuwenswarm_service.is_available()
+    except Exception:
+        gateway_ok = False
+    try:
+        from services import openjiuwen_service
+        quick_ok = openjiuwen_service.model_key_configured()
+    except Exception:
+        quick_ok = False
+    modes = {
+        "jiuwenswarm": {"available": bool(gateway_ok)},
+        "openjiuwen": {"available": bool(quick_ok)},
+        "sample": {"available": True},
+    }
+    default_mode = "jiuwenswarm" if gateway_ok else ("openjiuwen" if quick_ok else "sample")
     return {
         "show_agent_timer": settings.show_agent_timer,
         "jiuwenswarm_mode": settings.default_jiuwenswarm_mode,
+        "modes": modes,
+        "default_server_mode": default_mode,
     }
 
 

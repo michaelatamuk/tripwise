@@ -39,16 +39,26 @@ def get_capabilities() -> dict[str, Any]:
             "note": "Without a live flight-status adapter, flight status remains your own manual note.",
         },
         "offlineMaps": {**maps},
+        "weather": {
+            "configured": True,
+            "provider": "open-meteo",
+            "sourceType": "live",
+            "windowDays": 15,
+            "note": "Open-Meteo live forecast works only inside the ~15-day provider window; outside it TripWise reports it as unavailable and shows typical/estimate weather instead.",
+        },
     }
     return {
         "schemaVersion": "4.1a",
         "generatedAt": clock.iso(),
         "liveData": {
+            # anyConfigured tracks optional operator-configured adapters; weather
+            # (Open-Meteo) is always live-capable within its 15-day window.
             "anyConfigured": bool(quotes_configured or routing_adapters or flight.get("configured")),
             "quotes": quotes_configured,
             "routing": bool(routing_adapters),
             "flightStatus": bool(flight.get("configured")),
             "offlineMaps": bool(maps.get("configured")),
+            "weather": True,
         },
         "providers": areas,
         "honestLimits": [
