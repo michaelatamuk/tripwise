@@ -147,6 +147,8 @@ def run_desktop_flow(browser):
               composer:!!document.querySelector('#entryAssistantHost #paGoalInput'),
               planBtn:!!document.querySelector('#entryAssistantHost #paPlanBtn'),
               heroImg:!!document.querySelector('.entry-hero-art img') && document.querySelector('.entry-hero-art img').naturalWidth > 0,
+              lead:(document.querySelector('.entry-lead')?.innerText||'').trim(),
+              heroW:Math.round(document.querySelector('.entry-hero-art')?.getBoundingClientRect().width||0),
               texts:document.querySelectorAll('#entryAssistantHost .pa-hero-lead, #entryAssistantHost .pa-chip, .entry-tagline').length,
               inputs:document.querySelectorAll('#app input').length, next:!!document.getElementById('wizardNextBtn'),
               manualSwitch:!!document.getElementById('entryManualBtn'),
@@ -156,11 +158,12 @@ def run_desktop_flow(browser):
               title:(document.querySelector('.entry-title')?.innerText||'').toLowerCase(), rect:(()=>{const col=document.querySelector('.entry-column'); if(!col) return null; const r=col.getBoundingClientRect(); return {top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight};})()};
     }""")
     check(assist_entry["mode"] == "assistant" and assist_entry["planner"] and assist_entry["composer"] and
-          assist_entry["planBtn"] and assist_entry["heroImg"] and assist_entry["texts"] == 0 and assist_entry["inputs"] == 0 and
+          assist_entry["planBtn"] and assist_entry["heroImg"] and assist_entry["heroW"] <= 380 and assist_entry["texts"] == 0 and
+          assist_entry["lead"] and len(assist_entry["lead"]) < 130 and assist_entry["inputs"] == 0 and
           not assist_entry["next"] and assist_entry["manualSwitch"] and not assist_entry["nav"] and not assist_entry["side"] and
           assist_entry["title"] == "where to next?" and assist_entry["scrollH"] <= assist_entry["innerH"] + 1 and
           abs((assist_entry["rect"]["top"] + assist_entry["rect"]["bottom"]) / 2 - assist_entry["rect"]["vh"] / 2) <= 70,
-          "first screen is a light centered hero with text-free illustration, one-line title and simple composer (no tagline/chips, switch to Plan it myself, no page scrollbar)", assist_entry)
+          "first screen is a light centered entry: smaller restrained hero, one-line title, one short explanation, simple composer, no scrollbar", assist_entry)
     page.locator("#entryManualBtn").click()
     page.wait_for_timeout(320)
     check("tell us who's traveling" in page.locator(".title").inner_text().lower(), "choosing Plan it myself opens the manual Travelers step")

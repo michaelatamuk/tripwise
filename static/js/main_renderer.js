@@ -4,6 +4,7 @@ function renderAssistantEntry(){
   return `<div class="column entry-column entry-assistant" data-testid="assistant-entry">
     <div class="entry-hero-art" aria-hidden="true"><img src="/static/assets/hero-entry.svg" alt="" width="780" height="460"></div>
     <div class="step-head"><h1 class="title entry-title">${esc(_t("entry.heading","Where to next?"))}</h1></div>
+    <p class="entry-lead">${esc(_t("entry.lead","Describe your trip in your own words — Assistant builds a draft you can review and change."))}</p>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
     <div class="entry-switch">
       <button type="button" class="entry-back" id="entryManualBtn" onclick="choosePlanEntry('manual')">${icon("list")} ${esc(_t("entry.manualTitle","Plan it myself"))} →</button>
