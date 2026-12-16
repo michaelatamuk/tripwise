@@ -30,7 +30,7 @@
     const chips = _replanChips();
     const sample = S.serverMode === 'sample';
     const sub = sample
-      ? _t("replan.subSample", "Sample trip: pick a quick suggestion below, or add an AI key for custom changes.")
+      ? _t("replan.subSample", "Quick changes for this sample trip.")
       : _t("replan.askSub", "Ask TripWise to change this trip — you will see a preview before anything is applied.");
     const placeholder = sample
       ? _t("replan.placeholderSample", "Type a preset phrase (e.g. cheaper, swap hotel)…")

@@ -416,7 +416,7 @@ function renderSummary(){
         <span class="wizard-return-ico" aria-hidden="true">${icon("edit")}</span>
         <span class="wizard-return-text">
           <strong>${esc(t("trip.wizardTitle","Trip details"))}</strong>
-          <span class="muted">${esc(t("trip.wizardHint","Travelers ? Dates ? Budget ? Preferences"))}</span>
+          <span class="muted">${esc(t("trip.wizardHint","Travelers \u00b7 Dates \u00b7 Budget \u00b7 Preferences"))}</span>
         </span>
         <span class="wizard-return-chev" aria-hidden="true">${icon("chevron")}</span>
       </button>
