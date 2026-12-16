@@ -1,15 +1,15 @@
-@import "theme.css?v=333";
-@import "app-shell.css?v=333";
-@import "components.css?v=333";
-@import "events.css?v=333";
-@import "itinerary.css?v=333";
-@import "responsive.css?v=333";
-@import "agent.css?v=333";
-@import "settings.css?v=333";
-@import "help.css?v=333";
-@import "trips.css?v=333";
-@import "workspace.css?v=333";
-@import "group.css?v=333";
+@import "theme.css?v=334";
+@import "app-shell.css?v=334";
+@import "components.css?v=334";
+@import "events.css?v=334";
+@import "itinerary.css?v=334";
+@import "responsive.css?v=334";
+@import "agent.css?v=334";
+@import "settings.css?v=334";
+@import "help.css?v=334";
+@import "trips.css?v=334";
+@import "workspace.css?v=334";
+@import "group.css?v=334";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1248,4 +1248,23 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .before-you-go[open] .byg-body{margin-top:8px}
   .before-you-go .byg-list li{padding:8px 10px}
   .before-you-go .byg-body{max-height:none}
+}
+
+
+/* Bottom of trip on mobile: compact phrases list, concise planned card, room for floating More pill */
+@media (max-width:820px){
+  .content.summary-mode .summary-body{padding-bottom:84px!important}
+  .summary-footer{display:none!important}
+  .phrases-card .accordion-head{padding:12px 14px!important;min-height:48px;background:transparent!important;-webkit-tap-highlight-color:transparent}
+  .phrases-card .section-title{font-size:15px!important;line-height:1.25!important}
+  .phrases-card .accordion-meta{font-size:12px!important}
+  .phrases-card .accordion-body{padding:0 14px 14px!important}
+  .phrases-card .phrases-grid{display:flex!important;flex-direction:column!important;overflow:visible!important;gap:6px!important;padding-bottom:0!important;scroll-snap-type:none!important}
+  .phrases-card .phrase-card{min-width:0!important;width:100%!important;flex:none!important;scroll-snap-align:auto!important;padding:8px 10px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;border-radius:10px}
+  .phrases-card .phrase-en{font-size:10.5px!important;margin:0!important}
+  .phrases-card .phrase-local{font-size:14.5px!important;margin:0!important;grid-column:1}
+  .phrases-card .phrase-phon{grid-column:2;grid-row:1 / span 2;font-size:11.5px!important;justify-content:flex-end;margin:0!important;white-space:nowrap}
+  .planned-card .planned-summary{padding:12px 14px!important;min-height:48px;-webkit-tap-highlight-color:transparent}
+  .planned-card .planned-summary .section-title{font-size:15px!important;line-height:1.25!important}
+  .planned-card .planned-body{padding:0 14px 14px!important}
 }

@@ -439,20 +439,20 @@ function renderSummary(){
 function renderPlannedCard(){
   const log=S.agentEventLog||[];
   const modeLine=S.serverMode==="sample"
-    ? "Instant Preview loaded a pre-built sample plan — no AI model was called."
+    ? "Instant Preview sample - no AI model was used."
     : `${modeDisplay(S.serverMode)} planned this trip step by step.`;
   const rows=log.length?log.slice(-24).map(e=>{
     const ic=ICONS[e.icon]?icon(e.icon):`<span class="event-emoji">${esc(e.icon)}</span>`;
     return `<div class="planned-row"><span class="planned-ico">${ic}</span><span class="planned-text">${esc(e.text)}</span><span class="planned-time">${esc(e.time)}</span></div>`;
-  }).join(""):`<div class="muted" style="font-size:13px">No activity log is stored for this saved trip.</div>`;
+  }).join(""):"";
   return `<details class="card planned-card">
     <summary class="planned-summary">
       <span class="section-title">${icon("bot")} How this trip was planned</span>
       <span class="accordion-meta">${log.length?plural(log.length,"step"):"Details"} ${icon("chevron")}</span>
     </summary>
     <div class="planned-body">
-      <div class="muted" style="font-size:13px;line-height:1.5;margin-bottom:10px">${esc(modeLine)}</div>
-      <div class="planned-log">${rows}</div>
+      <div class="muted" style="font-size:12.5px;line-height:1.45">${esc(modeLine)}</div>
+      ${rows?`<div class="planned-log" style="margin-top:8px">${rows}</div>`:""}
     </div>
   </details>`;
 }
