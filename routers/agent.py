@@ -49,6 +49,14 @@ def put_agent_brief(trip_id: str, request: Request, body: dict[str, Any] = Body(
     return {"brief": brief, "role": actor.get("role"), "authMode": actor.get("authMode")}
 
 
+@router.delete("/trips/{trip_id}/agent/brief")
+def delete_agent_brief(trip_id: str, request: Request):
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, owner=True, allow_disabled=False)
+    brief_service.delete_brief(trip_id)
+    return {"deleted": True, "role": actor.get("role")}
+
+
 @router.get("/trips/{trip_id}/agent/proposals")
 def list_agent_proposals(trip_id: str, request: Request, status: str | None = None):
     store.init_db()

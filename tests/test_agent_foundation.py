@@ -212,6 +212,19 @@ def test_brief_api_and_owner_role(env, client, monkeypatch):
     assert client.put(f"/api/trips/{tid}/agent/brief", json={"goal": "viewer edit"}).status_code == 403
 
 
+def test_brief_delete_resets_to_defaults(env, client):
+    tid = _sample_trip("t_brief_del")
+    r = client.put(f"/api/trips/{tid}/agent/brief", json={"goal": "Temporary brief", "pace": "relaxed"})
+    assert r.status_code == 200 and client.get(f"/api/trips/{tid}/agent/brief").json()["brief"]["goal"] == "Temporary brief"
+    d = client.delete(f"/api/trips/{tid}/agent/brief")
+    assert d.status_code == 200 and d.json()["deleted"] is True
+    after = client.get(f"/api/trips/{tid}/agent/brief").json()["brief"]
+    assert after["goal"] != "Temporary brief"
+    assert after["schemaVersion"] == "1.0" and after["tripId"] == tid
+    # Idempotent when no saved brief remains.
+    assert client.delete(f"/api/trips/{tid}/agent/brief").status_code == 200
+
+
 def test_agent_schema_files_are_valid_json():
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schemas", "agent")
     expected = {
