@@ -42,6 +42,7 @@ This file describes what is implemented in the repository for TW 4.0 and what is
 - `TRIPWISE_AGENT_EVENT_RETENTION` — retained agent events per trip (default 500).
 - `TRIPWISE_AGENT_JOB_MAX_ATTEMPTS` / `TRIPWISE_AGENT_JOB_BACKOFF_SEC` — scheduler retry policy.
 - `TRIPWISE_AGENT_RUNS_PER_DAY` — per-trip daily mission-run quota (default 100; over quota returns `429 quota_exceeded`).
+- `TRIPWISE_AGENT_PROPOSALS_PER_DAY` — per-trip daily proposal-creation quota (default 200; over quota returns `429 quota_exceeded`).
 
 ## Not included yet / deferred
 - Mutating auto-apply rules and autonomy level 2 (deferred to 4.1).

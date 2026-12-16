@@ -250,6 +250,25 @@ def test_stale_proposal_and_undo_conflict(env):
     assert store.get_trip_state(tid2)["title"] == "Edited after apply"
 
 
+def test_daily_proposal_quota_is_per_trip_and_resets_next_day(env, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_AGENT_PROPOSALS_PER_DAY", "1")
+    tid = _sample_trip("t_prop_quota")
+    tid2 = _sample_trip("t_prop_quota_other")
+    first = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
+    with pytest.raises(TripWiseError) as exc:
+        proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")
+    assert exc.value.code == "quota_exceeded" and exc.value.status_code == 429
+    assert exc.value.details["limit"] == 1 and exc.value.details["used"] == 1
+    # Other trips keep their own quota.
+    proposal_service.create_proposal(tid2, patch=_hotel_patch(), kind="plan_edit")
+    # Next UTC day resets.
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-06T00:01:00Z")
+    p2 = _hotel_patch()
+    p2["ops"][0]["fields"]["name"] = "Casa Fuster Hotel 2"
+    prop = proposal_service.create_proposal(tid, patch=p2, kind="plan_edit")
+    assert prop["status"] == "pending" and prop["id"] != first["id"]
+
+
 def test_reject_proposal_and_viewer_forbidden(env, client):
     tid = _sample_trip("t_reject")
     prop = proposal_service.create_proposal(tid, patch=_hotel_patch(), kind="plan_edit")

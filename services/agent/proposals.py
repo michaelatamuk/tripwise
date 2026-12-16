@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import uuid
 from datetime import timedelta
@@ -100,6 +101,27 @@ def _deterministic_copy(*, kind: str, patch: dict[str, Any], evidence: list[dict
     return t, s, why
 
 
+def _daily_proposal_limit() -> int:
+    try:
+        return max(1, int(os.environ.get("TRIPWISE_AGENT_PROPOSALS_PER_DAY", "200")))
+    except (TypeError, ValueError):
+        return 200
+
+
+def _proposals_today(trip_id: str) -> int:
+    now = clock.now()
+    day_start = clock.iso(now.replace(hour=0, minute=0, second=0, microsecond=0))
+    conn = store.connect()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS c FROM agent_proposals WHERE trip_id=? AND created_at >= ?",
+            (trip_id, day_start),
+        ).fetchone()
+    finally:
+        conn.close()
+    return int(row["c"] or 0)
+
+
 def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[str] | None = None,
                     kind: str = "plan_edit", base_revision_seq: int | None = None,
                     expires_in_seconds: int = DEFAULT_TTL_SECONDS,
@@ -111,6 +133,12 @@ def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[s
         raise _invalid("Unknown proposal kind")
     if not isinstance(expires_in_seconds, int) or not (60 <= expires_in_seconds <= 7 * 86400):
         raise _invalid("expires_in_seconds must be between 60 and 604800")
+    limit = _daily_proposal_limit()
+    used = _proposals_today(trip_id)
+    if used >= limit:
+        raise TripWiseError("Daily agent proposal quota reached for this trip. Try again tomorrow.",
+                            code="quota_exceeded", status_code=429,
+                            details={"limit": limit, "used": used, "scope": "trip_proposals_per_day"})
     result = verifier.verify_patch(trip_id, patch, base_revision_seq=base_revision_seq, evidence_ids=evidence_ids or [])
     evidence = result["evidence"]
     t, s, why = _deterministic_copy(kind=kind, patch=result["patch"], evidence=evidence,
