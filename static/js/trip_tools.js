@@ -47,6 +47,7 @@
             ${tile("offlinePackBtn","save","tools.offlinePack",labelOfflinePack,"tools.offlinePackDesc","One HTML file with your plan, bookings, phrases and checklist.","downloadOfflinePack()")}
             ${tile("icsBtn","calendar","tools.addCalendar","Add to Calendar (.ics)","tools.icsDesc","Add the itinerary to any calendar app.","downloadTripIcs()")}
             ${tile("calendarSyncBtn","refresh","tools.calendarSync","Calendar sync","tools.calendarSyncDesc","Match calendar events with bookings — only apply after preview.","openCalendarSync()")}
+            ${tile("offlineQueueBtn","clock","tools.offlineQueue","Offline queue","tools.offlineQueueDesc","Notes, expense drafts and dismissals saved on this device until sync.","openOfflineQueueModal()")}
           </div>
         </div>
         <div class="tool-group">
@@ -459,6 +460,12 @@
     const input = document.getElementById('spendQuickInput');
     const text = (input ? input.value : '').trim();
     if (!text) { showToast('Enter an expense like "taxi €14".', 'error'); return; }
+    if (typeof OfflineQueue !== 'undefined' && navigator.onLine === false && S._serverTripId) {
+      OfflineQueue.enqueue(S._serverTripId, 'expense_draft', { text, spentAt: new Date().toISOString() });
+      if (input) input.value = '';
+      showToast(typeof i18nT === 'function' ? i18nT('offlineQueue.savedExpense', 'Expense saved offline — will sync when online') : 'Expense saved offline — will sync when online');
+      return;
+    }
     u.busy = true;
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();

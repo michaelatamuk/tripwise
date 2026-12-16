@@ -87,3 +87,19 @@ body.agent-sheet-open{overflow:hidden}
   .agent-field-row{grid-template-columns:1fr}
   .agent-masthead-btn{min-height:40px}
 }
+
+/* TW 4.0 offline queue modal */
+.offline-queue-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.offline-queue-actions{display:flex;gap:8px;flex-wrap:wrap}
+.offline-queue-note{font-size:12px;line-height:1.45;margin-bottom:10px}
+.offline-queue-msg{padding:9px 11px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(255,255,255,.04);font-size:12.5px;margin-bottom:10px}
+.offline-queue-msg.is-ok{border-color:rgba(42,157,143,.45);color:#BFE8E1}
+.offline-queue-msg.is-error{border-color:rgba(255,139,122,.45);color:#FFC6BA}
+.offline-queue-list{display:flex;flex-direction:column;gap:8px}
+.offline-queue-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.025)}
+.offline-queue-main{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.offline-queue-status{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;border:1px solid var(--border-strong);align-self:flex-start}
+.offline-queue-row.is-synced .offline-queue-status{border-color:rgba(42,157,143,.5);color:#9EE6DA}
+.offline-queue-row.is-failed .offline-queue-status{border-color:rgba(255,139,122,.55);color:#FFC6BA}
+.offline-queue-error{font-size:12px;color:#FFC6BA}
+@media(max-width:640px){.offline-queue-actions .btn{min-height:44px}.offline-queue-row{padding:11px 12px}}

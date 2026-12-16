@@ -227,9 +227,18 @@
 
   async function saveTransitNote() {
     const u = ui();
-    const tripId = S._serverTripId || await window._tripEnsureBackend();
+    const offline = typeof OfflineQueue !== 'undefined' && navigator.onLine === false;
+    const tripId = S._serverTripId || (offline ? null : await window._tripEnsureBackend());
     const el = document.getElementById('todayTransitNote');
     const note = el ? String(el.value || '').trim() : '';
+    if (offline && tripId) {
+      OfflineQueue.enqueue(tripId, 'transit_note', { dayIndex: u.day, note });
+      if (u.today) u.today.transitNote = note;
+      const st = document.getElementById('todayNoteStatus');
+      if (st) st.textContent = (typeof i18nT === 'function' ? i18nT('offlineQueue.status.pending', 'Pending') : 'Pending');
+      showToast(typeof i18nT === 'function' ? i18nT('offlineQueue.savedNote', 'Saved offline — will sync when online') : 'Saved offline — will sync when online');
+      return;
+    }
     try {
       const res = await window.TripLibrary.api(`/trips/${tripId}/today/note`, {
         method: 'PUT', body: JSON.stringify({ dayIndex: u.day, note }),
@@ -506,6 +515,14 @@
   }
 
   async function dismissWatchEvent(eventId) {
+    if (typeof OfflineQueue !== 'undefined' && navigator.onLine === false && S._serverTripId) {
+      OfflineQueue.enqueue(S._serverTripId, 'watch_dismiss', { eventId });
+      const u = ui();
+      u.events = (u.events || []).filter((ev) => ev.id !== eventId);
+      _renderTodayContent && _renderTodayContent();
+      showToast(typeof i18nT === 'function' ? i18nT('offlineQueue.savedDismiss', 'Dismissal saved offline — will sync when online') : 'Dismissal saved offline — will sync when online');
+      return;
+    }
     try {
       await window.TripLibrary.api(`/trips/${S._serverTripId}/events/${eventId}/dismiss`, { method: 'POST', body: JSON.stringify({}) });
       await loadLiveModal();
