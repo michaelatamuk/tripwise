@@ -1,15 +1,15 @@
-@import "theme.css?v=280";
-@import "app-shell.css?v=280";
-@import "components.css?v=280";
-@import "events.css?v=280";
-@import "itinerary.css?v=280";
-@import "responsive.css?v=280";
-@import "agent.css?v=280";
-@import "settings.css?v=280";
-@import "help.css?v=280";
-@import "trips.css?v=280";
-@import "workspace.css?v=280";
-@import "group.css?v=280";
+@import "theme.css?v=281";
+@import "app-shell.css?v=281";
+@import "components.css?v=281";
+@import "events.css?v=281";
+@import "itinerary.css?v=281";
+@import "responsive.css?v=281";
+@import "agent.css?v=281";
+@import "settings.css?v=281";
+@import "help.css?v=281";
+@import "trips.css?v=281";
+@import "workspace.css?v=281";
+@import "group.css?v=281";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -629,3 +629,4 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
   .entry-panel .entry-ribbon{height:96px;margin:0 -18px;border-radius:22px 22px 0 0}
   .entry-panel .entry-ribbon img{object-position:50% 68%}
 }
+@media (max-width:700px){.entry-panel{padding-bottom:18px;gap:14px}.entry-panel .entry-ribbon{height:86px}}
