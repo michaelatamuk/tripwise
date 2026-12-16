@@ -63,7 +63,7 @@ def test_ai_review_proposals_are_validated_and_invalid_ones_ignored(env, sample_
     monkeypatch.setattr(llm_proposer, "available", lambda: True)
     monkeypatch.setattr(llm_proposer, "model_name", lambda: "test-model")
 
-    async def fake(state, finding, timeout_sec=20.0):
+    async def fake(state, finding, timeout_sec=20.0, language="en"):
         if finding["id"] == "f-budget":
             return {"id": "ai-review", "tripId": state["id"], "label": "AI hotel trim", "source": "ai",
                     "summary": "Trim hotel to stay within budget", "changes": [],

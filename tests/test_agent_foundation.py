@@ -196,6 +196,9 @@ def test_brief_api_and_owner_role(env, client, monkeypatch):
     # Account isolation: owner can edit; viewer/editor cannot change the owner-only brief.
     tok_a = auth_service.verify_magic_link(auth_service.request_magic_link("owner@example.com")["devToken"])["sessionToken"]
     tok_b = auth_service.verify_magic_link(auth_service.request_magic_link("other@example.com")["devToken"])["sessionToken"]
+    csrf = "foundation-csrf-token"
+    client.cookies.set("tw_csrf", csrf)
+    client.headers["X-CSRF-Token"] = csrf
     client.cookies.set("tw_session", tok_a)
     assert client.put(f"/api/trips/{tid}/agent/brief", json={"goal": "owner edit"}).status_code == 200
     client.cookies.set("tw_session", tok_b)

@@ -88,7 +88,8 @@
   async function downloadOfflinePack() {
     try {
       const tripId = S._serverTripId || await window._tripEnsureBackend();
-      const res = await fetch(`/api/trips/${tripId}/offline-pack`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const lang = (typeof getLocale === 'function' ? getLocale() : (S.locale || 'en'));
+      const res = await fetch(`/api/trips/${tripId}/offline-pack`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang }) });
       await _downloadBlobResponse(res, `tripwise-${tripId}-offline.html`);
       showToast('Offline Trip Pack downloaded');
     } catch (e) { showToast(e.message || 'Could not generate offline pack', 'error'); }

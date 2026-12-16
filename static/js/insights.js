@@ -47,7 +47,7 @@
     _renderPlanStylesHost();
     try {
       const tripId = await window._tripEnsureBackend();
-      u.scenarios = await window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: S.serverMode === 'sample' ? 'sample' : 'auto' }) });
+      u.scenarios = await window.TripLibrary.api('/travel/scenarios', { method: 'POST', body: JSON.stringify({ tripId, mode: S.serverMode === 'sample' ? 'sample' : 'auto', language: (typeof getLocale === 'function' ? getLocale() : (S.locale || 'en')) }) });
       u.scenariosLoaded = true;
     } catch (e) {
       u.scenariosError = e.message || 'Could not load plan styles';

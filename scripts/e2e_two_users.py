@@ -80,15 +80,20 @@ def main(argv=None) -> int:
                     raise RuntimeError("local mode devToken missing (SMTP configured?)")
                 v = _check_ok(req_ctx.post(base + "/api/auth/verify", data=json.dumps({"token": ml["devToken"]}),
                                            headers={"Content-Type": "application/json"}), "verify")
-                return v["user"]
+                return v.get("csrfToken") or "", v["user"]
 
-            user_a = step("user A signs in", lambda: sign_in(ra, email_a))
-            user_b = step("user B signs in", lambda: sign_in(rb, email_b))
+            def hdr(csrf):
+                return {"Content-Type": "application/json", "X-CSRF-Token": csrf}
+
+            csrf_a, user_a = step("user A signs in", lambda: sign_in(ra, email_a))
+            csrf_b, user_b = step("user B signs in", lambda: sign_in(rb, email_b))
+            if not csrf_a or not csrf_b:
+                raise RuntimeError("csrf token missing in verify response")
 
             # invite + accept
             inv = step("A invites B as editor", lambda: _check_ok(
                 ra.post(base + f"/api/trips/{trip_id}/invites", data=json.dumps({"email": email_b, "role": "editor"}),
-                        headers={"Content-Type": "application/json"}), "invite"))
+                        headers=hdr(csrf_a)), "invite"))
             invite = inv["invite"]
             if invite.get("devToken"):
                 accept_body = {"token": invite["devToken"]}
@@ -96,7 +101,7 @@ def main(argv=None) -> int:
                 accept_body = {"token": "email-link"}  # real SMTP path is out of scope for local e2e
             step("B accepts invite", lambda: _check_ok(
                 rb.post(base + "/api/invites/accept", data=json.dumps(accept_body),
-                        headers={"Content-Type": "application/json"}), "accept"))
+                        headers=hdr(csrf_b)), "accept"))
             members = step("trip has two members", lambda: _check_ok(ra.get(base + f"/api/trips/{trip_id}/members"), "members")["members"])
             if len(members) != 2:
                 raise RuntimeError(f"expected 2 members, got {len(members)}")
@@ -107,7 +112,7 @@ def main(argv=None) -> int:
             st_a = _check_ok(ra.get(base + f"/api/trips/{trip_id}"), "get state A")["trip"]
             st_a["title"] = f"TripWise E2E {stamp} — edit by A"
             r = ra.post(base + f"/api/trips/{trip_id}/sync", data=json.dumps({"baseRevisionSeq": seq, "state": st_a, "label": "E2E edit A"}),
-                        headers={"Content-Type": "application/json"})
+                        headers=hdr(csrf_a))
             pushed_a = step("A pushes edit", lambda: _check_ok(r, "sync push A"))
             seq2 = pushed_a["revisionSeq"]
             if seq2 <= seq:
@@ -122,25 +127,25 @@ def main(argv=None) -> int:
             fresh = _check_ok(rb.get(base + f"/api/trips/{trip_id}"), "fresh B")["trip"]
             fresh["title"] = fresh["title"] + " + B"
             r = rb.post(base + f"/api/trips/{trip_id}/sync", data=json.dumps({"baseRevisionSeq": seq2, "state": fresh, "label": "E2E edit B"}),
-                        headers={"Content-Type": "application/json"})
+                        headers=hdr(csrf_b))
             pushed_b = step("B pushes merged edit", lambda: _check_ok(r, "sync push B"))
             if "B" not in _check_ok(ra.get(base + f"/api/trips/{trip_id}"), "final state")["trip"]["title"]:
                 raise RuntimeError("merged title missing")
 
             # comments
             step("A comments", lambda: _check_ok(ra.post(base + f"/api/trips/{trip_id}/comments",
-                 data=json.dumps({"body": "E2E: let's stay near the old town"}), headers={"Content-Type": "application/json"}), "comment A"))
+                 data=json.dumps({"body": "E2E: let's stay near the old town"}), headers=hdr(csrf_a)), "comment A"))
             step("B comments", lambda: _check_ok(rb.post(base + f"/api/trips/{trip_id}/comments",
-                 data=json.dumps({"body": "E2E: works for me"}), headers={"Content-Type": "application/json"}), "comment B"))
+                 data=json.dumps({"body": "E2E: works for me"}), headers=hdr(csrf_b)), "comment B"))
             comments = step("both comments visible", lambda: _check_ok(rb.get(base + f"/api/trips/{trip_id}/comments"), "comments")["comments"])
             if not any("let's stay" in c["body"] for c in comments) or not any("works for me" in c["body"] for c in comments):
                 raise RuntimeError("comments missing")
 
             # votes
             step("A votes", lambda: _check_ok(ra.post(base + f"/api/trips/{trip_id}/votes",
-                 data=json.dumps({"optionRef": "hotel", "choice": "Hotel Arts"}), headers={"Content-Type": "application/json"}), "vote A"))
+                 data=json.dumps({"optionRef": "hotel", "choice": "Hotel Arts"}), headers=hdr(csrf_a)), "vote A"))
             step("B votes", lambda: _check_ok(rb.post(base + f"/api/trips/{trip_id}/votes",
-                 data=json.dumps({"optionRef": "hotel", "choice": "Hotel Arts"}), headers={"Content-Type": "application/json"}), "vote B"))
+                 data=json.dumps({"optionRef": "hotel", "choice": "Hotel Arts"}), headers=hdr(csrf_b)), "vote B"))
             topics = step("vote winner recorded", lambda: _check_ok(ra.get(base + f"/api/trips/{trip_id}/votes"), "votes")["topics"])
             topic = next(t for t in topics if t["optionRef"] == "hotel")
             if topic.get("winner") != "Hotel Arts" or int(topic.get("totalVotes") or 0) != 2:
@@ -150,7 +155,7 @@ def main(argv=None) -> int:
             exp = step("A adds shared expense", lambda: _check_ok(ra.post(base + f"/api/trips/{trip_id}/expenses",
                        data=json.dumps({"amount": 100, "currency": "USD", "category": "food", "note": "E2E dinner",
                                         "paidBy": email_a, "splitWith": [email_a, email_b]}),
-                       headers={"Content-Type": "application/json"}), "expense"))
+                       headers=hdr(csrf_a)), "expense"))
             split = step("split shows B owes A half", lambda: _check_ok(rb.get(base + f"/api/trips/{trip_id}/expenses/split"), "split"))
             bal = {b["person"]: b["balance"] for b in split["balances"]}
             if abs(float(bal.get(email_a, 0)) - 50.0) > 0.01 or abs(float(bal.get(email_b, 0)) + 50.0) > 0.01:
@@ -174,13 +179,13 @@ def main(argv=None) -> int:
             page.keyboard.press("Escape")
 
             # delete data: B deletes account, A deletes trip, A deletes account
-            step("B deletes account", lambda: _check_ok(rb.delete(base + "/api/auth/account"), "delete B"))
-            step("trip deleted by A", lambda: _check_ok(ra.delete(base + f"/api/trips/{trip_id}"), "delete trip"))
+            step("B deletes account", lambda: _check_ok(rb.delete(base + "/api/auth/account", headers=hdr(csrf_b)), "delete B"))
+            step("trip deleted by A", lambda: _check_ok(ra.delete(base + f"/api/trips/{trip_id}", headers=hdr(csrf_a)), "delete trip"))
             after = ra.get(base + f"/api/trips/{trip_id}")
             if after.status != 404:
                 raise RuntimeError(f"deleted trip still accessible: http {after.status}")
             trip_id = None
-            step("A deletes account", lambda: _check_ok(ra.delete(base + "/api/auth/account"), "delete A"))
+            step("A deletes account", lambda: _check_ok(ra.delete(base + "/api/auth/account", headers=hdr(csrf_a)), "delete A"))
             me = _check_ok(ra.get(base + "/api/auth/me"), "me after delete")
             if me.get("authenticated"):
                 raise RuntimeError("user A still authenticated after account deletion")

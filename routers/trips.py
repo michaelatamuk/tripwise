@@ -247,7 +247,8 @@ async def replan_stream(body: dict[str, Any] = Body(...), request: Request = Non
     # ensures 404 for unknown trip before opening stream
     store.get_trip_state(trip_id)
     return StreamingResponse(
-        replan_service.stream_replan(trip_id, instruction, mode=body.get("mode") or "sample"),
+        replan_service.stream_replan(trip_id, instruction, mode=body.get("mode") or "sample",
+                                     language=str((body or {}).get("language") or "en")),
         media_type="text/event-stream",
     )
 
@@ -272,7 +273,8 @@ async def review_stream(body: dict[str, Any] = Body(...), request: Request = Non
     _require_body_trip_access(trip_id, request)
     store.get_trip_state(trip_id)
     return StreamingResponse(
-        review_service.stream_review(trip_id, mode=body.get("mode")),
+        review_service.stream_review(trip_id, mode=body.get("mode"),
+                                     language=str((body or {}).get("language") or "en")),
         media_type="text/event-stream",
     )
 
@@ -475,10 +477,11 @@ def dismiss_event(trip_id: str, event_id: str):
 
 
 @router.post("/trips/{trip_id}/offline-pack")
-def offline_pack(trip_id: str):
+def offline_pack(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
     from fastapi.responses import HTMLResponse
     from services import offline_pack_service
-    html = offline_pack_service.generate_offline_pack(trip_id)
+    language = str((body or {}).get("language") or "en")
+    html = offline_pack_service.generate_offline_pack(trip_id, language=language)
     return HTMLResponse(html, headers={
         "Content-Disposition": f'attachment; filename="tripwise-{trip_id}-offline.html"',
     })
@@ -624,7 +627,8 @@ async def get_scenarios(body: dict[str, Any] = Body(...), request: Request = Non
     _require_body_trip_access(trip_id, request)
     mode = (body or {}).get("mode") or "sample"
     if mode in ("ai", "auto"):
-        return await scenario_service.build_scenarios_with_ai(trip_id)
+        return await scenario_service.build_scenarios_with_ai(
+            trip_id, language=str((body or {}).get("language") or "en"))
     return scenario_service.build_scenarios(trip_id)
 
 
@@ -1378,6 +1382,9 @@ def get_travel_info(destination: str = "", title: str = ""):
 
 
 @router.post("/multicity/create-trip", status_code=201)
-def post_multicity_create_trip(body: dict[str, Any] = Body(default_factory=dict)):
+def post_multicity_create_trip(body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     from services import multicity_service
-    return multicity_service.create_trip_from_plan(body or {})
+    res = multicity_service.create_trip_from_plan(body or {})
+    actor = _account_actor(request)
+    _assign_trip_owner((res.get("trip") or {}).get("id"), actor)
+    return res

@@ -176,17 +176,18 @@ def extract_json(text: str):
         except json.JSONDecodeError:
             pass
 
-    # Scan for the first position that starts a valid JSON value. This handles
-    # prose around the payload and avoids matching nested arrays inside an object.
-    value = _decode_first(text)
-    if value is not None:
-        return value
-
-    # Retry after repairing common LLM JSON slips.
+    # Retry after repairing common LLM JSON slips. Do this before scanning for
+    # nested valid values, otherwise an inner object of a malformed top-level
+    # payload (e.g. unescaped quotes in a description) would be returned alone.
     repaired = _repair_loose_json(text)
     if repaired.strip().startswith(("[", "{")):
         try:
             return json.loads(repaired.strip())
         except json.JSONDecodeError:
             pass
-    return _decode_first(repaired)
+    value = _decode_first(repaired)
+    if value is not None:
+        return value
+
+    # Scan original text for the first valid JSON value (prose around payload).
+    return _decode_first(text)

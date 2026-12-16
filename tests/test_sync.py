@@ -30,7 +30,11 @@ def env(tmp_path, monkeypatch):
 
 def _sign_in(client, email):
     token = client.post("/api/auth/magic-link", json={"email": email}).json()["devToken"]
-    assert client.post("/api/auth/verify", json={"token": token}).status_code == 200
+    r = client.post("/api/auth/verify", json={"token": token})
+    assert r.status_code == 200
+    csrf = r.json().get("csrfToken") or client.cookies.get("tw_csrf") or ""
+    if csrf:
+        client.headers["X-CSRF-Token"] = csrf
 
 
 def test_sync_pull_push_conflict_and_permissions(env):

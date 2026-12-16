@@ -34,6 +34,7 @@ def test_magic_link_sign_in_me_logout_and_account_delete(env):
         token = data["devToken"]
         r = client.post("/api/auth/verify", json={"token": token})
         assert r.status_code == 200
+        client.headers["X-CSRF-Token"] = r.json().get("csrfToken") or client.cookies.get("tw_csrf") or ""
         assert r.json()["user"]["email"] == "traveller@example.com"
         assert "tw_session" in r.cookies or "tw_session" in client.cookies
         me = client.get("/api/auth/me").json()
@@ -45,7 +46,9 @@ def test_magic_link_sign_in_me_logout_and_account_delete(env):
         assert client.get("/api/auth/me").json()["authenticated"] is False
         # sign in again and delete the account
         token2 = client.post("/api/auth/magic-link", json={"email": "traveller@example.com"}).json()["devToken"]
-        assert client.post("/api/auth/verify", json={"token": token2}).status_code == 200
+        vr2 = client.post("/api/auth/verify", json={"token": token2})
+        assert vr2.status_code == 200
+        client.headers["X-CSRF-Token"] = vr2.json().get("csrfToken") or client.cookies.get("tw_csrf") or ""
         assert client.get("/api/auth/me").json()["authenticated"] is True
         assert client.delete("/api/auth/account").status_code == 200
         assert client.get("/api/auth/me").json()["authenticated"] is False

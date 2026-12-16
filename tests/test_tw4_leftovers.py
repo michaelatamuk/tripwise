@@ -1,0 +1,100 @@
+"""TW 4.0 leftover-closing checks: localization plumbing, Offline Pack text, shadow sign-off."""
+import asyncio
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import offline_pack_service, sample_v2, store, travel_info_service
+from services.agent import config as agent_config
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_DB", str(tmp_path / "tripwise.db"))
+    monkeypatch.setenv("TRIPWISE_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:00Z")
+    monkeypatch.setenv("TRIPWISE_DISABLE_WATCH_POLLER", "1")
+    monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
+    store.init_db()
+    store.create_trip(sample_v2.build_sample_state("t_leftovers"), label="Created", source="manual")
+    return tmp_path
+
+
+def test_offline_pack_chrome_localized_en_ru_he_zh(env):
+    en = offline_pack_service.generate_offline_pack("t_leftovers")
+    assert '<html lang="en" dir="ltr">' in en and "Trip wallet" in en and "Offline route schematic" in en
+    ru = offline_pack_service.generate_offline_pack("t_leftovers", language="ru")
+    assert '<html lang="ru" dir="ltr">' in ru
+    assert "Кошелёк поездки" in ru and "Схема маршрута офлайн" in ru and "Приватность:" in ru
+    assert "Trip wallet" not in ru and "Packing checklist" not in ru
+    he = offline_pack_service.generate_offline_pack("t_leftovers", language="he")
+    assert '<html lang="he" dir="rtl">' in he and "ארנק הטיול" in he and "פרטיות:" in he
+    zh = offline_pack_service.generate_offline_pack("t_leftovers", language="zh")
+    assert '<html lang="zh" dir="ltr">' in zh and "行程钱包" in zh and "离线路线示意图" in zh
+    # phrases keep destination language but labels follow the UI language
+    assert "Привет" in ru and "Hola / Bon dia" in ru
+    assert "你好" in zh and "谢谢" in zh
+
+
+def test_offline_pack_api_accepts_language_and_official_links_localize(env):
+    assert "Официальные источники: Spain" in travel_info_service.official_links_html("Barcelona, Spain", language="ru")
+    assert "Официальные источники" in travel_info_service.official_links_html("Barcelona, Spain", language="he") or \
+        "מקורות רשמיים: Spain" in travel_info_service.official_links_html("Barcelona, Spain", language="he")
+    assert "官方来源：Spain" in travel_info_service.official_links_html("Barcelona, Spain", language="zh")
+    from main import app
+    with TestClient(app) as client:
+        r = client.post("/api/trips/t_leftovers/offline-pack", json={"language": "ru"})
+        assert r.status_code == 200 and "Кошелёк поездки" in r.text
+        r2 = client.post("/api/trips/t_leftovers/offline-pack", json={"language": "he"})
+        assert r2.status_code == 200 and 'dir="rtl"' in r2.text
+        r3 = client.post("/api/trips/t_leftovers/offline-pack")
+        assert r3.status_code == 200 and "Trip wallet" in r3.text
+
+
+def test_frontend_planner_and_ai_requests_send_active_language():
+    api_call = (ROOT / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
+    assert "language:" in api_call and "getLocale" in api_call
+    for rel in ("static/js/replan_copilot.js", "static/js/review_board.js", "static/js/insights.js"):
+        js = (ROOT / rel).read_text(encoding="utf-8")
+        assert "language:" in js and "getLocale" in js, rel
+    trip_tools = (ROOT / "static" / "js" / "trip_tools.js").read_text(encoding="utf-8")
+    assert "JSON.stringify({ language: lang })" in trip_tools
+
+
+def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
+    from services import llm_proposer
+    captured = {}
+
+    async def fake_call(system_prompt, user_message):
+        captured["system"] = system_prompt
+        return '{"label":"Бюджетный отель","summary":"See the "Blue Mosque" and save","ops":[{"op":"update_budget","fields":{"onsite":0}}],"changes":[]}'
+
+    monkeypatch.setattr(llm_proposer, "_call_model", fake_call)
+    res = asyncio.run(llm_proposer.propose_replan_patch({"id": "t", "itinerary": {"days": []}}, "cheaper", language="ru"))
+    assert res and res["label"] == "Бюджетный отель"
+    assert "Russian" in captured["system"]
+    assert "Blue Mosque" in res["summary"]
+    assert "Simplified Chinese" in llm_proposer._lang_clause("zh")
+    assert "Hebrew" in llm_proposer._lang_clause("he")
+    assert llm_proposer._lang_clause("en") == ""
+
+
+def test_shadow_watch_default_and_signoff_recorded(monkeypatch):
+    monkeypatch.delenv("TRIPWISE_AGENT_SHADOW_WATCHES", raising=False)
+    assert agent_config.shadow_watches_for(True) is True
+    monkeypatch.setenv("TRIPWISE_AGENT_SHADOW_WATCHES", "0")
+    assert agent_config.shadow_watches_for(True) is False
+    monkeypatch.setenv("TRIPWISE_AGENT_SHADOW_WATCHES", "1")
+    assert agent_config.shadow_watches_for(True) is True
+    assert agent_config.shadow_watches_for(False) is False
+    notes = (ROOT / "docs" / "TW-4.0-RELEASE-NOTES.md").read_text(encoding="utf-8")
+    assert "M3.6 shadow-mode sign-off" in notes and "TRIPWISE_AGENT_SHADOW_WATCHES=0" in notes
+    sec = (ROOT / "docs" / "TW-4.0-SECURITY.md").read_text(encoding="utf-8")
+    assert "test_access_route_audit.py" in sec and "without `Origin`/`Referer`" in sec

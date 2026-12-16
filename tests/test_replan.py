@@ -169,7 +169,7 @@ def test_ai_proposer_valid_patch_is_validated_by_patch_engine(env, sample_trip, 
     monkeypatch.setattr(llm_proposer, "available", lambda: True)
     monkeypatch.setattr(llm_proposer, "model_name", lambda: "test-model")
 
-    async def fake_prop(state, instruction, timeout_sec=25.0):
+    async def fake_prop(state, instruction, timeout_sec=25.0, language="en"):
         return {
             "id": "ai1", "tripId": state["id"], "label": "Add rooftop vermouth stop", "source": "ai",
             "summary": "Add a rooftop vermouth stop on Day 1",

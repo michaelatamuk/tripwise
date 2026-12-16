@@ -115,7 +115,7 @@ def build_scenarios(trip_id: str) -> dict[str, Any]:
 _AI_SCENARIO_CACHE: dict[str, dict[str, Any]] = {}
 
 
-async def build_scenarios_with_ai(trip_id: str) -> dict[str, Any]:
+async def build_scenarios_with_ai(trip_id: str, language: str = "en") -> dict[str, Any]:
     """Deterministic scenarios plus an optional AI-proposed one (validated by Patch Engine)."""
     from services import llm_proposer
     data = build_scenarios(trip_id)
@@ -123,7 +123,7 @@ async def build_scenarios_with_ai(trip_id: str) -> dict[str, Any]:
     if not data["aiAvailable"]:
         return data
     state = store.get_trip_state(trip_id)
-    cand = await llm_proposer.propose_scenario(state, [v["label"] for v in data["variants"]])
+    cand = await llm_proposer.propose_scenario(state, [v["label"] for v in data["variants"]], language=language)
     if cand:
         try:
             prev = patch_engine.preview_patch(trip_id, cand)

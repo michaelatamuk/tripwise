@@ -49,9 +49,16 @@ def test_csrf_required_for_browser_cookie_mutations_and_double_submit_works(env)
         assert token and c.cookies.get("tw_csrf") == token
         fresh = store.get_trip_state("t_csrf")
 
-        # Non-browser clients without Origin/Referer still work (tests/CLI compatibility).
-        r_nb = c.put("/api/trips/t_csrf", json={"state": dict(fresh, title="No origin edit")})
-        assert r_nb.status_code == 200
+        # Non-browser clients without Origin/Referer are NOT exempt once they use
+        # a session cookie: missing CSRF header is rejected even without Origin.
+        r_nb_missing = c.put("/api/trips/t_csrf", json={"state": dict(fresh, title="No origin no token")})
+        assert r_nb_missing.status_code == 403 and r_nb_missing.json()["error"]["code"] == "csrf_required"
+        assert store.get_trip_state("t_csrf")["title"] == "Local edit before accounts"
+
+        # A non-browser client that explicitly sends the double-submit header works.
+        r_nb_ok = c.put("/api/trips/t_csrf", json={"state": dict(fresh, title="No origin edit")},
+                        headers={"X-CSRF-Token": token})
+        assert r_nb_ok.status_code == 200
         fresh = store.get_trip_state("t_csrf")
 
         # Browser same-origin mutation without the double-submit header is rejected.
@@ -103,9 +110,9 @@ def test_logout_requires_csrf_in_browser_and_clears_tokens(env):
 
 def test_frontend_csrf_fetch_wrapper_is_loaded_early():
     html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/csrf.js?v=201" in html
+    assert "/static/js/csrf.js?v=202" in html
     assert html.index("/static/js/csrf.js") < html.index("/static/js/live_trip.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v174" in sw and "'/static/js/csrf.js'" in sw
+    assert "tripwise-shell-v175" in sw and "'/static/js/csrf.js'" in sw
     js = (ROOT / "static" / "js" / "csrf.js").read_text(encoding="utf-8")
     assert "X-CSRF-Token" in js and "tw_csrf" in js and "READ_METHODS.includes(method)" in js

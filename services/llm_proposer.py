@@ -77,22 +77,22 @@ def _compact_state(state: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _lang_clause(language: str | None) -> str:
+    lang = str(language or "en").strip().lower()
+    names = {"ru": "Russian", "he": "Hebrew", "zh": "Simplified Chinese"}
+    if lang in names:
+        return (f" Write all user-facing text values (label, summary, changes descriptions) in {names[lang]}."
+                " Keep JSON keys and op names in English.")
+    return ""
+
+
 def _parse_json(text: str) -> Any:
     if not text:
         return None
-    t = str(text).strip()
-    m = re.search(r"```(?:json)?\s*([\s\S]*?)```", t)
-    if m:
-        t = m.group(1).strip()
     try:
-        return json.loads(t)
-    except Exception:
-        pass
-    m = re.search(r"\{[\s\S]*\}", t)
-    if not m:
-        return None
-    try:
-        return json.loads(m.group(0))
+        from utils.json_parser import extract_json
+        parsed = extract_json(str(text))
+        return parsed
     except Exception:
         return None
 
@@ -103,7 +103,7 @@ async def _call_model(system_prompt: str, user_message: str) -> str:
 
 
 async def propose_scenario(state: dict[str, Any], existing_labels: list[str] | None = None,
-                            timeout_sec: float = 20.0) -> dict[str, Any] | None:
+                            timeout_sec: float = 20.0, language: str = "en") -> dict[str, Any] | None:
     """Optional AI alternative scenario for Scenario Compare (validated by Patch Engine)."""
     system = (
         "You are TripWise's Scenario proposer. Given a trip state and existing scenario names, propose ONE distinct "
@@ -113,7 +113,7 @@ async def propose_scenario(state: dict[str, Any], existing_labels: list[str] | N
     )
     user = "Existing scenarios: " + json.dumps(existing_labels or [], ensure_ascii=False) + "\n\nTrip state:\n" + json.dumps(_compact_state(state), ensure_ascii=False)
     try:
-        text = await asyncio.wait_for(_call_model(system, user), timeout=timeout_sec)
+        text = await asyncio.wait_for(_call_model(system + _lang_clause(language), user), timeout=timeout_sec)
     except Exception:
         return None
     obj = _parse_json(text)
@@ -130,7 +130,8 @@ async def propose_scenario(state: dict[str, Any], existing_labels: list[str] | N
     }
 
 
-async def propose_review_fix(state: dict[str, Any], finding: dict[str, Any], timeout_sec: float = 20.0) -> dict[str, Any] | None:
+async def propose_review_fix(state: dict[str, Any], finding: dict[str, Any], timeout_sec: float = 20.0,
+                             language: str = "en") -> dict[str, Any] | None:
     """Optional AI alternative fix for a Review Board finding (validated by Patch Engine)."""
     if not finding:
         return None
@@ -142,7 +143,7 @@ async def propose_review_fix(state: dict[str, Any], finding: dict[str, Any], tim
     )
     user = "Finding:\n" + json.dumps(finding, ensure_ascii=False) + "\n\nTrip state:\n" + json.dumps(_compact_state(state), ensure_ascii=False)
     try:
-        text = await asyncio.wait_for(_call_model(system, user), timeout=timeout_sec)
+        text = await asyncio.wait_for(_call_model(system + _lang_clause(language), user), timeout=timeout_sec)
     except Exception:
         return None
     obj = _parse_json(text)
@@ -160,7 +161,8 @@ async def propose_review_fix(state: dict[str, Any], finding: dict[str, Any], tim
     }
 
 
-async def propose_replan_patch(state: dict[str, Any], instruction: str, timeout_sec: float = 25.0) -> dict[str, Any] | None:
+async def propose_replan_patch(state: dict[str, Any], instruction: str, timeout_sec: float = 25.0,
+                               language: str = "en") -> dict[str, Any] | None:
     """Ask the model for a patch proposal. Returns None on any failure."""
     if not instruction or not str(instruction).strip():
         return None
@@ -169,7 +171,7 @@ async def propose_replan_patch(state: dict[str, Any], instruction: str, timeout_
         + "\n\nUser request: " + str(instruction).strip()
     )
     try:
-        text = await asyncio.wait_for(_call_model(SYSTEM_PROMPT, user_message), timeout=timeout_sec)
+        text = await asyncio.wait_for(_call_model(SYSTEM_PROMPT + _lang_clause(language), user_message), timeout=timeout_sec)
     except Exception:
         return None
     obj = _parse_json(text)

@@ -309,7 +309,8 @@ def _sse(obj: dict[str, Any]) -> str:
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-async def stream_replan(trip_id: str, instruction: str, mode: str = "sample") -> AsyncIterator[str]:
+async def stream_replan(trip_id: str, instruction: str, mode: str = "sample",
+                        language: str = "en") -> AsyncIterator[str]:
     store.init_db()
     state = store.get_trip_state(trip_id)
     ev = 0
@@ -339,7 +340,7 @@ async def stream_replan(trip_id: str, instruction: str, mode: str = "sample") ->
         if llm_proposer is not None and llm_proposer.available():
             yield evt("step", name="AI proposer (validated patch)", status="running")
             try:
-                candidate = await llm_proposer.propose_replan_patch(state, instruction)
+                candidate = await llm_proposer.propose_replan_patch(state, instruction, language=language)
                 if candidate:
                     proposal = patch_engine.preview_patch(trip_id, candidate)
                     patch = candidate

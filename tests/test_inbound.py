@@ -33,7 +33,9 @@ def test_inbound_token_ingests_confirmation_and_rotates(env):
         # token requires sign-in
         assert client.get("/api/trips/t_in/inbound-token").status_code == 401
         tok = client.post("/api/auth/magic-link", json={"email": "owner@example.com"}).json()["devToken"]
-        assert client.post("/api/auth/verify", json={"token": tok}).status_code == 200
+        vr = client.post("/api/auth/verify", json={"token": tok})
+        assert vr.status_code == 200
+        client.headers["X-CSRF-Token"] = vr.json().get("csrfToken") or client.cookies.get("tw_csrf") or ""
         r = client.get("/api/trips/t_in/inbound-token")
         assert r.status_code == 200
         data = r.json()

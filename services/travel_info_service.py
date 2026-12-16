@@ -5,6 +5,7 @@ rules. Always labelled with a checked date and "verify before travel" note.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from services import clock
@@ -212,20 +213,90 @@ def destination_info(destination: str, extra_text: str = "") -> dict[str, Any]:
     }
 
 
-def official_links_html(destination: str, extra_text: str = "") -> str:
+_OFFICIAL_T = {
+    "en": {
+        "sources": "Official sources for {country}", "checked": "(links checked {date})",
+        "emergency": "Emergency:", "advisory": "UK Foreign travel advice — {country}",
+        "health": "CDC Travelers' Health — {country}", "entry": "IATA Travel Centre — entry rules by nationality",
+        "note": "Links point to official government/health/tourism pages. Entry rules, advisories and opening details change — always verify before booking or travel.",
+        "no_pack": "No curated destination-specific source pack for this destination yet — use the general official links above and verify entry rules, health advice and local emergency numbers before travel.",
+        "review": "Curated links were last checked {date} (over {days} days ago) — re-check official pages before relying on them.",
+        "embassy": {
+            "Spain": "Find your embassy or consulate in Madrid / consulate in Barcelona before travel.",
+            "Hungary": "Find your embassy in Budapest before travel.",
+            "France": "Find your embassy in Paris before travel.",
+            "Italy": "Find your embassy in Rome before travel.",
+            "Portugal": "Find your embassy in Lisbon before travel.",
+            "Austria": "Find your embassy in Vienna before travel.",
+            "Czechia": "Find your embassy in Prague before travel.",
+            "United Kingdom": "Find your embassy or high commission in London before travel.",
+            "Greece": "Find your embassy in Athens before travel.",
+        },
+    },
+    "ru": {
+        "sources": "Официальные источники: {country}", "checked": "(ссылки проверены {date})",
+        "emergency": "Экстренно:", "advisory": "UK Foreign travel advice — {country}",
+        "health": "CDC Travelers' Health — {country}", "entry": "IATA Travel Centre — правила въезда по гражданству",
+        "note": "Ссылки ведут на официальные страницы правительства, здравоохранения и туризма. Правила въезда, рекомендации и часы работы меняются — всегда проверяйте перед бронированием и поездкой.",
+        "no_pack": "Для этого направления пока нет подборки официальных источников — используйте общие официальные ссылки выше и проверяйте правила въезда, здоровье и местные экстренные номера перед поездкой.",
+        "review": "Ссылки проверялись {date} (более {days} дней назад) — перепроверьте официальные страницы перед тем, как на них полагаться.",
+        "embassy": {},
+    },
+    "he": {
+        "sources": "מקורות רשמיים: {country}", "checked": "(הקישורים נבדקו ב־{date})",
+        "emergency": "חירום:", "advisory": "UK Foreign travel advice — {country}",
+        "health": "CDC Travelers' Health — {country}", "entry": "IATA Travel Centre — כללי כניסה לפי אזרחות",
+        "note": "הקישורים מובילים לדפים רשמיים של ממשלה, בריאות ותיירות. כללי כניסה, המלצות ושעות פתיחה משתנים — תמיד בדקו לפני הזמנה או נסיעה.",
+        "no_pack": "אין עדיין חבילת מקורות רשמית ליעד הזה — השתמשו בקישורים הרשמיים הכלליים למעלה ובדקו כללי כניסה, בריאות ומספרי חירום מקומיים לפני הנסיעה.",
+        "review": "הקישורים נבדקו לאחרונה ב־{date} (לפני יותר מ־{days} ימים) — בדקו מחדש את הדפים הרשמיים לפני הסתמכות עליהם.",
+        "embassy": {},
+    },
+    "zh": {
+        "sources": "官方来源：{country}", "checked": "（链接检查于 {date}）",
+        "emergency": "紧急情况：", "advisory": "UK Foreign travel advice — {country}",
+        "health": "CDC Travelers' Health — {country}", "entry": "IATA Travel Centre — 按国籍的入境规则",
+        "note": "这些链接指向政府、卫生和旅游官方页面。入境规则、旅行提醒和开放时间会变化——预订或出行前请务必核实。",
+        "no_pack": "该目的地暂无精选官方来源包——请使用上方的一般官方链接，并在出行前核实入境规则、健康建议和当地紧急电话。",
+        "review": "精选链接上次检查于 {date}（已超过 {days} 天）——依赖它们前请重新核对官方页面。",
+        "embassy": {},
+    },
+}
+
+
+def official_links_html(destination: str, extra_text: str = "", language: str = "en") -> str:
     """Small self-contained HTML block for the offline pack."""
     import html
+    lang = str(language or "en").strip().lower()
+    if lang not in _OFFICIAL_T:
+        lang = "en"
+    tr = _OFFICIAL_T[lang]
     info = destination_info(destination, extra_text)
     p = info.get("profile")
     if not p:
-        return f'<div class="muted">{html.escape(info.get("note") or "")}</div>'
+        note = tr["no_pack"] if lang != "en" else (info.get("note") or "")
+        return f'<div class="muted">{html.escape(note)}</div>'
+    label_maps = {
+        "advisory": tr["advisory"].format(country=p["country"]),
+        "health": tr["health"].format(country=p["country"]),
+        "entry": tr["entry"],
+    }
     items = "".join(
-        f'<li><a href="{html.escape(l["url"])}">{html.escape(l["label"])}</a></li>' for l in p["links"]
+        f'<li><a href="{html.escape(l["url"])}">{html.escape(label_maps.get(l.get("kind"), l["label"]))}</a></li>'
+        for l in p["links"]
     )
-    return (f'<div data-testid="offline-official-links"><strong>Official sources for {html.escape(p["country"])}</strong>'
-            f' <span class="muted">(links checked {html.escape(p["checkedAt"])})</span>'
+    embassy = tr["embassy"].get(p["country"], p["embassyHint"])
+    note = tr["note"] if lang != "en" else p["note"]
+    review_note = p["reviewNote"]
+    if p.get("reviewDue") and lang != "en":
+        try:
+            days = max(0, (clock.now().date() - date.fromisoformat(CHECKED_AT)).days)
+        except Exception:
+            days = 0
+        review_note = tr["review"].format(date=CHECKED_AT, days=days)
+    return (f'<div data-testid="offline-official-links"><strong>{html.escape(tr["sources"].format(country=p["country"]))}</strong>'
+            f' <span class="muted">{html.escape(tr["checked"].format(date=p["checkedAt"]))}</span>'
             f'<ul>{items}</ul>'
-            f'<div class="muted">Emergency: <strong>{html.escape(p["emergency"])}</strong>. {html.escape(p["embassyHint"])}</div>'
-            f'<div class="muted">{html.escape(p["note"])}</div>'
-            + (f'<div class="muted" data-testid="offline-review-due">{html.escape(p["reviewNote"])}</div>' if p.get("reviewDue") else "")
+            f'<div class="muted">{html.escape(tr["emergency"])} <strong>{html.escape(p["emergency"])}</strong>. {html.escape(embassy)}</div>'
+            f'<div class="muted">{html.escape(note)}</div>'
+            + (f'<div class="muted" data-testid="offline-review-due">{html.escape(review_note)}</div>' if p.get("reviewDue") else "")
             + '</div>')

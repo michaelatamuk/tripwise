@@ -215,10 +215,11 @@ def _same_origin(value: str, host: str) -> bool:
 async def _csrf_guard(request, call_next):
     """M1.9 CSRF protection for cookie-authenticated account-mode API mutations.
 
-    Browser requests carrying Origin/Referer must be same-origin and include the
-    double-submit X-CSRF-Token header matching the tw_csrf cookie. Non-browser
-    clients without Origin/Referer (tests, CLI) keep working; Bearer-token clients
-    do not use cookies and are outside CSRF scope.
+    Every cookie-authenticated mutation must carry the double-submit
+    X-CSRF-Token header matching the tw_csrf cookie — including non-browser
+    clients that omit Origin/Referer. Same-origin is additionally verified when
+    Origin/Referer is present. Bearer-token clients do not use cookies and are
+    outside CSRF scope; sign-in endpoints are exempt because no session exists yet.
     """
     path = request.url.path
     method = request.method.upper()
@@ -233,8 +234,6 @@ async def _csrf_guard(request, call_next):
         return await call_next(request)
     origin = (request.headers.get("origin") or "").strip()
     referer = (request.headers.get("referer") or "").strip()
-    if not origin and not referer:
-        return await call_next(request)
     host = request.headers.get("host", "")
     if origin and not _same_origin(origin, host):
         return JSONResponse(status_code=403, content={

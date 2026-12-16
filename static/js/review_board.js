@@ -162,7 +162,7 @@
     try {
       const res = await fetch('/api/travel/review/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto') }),
+        body: JSON.stringify({ tripId, mode: (S.serverMode === 'sample' ? 'sample' : 'auto'), language: (typeof getLocale === 'function' ? getLocale() : (S.locale || 'en')) }),
       });
       if (!res.ok) {
         let data = null; try { data = await res.json(); } catch (_) {}

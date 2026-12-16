@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from services import checker, clock, store
+from services.offline_pack_text import texts_for
 from services.errors import TripWiseError
 
 MAX_PACK_BYTES = 5 * 1024 * 1024
@@ -20,14 +21,15 @@ def _json_for_script(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/").replace("<script", "<\\script")
 
 
-def _schematic_svg(state: dict[str, Any]) -> str:
+def _schematic_svg(state: dict[str, Any], T: dict | None = None) -> str:
+    T = T or texts_for("en")
     pts = []
     for di, day in enumerate((state.get("itinerary") or {}).get("days") or []):
         for it in day.get("items") or []:
             if it.get("lat") is not None and it.get("lng") is not None:
                 pts.append((di, it))
     if not pts:
-        return '<div class="muted">No coordinates available for schematic map.</div>'
+        return f'<div class="muted">{_esc(T["no_coords"])}</div>'
     lats = [p[1]["lat"] for p in pts]
     lngs = [p[1]["lng"] for p in pts]
     min_lat, max_lat = min(lats), max(lats)
@@ -53,8 +55,8 @@ def _schematic_svg(state: dict[str, Any]) -> str:
             parts.append(f'<polyline points="{points}" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>')
     for di, x, y, it in coords:
         c = colors[di % len(colors)]
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{c}" stroke="#10141d" stroke-width="2"><title>{_esc(it.get("activity"))} — Day {di + 1} {_esc(it.get("time"))}</title></circle>')
-    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Offline schematic route map" data-testid="offline-pack-schematic" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{"".join(parts)}</svg>'
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{c}" stroke="#10141d" stroke-width="2"><title>{_esc(it.get("activity"))} — {_esc(T["day"])} {di + 1} {_esc(it.get("time"))}</title></circle>')
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{_esc(T["aria_route"])}" data-testid="offline-pack-schematic" style="width:100%;height:auto;background:#0f1420;border-radius:12px">{"".join(parts)}</svg>'
 
 
 PHRASE_SETS: dict[str, list[tuple[str, str]]] = {
@@ -115,7 +117,8 @@ def _phrases_for(state: dict[str, Any]) -> list[tuple[str, str]]:
     return []
 
 
-def _booking_contact_html(b: dict[str, Any]) -> str:
+def _booking_contact_html(b: dict[str, Any], T: dict | None = None) -> str:
+    T = T or texts_for("en")
     btype = str(b.get("type") or "booking").strip()
     provider = b.get("provider") or ""
     conf = b.get("confirmation") or ""
@@ -128,22 +131,23 @@ def _booking_contact_html(b: dict[str, Any]) -> str:
     extra = " · ".join(x for x in [dates, location] if x)
     raw_contacts = [str(b.get(k)) for k in ("contact", "phone", "email", "url") if b.get(k)]
     contacts = list(dict.fromkeys(raw_contacts))
-    contact_html = " · ".join(_esc(c) for c in contacts) if contacts else "Contact: use provider app / confirmation email"
+    contact_html = " · ".join(_esc(c) for c in contacts) if contacts else _esc(T["contact_fallback"])
     return (f'<div class="code booking-code"><span>{_esc(btype)}</span>'
             f'<div style="min-width:0"><strong>{_esc(conf)}</strong> <span class="muted">{_esc(provider)}</span>'
             f'{f"<div class=muted>{_esc(extra)}</div>" if extra else ""}'
             f'<div class="muted">{contact_html}</div></div></div>')
 
 
-def generate_offline_pack(trip_id: str) -> str:
+def generate_offline_pack(trip_id: str, language: str = "en") -> str:
     """Self-contained HTML: inline CSS/JS/state, no external fonts/CDNs/tiles/requests."""
     store.init_db()
+    T = texts_for(language)
     state = store.get_trip_state(trip_id)
     state.pop("revisionSeq", None)
     days = (state.get("itinerary") or {}).get("days") or []
     budget = checker.compute_budget_summary(state)
     bookings = [b for b in (state.get("bookings") or []) if b.get("status") == "confirmed"]
-    phrases = _phrases_for(state)
+    phrases = [(T["phrase_labels"].get(a, a), b) for a, b in _phrases_for(state)]
     day_blocks = []
     for di, day in enumerate(days):
         items = []
@@ -154,12 +158,14 @@ def generate_offline_pack(trip_id: str) -> str:
               {f'<div class="note">{_esc(it.get("notes"))}</div>' if it.get("notes") else ""}</div>
             </div>''')
         day_blocks.append(f'''<section class="card day" data-day="{di}">
-          <h2>Day {di + 1}: {_esc(day.get("title"))} <span class="muted">({_esc(day.get("date"))})</span></h2>
-          {"".join(items) or '<div class="muted">No activities</div>'}
+          <h2>{_esc(T["day"])} {di + 1}: {_esc(day.get("title"))} <span class="muted">({_esc(day.get("date"))})</span></h2>
+          {"".join(items) or f'<div class="muted">{_esc(T["no_activities"])}</div>'}
         </section>''')
-    booking_html = "".join(_booking_contact_html(b) for b in bookings) or '<div class="muted">No confirmed booking codes yet.</div>'
+    booking_html = "".join(_booking_contact_html(b, T) for b in bookings) or f'<div class="muted">{_esc(T["no_bookings"])}</div>'
     from services import travel_info_service
-    official_html = travel_info_service.official_links_html(str(state.get("destination") or ""), str(state.get("title") or ""))
+    official_html = travel_info_service.official_links_html(
+        str(state.get("destination") or ""), str(state.get("title") or ""),
+        language=str(T["html_lang"]))
     exp = state.get("expenses") or []
     # Wallet: brief, confirmed references/addresses and privacy note (no secrets).
     try:
@@ -170,9 +176,9 @@ def generate_offline_pack(trip_id: str) -> str:
     travelers = state.get("travelers") or brief.get("travelers") or {}
     traveler_bits = []
     if travelers.get("adults"):
-        traveler_bits.append(f"{travelers.get('adults')} adult(s)")
+        traveler_bits.append(f"{travelers.get('adults')} {T['adult']}")
     if travelers.get("children"):
-        traveler_bits.append(f"{travelers.get('children')} child(ren)")
+        traveler_bits.append(f"{travelers.get('children')} {T['child']}")
     facts = [
         f"{state.get('origin') or '?'} → {state.get('destination') or '?'}",
         f"{state.get('dateFrom') or '?'} → {state.get('dateTo') or '?'}",
@@ -180,11 +186,11 @@ def generate_offline_pack(trip_id: str) -> str:
     ]
     brief_rows = []
     if brief.get("goal"):
-        brief_rows.append(f"<div><span class='muted'>Goal</span> {_esc(brief.get('goal'))}</div>")
+        brief_rows.append(f"<div><span class='muted'>{_esc(T['goal'])}</span> {_esc(brief.get('goal'))}</div>")
     if brief.get("pace"):
-        brief_rows.append(f"<div><span class='muted'>Pace</span> {_esc(brief.get('pace'))} · "
-                          f"<span class='muted'>Walking/day</span> {_esc(brief.get('walkingLimitKmPerDay'))} km</div>")
-    for label, key in (("Interests", "interests"), ("Must see", "mustSee"), ("Avoid", "avoid")):
+        brief_rows.append(f"<div><span class='muted'>{_esc(T['pace'])}</span> {_esc(brief.get('pace'))} · "
+                          f"<span class='muted'>{_esc(T['walking_day'])}</span> {_esc(brief.get('walkingLimitKmPerDay'))} km</div>")
+    for label, key in ((T["interests"], "interests"), (T["must_see"], "mustSee"), (T["avoid"], "avoid")):
         vals = brief.get(key)
         if isinstance(vals, list) and vals:
             brief_rows.append(f"<div><span class='muted'>{_esc(label)}</span> {_esc(', '.join(str(v) for v in vals))}</div>")
@@ -199,7 +205,7 @@ def generate_offline_pack(trip_id: str) -> str:
         if ref:
             wallet_refs.append(f"<div>{_esc(ref)}</div>")
     sel = state.get("selections") or {}
-    for kind, label in (("flight", "Flight"), ("hotel", "Hotel"), ("car", "Car")):
+    for kind, label in (("flight", T["flight"]), ("hotel", T["hotel"]), ("car", T["car"])):
         item = sel.get(kind) or {}
         if isinstance(item, dict) and item:
             bits = [str(item.get("airline") or item.get("name") or item.get("company") or label),
@@ -208,14 +214,15 @@ def generate_offline_pack(trip_id: str) -> str:
             line = " · ".join(x for x in bits if x)
             if line and not any(line in r for r in wallet_refs):
                 wallet_refs.append(f"<div>{_esc(label)}: {_esc(line)}</div>")
+    no_refs_html = f'<div class=muted>{_esc(T["no_refs"])}</div>'
     wallet_html = (
-        '<section class="card" data-testid="offline-wallet"><h2>Trip wallet</h2>'
+        f'<section class="card" data-testid="offline-wallet"><h2>{_esc(T["wallet"])}</h2>'
         f'<div class="muted">{_esc(" · ".join(x for x in facts if x))}</div>'
         f'{"".join(brief_rows)}'
-        f'<div style="margin-top:8px"><strong>Saved references</strong>{"".join(wallet_refs) or "<div class=muted>No confirmed references yet.</div>"}</div>'
-        '<div class="muted" style="margin-top:8px">Emergency: call <strong>112</strong> in the EU/UK (or your local emergency number). '
-        'This wallet is a local snapshot — carry your passport/ID and check official sources when online.</div>'
-        '<div class="muted" data-testid="offline-wallet-privacy" style="margin-top:8px">Privacy: this file contains booking references and trip notes and is stored only on this device. Share it carefully and delete it when no longer needed.</div>'
+        f'<div style="margin-top:8px"><strong>{_esc(T["saved_refs"])}</strong>{"".join(wallet_refs) or no_refs_html}</div>'
+        f'<div class="muted" style="margin-top:8px">{T["emergency_wallet"]} '
+        f'{_esc(T["wallet_snapshot_note"])}</div>'
+        f'<div class="muted" data-testid="offline-wallet-privacy" style="margin-top:8px">{_esc(T["privacy"])}</div>'
         '</section>'
     )
     pack_state = {
@@ -226,9 +233,13 @@ def generate_offline_pack(trip_id: str) -> str:
         "expenses": exp,
     }
     generated = clock.iso()
+    js_txt = _json_for_script({"exp_empty": T["exp_empty"], "exp_saved": T["exp_saved"],
+                               "next": T["next"], "no_pack_activities": T["no_pack_activities"]})
+    pack_items_js = _json_for_script(T["pack_items"])
+    before_items_html = "".join(f"<li>{item}</li>" for item in T["before_items"])
     html_out = f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TripWise Offline Pack — {_esc(state.get("title"))}</title>
+<html lang="{_esc(T["html_lang"])}" dir="{_esc(T["dir"])}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_esc(T["title"])} — {_esc(state.get("title"))}</title>
 <style>
   body{{margin:0;background:#070a11;color:#f6f2ea;font-family:'Segoe UI',system-ui,sans-serif;line-height:1.5}}
   main{{max-width:760px;margin:0 auto;padding:18px 16px 40px}}
@@ -243,36 +254,33 @@ def generate_offline_pack(trip_id: str) -> str:
   a{{color:#57c7b8}} @media print{{body{{background:#fff;color:#000}} .card{{border-color:#ccc;background:#fff}} button,input{{display:none}}}}
 </style></head><body><main>
   <header>
-    <div class="muted">OFFLINE TRIP PACK · snapshot {_esc(generated)}</div>
+    <div class="muted">{_esc(T["kicker"])} {_esc(generated)}</div>
     <h1>{_esc(state.get("title"))}</h1>
-    <div class="muted">{_esc(state.get("origin"))} → {_esc(state.get("destination"))} · {_esc(state.get("dateFrom"))} – {_esc(state.get("dateTo"))} · budget ${_esc(budget["totalBudget"])} · all-in ${_esc(budget["allIn"])}</div>
-    <div class="muted">Works fully offline on file:// — no tiles, fonts, CDNs or network calls are required.</div>
+    <div class="muted">{_esc(state.get("origin"))} → {_esc(state.get("destination"))} · {_esc(state.get("dateFrom"))} – {_esc(state.get("dateTo"))} · ${_esc(budget["totalBudget"])} · ${_esc(budget["allIn"])}</div>
+    <div class="muted">{_esc(T["offline_note"])}</div>
   </header>
   <div class="grid">
-    <section class="card"><h2>Today / next stop</h2><div id="todayCard" class="muted">Choose a day below or use the next upcoming stop list.</div></section>
-    <section class="card"><h2>Budget &amp; spend (offline)</h2><div>Remaining: <strong id="remaining">${_esc(budget["remaining"])}</strong> of ${_esc(budget["totalBudget"])}</div>
-      <div class="cat-row"><input id="expText" type="text" placeholder="e.g. taxi €14, lunch $22" style="flex:1;min-width:140px"><button type="button" id="expAdd">Log spend</button></div>
+    <section class="card"><h2>{_esc(T["today"])}</h2><div id="todayCard" class="muted">{_esc(T["today_pick"])}</div></section>
+    <section class="card"><h2>{_esc(T["budget"])}</h2><div>{_esc(T["remaining"])} <strong id="remaining">${_esc(budget["remaining"])}</strong>{_esc(T["of"])}${_esc(budget["totalBudget"])}</div>
+      <div class="cat-row"><input id="expText" type="text" placeholder="{_esc(T["exp_placeholder"])}" style="flex:1;min-width:140px"><button type="button" id="expAdd">{_esc(T["log_spend"])}</button></div>
       <div id="expList" class="muted" style="margin-top:8px"></div>
       <div class="muted" id="expSaved" style="margin-top:6px"></div>
     </section>
   </div>
-  <section class="card"><h2>Offline route schematic</h2>{_schematic_svg(state)}<div class="muted">Schematic pin plot from saved coordinates — not live map tiles. <a href="https://www.openstreetmap.org/?mlat={_esc(next((it.get("lat") for d in days for it in d.get("items", []) if it.get("lat") is not None), 0))}&mlon={_esc(next((it.get("lng") for d in days for it in d.get("items", []) if it.get("lng") is not None), 0))}">Open in maps when online</a></div></section>
-  <section class="card"><h2>Before you go</h2>
-    <div class="muted">General checklist — confirm with official government, airline and hotel sources before you travel.</div>
+  <section class="card"><h2>{_esc(T["route"])}</h2>{_schematic_svg(state, T)}<div class="muted">{_esc(T["route_note"])} <a href="https://www.openstreetmap.org/?mlat={_esc(next((it.get("lat") for d in days for it in d.get("items", []) if it.get("lat") is not None), 0))}&mlon={_esc(next((it.get("lng") for d in days for it in d.get("items", []) if it.get("lng") is not None), 0))}">{_esc(T["open_maps"])}</a></div></section>
+  <section class="card"><h2>{_esc(T["before"])}</h2>
+    <div class="muted">{_esc(T["before_note"])}</div>
     <ul>
-      <li><strong>Passport &amp; visa:</strong> check expiry, blank pages and entry rules for your nationality — <a href="https://www.iatatravelcentre.com/">IATA Travel Centre</a> when online.</li>
-      <li><strong>Travel advisories:</strong> check your government's current advice — <a href="https://www.gov.uk/foreign-travel-advice">UK Foreign travel advice</a> when online.</li>
-      <li><strong>Health:</strong> check official health and vaccination guidance — <a href="https://wwwnc.cdc.gov/travel">CDC Travelers' Health</a> when online.</li>
-      <li><strong>Insurance &amp; emergency:</strong> save your policy number and local embassy contact; in the EU/UK call <strong>112</strong> in an emergency.</li>
+      {before_items_html}
     </ul>
   </section>
-  <section class="card" data-testid="offline-official-section"><h2>Destination-specific official sources</h2>{official_html}</section>
+  <section class="card" data-testid="offline-official-section"><h2>{_esc(T["official"])}</h2>{official_html}</section>
   {wallet_html}
-  <section class="card"><h2>Confirmations</h2>{booking_html}</section>
-  <section class="card"><h2>Useful phrases{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or '<div class="muted">Phrase pack not available for this destination yet.</div>'}</section>
+  <section class="card"><h2>{_esc(T["confirmations"])}</h2>{booking_html}</section>
+  <section class="card"><h2>{_esc(T["phrases"])}{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or f'<div class="muted">{_esc(T["no_phrases"])}</div>'}</section>
   <div class="grid">
-    <section class="card"><h2>Packing checklist</h2><div id="packList"></div></section>
-    <section class="card"><h2>Notes</h2><textarea id="notes" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #3a3f4d;background:#171c28;color:#f6f2ea;padding:8px"></textarea></section>
+    <section class="card"><h2>{_esc(T["packing"])}</h2><div id="packList"></div></section>
+    <section class="card"><h2>{_esc(T["notes"])}</h2><textarea id="notes" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #3a3f4d;background:#171c28;color:#f6f2ea;padding:8px"></textarea></section>
   </div>
   {"".join(day_blocks)}
 </main>
@@ -281,6 +289,7 @@ def generate_offline_pack(trip_id: str) -> str:
 (function(){{
   var KEY='tripwise_offline_'+({json.dumps(str(state.get("id")))});
   var state=JSON.parse(document.getElementById('tripwise-offline-state').textContent||'{{}}');
+  var TXT={js_txt};
   var saved={{}}; try{{saved=JSON.parse(localStorage.getItem(KEY)||'{{}}');}}catch(e){{saved={{}};}}
   function persist(){{try{{localStorage.setItem(KEY,JSON.stringify(saved));}}catch(e){{}}}}
   saved.checks=saved.checks||{{}}; saved.expenses=saved.expenses||[]; saved.notes=saved.notes||'';
@@ -289,7 +298,7 @@ def generate_offline_pack(trip_id: str) -> str:
     cb.addEventListener('change',function(){{saved.checks[cb.dataset.key]=cb.checked;persist();}});
   }});
   var plist=document.getElementById('packList');
-  ['Passport / ID','Phone charger','Adapter','Comfortable shoes','Rain layer','Reusable bottle'].forEach(function(name){{
+  {pack_items_js}.forEach(function(name){{
     var id='pack:'+name; var lab=document.createElement('label'); lab.style.display='flex'; lab.style.gap='8px'; lab.style.padding='4px 0';
     var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!saved.checks[id];
     cb.addEventListener('change',function(){{saved.checks[id]=cb.checked;persist();}});
@@ -300,8 +309,8 @@ def generate_offline_pack(trip_id: str) -> str:
   function renderExp(){{
     var remaining=Number(state.remainingBudget||0)-saved.expenses.reduce(function(a,e){{return a+Number(e.amountBase||e.amount||0);}},0);
     document.getElementById('remaining').textContent='$'+remaining.toFixed(2);
-    document.getElementById('expList').innerHTML=saved.expenses.length?saved.expenses.map(function(e){{return '<div>'+e.note+' — $'+Number(e.amountBase||e.amount||0).toFixed(2)+'</div>';}}).join(''):'No expenses logged yet.';
-    document.getElementById('expSaved').textContent=saved.expenses.length?'Saved locally in this offline file.':'';
+    document.getElementById('expList').innerHTML=saved.expenses.length?saved.expenses.map(function(e){{return '<div>'+e.note+' — $'+Number(e.amountBase||e.amount||0).toFixed(2)+'</div>';}}).join(''):TXT.exp_empty;
+    document.getElementById('expSaved').textContent=saved.expenses.length?TXT.exp_saved:'';
   }}
   document.getElementById('expAdd').addEventListener('click',function(){{
     var input=document.getElementById('expText'); var txt=(input.value||'').trim(); if(!txt)return;
@@ -313,7 +322,7 @@ def generate_offline_pack(trip_id: str) -> str:
   var now=new Date(); var hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   var all=[]; document.querySelectorAll('.day').forEach(function(sec){{sec.querySelectorAll('.item').forEach(function(row){{all.push({{time:(row.querySelector('.time')||{{textContent:''}}).textContent,text:row.innerText.split('\\n')[0]}});}});}});
   var next=all.find(function(x){{return x.time>=hh;}})||all[0];
-  today.textContent=next?('Next: '+next.time+' · '+next.text.replace(/^\\s*[^\\s]*\\s*/, '')):'No activities in pack.';
+  today.textContent=next?(TXT.next+next.time+' · '+next.text.replace(/^\\s*[^\\s]*\\s*/, '')):TXT.no_pack_activities;
 }})();
 </script>
 </body></html>'''

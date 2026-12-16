@@ -86,6 +86,7 @@ async function callBackend(task){
         num_hotels: S.numHotels||2,
         num_car_rentals: S.numCarRentals||2,
         num_attractions: S.numAttractions||2,
+        language: (typeof getLocale==="function"?getLocale():(S.locale||"en")),
       }),
     });
   }catch(err){

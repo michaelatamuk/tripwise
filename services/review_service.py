@@ -123,7 +123,7 @@ def _sse(obj: dict[str, Any]) -> str:
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-async def stream_review(trip_id: str, mode: str | None = None) -> AsyncIterator[str]:
+async def stream_review(trip_id: str, mode: str | None = None, language: str = "en") -> AsyncIterator[str]:
     store.init_db()
     state = store.get_trip_state(trip_id)
     review = build_review(state, mode=mode)
@@ -171,7 +171,7 @@ async def stream_review(trip_id: str, mode: str | None = None) -> AsyncIterator[
                 if not (f.get("fixable") and f.get("fixPatch")):
                     continue
                 try:
-                    cand = await llm_proposer.propose_review_fix(state, f)
+                    cand = await llm_proposer.propose_review_fix(state, f, language=language)
                     if cand:
                         patch_engine.preview_patch(trip_id, cand)
                         f["aiFix"] = {"label": cand.get("label"), "summary": cand.get("summary"), "patch": cand,

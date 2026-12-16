@@ -57,7 +57,7 @@ def test_ai_scenario_is_validated_and_applicable(env, sample_trip, monkeypatch):
     monkeypatch.setattr(llm_proposer, "available", lambda: True)
     monkeypatch.setattr(llm_proposer, "model_name", lambda: "test-model")
 
-    async def fake(state, existing_labels=None, timeout_sec=20.0):
+    async def fake(state, existing_labels=None, timeout_sec=20.0, language="en"):
         return {"id": "ai-scn", "tripId": state["id"], "label": "Slow mornings", "source": "ai",
                 "summary": "Trim on-site budget for a slower, cheaper pace", "changes": [],
                 "ops": [{"op": "update_budget", "fields": {"onsite": 600}}]}
