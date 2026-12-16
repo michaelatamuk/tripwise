@@ -526,6 +526,66 @@ def run_calendar_update(trip_id: str, *, match_id: str | None = None, actor: str
         _fail_run(trip_id, run_id, trace_steps, 1, exc, "The calendar update could not finish. Nothing was modified.")
 
 
+_BOOKING_OP = {"hotel": "update_hotel", "flight": "update_flight", "car": "update_car"}
+
+
+def _run_booking_mismatch(trip_id: str, state: dict[str, Any], current_seq: int, goal: dict[str, Any],
+                          run_id: str, trace_steps: list[dict[str, Any]], actor: str | None,
+                          auth_mode: str | None, mission_id: str | None) -> dict[str, Any]:
+    bookings_tool = catalog.call_tool(trip_id, "get_bookings", run_id=run_id)
+    bookings = ((bookings_tool.get("data") or {}).get("bookings") or [])
+    trace_steps.append({"step": "get_bookings", "bookings": len(bookings)})
+    wanted = str(goal.get("bookingType") or goal.get("kind") or "").strip().lower()
+    sel = state.get("selections") or {}
+    mismatch = None
+    for b in bookings:
+        btype = str((b or {}).get("type") or "").strip().lower()
+        if btype not in _BOOKING_OP or str((b or {}).get("status") or "") != "confirmed":
+            continue
+        if wanted and btype != wanted:
+            continue
+        confirmation = str(b.get("confirmation") or "").strip()
+        if not confirmation:
+            continue
+        current = str((sel.get(btype) or {}).get("confirmation") or "").strip()
+        if current != confirmation:
+            mismatch = (b, btype, confirmation, current)
+            break
+    if not mismatch:
+        return _no_proposal(trip_id, run_id,
+                            "No confirmed booking confirmation mismatch was found.", trace_steps, 2)
+    booking, btype, confirmation, current = mismatch
+    ev = evidence_service.mint_evidence(
+        trip_id, provider="booking_inbox", source_type="official",
+        label=f"Booking confirmation — {btype}",
+        value=f"{booking.get('provider') or btype}: {confirmation}"[:500],
+        method="local_booking",
+        raw={"bookingId": booking.get("id"), "type": btype, "provider": booking.get("provider"),
+             "confirmation": confirmation, "previousConfirmation": current},
+        run_id=run_id,
+    )
+    op_name = _BOOKING_OP[btype]
+    patch = {
+        "id": uuid.uuid4().hex, "tripId": trip_id,
+        "label": f"Fix {btype} confirmation from booking inbox",
+        "source": "agent", "ops": [{"op": op_name, "fields": {"confirmation": confirmation}}],
+        "warnings": [],
+    }
+    title = f"Fix {btype} confirmation to match your booking"
+    summary = (f"Your confirmed {btype} booking lists {confirmation}, "
+               f"but the trip currently shows {current or 'no confirmation'}.")
+    prop = proposal_service.create_proposal(
+        trip_id, patch=patch, kind="booking_fix", evidence_ids=[ev["id"]],
+        base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+        actor=actor, auth_mode=auth_mode, title=title, summary=summary,
+    )
+    trace_steps.append({"step": "propose_booking_fix", "proposalId": prop["id"], "bookingType": btype})
+    _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=2, trace_steps=trace_steps)
+    _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+    return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+            "bookingType": btype, "confirmation": confirmation}
+
+
 def run_watch_trip_event(trip_id: str, *, event: dict[str, Any] | None = None,
                          actor: str | None = None, auth_mode: str | None = None,
                          mission_id: str | None = None) -> dict[str, Any]:
@@ -541,6 +601,9 @@ def run_watch_trip_event(trip_id: str, *, event: dict[str, Any] | None = None,
         catalog.call_tool(trip_id, "get_trip", run_id=run_id)
         trace_steps.append({"step": "read_trip", "ok": True})
         event_type = str(goal.get("eventType") or goal.get("type") or "flight_delay").strip().lower()
+        if event_type in ("booking_mismatch", "booking_fix", "booking"):
+            return _run_booking_mismatch(trip_id, state, current_seq, goal, run_id, trace_steps,
+                                         actor, auth_mode, mission_id)
         days = (state.get("itinerary") or {}).get("days") or []
         raw_day = goal.get("dayIndex")
         day_index = 0 if raw_day is None else raw_day

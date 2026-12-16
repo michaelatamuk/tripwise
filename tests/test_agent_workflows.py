@@ -244,3 +244,33 @@ def test_reflow_day_closed_reason_and_locked_day_guard(client):
     lbody = locked.json()
     assert lbody["status"] == "no_proposal" and "protected" in lbody["reason"].lower()
     assert store.get_trip_state(tid)["itinerary"]["days"][2]["items"][0].get("activity") != "closed"
+
+
+def test_watch_trip_event_booking_mismatch_creates_booking_fix_proposal(client):
+    tid = _trip("t_booking_mismatch")
+    st = store.get_trip_state(tid)
+    st["selections"]["hotel"]["confirmation"] = "OLD-CONF"
+    st["bookings"] = [{"id": "bk1", "type": "hotel", "provider": "Hotel Arts Barcelona",
+                       "confirmation": "NEW-CONF", "status": "confirmed"}]
+    st.pop("revisionSeq", None)
+    store.save_trip(tid, st, label="Seed booking", source="manual")
+    rr = _run_mission(client, tid, "watch_trip_event", {
+        "eventType": "booking_mismatch", "bookingType": "hotel",
+    })
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "booking_fix"
+    assert prop["patch"]["ops"][0]["op"] == "update_hotel"
+    assert prop["patch"]["ops"][0]["fields"]["confirmation"] == "NEW-CONF"
+    ev = evidence_service.get_evidence(tid, prop["evidenceIds"][0])
+    assert ev["provider"] == "booking_inbox" and ev["sourceType"] == "official"
+    assert ev["method"] == "local_booking"
+    proposal_service.approve_proposal(prop["id"], preview_hash=prop["previewHash"],
+                                      base_revision_seq=prop["baseRevisionSeq"])
+    assert store.get_trip_state(tid)["selections"]["hotel"]["confirmation"] == "NEW-CONF"
+    again = _run_mission(client, tid, "watch_trip_event", {
+        "eventType": "booking_mismatch", "bookingType": "hotel",
+    })
+    assert again.status_code == 200 and again.json()["status"] == "no_proposal"
