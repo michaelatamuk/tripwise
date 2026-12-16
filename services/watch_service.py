@@ -208,7 +208,11 @@ def run_live_check(trip_id: str) -> dict[str, Any]:
         return {"forecast": forecast, "events": [], "event": None, "created": False, "watch": get_watch(trip_id)}
     row = _get_watch_row(trip_id)
     threshold = float((json.loads(row["settings_json"] or "{}") if row else {}).get("precipThreshold", 0.6))
+    from services.agent import shadow as shadow_service
+    shadowed = shadow_service.agent_shadow_watches_enabled()
+    quiet_suppressed = shadow_service.quiet_hours_suppressed(trip_id) if shadowed else False
     created: list[dict[str, Any]] = []
+    would_notify = 0
     open_events = list_events(trip_id, "open")
     for di, day in enumerate((state.get("itinerary") or {}).get("days") or []):
         d = day.get("date")
@@ -228,14 +232,27 @@ def run_live_check(trip_id: str) -> dict[str, Any]:
             "window": d, "probability": fday.get("precipProbability"), "dayIndex": di,
             "affectedItemIds": affected, "options": options,
             "provider": "Open-Meteo", "fetchedAt": forecast.get("fetchedAt"),
+            "notifyMode": "shadow" if shadowed else "live",
         }
         title = f"Live forecast: rain likely during Day {di + 1} ({d}) — {day.get('title', 'outdoor plans')}"
         ev = _insert_event(trip_id, "weather_rain", "warning", title, detail)
-        _notify(ev)
+        if shadowed:
+            prob = int(round(float(detail.get("probability") or 0) * 100))
+            body = f"{title}. {d} {prob}% precipitation. Open TripWise to review recovery options.".strip()
+            shadow_service.record_would_notify(
+                trip_id, kind="weather_rain", title=title, body=body,
+                meta={"dayIndex": di, "probability": detail.get("probability"),
+                      "source": "live_forecast", "eventId": ev.get("id"),
+                      "quietHours": quiet_suppressed},
+            )
+            would_notify += 1
+        else:
+            _notify(ev)
         created.append(ev)
         open_events.append(ev)
     return {"forecast": forecast, "events": created, "event": created[0] if created else None,
-            "created": bool(created), "watch": get_watch(trip_id)}
+            "created": bool(created), "shadowed": shadowed, "wouldNotify": would_notify,
+            "watch": get_watch(trip_id)}
 
 
 def _event_dict(row) -> dict[str, Any]:
@@ -370,6 +387,8 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
                 "forecastStatus": (res.get("forecast") or {}).get("status"),
                 "summary": (res.get("forecast") or {}).get("summary"),
                 "created": bool(res.get("created")),
+                "shadowed": bool(res.get("shadowed")),
+                "wouldNotify": int(res.get("wouldNotify") or 0),
                 "eventId": (res.get("event") or {}).get("id"),
             })
         except Exception as exc:
@@ -384,7 +403,12 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
         calendar_service.sync_due_connections()
     except Exception:
         pass
-    return {"checked": len(results), "results": results}
+    return {
+        "checked": len(results),
+        "results": results,
+        "shadowed": any(bool(r.get("shadowed")) for r in results),
+        "wouldNotify": sum(int(r.get("wouldNotify") or 0) for r in results),
+    }
 
 
 def _notify(ev: dict[str, Any]) -> None:
