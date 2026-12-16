@@ -1,15 +1,15 @@
-@import "theme.css?v=281";
-@import "app-shell.css?v=281";
-@import "components.css?v=281";
-@import "events.css?v=281";
-@import "itinerary.css?v=281";
-@import "responsive.css?v=281";
-@import "agent.css?v=281";
-@import "settings.css?v=281";
-@import "help.css?v=281";
-@import "trips.css?v=281";
-@import "workspace.css?v=281";
-@import "group.css?v=281";
+@import "theme.css?v=282";
+@import "app-shell.css?v=282";
+@import "components.css?v=282";
+@import "events.css?v=282";
+@import "itinerary.css?v=282";
+@import "responsive.css?v=282";
+@import "agent.css?v=282";
+@import "settings.css?v=282";
+@import "help.css?v=282";
+@import "trips.css?v=282";
+@import "workspace.css?v=282";
+@import "group.css?v=282";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -630,3 +630,12 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
   .entry-panel .entry-ribbon img{object-position:50% 68%}
 }
 @media (max-width:700px){.entry-panel{padding-bottom:18px;gap:14px}.entry-panel .entry-ribbon{height:86px}}
+
+/* Journey illustration as a contained vignette inside Trip Desk (no crop) */
+.entry-panel .entry-ribbon{height:206px;width:min(370px,84%);margin:-8px auto -4px;overflow:visible;border-radius:0;background:transparent}
+.entry-panel .entry-ribbon img{width:100%;height:100%;object-fit:contain;opacity:.96;-webkit-mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 55%,transparent 92%);mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 55%,transparent 92%)}
+.entry-panel .entry-ribbon::after{display:none}
+@media (max-width:700px){
+  .entry-panel .entry-ribbon{height:118px;width:min(210px,62%);margin:-2px auto -2px}
+  .entry-panel{padding-bottom:16px;gap:12px}
+}
