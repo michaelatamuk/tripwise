@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Request
+from fastapi.responses import StreamingResponse
 
 from services import store
 from services.errors import TripWiseError
@@ -133,6 +134,29 @@ def get_agent_events(trip_id: str, request: Request, afterSeq: int = 0, limit: i
     store.init_db()
     access.require_trip_access(trip_id, request)
     return events_service.list_events(trip_id, after_seq=afterSeq, limit=limit)
+
+
+@router.get("/trips/{trip_id}/agent/events/stream")
+async def stream_agent_events(trip_id: str, request: Request, afterSeq: int = 0):
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    # Reconnect via Last-Event-ID header when present; query fallback supported too.
+    header_cursor = request.headers.get("last-event-id")
+    cursor = afterSeq
+    if header_cursor is not None:
+        try:
+            cursor = max(cursor, int(header_cursor))
+        except ValueError:
+            pass
+
+    async def gen():
+        async for chunk in events_service.stream_events(trip_id, after_seq=cursor, request=request):
+            yield chunk
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+    })
 
 
 @router.post("/travel/planning-advisories")

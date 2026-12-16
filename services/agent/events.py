@@ -1,9 +1,11 @@
 """Durable per-trip agent events for polling / SSE replay (TW 4.0 M1.8 start)."""
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 import uuid
-from typing import Any
+from typing import Any, AsyncIterator
 
 from services import clock, store
 from services.errors import TripWiseError
@@ -68,3 +70,47 @@ def list_events(trip_id: str, after_seq: int = 0, limit: int = 100) -> dict[str,
 def clear_events(trip_id: str) -> None:
     with store.tx() as conn:
         conn.execute("DELETE FROM agent_events WHERE trip_id=?", (trip_id,))
+
+
+def format_sse(event: dict[str, Any]) -> str:
+    """Format one persisted event as an SSE frame with id/data/event lines."""
+    return (
+        f"id: {event['seq']}\n"
+        f"event: {event['type']}\n"
+        f"data: {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}\n\n"
+    )
+
+
+async def stream_events(trip_id: str, *, after_seq: int = 0, poll_seconds: float = 0.5,
+                        heartbeat_seconds: float = 15.0,
+                        max_seconds: float | None = None,
+                        request: Any = None) -> AsyncIterator[str]:
+    """Yield SSE frames for new per-trip events, with heartbeat and reconnect cursor.
+
+    `request` may be a Starlette Request; when it reports disconnect the stream ends.
+    `max_seconds` is used by tests/diagnostics; production streams run until disconnect.
+    """
+    cursor = max(0, int(after_seq or 0))
+    started = time.monotonic()
+    last_heartbeat = started
+    while True:
+        if request is not None:
+            try:
+                if await request.is_disconnected():
+                    break
+            except Exception:
+                pass
+        try:
+            batch = list_events(trip_id, after_seq=cursor, limit=100)
+        except TripWiseError:
+            break
+        for ev in batch.get("events") or []:
+            cursor = int(ev["seq"])
+            yield format_sse(ev)
+        now = time.monotonic()
+        if max_seconds is not None and (now - started) >= float(max_seconds):
+            break
+        if heartbeat_seconds and (now - last_heartbeat) >= float(heartbeat_seconds):
+            yield ": keepalive\n\n"
+            last_heartbeat = now
+        await asyncio.sleep(max(0.05, float(poll_seconds)))
