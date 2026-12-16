@@ -4,6 +4,7 @@ function renderAssistantEntry(){
   const arrow=`<svg class="entry-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
   const lock=`<svg class="entry-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
   return `<section class="entry-panel" data-testid="assistant-entry" aria-labelledby="entryTitle">
+    <div class="entry-ribbon" aria-hidden="true"><img src="/static/assets/hero-entry.svg" alt="" width="780" height="460"></div>
     <header class="entry-panel-head">
       <span class="entry-kicker"><span class="entry-mark" aria-hidden="true"><i></i><i></i><i></i></span>${esc(_t("entry.kicker","New trip"))}</span>
       <span class="entry-trust">${lock}${esc(_t("entry.trust","Draft only · no booking or payment"))}</span>

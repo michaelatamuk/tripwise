@@ -1,15 +1,15 @@
-@import "theme.css?v=279";
-@import "app-shell.css?v=279";
-@import "components.css?v=279";
-@import "events.css?v=279";
-@import "itinerary.css?v=279";
-@import "responsive.css?v=279";
-@import "agent.css?v=279";
-@import "settings.css?v=279";
-@import "help.css?v=279";
-@import "trips.css?v=279";
-@import "workspace.css?v=279";
-@import "group.css?v=279";
+@import "theme.css?v=280";
+@import "app-shell.css?v=280";
+@import "components.css?v=280";
+@import "events.css?v=280";
+@import "itinerary.css?v=280";
+@import "responsive.css?v=280";
+@import "agent.css?v=280";
+@import "settings.css?v=280";
+@import "help.css?v=280";
+@import "trips.css?v=280";
+@import "workspace.css?v=280";
+@import "group.css?v=280";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -616,4 +616,16 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
   .entry-arrow{display:none}
   .entry-alt-text strong{font-size:13px}
   .entry-alt-text small{font-size:11.5px}
+}
+
+/* Journey Ribbon fused into the Trip Desk panel */
+.entry-panel{padding-top:0;overflow:hidden;gap:18px}
+.entry-panel .entry-ribbon{position:relative;height:172px;margin:0 -36px;overflow:hidden;border-radius:26px 26px 0 0;pointer-events:none;background:#0B1018}
+.entry-panel .entry-ribbon img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 64%;opacity:.96}
+.entry-panel .entry-ribbon::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,16,24,0) 40%,rgba(23,26,35,.82) 82%,#171A23 100%);pointer-events:none}
+.entry-panel .entry-panel-head{position:relative;z-index:1}
+@media (max-width:700px){
+  .entry-panel{padding-top:0}
+  .entry-panel .entry-ribbon{height:96px;margin:0 -18px;border-radius:22px 22px 0 0}
+  .entry-panel .entry-ribbon img{object-position:50% 68%}
 }
