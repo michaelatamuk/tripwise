@@ -1,15 +1,15 @@
-@import "theme.css?v=298";
-@import "app-shell.css?v=298";
-@import "components.css?v=298";
-@import "events.css?v=298";
-@import "itinerary.css?v=298";
-@import "responsive.css?v=298";
-@import "agent.css?v=298";
-@import "settings.css?v=298";
-@import "help.css?v=298";
-@import "trips.css?v=298";
-@import "workspace.css?v=298";
-@import "group.css?v=298";
+@import "theme.css?v=299";
+@import "app-shell.css?v=299";
+@import "components.css?v=299";
+@import "events.css?v=299";
+@import "itinerary.css?v=299";
+@import "responsive.css?v=299";
+@import "agent.css?v=299";
+@import "settings.css?v=299";
+@import "help.css?v=299";
+@import "trips.css?v=299";
+@import "workspace.css?v=299";
+@import "group.css?v=299";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -803,3 +803,14 @@ body:has(.pa-result) .entry-alts{display:none}
 .entry-panel .pa-hero .pa-hero-composer{padding:6px;gap:6px;border-radius:17px}
 .entry-panel .pa-hero .pa-hero-composer textarea{min-height:52px;max-height:140px;padding:12px 14px;font-size:15.5px;line-height:1.45;overflow-y:auto}
 .entry-panel .pa-hero .pa-hero-btn{min-height:44px;padding:0 18px;border-radius:12px;font-size:13px}
+
+/* Secondary links: manual path slightly stronger, sample quieter, more breathing room */
+.entry-panel .entry-alts{gap:8px 32px}
+.entry-panel .entry-alt{color:#C9C3B9;font-weight:600}
+.entry-panel .entry-alt:hover{color:#F4F0E8}
+.entry-panel .entry-alt:nth-child(2){color:#8F8A82;font-weight:500}
+.entry-panel .entry-alt:nth-child(2):hover{color:#C9C3B9}
+@media (max-width:700px){
+  .entry-panel .entry-alts{flex-direction:column;align-items:center;gap:2px}
+  .entry-panel .entry-alt{min-height:40px}
+}
