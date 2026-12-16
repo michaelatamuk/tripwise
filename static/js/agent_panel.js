@@ -27,7 +27,7 @@
     try { data = await res.json(); } catch (_) { data = null; }
     if (!res.ok) {
       const e = (data && data.error) || {};
-      const err = new Error(e.message || "Request failed");
+      const err = new Error(e.message || at("agent.requestFailed", "Request failed"));
       err.code = e.code || ("http_" + res.status);
       err.details = e.details || {};
       throw err;
@@ -316,7 +316,7 @@
   async function loadAll(showLoading) {
     const tid = await ensureTripId();
     state.tripId = tid;
-    if (!tid) { setMessage("Save or open a trip first.", "error"); renderSheet(); return; }
+    if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); renderSheet(); return; }
     if (showLoading !== false) { state.loading = true; renderSheet(); }
     try {
       const [props, missions, brief] = await Promise.all([
@@ -335,7 +335,7 @@
     } catch (e) {
       state.loading = false;
       renderSheet();
-      setMessage(e.message || "Could not load agent data", "error");
+      setMessage(e.message || at("agent.loadError", "Could not load agent data"), "error");
     }
   }
 
@@ -372,7 +372,7 @@
       await loadAll(false);
     } catch (e) {
       state.busy = false;
-      setMessage(e.message || "Agent request failed", "error");
+      setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
       state.loading = false; renderSheet();
     }
   }
@@ -401,16 +401,16 @@
         setMessage(at("agent.applied", "Applied."), "ok");
         await reloadTrip();
         await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || "Could not apply", "error"); renderSheet(); }
+      } catch (e) { state.busy = false; setMessage(e.message || at("agent.applyError", "Could not apply"), "error"); renderSheet(); }
     }));
     body.querySelectorAll("[data-prop-reject]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-reject"); if (state.busy) return;
       state.busy = true; btn.disabled = true;
       try {
-        await apiFetch(`/api/agent/proposals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason: "Dismissed in Agent panel" }) });
+        await apiFetch(`/api/agent/proposals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason: at("agent.dismissReason", "Dismissed in Agent panel") }) });
         state.busy = false; setMessage(at("agent.dismissed", "Dismissed."), "ok");
         await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || "Could not dismiss", "error"); renderSheet(); }
+      } catch (e) { state.busy = false; setMessage(e.message || at("agent.dismissError", "Could not dismiss"), "error"); renderSheet(); }
     }));
     body.querySelectorAll("[data-prop-undo]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-undo"); if (state.busy) return;
@@ -419,7 +419,7 @@
         await apiFetch(`/api/agent/proposals/${id}/undo`, { method: "POST", body: JSON.stringify({ idempotencyKey: uid() }) });
         state.busy = false; setMessage(at("agent.undone", "Undone."), "ok");
         await reloadTrip(); await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || "Could not undo", "error"); renderSheet(); }
+      } catch (e) { state.busy = false; setMessage(e.message || at("agent.undoError", "Could not undo"), "error"); renderSheet(); }
     }));
     body.querySelectorAll("[data-mission-run]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-mission-run"); if (state.busy) return;
@@ -441,7 +441,7 @@
           state.manualCooldown[id] = Date.now() + retry * 1000;
           setMessage(at("agent.manualRateLimited", "Please wait before checking this mission again."), "");
         } else {
-          setMessage(e.message || "Agent request failed", "error");
+          setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
         }
         state.loading = false;
         renderSheet();
@@ -470,7 +470,7 @@
         const res = await apiFetch(`/api/trips/${state.tripId}/agent/brief`, { method: "PUT", body: JSON.stringify(payload) });
         state.busy = false; state.brief = res.brief; setMessage(at("agent.briefSaved", "Brief saved."), "ok");
         renderSheet();
-      } catch (e) { state.busy = false; setMessage(e.message || "Could not save brief", "error"); renderSheet(); }
+      } catch (e) { state.busy = false; setMessage(e.message || at("agent.saveBriefError", "Could not save brief"), "error"); renderSheet(); }
     });
   }
 
