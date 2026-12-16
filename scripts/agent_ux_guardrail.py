@@ -183,12 +183,64 @@ async def _flow(browser, mobile: bool) -> None:
         await ctx.close()
 
 
+async def _rtl_flow(browser, mobile: bool) -> None:
+    label = "he-rtl-mobile" if mobile else "he-rtl-desktop"
+    errors: list[str] = []
+    if mobile:
+        ctx = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                        has_touch=True, device_scale_factor=2)
+    else:
+        ctx = await browser.new_context(viewport={"width": 1440, "height": 900})
+    await ctx.add_init_script("try{localStorage.setItem('tw_locale','he')}catch(e){}")
+    page = await ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        await page.goto(BASE + "/?advisor=agent-ux-rtl", wait_until="domcontentloaded")
+        await _wait(900)
+        await page.locator("button.header-btn[onclick='showSavedTripsModal()']").click()
+        await page.wait_for_selector("#savedTripsModal", state="visible", timeout=8000)
+        await _wait(250)
+        await page.locator("#richDemoLoadBtn").click()
+        await page.wait_for_function("S._richDemo===true && S.phase===9", timeout=30000)
+        await _wait(1400)
+        await page.wait_for_selector("#agentOpenBtn", timeout=8000)
+        await page.locator("#agentOpenBtn").click()
+        await page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
+        await _wait(600)
+        geo = await page.evaluate("""() => {
+          const s = document.querySelector('.agent-sheet');
+          const r = s ? s.getBoundingClientRect() : null;
+          return {w: r ? Math.round(r.width) : 0, left: r ? Math.round(r.left) : 0,
+                  right: r ? Math.round(r.right) : 0, vw: innerWidth,
+                  sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+                  dir: document.documentElement.dir || document.body.dir || getComputedStyle(document.body).direction,
+                  text: (document.getElementById('agentSheetBody') || {}).innerText || ''};
+        }""")
+        check(geo["dir"].lower() == "rtl", f"{label}: document direction is RTL", geo["dir"])
+        check(geo["w"] <= geo["vw"] and geo["left"] >= 0 and geo["right"] <= geo["vw"] + 1,
+              f"{label}: sheet fits viewport in RTL", geo)
+        check(geo["sw"] <= geo["cw"], f"{label}: no horizontal overflow in RTL", geo)
+        check(any(ch in geo["text"] for ch in ("הצעות", "סוכן", "צריך", "שליחה", "תדריך", "מעקב")),
+              f"{label}: Agent UI text is Hebrew", geo["text"][:120])
+        await page.keyboard.press("Escape")
+        await _wait(250)
+        check(await page.locator("#agentSheetOverlay").is_hidden(), f"{label}: Escape closes sheet")
+        check(not errors, f"{label}: no page errors", errors[:3])
+    except Exception as exc:  # noqa: BLE001
+        FAILURES.append(f"{label}: flow crashed: {type(exc).__name__}: {exc}")
+        print(f"FAIL: {label} flow crashed: {exc}")
+    finally:
+        await ctx.close()
+
+
 async def main() -> int:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         try:
             await _flow(browser, mobile=False)
             await _flow(browser, mobile=True)
+            await _rtl_flow(browser, mobile=False)
+            await _rtl_flow(browser, mobile=True)
         finally:
             await browser.close()
     print(f"Agent UX guardrail: {len(NOTES)} checks passed, {len(FAILURES)} failure(s)")
