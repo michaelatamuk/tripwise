@@ -274,6 +274,22 @@ def notify_event(trip_id: str, event_id: str | None, title: str, body: str,
     store.init_db()
     store.get_trip_state(trip_id)
     rows = [store.add_notification(trip_id, "in_app", "delivered", title, body, event_id)]
+    try:
+        from services.agent import shadow as _shadow
+        quiet = _shadow.quiet_hours_suppressed(trip_id)
+    except Exception:
+        quiet = False
+    if quiet:
+        # Quiet hours suppress external channels; the in-app row remains as the durable record.
+        try:
+            from services.agent import events as _agent_events
+            _agent_events.append_event(trip_id, "notification.deferred_quiet", {
+                "eventId": event_id, "title": str(title or "")[:300],
+                "channels": ["email", "webhook", "push"],
+            })
+        except Exception:
+            pass
+        return rows
     status = channels_status()
     base_key = event_id or secrets.token_hex(12)
     queued_ids: list[str] = []
