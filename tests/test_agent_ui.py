@@ -1,0 +1,57 @@
+"""TW 4.0 Agent UI invariants: quiet advisory strip + Agent sheet wiring."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_agent_ui_assets_wired_and_cache_bumped():
+    html = _read("static/index.html")
+    assert "/static/js/agent.js?v=175" in html
+    assert "/static/js/agent_panel.js?v=175" in html
+    assert "/static/css/style.css?v=175" in html
+    style = _read("static/css/style.css")
+    assert '@import "agent.css?v=175";' in style
+    sw = _read("static/sw.js")
+    assert "tripwise-shell-v148" in sw
+    assert "'/static/css/agent.css'" in sw
+    assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
+    main = _read("static/js/main_renderer.js")
+    assert "schedulePlanningAdvisories" in main and "refreshAgentShell" in main
+
+
+def test_agent_ui_never_auto_applies_and_requires_preview_hash_and_base_revision():
+    js = _read("static/js/agent_panel.js")
+    assert "previewHash: p.previewHash" in js
+    assert "baseRevisionSeq: p.baseRevisionSeq" in js
+    assert "aria-modal=\"true\"" in js
+    assert "data-prop-apply" in js
+    # approval must be inside an explicit click handler, never a timer/poll/load path
+    approve_idx = js.index("/approve`")
+    click_idx = js.rfind('addEventListener("click"', 0, approve_idx)
+    assert click_idx > js.index("function bindSheetActions")
+    assert "setTimeout" not in js.split("function pollAgentEvents")[0]
+    # no auto-spend / booking calls in agent UI
+    for forbidden in ("/book", "/checkout", "/pay"):
+        assert forbidden not in js
+
+
+def test_agent_ui_localized_all_languages_and_keyboard_accessible():
+    i18n = _read("static/js/i18n.js")
+    for key in ("agent.title", "agent.proposals", "agent.apply", "agent.dismiss",
+                "agent.watchWeather", "agent.today", "agent.refresh", "agent.close",
+                "agent.saveBrief", "agent.sections"):
+        assert i18n.count(f'"{key}":') == 3, f"{key} expected in ru/he/zh"
+    js = _read("static/js/agent_panel.js")
+    assert 'ev.key === "Escape"' in js
+    assert "focusables" in js and "last.focus()" in js
+    assert "opener.focus" in js
+    # SSE with polling fallback
+    assert "EventSource" in js and "pollAgentEvents" in js
+    assert "events/stream" in js and "setInterval(pollAgentEvents" in js
+    css = _read("static/css/agent.css")
+    for marker in (".planning-advisory-strip", ".agent-advisory", ".agent-sheet", ".agent-overlay", "max-width:640px"):
+        assert marker in css

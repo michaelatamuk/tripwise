@@ -75,6 +75,7 @@ function render(){
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
   if(typeof schedulePlanningAdvisories==="function") schedulePlanningAdvisories();
+  if(typeof refreshAgentShell==="function") refreshAgentShell();
   if(typeof window._syncNewTripButtons==="function") window._syncNewTripButtons();
   if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
 
