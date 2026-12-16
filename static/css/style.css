@@ -1,15 +1,15 @@
-@import "theme.css?v=345";
-@import "app-shell.css?v=345";
-@import "components.css?v=345";
-@import "events.css?v=345";
-@import "itinerary.css?v=345";
-@import "responsive.css?v=345";
-@import "agent.css?v=345";
-@import "settings.css?v=345";
-@import "help.css?v=345";
-@import "trips.css?v=345";
-@import "workspace.css?v=345";
-@import "group.css?v=345";
+@import "theme.css?v=346";
+@import "app-shell.css?v=346";
+@import "components.css?v=346";
+@import "events.css?v=346";
+@import "itinerary.css?v=346";
+@import "responsive.css?v=346";
+@import "agent.css?v=346";
+@import "settings.css?v=346";
+@import "help.css?v=346";
+@import "trips.css?v=346";
+@import "workspace.css?v=346";
+@import "group.css?v=346";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1392,4 +1392,13 @@ html[dir="rtl"] .wizard-return-chev{transform:rotate(90deg)}
   .entry-panel .entry-alt{padding:6px 8px!important;min-height:40px!important;color:#A9A39B!important}
   .entry-panel .entry-alt:nth-child(2){border:1px solid rgba(255,255,255,.17)!important;background:rgba(255,255,255,.045)!important;padding:10px 18px!important;border-radius:999px!important;min-height:44px!important;color:#E7E2DA!important;font-weight:600!important}
   .entry-panel .entry-alt:nth-child(2):hover{background:rgba(255,255,255,.08)!important;color:#F7F3EC!important}
+}
+
+
+/* Entry: use small viewport height so mobile browser bar never creates a phantom scrollbar */
+@media (max-width:820px){
+  body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-expanded) .content.entry-shell{min-height:calc(100svh - 56px)!important}
+  /* Work tools: wrap chips instead of horizontal scroller */
+  .work-rail .edit-tool-list.mobile-tool-chips{flex-wrap:wrap!important;overflow:visible!important;overflow-x:visible!important;padding:0 0 4px!important}
+  .work-rail .mobile-tool-chips .summary-tool-btn.edit-tool-btn{flex:0 1 auto!important}
 }
