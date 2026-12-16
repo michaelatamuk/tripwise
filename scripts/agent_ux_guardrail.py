@@ -188,8 +188,22 @@ async def _flow(browser, mobile: bool) -> None:
         await _wait(250)
         check(await page.evaluate("OfflineQueue.list(S._serverTripId).length") == 0,
               f"{label}: offline queue item removable")
-        await page.evaluate("closeOfflineQueueModal()")
+        await page.evaluate("OfflineQueue.enqueue(S._serverTripId, 'transit_note', {dayIndex: 1, note: 'Offline sync guardrail'})")
         await ctx.set_offline(False)
+        try:
+            await page.wait_for_function(
+                "() => { const l = OfflineQueue.list(S._serverTripId); return l.length === 1 && l[0].status === 'synced'; }",
+                timeout=12000,
+            )
+            synced_ok = True
+        except Exception:
+            synced_ok = False
+        check(synced_ok, f"{label}: offline queue auto-syncs when back online")
+        await page.evaluate("clearSyncedOfflineQueue()")
+        await _wait(200)
+        check(await page.evaluate("OfflineQueue.list(S._serverTripId).length") == 0,
+              f"{label}: synced offline item clearable")
+        await page.evaluate("closeOfflineQueueModal()")
         await _wait(250)
         check(not errors, f"{label}: no page errors", errors[:3])
         real_bad = [(s, u) for s, u in bad if "favicon" not in u]
