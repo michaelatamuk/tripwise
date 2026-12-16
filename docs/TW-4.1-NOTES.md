@@ -94,6 +94,10 @@ explicit approval and undo.
     suggestion; empty goal returns a no-proposal summary with counts.
 - New read-only catalog tools: `get_debrief` (deterministic debrief data) and
   `get_providers` (provider capability status); catalog remains read-only.
+- Assistant sheet quick actions add `Summarize group` (runs `group_consensus`)
+  and `Trip debrief` (runs `post_trip_debrief` with `suggestMemory: true`) when
+  their capabilities are enabled. Both remain approval-only and emit normal
+  proposal cards.
 
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.

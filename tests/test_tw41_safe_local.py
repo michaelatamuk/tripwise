@@ -319,10 +319,14 @@ def test_tw41_ui_hooks_and_i18n_present():
     assert "downloadRegionManifest" in tools and "/offline-map-pack" in tools
     weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
     assert "regionManifestBtn" in weather and "downloadRegionManifest()" in weather
+    agent_panel = (root / "static" / "js" / "agent_panel.js").read_text(encoding="utf-8")
+    assert "agentGroupBtn" in agent_panel and "group_consensus" in agent_panel
+    assert "agentDebriefBtn" in agent_panel and "post_trip_debrief" in agent_panel
     index = (root / "static" / "index.html").read_text(encoding="utf-8")
     assert 'id="debriefSummary"' in index and 'data-testid="debrief-summary"' in index
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("today.refreshLiveStatus", "today.liveStatusUnavailable",
                 "group.negotiationTitle", "group.negotiationHelp", "group.negotiationProposed",
-                "debrief.propose", "debrief.proposedNote", "tools.regionManifest"):
+                "debrief.propose", "debrief.proposedNote", "tools.regionManifest",
+                "agent.summarizeGroup", "agent.postTripDebrief", "agent.kind.group_choice"):
         assert i18n.count(f'"{key}":') == 3, key

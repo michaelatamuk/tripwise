@@ -10,6 +10,11 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.kind.group_choice": "Выбор группы",
+      "agent.kind.post_trip_debrief": "Итоги поездки",
+      "agent.kind.group_consensus": "Сводка группы",
+      "agent.postTripDebrief": "Итоги поездки",
+      "agent.summarizeGroup": "Сводка группы",
       "tools.regionManifest": "Манифест карты региона (JSON)",
       "debrief.manifestDownloaded": "Манифест региона скачан",
       "debrief.spend": "План {planned} · фактические расходы {actual}",
@@ -908,6 +913,11 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.kind.group_choice": "בחירת הקבוצה",
+      "agent.kind.post_trip_debrief": "סיכום הטיול",
+      "agent.kind.group_consensus": "סיכום הקבוצה",
+      "agent.postTripDebrief": "סיכום הטיול",
+      "agent.summarizeGroup": "סיכום הקבוצה",
       "tools.regionManifest": "מניפסט מפת אזור (JSON)",
       "debrief.manifestDownloaded": "מניפסט המפה של האזור הורד",
       "debrief.spend": "מתוכנן {planned} · בפועל {actual}",
@@ -1806,6 +1816,11 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.kind.group_choice": "群组选择",
+      "agent.kind.post_trip_debrief": "行程总结",
+      "agent.kind.group_consensus": "群组摘要",
+      "agent.postTripDebrief": "行程总结",
+      "agent.summarizeGroup": "群组摘要",
       "tools.regionManifest": "区域地图清单 (JSON)",
       "debrief.manifestDownloaded": "区域地图清单已下载",
       "debrief.spend": "计划 {planned} · 实际 {actual}",

@@ -219,8 +219,11 @@
     const rows = state.proposals || [];
     const pending = rows.filter((p) => p.status === "pending");
     const rest = rows.filter((p) => p.status !== "pending").slice(0, 5);
-    const memCap = state.capabilities && state.capabilities.capabilities && state.capabilities.capabilities.memory_proposal;
+    const capMap = (state.capabilities && state.capabilities.capabilities) || {};
+    const memCap = capMap.memory_proposal;
     const showMemory = !memCap || memCap.state !== "disabled";
+    const showGroup = !capMap.group_consensus || capMap.group_consensus.state !== "disabled";
+    const showDebrief = !capMap.post_trip_debrief || capMap.post_trip_debrief.state !== "disabled";
     let html = `<div class="agent-ask-row">
       <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPh", "Ask the agent to change your trip…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
       <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.askBtn", "Ask"))}</button>
@@ -231,6 +234,8 @@
       <button type="button" class="agent-quick-btn" id="agentBookingBtn">${escHtml(at("agent.checkBooking", "Check booking"))}</button>
       <button type="button" class="agent-quick-btn" id="agentCalendarBtn">${escHtml(at("agent.checkCalendar", "Check calendar"))}</button>
       ${showMemory ? `<button type="button" class="agent-quick-btn" id="agentMemoryBtn">${escHtml(at("agent.suggestMemory", "Suggest memory"))}</button>` : ""}
+      ${showGroup ? `<button type="button" class="agent-quick-btn" id="agentGroupBtn">${escHtml(at("agent.summarizeGroup", "Summarize group"))}</button>` : ""}
+      ${showDebrief ? `<button type="button" class="agent-quick-btn" id="agentDebriefBtn">${escHtml(at("agent.postTripDebrief", "Trip debrief"))}</button>` : ""}
     </div>`;
     if (state.briefing) html += renderBriefingCard(state.briefing);
     html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))}${pending.length ? ` (${pending.length})` : ""}</div>`;
@@ -262,6 +267,7 @@
       plan_trip: "Plan trip", edit_trip: "Edit trip", watch_weather: "Weather watch",
       watch_trip_event: "Trip event watch", today_briefing: "Day briefing",
       reflow_day: "Day reflow", calendar_update: "Calendar update", memory_proposal: "Memory suggestion",
+      group_consensus: "Group choices", post_trip_debrief: "Trip debrief", group_choice: "Group choice",
     }[kind] || String(kind || "");
     return at("agent.kind." + kind, fallback);
   }
@@ -727,6 +733,12 @@
     const memoryBtn = body.querySelector("#agentMemoryBtn");
     if (memoryBtn) memoryBtn.addEventListener("click", () => runMission(
       "memory_proposal", {}, at("agent.suggestMemory", "Suggest memory")));
+    const groupBtn = body.querySelector("#agentGroupBtn");
+    if (groupBtn) groupBtn.addEventListener("click", () => runMission(
+      "group_consensus", {}, at("agent.summarizeGroup", "Summarize group")));
+    const debriefBtn = body.querySelector("#agentDebriefBtn");
+    if (debriefBtn) debriefBtn.addEventListener("click", () => runMission(
+      "post_trip_debrief", { suggestMemory: true }, at("agent.postTripDebrief", "Trip debrief")));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-apply");
       const p = state.proposals.find((x) => x.id === id); if (!p || state.busy) return;
