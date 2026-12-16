@@ -469,10 +469,18 @@
         <span class="pa-hint">${_esc(T("pa.perStepHint", "Picks from the options in this step using your goal and budget; you can change it anytime."))}</span>
       </div>`;
     }
+    const suggestions = [
+      T("pa.suggest1", "5 relaxed days, local food, under $2000"),
+      T("pa.suggest2", "Weekend city break with museums and cafes"),
+      T("pa.suggest3", "Calm beach holiday for two, slow pace"),
+    ];
     return `<section class="pa-hero" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
         <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Draft my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="pa-hero-chips" aria-label="${_esc(T("pa.suggestLabel", "Try an example"))}">
+        ${suggestions.map((txt) => `<button type="button" class="pa-chip" data-pa-suggest="${_esc(txt)}">${_esc(txt)}</button>`).join("")}
       </div>
       ${asking ? _renderQuestions(u) : ""}
       ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
