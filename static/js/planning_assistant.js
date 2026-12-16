@@ -398,13 +398,26 @@
 
   function _renderStepList(u) {
     if (!u.busy && !u.complete.length) return "";
-    return `<div class="pa-steps" role="status" aria-live="polite">
-      <span class="pa-steps-label">${_esc(T("pa.progress", "Draft progress"))}</span>
-      ${u.steps.map((s) => {
-        const done = u.complete.includes(s.id);
-        const active = u.current === s.id;
-        return `<span class="pa-step${done ? " is-done" : ""}${active ? " is-active" : ""}">${done ? "✓ " : (active ? "… " : "○ ")}${_esc(s.label)}</span>`;
-      }).join("")}
+    const active = (u.steps || []).find((s) => s.id === u.current);
+    const doneCount = (u.complete || []).length;
+    const total = Math.max(1, (u.steps || []).length);
+    const pct = Math.round((doneCount / total) * 100);
+    const title = u.busy
+      ? (active ? T("pa.buildingStep", "Building your trip — {step}…").replace("{step}", active.label) : T("pa.building", "Building your trip…"))
+      : T("pa.draftReady", "Draft ready");
+    return `<div class="pa-steps is-live" role="status" aria-live="polite">
+      <div class="pa-steps-head">
+        <span class="pa-steps-title">${u.busy ? '<span class="pa-spin" aria-hidden="true"></span>' : ""}${_esc(title)}</span>
+        <span class="pa-steps-count">${doneCount} / ${total}</span>
+      </div>
+      <div class="pa-live-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneCount}" aria-label="${_esc(T("pa.building", "Building your trip…"))}"><i style="width:${Math.max(8, pct)}%"></i></div>
+      <div class="pa-steps-list">
+        ${(u.steps || []).map((s) => {
+          const done = (u.complete || []).includes(s.id);
+          const isActive = !done && active && active.id === s.id;
+          return `<span class="pa-step${done ? " is-done" : ""}${isActive ? " is-active" : ""}"><span class="pa-step-mark" aria-hidden="true">${done ? "✓" : (isActive ? "●" : "○")}</span>${_esc(s.label)}</span>`;
+        }).join("")}
+      </div>
     </div>`;
   }
 
@@ -482,8 +495,9 @@
           <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
         </button>`).join("")}</div>
     </div>` : "";
-    return `<section class="pa-hero${asking ? " is-asking" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
-      ${asking ? "" : `<div class="pa-hero-composer">
+    const showComposer = !asking && !busy && !u.result;
+    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+      ${showComposer ? `<div class="pa-hero-composer">
         <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>`}

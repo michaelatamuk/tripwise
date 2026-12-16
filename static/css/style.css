@@ -1,15 +1,15 @@
-@import "theme.css?v=290";
-@import "app-shell.css?v=290";
-@import "components.css?v=290";
-@import "events.css?v=290";
-@import "itinerary.css?v=290";
-@import "responsive.css?v=290";
-@import "agent.css?v=290";
-@import "settings.css?v=290";
-@import "help.css?v=290";
-@import "trips.css?v=290";
-@import "workspace.css?v=290";
-@import "group.css?v=290";
+@import "theme.css?v=291";
+@import "app-shell.css?v=291";
+@import "components.css?v=291";
+@import "events.css?v=291";
+@import "itinerary.css?v=291";
+@import "responsive.css?v=291";
+@import "agent.css?v=291";
+@import "settings.css?v=291";
+@import "help.css?v=291";
+@import "trips.css?v=291";
+@import "workspace.css?v=291";
+@import "group.css?v=291";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -725,3 +725,25 @@ body:has(.pa-hero.is-busy) .entry-alts,body:has(.pa-steps) .entry-alts{display:n
 .entry-panel .pa-hero .pa-steps .pa-step.is-done{color:#9FE6DD}
 html[dir="rtl"] .entry-panel .pa-hero .pa-steps .pa-step + .pa-step::before{content:"←"}
 @media (max-width:700px){.entry-panel .pa-hero .pa-steps{font-size:11px;max-width:none}}
+
+/* Live planning state: readable status + animated line + linear steps */
+body:has(.pa-hero.is-busy) .entry-alts,body:has(.pa-steps) .entry-alts{display:none}
+.entry-panel .pa-hero .pa-steps{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;text-align:left}
+.entry-panel .pa-hero .pa-steps-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.entry-panel .pa-hero .pa-steps-title{display:inline-flex;align-items:center;gap:8px;font:600 13px var(--body);color:#F4F0E8}
+.entry-panel .pa-hero .pa-steps-count{font:600 11.5px var(--body);color:#8F8A82}
+.pa-spin{width:14px;height:14px;border:2px solid rgba(42,157,143,.25);border-top-color:#2FD3BE;border-radius:50%;animation:paSpin .8s linear infinite;flex:none}
+.entry-panel .pa-hero .pa-live-bar{height:3px;width:100%;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.entry-panel .pa-hero .pa-live-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2A9D8F,#E9C46A);transition:width .45s ease;position:relative;overflow:hidden}
+.entry-panel .pa-hero .pa-live-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:paShimmer 1.15s linear infinite}
+.entry-panel .pa-hero .pa-steps-list{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.entry-panel .pa-hero .pa-steps-list .pa-step{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;border-radius:0;background:none;font:500 12px var(--body);color:#746F68;white-space:nowrap}
+.entry-panel .pa-hero .pa-steps-list .pa-step-mark{font-size:10px;line-height:1}
+.entry-panel .pa-hero .pa-steps-list .pa-step.is-done{color:#8FD9CF}
+.entry-panel .pa-hero .pa-steps-list .pa-step.is-active{color:#F3D389;font-weight:650}
+.entry-panel .pa-hero .pa-steps-list .pa-step.is-active .pa-step-mark{animation:paPulse 1s ease-in-out infinite}
+@keyframes paSpin{to{transform:rotate(360deg)}}
+@keyframes paShimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes paPulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pa-spin,.pa-live-bar i::after,.pa-step.is-active .pa-step-mark{animation:none}}
+@media (max-width:700px){.entry-panel .pa-hero .pa-steps-list{gap:4px 10px}}
