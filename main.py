@@ -34,6 +34,7 @@ app.include_router(agent_router)
 
 
 _watch_poller_task = None
+_agent_scheduler_task = None
 
 
 async def _watch_poller_loop():
@@ -48,20 +49,34 @@ async def _watch_poller_loop():
         await asyncio.sleep(float(os.environ.get("TRIPWISE_WATCH_POLL_INTERVAL_SEC", "900")))
 
 
+async def _agent_scheduler_loop():
+    """Single TW 4.0 scheduler; owns agent jobs and replaces the old watch poller."""
+    from services.agent import scheduler
+    await scheduler.worker_loop()
+
+
 @app.on_event("startup")
 async def _init_foundation_db():
-    global _watch_poller_task
+    global _watch_poller_task, _agent_scheduler_task
     try:
         store.init_db()
     except Exception:
         pass
-    if os.environ.get("TRIPWISE_DISABLE_WATCH_POLLER", "").strip().lower() not in ("1", "true", "yes", "on"):
+    try:
+        from services.agent import config as agent_config
+        scheduler_on = agent_config.scheduler_enabled_for(agent_config.agent_enabled_for("local_anonymous"))
+    except Exception:
+        scheduler_on = False
+    if scheduler_on:
+        # One scheduler owns background work; old poller must not run in parallel.
+        _agent_scheduler_task = asyncio.create_task(_agent_scheduler_loop())
+    elif os.environ.get("TRIPWISE_DISABLE_WATCH_POLLER", "").strip().lower() not in ("1", "true", "yes", "on"):
         _watch_poller_task = asyncio.create_task(_watch_poller_loop())
 
 
 @app.on_event("shutdown")
 async def _stop_watch_poller():
-    global _watch_poller_task
+    global _watch_poller_task, _agent_scheduler_task
     if _watch_poller_task is not None:
         _watch_poller_task.cancel()
         try:
@@ -69,6 +84,13 @@ async def _stop_watch_poller():
         except BaseException:
             pass
         _watch_poller_task = None
+    if _agent_scheduler_task is not None:
+        _agent_scheduler_task.cancel()
+        try:
+            await _agent_scheduler_task
+        except BaseException:
+            pass
+        _agent_scheduler_task = None
 
 
 @app.exception_handler(TripWiseError)
