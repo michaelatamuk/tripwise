@@ -97,6 +97,21 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
             assert r.status_code == 403, (method, path, r.status_code, r.text)
             assert r.json()["error"]["code"] in ("forbidden", "permission_denied")
 
+        # Body-based travel/read routes also enforce trip membership in account mode.
+        for path, body in (
+            ("/api/travel/replan/stream", {"tripId": "t_guard", "instruction": "cheap"}),
+            ("/api/travel/review/stream", {"tripId": "t_guard"}),
+            ("/api/travel/arena/stream", {"tripId": "t_guard"}),
+            ("/api/travel/replan-day/stream", {"tripId": "t_guard", "dayIndex": 0, "reason": "rain"}),
+            ("/api/travel/decision-demo/stream", {"tripId": "t_guard"}),
+            ("/api/travel/scenarios", {"tripId": "t_guard"}),
+            ("/api/travel/simulate-day", {"tripId": "t_guard", "dayIndex": 0}),
+            ("/api/feedback", {"tripId": "t_guard", "rating": "good", "message": "x"}),
+        ):
+            r = guest.post(path, json=body)
+            assert r.status_code == 403, (path, r.status_code, r.text)
+            assert r.json()["error"]["code"] in ("forbidden", "permission_denied")
+
         # Workspace admin (first account) owns global settings/backup/restore/import.
         for method, path, body in (
             ("GET", "/api/settings", None),

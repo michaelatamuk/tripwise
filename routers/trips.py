@@ -39,6 +39,13 @@ def _assign_trip_owner(trip_id: str, actor) -> None:
         )
 
 
+def _require_body_trip_access(trip_id: Any, request: Request | None, *, write: bool = False, owner: bool = False):
+    from services.agent import access as agent_access
+    if agent_access.accounts_present():
+        return agent_access.require_trip_access(str(trip_id), request, write=write, owner=owner)
+    return None
+
+
 @router.get("/trips")
 def list_trips(status: Optional[str] = None, request: Request = None):
     store.init_db()
@@ -227,7 +234,7 @@ def apply_patch(trip_id: str, body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/replan/stream")
-async def replan_stream(body: dict[str, Any] = Body(...)):
+async def replan_stream(body: dict[str, Any] = Body(...), request: Request = None):
     """Re-plan Copilot SSE: deterministic Sample intents (same Patch Engine contract)."""
     from fastapi.responses import StreamingResponse
     from services import replan_service
@@ -236,6 +243,7 @@ async def replan_stream(body: dict[str, Any] = Body(...)):
     instruction = body.get("instruction") or ""
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     # ensures 404 for unknown trip before opening stream
     store.get_trip_state(trip_id)
     return StreamingResponse(
@@ -254,13 +262,14 @@ def preview_patch(trip_id: str, body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/review/stream")
-async def review_stream(body: dict[str, Any] = Body(...)):
+async def review_stream(body: dict[str, Any] = Body(...), request: Request = None):
     from fastapi.responses import StreamingResponse
     from services import review_service
     store.init_db()
     trip_id = body.get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     store.get_trip_state(trip_id)
     return StreamingResponse(
         review_service.stream_review(trip_id, mode=body.get("mode")),
@@ -283,13 +292,14 @@ def review_apply(trip_id: str, body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/arena/stream")
-async def arena_stream(body: dict[str, Any] = Body(default_factory=dict)):
+async def arena_stream(body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     from fastapi.responses import StreamingResponse
     from services import arena_service
     store.init_db()
     trip_id = (body or {}).get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     store.get_trip_state(trip_id)
     return StreamingResponse(
         arena_service.stream_arena(trip_id, language=str((body or {}).get("language") or "en")),
@@ -388,13 +398,14 @@ def get_today(trip_id: str, at: Optional[str] = None, demoDay: Optional[int] = N
 
 
 @router.post("/travel/replan-day/stream")
-async def replan_day_stream(body: dict[str, Any] = Body(...)):
+async def replan_day_stream(body: dict[str, Any] = Body(...), request: Request = None):
     from fastapi.responses import StreamingResponse
     from services import today_service
     store.init_db()
     trip_id = body.get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     store.get_trip_state(trip_id)
     try:
         day_index = int(body.get("dayIndex", 0))
@@ -580,13 +591,14 @@ def remove_memory(memory_id: str):
 
 
 @router.post("/travel/decision-demo/stream")
-async def decision_demo_stream(body: dict[str, Any] = Body(default_factory=dict)):
+async def decision_demo_stream(body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     from fastapi.responses import StreamingResponse
     from services import decisions
     store.init_db()
     trip_id = (body or {}).get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     store.get_trip_state(trip_id)
     return StreamingResponse(decisions.stream_decision_demo(trip_id, int((body or {}).get("gates") or 2)), media_type="text/event-stream")
 
@@ -603,12 +615,13 @@ def resolve_decision(body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/scenarios")
-async def get_scenarios(body: dict[str, Any] = Body(...)):
+async def get_scenarios(body: dict[str, Any] = Body(...), request: Request = None):
     from services import scenario_service
     store.init_db()
     trip_id = body.get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     mode = (body or {}).get("mode") or "sample"
     if mode in ("ai", "auto"):
         return await scenario_service.build_scenarios_with_ai(trip_id)
@@ -626,12 +639,13 @@ def choose_scenario(trip_id: str, body: dict[str, Any] = Body(...)):
 
 
 @router.post("/travel/simulate-day")
-def simulate_day(body: dict[str, Any] = Body(...)):
+def simulate_day(body: dict[str, Any] = Body(...), request: Request = None):
     from services import simulator_service
     store.init_db()
     trip_id = body.get("tripId")
     if not trip_id:
         raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
     try:
         day_index = int(body.get("dayIndex", 0))
     except Exception:
@@ -1239,9 +1253,11 @@ def go_booking_link(trip_id: str, kind: str):
 
 
 @router.post("/feedback", status_code=201)
-def post_feedback(body: dict[str, Any] = Body(default_factory=dict)):
+def post_feedback(body: dict[str, Any] = Body(default_factory=dict), request: Request = None):
     from services import feedback_service
     body = body or {}
+    if body.get("tripId"):
+        _require_body_trip_access(body.get("tripId"), request)
     fb = feedback_service.add_feedback(
         str(body.get("rating") or ""),
         str(body.get("message") or ""),
