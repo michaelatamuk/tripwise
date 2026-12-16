@@ -1,15 +1,15 @@
-@import "theme.css?v=344";
-@import "app-shell.css?v=344";
-@import "components.css?v=344";
-@import "events.css?v=344";
-@import "itinerary.css?v=344";
-@import "responsive.css?v=344";
-@import "agent.css?v=344";
-@import "settings.css?v=344";
-@import "help.css?v=344";
-@import "trips.css?v=344";
-@import "workspace.css?v=344";
-@import "group.css?v=344";
+@import "theme.css?v=345";
+@import "app-shell.css?v=345";
+@import "components.css?v=345";
+@import "events.css?v=345";
+@import "itinerary.css?v=345";
+@import "responsive.css?v=345";
+@import "agent.css?v=345";
+@import "settings.css?v=345";
+@import "help.css?v=345";
+@import "trips.css?v=345";
+@import "workspace.css?v=345";
+@import "group.css?v=345";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1356,4 +1356,40 @@ html[dir="rtl"] .wizard-return-chev{transform:rotate(90deg)}
   .content.work-shell .replan-bar .replan-title{display:none!important}
   .content.work-shell .replan-bar{padding:12px!important}
   .content.work-shell .replan-bar .replan-sub{font-size:12.5px!important;line-height:1.4!important}
+}
+
+
+/* Entry polish: compact mobile header, airy prompt composer, clear hierarchy, even chips */
+.pa-trust-line{font-size:11.5px;line-height:1.35;color:#8F8A82;text-align:center;margin-top:-4px}
+@media (max-width:820px){
+  body:has(#app.entry-stage) .header{height:56px!important;min-height:56px!important;padding:6px 12px!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important}
+  body:has(#app.entry-stage) .header .brand{gap:8px!important;flex:0 0 auto}
+  body:has(#app.entry-stage) .header .brand-mark{width:36px!important;height:36px!important;border-radius:11px!important}
+  body:has(#app.entry-stage) .header .brand-title{font-size:19px!important}
+  body:has(#app.entry-stage) .header .brand-sub{display:none!important}
+  body:has(#app.entry-stage) .header .header-right{display:flex!important;flex:1 1 auto!important;width:auto!important;margin:0!important;gap:2px!important;justify-content:flex-end!important;align-items:center!important}
+  body:has(#app.entry-stage) .header .header-right .header-btn{flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;font-size:0!important;justify-content:center!important;position:relative!important}
+  body:has(#app.entry-stage) .header .header-right .header-btn svg{display:block!important;width:19px!important;height:19px!important}
+  body:has(#app.entry-stage) .header .header-right .header-btn > span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+  body:has(#app.entry-stage) .header .header-right #aboutOpenBtn{display:none!important}
+  body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-expanded) .content.entry-shell{min-height:calc(100dvh - 56px)!important;padding:14px 16px 48px!important}
+  #app.entry-stage,#app.entry-stage.entry-expanded{align-items:center!important;justify-content:center!important;padding:0!important;margin:0 auto!important;min-height:0!important;flex:1 1 auto!important}
+  .entry-panel{margin:auto!important;gap:16px!important}
+  .entry-panel .entry-intro{gap:8px!important}
+  .entry-panel .entry-lead{font-size:14px!important;line-height:1.45!important;max-width:32em}
+  .entry-panel .pa-hero{gap:10px!important}
+  .entry-panel .pa-hero .pa-hero-composer{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+  .entry-panel .pa-hero .pa-hero-composer textarea{width:100%!important;min-height:56px!important;padding:15px 16px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:16px!important;background:#1A1D26!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 2px 8px rgba(0,0,0,.22)!important;font-size:16px!important;line-height:1.45!important}
+  .entry-panel .pa-hero .pa-hero-composer textarea:focus{border-color:#E9C46A!important;box-shadow:0 0 0 3px rgba(233,196,106,.18)!important;outline:none!important}
+  .entry-panel .pa-hero .pa-hero-composer textarea::placeholder{color:#9E9990!important;opacity:1!important}
+  .entry-panel .pa-hero .pa-hero-btn{width:100%!important;min-height:48px!important;border-radius:14px!important;font-size:14px!important;box-shadow:0 12px 26px -16px rgba(231,111,81,.85),inset 0 1px 0 rgba(255,255,255,.3)!important}
+  .entry-panel .pa-hero .pa-hero-btn:disabled{opacity:1!important;background:rgba(231,111,81,.16)!important;border-color:rgba(231,111,81,.26)!important;color:#E3A596!important;box-shadow:none!important;cursor:not-allowed!important}
+  .pa-trust-line{margin-top:-2px!important;font-size:11.5px!important;color:#8F8A82!important}
+  .entry-panel .pa-idea-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%!important}
+  .entry-panel .pa-hero .pa-idea{width:100%!important;min-height:44px!important;padding:6px 4px!important;justify-content:center!important;text-align:center!important}
+  .entry-panel .pa-hero .pa-idea-text strong{white-space:nowrap!important;font-size:12px!important}
+  .entry-panel .entry-alts{flex-direction:column!important;align-items:center!important;gap:10px!important;margin-top:2px!important}
+  .entry-panel .entry-alt{padding:6px 8px!important;min-height:40px!important;color:#A9A39B!important}
+  .entry-panel .entry-alt:nth-child(2){border:1px solid rgba(255,255,255,.17)!important;background:rgba(255,255,255,.045)!important;padding:10px 18px!important;border-radius:999px!important;min-height:44px!important;color:#E7E2DA!important;font-weight:600!important}
+  .entry-panel .entry-alt:nth-child(2):hover{background:rgba(255,255,255,.08)!important;color:#F7F3EC!important}
 }

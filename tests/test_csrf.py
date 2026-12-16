@@ -110,9 +110,9 @@ def test_logout_requires_csrf_in_browser_and_clears_tokens(env):
 
 def test_frontend_csrf_fetch_wrapper_is_loaded_early():
     html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/csrf.js?v=344" in html
+    assert "/static/js/csrf.js?v=345" in html
     assert html.index("/static/js/csrf.js") < html.index("/static/js/live_trip.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v317" in sw and "'/static/js/csrf.js'" in sw
+    assert "tripwise-shell-v318" in sw and "'/static/js/csrf.js'" in sw
     js = (ROOT / "static" / "js" / "csrf.js").read_text(encoding="utf-8")
     assert "X-CSRF-Token" in js and "tw_csrf" in js and "READ_METHODS.includes(method)" in js

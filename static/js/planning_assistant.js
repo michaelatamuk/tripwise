@@ -403,7 +403,7 @@
       </div>`;
     }
     const ideas = [
-      { icon: "sun", title: T("pa.suggest1Title", "Leisurely food days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
+      { icon: "sun", title: T("pa.suggest1Title", "Foodie days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
       { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
@@ -416,9 +416,10 @@
     </div>` : "";
     return `<section class="pa-hero${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
-        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${busy ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
+        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${busy ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
+      <div class="pa-trust-line">${_esc(T("pa.trustLine","Draft only \u00b7 nothing is booked or charged."))}</div>
       ${ideasHtml}
       <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
       ${_renderStepList(u) + stepRow + note}
