@@ -25,6 +25,8 @@ jobs:
         run: uv run pytest -q
       - name: Offline evaluation benchmark + baseline gate
         run: uv run python scripts/eval_benchmark.py --baseline docs/EVAL-BASELINE.json --json eval-report.json --csv eval-report.csv
+      - name: Deterministic TW 4.0 agent evaluation baseline
+        run: uv run python scripts/eval_agent.py --baseline docs/AGENT-EVAL-BASELINE.json --json agent-eval-report.json
       - name: Install Playwright Chromium
         run: |
           uv pip install playwright
@@ -39,6 +41,8 @@ jobs:
           curl -fsS http://127.0.0.1:3025/health
       - name: Automated accessibility audit (axe-core, WCAG 2.1 A/AA)
         run: uv run python scripts/a11y_audit.py --max-impact moderate --json a11y-report.json
+      - name: Agent UX guardrail (desktop + mobile)
+        run: TRIPWISE_URL=http://127.0.0.1:3025 uv run python scripts/agent_ux_guardrail.py
       - name: Two-user end-to-end flow
         run: uv run python scripts/e2e_two_users.py
       - name: Load sanity check
@@ -51,5 +55,6 @@ jobs:
           path: |
             eval-report.json
             eval-report.csv
+            agent-eval-report.json
             a11y-report.json
           if-no-files-found: ignore

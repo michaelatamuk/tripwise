@@ -16,10 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _run(label: str, cmd: list[str]) -> bool:
+def _run(label: str, cmd: list[str], env: dict | None = None) -> bool:
     print(f"\n== {label} ==")
     print(" ".join(cmd))
-    proc = subprocess.run(cmd, cwd=str(ROOT))
+    proc = subprocess.run(cmd, cwd=str(ROOT), env=env)
     ok = proc.returncode == 0
     print(f"-- {label}: {'PASS' if ok else 'FAIL'} (exit {proc.returncode})")
     return ok
@@ -39,7 +39,14 @@ def main(argv=None) -> int:
     results.append(_run("Offline benchmark gate",
                         [py, str(ROOT / "scripts" / "eval_benchmark.py"),
                          "--baseline", str(ROOT / "docs" / "EVAL-BASELINE.json")]))
+    results.append(_run("TW 4.0 agent eval baseline gate",
+                        [py, str(ROOT / "scripts" / "eval_agent.py"),
+                         "--baseline", str(ROOT / "docs" / "AGENT-EVAL-BASELINE.json")]))
     if args.browser:
+        browser_env = dict(os.environ)
+        browser_env["TRIPWISE_URL"] = args.url
+        results.append(_run("Agent UX guardrail (desktop + mobile)",
+                            [browser_py, str(ROOT / "scripts" / "agent_ux_guardrail.py")], env=browser_env))
         results.append(_run("Accessibility audit (axe-core)",
                             [browser_py, str(ROOT / "scripts" / "a11y_audit.py"), "--url", args.url,
                              "--max-impact", args.max_impact]))
