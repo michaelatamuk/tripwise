@@ -104,6 +104,11 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
             assert g.status_code == 403 and g.json()["error"]["code"] == "permission_denied"
             assert owner.get(path).status_code == 200
         assert guest.post("/api/feedback", json={"rating": "useful", "message": "Useful app"}).status_code == 201
+        # Global travel memory mutations and currency refresh are workspace-admin only.
+        assert guest.get("/api/memories").status_code == 200
+        assert guest.post("/api/memories", json={"key": "guest_pref", "value": "x"}).status_code == 403
+        assert owner.post("/api/memories", json={"key": "owner_pref", "value": "y"}).status_code == 201
+        assert guest.post("/api/currency/refresh").status_code == 403
 
         # Body-based travel/read routes also enforce trip membership in account mode.
         for path, body in (

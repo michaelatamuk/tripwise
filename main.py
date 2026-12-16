@@ -158,7 +158,12 @@ async def _trip_access_guard(request, call_next):
         elif path == "/api/trips" or path == "/api/trips/sample" or path == "/api/invites/accept":
             agent_access.require_authenticated_actor(request)
         elif path.startswith("/api/memories"):
-            agent_access.require_authenticated_actor(request)
+            if read:
+                agent_access.require_authenticated_actor(request)
+            else:
+                agent_access.require_workspace_admin(request)
+        elif path == "/api/currency/refresh":
+            agent_access.require_workspace_admin(request)
         elif path.startswith("/api/evals") or path.startswith("/api/feedback"):
             if path == "/api/feedback" and method == "POST":
                 agent_access.require_authenticated_actor(request)
