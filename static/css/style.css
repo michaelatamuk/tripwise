@@ -1,15 +1,15 @@
-@import "theme.css?v=297";
-@import "app-shell.css?v=297";
-@import "components.css?v=297";
-@import "events.css?v=297";
-@import "itinerary.css?v=297";
-@import "responsive.css?v=297";
-@import "agent.css?v=297";
-@import "settings.css?v=297";
-@import "help.css?v=297";
-@import "trips.css?v=297";
-@import "workspace.css?v=297";
-@import "group.css?v=297";
+@import "theme.css?v=298";
+@import "app-shell.css?v=298";
+@import "components.css?v=298";
+@import "events.css?v=298";
+@import "itinerary.css?v=298";
+@import "responsive.css?v=298";
+@import "agent.css?v=298";
+@import "settings.css?v=298";
+@import "help.css?v=298";
+@import "trips.css?v=298";
+@import "workspace.css?v=298";
+@import "group.css?v=298";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -798,3 +798,8 @@ body:has(.pa-result) .entry-alts{display:none}
 
 /* Notes/errors align with the 640px composer column; no wider bar */
 .entry-panel .pa-hero .pa-note,.entry-panel .pa-hero .pa-error{width:100%;max-width:640px;margin:0 auto;text-align:center;padding:10px 14px;border-radius:12px}
+
+/* Modern one-line auto-growing composer with compact CTA */
+.entry-panel .pa-hero .pa-hero-composer{padding:6px;gap:6px;border-radius:17px}
+.entry-panel .pa-hero .pa-hero-composer textarea{min-height:52px;max-height:140px;padding:12px 14px;font-size:15.5px;line-height:1.45;overflow-y:auto}
+.entry-panel .pa-hero .pa-hero-btn{min-height:44px;padding:0 18px;border-radius:12px;font-size:13px}
