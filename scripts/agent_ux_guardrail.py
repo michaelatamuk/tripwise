@@ -150,6 +150,14 @@ async def _flow(browser, mobile: bool) -> None:
         }""")
         check(saved_goal == "Guardrail relaxed pace", f"{label}: brief editor saves goal", saved_goal)
 
+        await page.locator('[data-agent-tab="activity"]').click()
+        await _wait(350)
+        atxt = await page.locator("#agentSheetBody").inner_text()
+        check(len(atxt.strip()) > 0 and "data-event-type" not in atxt,
+              f"{label}: Activity tab renders recent events", atxt[:140])
+        check(await page.locator("#agentSheetBody [data-event-type]").count() >= 1,
+              f"{label}: Activity tab shows event rows")
+
         overflow = await page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
         check(overflow["sw"] <= overflow["cw"], f"{label}: no horizontal overflow after flows", overflow)
         await page.keyboard.press("Escape")
