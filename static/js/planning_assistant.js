@@ -253,6 +253,13 @@
     if (!u || u.busy || u.stepBusy) return;
     const input = document.getElementById("paGoalInput");
     if (input) u.goal = String(input.value || "").trim();
+    if (!u.goal) {
+      u.error = ""; u.note = T("pa.needWords", "Describe your trip first ? even a few words help.");
+      render();
+      const el = document.getElementById("paGoalInput");
+      if (el) el.focus({ preventScroll: true });
+      return;
+    }
     u.error = ""; u.note = "";
     const qs = _buildQuestions();
     if (qs.length) { u.questions = qs; render(); return; }
@@ -522,7 +529,7 @@
     return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}${u.result ? " is-result" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
         <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${(asking || busy || u.result) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
-        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || asking) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || asking || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       ${ideasHtml}
       <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
@@ -547,6 +554,8 @@
       goal.addEventListener("input", () => {
         const u = ui(); if (u) u.goal = goal.value;
         root.querySelectorAll(".pa-idea").forEach((x) => x.classList.remove("is-picked"));
+        const btn0 = root.querySelector("#paPlanBtn");
+        if (btn0 && !(u && (u.busy || (u.questions && u.questions.length)))) btn0.disabled = !String(goal.value || "").trim();
       });
       const autoGrow = () => {
         try { goal.style.height = "auto"; goal.style.height = Math.min(140, Math.max(52, goal.scrollHeight)) + "px"; } catch (_) {}
