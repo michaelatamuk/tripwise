@@ -202,6 +202,39 @@ async def _run_worker_with_lock(lock_path):
             os.environ["TRIPWISE_AGENT_SCHEDULER_LOCK"] = old
 
 
+def test_interval_missions_are_scheduled_and_run_when_due(env):
+    from services.agent import missions as mission_service
+    mission = mission_service.create_mission(
+        "t_sched", kind="today_briefing",
+        goal={"demoDay": 0, "demoTime": "09:00"},
+        schedule={"mode": "interval", "everySeconds": 300},
+    )
+    assert mission["nextRunAt"] is None
+    first = scheduler.tick(now="2027-06-05T10:05:00Z", poll_watches=False, respect_quiet=False)
+    assert len(first["scheduledMissions"]) == 1 and first["scheduledMissions"][0]["deduped"] is False
+    assert first["counts"]["done"] == 1
+    after = mission_service.get_mission(mission["id"])
+    assert after["lastRunAt"] is not None and after["nextRunAt"] == "2027-06-05T10:10:00Z"
+    # Not due again yet; no duplicate job.
+    second = scheduler.tick(now="2027-06-05T10:05:30Z", poll_watches=False, respect_quiet=False)
+    assert second["scheduledMissions"] == [] and second["counts"]["done"] == 0
+    # Next slot due.
+    third = scheduler.tick(now="2027-06-05T10:10:01Z", poll_watches=False, respect_quiet=False)
+    assert len(third["scheduledMissions"]) == 1 and third["counts"]["done"] == 1
+    assert mission_service.get_mission(mission["id"])["nextRunAt"] == "2027-06-05T10:15:01Z"
+
+
+def test_legacy_weather_poller_skips_trips_with_active_weather_mission(env):
+    from services import watch_service
+    from services.agent import missions as mission_service
+    store.create_trip(sample_v2.build_sample_state("sample_migrated_poll"), label="Created", source="manual")
+    watch_service.set_watch("sample_migrated_poll", True, {"precipThreshold": 0.6})
+    mission_service.create_mission("sample_migrated_poll", kind="watch_weather",
+                                   schedule={"mode": "while_open", "everySeconds": 3600})
+    res = watch_service.poll_active_watches()
+    assert res["checked"] == 0
+
+
 def test_main_starts_scheduler_and_disables_old_poller(env, monkeypatch):
     import main
     monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")

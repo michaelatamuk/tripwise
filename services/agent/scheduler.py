@@ -444,11 +444,66 @@ def release_worker_lock(owner: str, *, lock_path: str | None = None) -> bool:
 
 # ── Worker tick/loop (absorbs old watch poller when enabled) ───────────────────
 
+def schedule_due_missions(*, now: Any | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    """Enqueue mission_run jobs for active while_open/interval missions whose next slot is due."""
+    store.init_db()
+    now_dt = clock.parse_iso(_iso(now))
+    now_iso = clock.iso(now_dt)
+    conn = store.connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM agent_missions WHERE status='active' ORDER BY created_at ASC LIMIT ?",
+            (max(1, min(500, int(limit or 50))),),
+        ).fetchall()
+    finally:
+        conn.close()
+    scheduled: list[dict[str, Any]] = []
+    for row in rows:
+        try:
+            schedule = json.loads(row["schedule_json"] or "{}")
+        except Exception:
+            schedule = {}
+        mode = schedule.get("mode")
+        if mode not in ("while_open", "interval"):
+            continue
+        try:
+            every = int(schedule.get("everySeconds") or 0)
+        except (TypeError, ValueError):
+            every = 0
+        if every < 300:
+            continue
+        try:
+            if row["next_run_at"]:
+                due_dt = clock.parse_iso(row["next_run_at"])
+            else:
+                base = row["last_run_at"] or row["created_at"]
+                due_dt = clock.parse_iso(base) + timedelta(seconds=every)
+        except Exception:
+            continue
+        if due_dt > now_dt:
+            continue
+        mission_id = row["id"]
+        try:
+            job = enqueue_job(row["trip_id"], "mission_run", payload={"missionId": mission_id},
+                              due_at=now_iso, dedupe_key=f"scheduled:{mission_id}")
+            next_dt = now_dt + timedelta(seconds=every)
+            with store.tx() as conn:
+                conn.execute("UPDATE agent_missions SET next_run_at=?, updated_at=? WHERE id=?",
+                             (clock.iso(next_dt), now_iso, mission_id))
+            scheduled.append({"missionId": mission_id, "jobId": job["id"],
+                              "deduped": bool(job.get("deduped")), "nextRunAt": clock.iso(next_dt)})
+        except Exception as exc:
+            scheduled.append({"missionId": mission_id, "error": str(exc)[:160]})
+    return scheduled
+
+
 def tick(*, now: Any | None = None, worker_id: str | None = None,
          poll_watches: bool = False, respect_quiet: bool = True) -> dict[str, Any]:
     recovered = recover_expired_leases(now=now)
+    scheduled = schedule_due_missions(now=now)
     result = process_due_jobs(now=now, worker_id=worker_id, respect_quiet=respect_quiet)
     result["recoveredLeases"] = recovered
+    result["scheduledMissions"] = scheduled
     try:
         from services.agent import legacy_migration
         result["legacyMigration"] = legacy_migration.migrate_legacy_watches(create_backup=False)

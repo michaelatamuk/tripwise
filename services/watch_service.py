@@ -369,7 +369,13 @@ def poll_active_watches(limit: int = 25) -> dict[str, Any]:
     store.init_db()
     conn = store.connect()
     try:
-        rows = conn.execute("SELECT trip_id FROM watches WHERE active=1 ORDER BY updated_at LIMIT ?", (int(limit),)).fetchall()
+        rows = conn.execute(
+            "SELECT w.trip_id FROM watches w WHERE w.active=1 AND NOT EXISTS ("
+            "SELECT 1 FROM agent_missions m WHERE m.trip_id=w.trip_id "
+            "AND m.kind='watch_weather' AND m.status='active') "
+            "ORDER BY w.updated_at LIMIT ?",
+            (int(limit),),
+        ).fetchall()
     finally:
         conn.close()
     results: list[dict[str, Any]] = []
