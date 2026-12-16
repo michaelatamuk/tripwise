@@ -505,6 +505,11 @@ def tick(*, now: Any | None = None, worker_id: str | None = None,
     result["recoveredLeases"] = recovered
     result["scheduledMissions"] = scheduled
     try:
+        from services.agent import events as agent_events
+        result["prunedEvents"] = agent_events.prune_events()
+    except Exception as exc:
+        result["pruneEventsError"] = str(exc)[:200]
+    try:
         from services.agent import legacy_migration
         result["legacyMigration"] = legacy_migration.migrate_legacy_watches(create_backup=False)
     except Exception as exc:

@@ -53,3 +53,14 @@ def test_prune_events_sweep_and_other_trip_isolation(env, monkeypatch):
     assert [e["seq"] for e in events_service.list_events("t_ret2")["events"]] == [3, 4, 5]
     # First trip remains empty/untouched by pruning the second trip.
     assert events_service.list_events("t_ret")["events"] == []
+
+
+def test_scheduler_tick_runs_event_retention_cleanup(env, monkeypatch):
+    from services.agent import scheduler
+    monkeypatch.setenv("TRIPWISE_AGENT_EVENT_RETENTION", "10")
+    for i in range(4):
+        events_service.append_event("t_ret", "test.event", {"i": i})
+    monkeypatch.setenv("TRIPWISE_AGENT_EVENT_RETENTION", "2")
+    res = scheduler.tick(now="2027-06-05T10:00:00Z", poll_watches=False, respect_quiet=False)
+    assert res["prunedEvents"] == 2
+    assert [e["seq"] for e in events_service.list_events("t_ret")["events"]] == [3, 4]
