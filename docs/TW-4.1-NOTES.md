@@ -82,6 +82,19 @@ explicit approval and undo.
 - No adapter is included by default; `watch_prices` capability turns on only
   when a quote adapter is registered.
 
+### Agent missions and read-only tools
+- Mission kinds `group_consensus` and `post_trip_debrief` are wired into
+  `services/agent/missions.py` and deterministic workflows:
+  - `group_consensus`: reads the trip group via the read-only `get_group` tool,
+    summarizes votes, and creates one approval-only `group_choice` proposal for
+    the first ready topic (or `goal.optionRef` / `goal.choice`); no mutation
+    before approval.
+  - `post_trip_debrief`: builds the debrief, and with `goal.key` or
+    `goal.suggestMemory: true` creates one pending `memory_proposal` for a
+    suggestion; empty goal returns a no-proposal summary with counts.
+- New read-only catalog tools: `get_debrief` (deterministic debrief data) and
+  `get_providers` (provider capability status); catalog remains read-only.
+
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.
 - Licensed offline tile packs (adapter/tile storage beyond the manifest).

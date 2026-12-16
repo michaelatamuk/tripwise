@@ -10,8 +10,9 @@ import uuid
 from typing import Any
 
 from services import (
-    booking_service, clock, collab_service, flight_status_service, memory_service, providers,
-    replan_service, routing_service, spend_service, store, travel_info_service, watch_service,
+    booking_service, clock, collab_service, flight_status_service, memory_service, post_trip_debrief,
+    provider_hub, providers, replan_service, routing_service, spend_service, store,
+    travel_info_service, watch_service,
 )
 from services.errors import TripWiseError
 from services.agent import evidence as evidence_service
@@ -27,6 +28,8 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "get_spend": {"kind": "read", "permission": "read", "args": []},
     "get_travel_memory": {"kind": "read", "permission": "read", "args": []},
     "get_group": {"kind": "read", "permission": "read", "args": []},
+    "get_debrief": {"kind": "read", "permission": "read", "args": []},
+    "get_providers": {"kind": "read", "permission": "read", "args": []},
 }
 
 
@@ -273,6 +276,24 @@ def _tool_get_group(trip_id: str, args: dict[str, Any], run_id: str | None) -> d
             "summary": f"{safe['memberCount']} trip member(s)", "evidence": []}
 
 
+def _tool_get_debrief(trip_id: str, args: dict[str, Any], run_id: str | None) -> dict[str, Any]:
+    data = post_trip_debrief.build_debrief(trip_id)
+    spend = data.get("spend") or {}
+    return {"available": True, "data": data,
+            "summary": f"{data.get('daysCount')} day(s); actual {spend.get('actual')} / planned {spend.get('plannedAllIn')}; "
+                       f"{len(data.get('suggestions') or [])} suggestion(s)",
+            "evidence": []}
+
+
+def _tool_get_providers(trip_id: str, args: dict[str, Any], run_id: str | None) -> dict[str, Any]:
+    data = provider_hub.get_capabilities()
+    live = data.get("liveData") or {}
+    configured = [k for k in ("quotes", "routing", "flightStatus", "offlineMaps") if live.get(k)]
+    return {"available": True, "data": data,
+            "summary": "Live providers: " + (", ".join(configured) if configured else "none configured"),
+            "evidence": []}
+
+
 _DISPATCH = {
     "get_trip": _tool_get_trip,
     "get_weather": _tool_get_weather,
@@ -284,6 +305,8 @@ _DISPATCH = {
     "get_spend": _tool_get_spend,
     "get_travel_memory": _tool_get_travel_memory,
     "get_group": _tool_get_group,
+    "get_debrief": _tool_get_debrief,
+    "get_providers": _tool_get_providers,
 }
 
 

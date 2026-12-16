@@ -14,6 +14,7 @@ from services.agent import config as agent_config, events as events_service, wor
 KINDS = (
     "plan_trip", "edit_trip", "watch_weather", "watch_trip_event",
     "today_briefing", "reflow_day", "calendar_update", "memory_proposal",
+    "group_consensus", "post_trip_debrief",
 )
 DEFAULT_LIMITS = {"maxSteps": 6, "maxToolCalls": 8, "maxSeconds": 30, "maxModelCalls": 1}
 DEFAULT_SCHEDULE = {"mode": "manual", "everySeconds": None}
@@ -26,6 +27,8 @@ DEFAULT_TITLES = {
     "reflow_day": "Re-plan a day",
     "calendar_update": "Update calendar",
     "memory_proposal": "Suggest a travel memory",
+    "group_consensus": "Summarize group choices",
+    "post_trip_debrief": "Post-trip debrief",
 }
 
 
@@ -280,6 +283,14 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
         res = workflows.run_memory_proposal(
             trip_id, key=goal.get("key"), value=goal.get("value"),
             text=str(goal.get("text") or goal.get("instruction") or ""), **common,
+        )
+    elif kind == "group_consensus":
+        res = workflows.run_group_consensus(
+            trip_id, option_ref=goal.get("optionRef"), choice=goal.get("choice"), **common,
+        )
+    elif kind == "post_trip_debrief":
+        res = workflows.run_post_trip_debrief(
+            trip_id, key=goal.get("key"), suggest_memory=bool(goal.get("suggestMemory")), **common,
         )
     else:
         raise TripWiseError("This mission workflow is not available yet.", code="not_implemented", status_code=501)

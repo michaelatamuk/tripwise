@@ -34,7 +34,8 @@ def test_catalog_is_read_only_and_validates_args(env):
     tools = catalog.list_tools()
     names = {t["name"] for t in tools}
     assert {"get_trip", "get_weather", "get_quotes", "get_flight_status", "get_routing",
-            "get_official_sources", "get_bookings", "get_spend", "get_travel_memory", "get_group"} == names
+            "get_official_sources", "get_bookings", "get_spend", "get_travel_memory", "get_group",
+            "get_debrief", "get_providers"} == names
     assert all(t["kind"] == "read" and t["permission"] == "read" for t in tools)
     assert not any(k in n for n in names for k in ("apply", "propose", "delete", "update", "fetch_url"))
     tid = _sample_trip("t_tools_ro")
@@ -96,6 +97,10 @@ def test_catalog_local_tools(env):
     assert memory["available"] is True and "memories" in memory["data"]
     group = catalog.call_tool(tid, "get_group")
     assert group["available"] is True and "memberCount" in group["data"]
+    debrief = catalog.call_tool(tid, "get_debrief")
+    assert debrief["available"] is True and "suggestions" in debrief["data"]
+    providers = catalog.call_tool(tid, "get_providers")
+    assert providers["available"] is True and providers["data"]["liveData"]["anyConfigured"] is False
 
     official = catalog.call_tool(tid, "get_official_sources")
     assert official["available"] is True and official["evidence"]

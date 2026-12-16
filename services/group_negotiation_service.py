@@ -86,7 +86,8 @@ def summarize(trip_id: str, user: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def create_group_choice_proposal(trip_id: str, user: dict[str, Any], option_ref: str, choice: str) -> dict[str, Any]:
+def create_group_choice_proposal(trip_id: str, user: dict[str, Any], option_ref: str, choice: str,
+                                 *, run_id: str | None = None) -> dict[str, Any]:
     """Create an approval-only group_choice proposal to record the group's decision."""
     role = _member_role(trip_id, user)
     if role not in ("owner", "editor"):
@@ -113,6 +114,7 @@ def create_group_choice_proposal(trip_id: str, user: dict[str, Any], option_ref:
         method="group_vote_summary",
         raw={"optionRef": ref, "choice": val, "counts": counts, "totalVotes": total,
              "voters": len({v.get("userId") for v in topic.get("votes") or [] if v.get("userId")})},
+        run_id=run_id,
     )
     patch = {
         "label": f"Record group choice: {val}",
@@ -126,6 +128,7 @@ def create_group_choice_proposal(trip_id: str, user: dict[str, Any], option_ref:
     prop = proposal_service.create_proposal(
         trip_id, patch=patch, kind="group_choice", evidence_ids=[ev["id"]],
         base_revision_seq=current_seq, actor=str(user.get("id") or ""), auth_mode="account",
+        run_id=run_id,
         title=f"Record group choice: {val[:80]}",
         summary=patch["summary"],
     )

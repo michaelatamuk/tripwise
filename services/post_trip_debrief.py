@@ -129,7 +129,8 @@ def _find_suggestion(trip_id: str, key: str) -> dict[str, Any]:
     return suggestion
 
 
-def create_memory_proposal(trip_id: str, key: str, *, actor: str | None = None, auth_mode: str | None = None) -> dict[str, Any]:
+def create_memory_proposal(trip_id: str, key: str, *, actor: str | None = None,
+                           auth_mode: str | None = None, run_id: str | None = None) -> dict[str, Any]:
     """Create a pending memory_proposal for a debrief suggestion (approval-only)."""
     store.init_db()
     suggestion = _find_suggestion(trip_id, str(key or "").strip())
@@ -140,6 +141,7 @@ def create_memory_proposal(trip_id: str, key: str, *, actor: str | None = None, 
         label="Post-trip debrief suggestion", value=f"{suggestion['key']}: {suggestion['value']}"[:500],
         method="deterministic_debrief", raw={"key": suggestion["key"], "reason": suggestion["reason"],
                                              "confidence": suggestion["confidence"]},
+        run_id=run_id,
     )
     patch = {
         "label": f"Remember from trip debrief: {suggestion['key']}",
@@ -149,7 +151,7 @@ def create_memory_proposal(trip_id: str, key: str, *, actor: str | None = None, 
     }
     prop = proposal_service.create_proposal(
         trip_id, patch=patch, kind="memory_proposal", evidence_ids=[ev["id"]],
-        base_revision_seq=current_seq, actor=actor, auth_mode=auth_mode,
+        base_revision_seq=current_seq, actor=actor, auth_mode=auth_mode, run_id=run_id,
         title=f"Remember: {suggestion['value'][:80]}", summary=patch["summary"],
     )
     return {"proposal": prop, "suggestion": suggestion}

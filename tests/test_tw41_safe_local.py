@@ -272,6 +272,42 @@ def test_post_trip_debrief_builds_suggestions_and_memory_proposal_requires_appro
         assert not any(m.get("key") == "preferred_pace" for m in memory_service.list_memories())
 
 
+def test_group_consensus_and_debrief_missions_are_approval_only(env):
+    from main import app
+    gid = _trip("t41_gm")
+    past_state = sample_v2.build_sample_state("t41_dm")
+    past_state["dateFrom"] = "2026-01-10"
+    past_state["dateTo"] = "2026-01-14"
+    past_state["preferences"] = {"pace": "relaxed", "dietary": ["vegetarian"]}
+    did = _trip("t41_dm", past_state)
+    with TestClient(app) as owner, TestClient(app) as friend:
+        owner_user = _sign_in(owner, "owner41m@example.com")
+        friend_user = _sign_in(friend, "friend41m@example.com")
+        invite = owner.post(f"/api/trips/{gid}/invites", json={"email": "friend41m@example.com", "role": "editor"}).json()["invite"]
+        assert friend.post("/api/invites/accept", json={"token": invite["devToken"]}).status_code == 200
+        assert owner.post(f"/api/trips/{gid}/votes", json={"optionRef": "hotel", "choice": "Hotel Arts"}).status_code == 200
+        assert friend.post(f"/api/trips/{gid}/votes", json={"optionRef": "hotel", "choice": "Hotel Arts"}).status_code == 200
+        m = owner.post(f"/api/trips/{gid}/agent/missions", json={"kind": "group_consensus", "goal": {}})
+        assert m.status_code == 200, m.text
+        rr = owner.post(f"/api/agent/missions/{m.json()['mission']['id']}/run", json={})
+        assert rr.status_code == 200, rr.text
+        data = rr.json()
+        assert data["status"] == "proposal_created" and data["proposal"]["kind"] == "group_choice"
+        assert data["proposal"]["status"] == "pending"
+        assert store.get_trip_state(gid).get("groupChoices", {}) == {}
+
+        # post-trip debrief mission works locally without a model key
+        dm = owner.post(f"/api/trips/{did}/agent/missions", json={
+            "kind": "post_trip_debrief", "goal": {"suggestMemory": True}})
+        assert dm.status_code == 200, dm.text
+        dr = owner.post(f"/api/agent/missions/{dm.json()['mission']['id']}/run", json={})
+        assert dr.status_code == 200, dr.text
+        ddata = dr.json()
+        assert ddata["status"] == "proposal_created" and ddata["proposal"]["kind"] == "memory_proposal"
+        assert ddata["proposal"]["status"] == "pending"
+        assert not any(m.get("key") == ddata["suggestionKey"] for m in memory_service.list_memories())
+
+
 def test_tw41_ui_hooks_and_i18n_present():
     root = Path(__file__).resolve().parent.parent
     live = (root / "static" / "js" / "live_trip.js").read_text(encoding="utf-8")

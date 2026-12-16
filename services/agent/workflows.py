@@ -7,7 +7,10 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from services import calendar_service, checker, clock, memory_service, replan_service, store, today_service, watch_service
+from services import (
+    calendar_service, checker, clock, group_negotiation_service, memory_service,
+    post_trip_debrief, replan_service, store, today_service, watch_service,
+)
 from services.errors import TripWiseError
 from services.agent import brief as brief_service
 from services.agent import planning_draft
@@ -821,3 +824,102 @@ def run_memory_proposal(trip_id: str, *, key: str | None = None, value: str | No
         return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop, "memoryKey": mem_key}
     except Exception as exc:
         _fail_run(trip_id, run_id, trace_steps, 2, exc, "The memory proposal could not finish. Nothing was modified.")
+
+def run_post_trip_debrief(trip_id: str, *, key: str | None = None, suggest_memory: bool = False,
+                          actor: str | None = None, auth_mode: str | None = None,
+                          mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic post-trip debrief; can propose one memory (approval-only)."""
+    store.init_db()
+    store.get_trip_state(trip_id)
+    run_id = _start_run(trip_id, "post_trip_debrief_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        catalog.call_tool(trip_id, "get_spend", run_id=run_id)
+        trace_steps.append({"step": "read_context", "ok": True})
+        debrief = post_trip_debrief.build_debrief(trip_id)
+        suggestions = debrief.get("suggestions") or []
+        wanted = str(key or "").strip()
+        if not wanted and suggest_memory and suggestions:
+            wanted = str(suggestions[0].get("key") or "")
+        trace_steps.append({"step": "build_debrief", "highlights": len(debrief.get("highlights") or []),
+                            "suggestions": len(suggestions), "requestedKey": wanted or None})
+        if not wanted:
+            reason = (f"Debrief ready: {len(debrief.get('highlights') or [])} highlight(s), "
+                      f"{len(suggestions)} suggestion(s). Choose a suggestion key to create a memory proposal.")
+            return _no_proposal(trip_id, run_id, reason, trace_steps, 2)
+        suggestion = next((x for x in suggestions if x.get("key") == wanted), None)
+        if not suggestion:
+            return _no_proposal(trip_id, run_id, "That debrief suggestion is not available or already saved.",
+                                trace_steps, 2)
+        res = post_trip_debrief.create_memory_proposal(
+            trip_id, wanted, actor=actor, auth_mode=auth_mode, run_id=run_id,
+        )
+        prop = res["proposal"]
+        trace_steps.append({"step": "propose_memory", "proposalId": prop["id"], "key": wanted})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=2,
+                    trace_steps=trace_steps, extra_trace={"suggestionKey": wanted})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                "debrief": debrief, "suggestionKey": wanted}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 2, exc,
+                  "The trip debrief could not finish. Nothing was modified.")
+
+
+def run_group_consensus(trip_id: str, *, option_ref: str | None = None, choice: str | None = None,
+                        actor: str | None = None, auth_mode: str | None = None,
+                        mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic group consensus summary; optionally creates approval-only group_choice proposal."""
+    store.init_db()
+    store.get_trip_state(trip_id)
+    run_id = _start_run(trip_id, "group_consensus_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_group", run_id=run_id)
+        trace_steps.append({"step": "read_group", "ok": True})
+        if not actor or actor == "local_anonymous":
+            return _no_proposal(trip_id, run_id,
+                                "Group negotiation needs a signed-in trip group with votes.", trace_steps, 1)
+        user = {"id": actor}
+        try:
+            summary = group_negotiation_service.summarize(trip_id, user)
+        except TripWiseError as exc:
+            return _no_proposal(trip_id, run_id, exc.message, trace_steps, 1)
+        topics = summary.get("topics") or []
+        ready = [t for t in topics if t.get("readyForProposal")]
+        trace_steps.append({"step": "summarize_group", "topics": len(topics), "ready": len(ready)})
+        ref = str(option_ref or "").strip()
+        pick = str(choice or "").strip()
+        topic = None
+        if ref:
+            topic = next((t for t in topics if t.get("optionRef") == ref), None)
+            if topic and not pick:
+                pick = str(topic.get("winner") or "")
+        elif pick:
+            topic = next((t for t in topics if t.get("winner") == pick), None) or (ready[0] if ready else None)
+            if topic and not ref:
+                ref = str(topic.get("optionRef") or "")
+        elif ready:
+            topic = ready[0]
+            ref = str(topic.get("optionRef") or "")
+            pick = str(topic.get("winner") or "")
+        if not topic or not ref or not pick:
+            return _no_proposal(trip_id, run_id,
+                                "No group vote topic has a unique winner to propose yet.", trace_steps, 1)
+        res = group_negotiation_service.create_group_choice_proposal(
+            trip_id, user, ref, pick, run_id=run_id,
+        )
+        prop = res["proposal"]
+        trace_steps.append({"step": "propose_group_choice", "proposalId": prop["id"],
+                            "optionRef": ref, "choice": pick})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
+                    trace_steps=trace_steps, extra_trace={"optionRef": ref, "choice": pick})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                "summary": summary}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 1, exc,
+                  "The group negotiation summary could not finish. Nothing was modified.")
