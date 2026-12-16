@@ -1,15 +1,15 @@
-@import "theme.css?v=274";
-@import "app-shell.css?v=274";
-@import "components.css?v=274";
-@import "events.css?v=274";
-@import "itinerary.css?v=274";
-@import "responsive.css?v=274";
-@import "agent.css?v=274";
-@import "settings.css?v=274";
-@import "help.css?v=274";
-@import "trips.css?v=274";
-@import "workspace.css?v=274";
-@import "group.css?v=274";
+@import "theme.css?v=275";
+@import "app-shell.css?v=275";
+@import "components.css?v=275";
+@import "events.css?v=275";
+@import "itinerary.css?v=275";
+@import "responsive.css?v=275";
+@import "agent.css?v=275";
+@import "settings.css?v=275";
+@import "help.css?v=275";
+@import "trips.css?v=275";
+@import "workspace.css?v=275";
+@import "group.css?v=275";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -470,7 +470,7 @@ body:has(#app.entry-stage.entry-expanded) .content.entry-shell{height:auto;min-h
 .content.entry-shell{display:flex;align-items:stretch;justify-content:flex-start;height:calc(100dvh - 64px);min-height:0;padding:0;overflow:hidden}
 body:has(#app.entry-stage) .main-content{height:calc(100dvh - 64px);min-height:0;padding:0;overflow:hidden}
 body:has(#app.entry-stage) .content.entry-shell{height:100%;min-height:0;padding:0;margin:0;overflow:hidden}
-#app.entry-stage{position:relative;isolation:isolate;display:flex;align-items:center;width:100%;height:100%;min-height:0;overflow:hidden}
+#app.entry-stage{position:relative;isolation:isolate;display:flex;align-items:center;width:100%;height:calc(100dvh - 64px);min-height:0;overflow:hidden}
 #app.entry-stage.entry-expanded{height:auto;overflow:visible;min-height:calc(100dvh - 64px);align-items:flex-start;padding-block:32px}
 #app.entry-stage::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 420px at 72% 44%,rgba(231,111,81,.16),transparent 68%),radial-gradient(500px 360px at 60% 82%,rgba(42,157,143,.11),transparent 70%)}
 .entry-hero-art{position:absolute;z-index:0;top:50%;inset-inline-end:max(-100px,-6vw);width:min(60vw,900px);margin:0;pointer-events:none;transform:translateY(-50%);-webkit-mask-image:radial-gradient(ellipse 58% 55% at 52% 52%,#000 42%,transparent 80%);mask-image:radial-gradient(ellipse 58% 55% at 52% 52%,#000 42%,transparent 80%)}
