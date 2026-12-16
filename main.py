@@ -159,6 +159,11 @@ async def _trip_access_guard(request, call_next):
             agent_access.require_authenticated_actor(request)
         elif path.startswith("/api/memories"):
             agent_access.require_authenticated_actor(request)
+        elif path.startswith("/api/evals") or path.startswith("/api/feedback"):
+            if path == "/api/feedback" and method == "POST":
+                agent_access.require_authenticated_actor(request)
+            else:
+                agent_access.require_workspace_admin(request)
         else:
             m = re.match(r"^/api/trips/([^/]+)(/.*)?$", path)
             if m:

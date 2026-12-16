@@ -97,6 +97,14 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
             assert r.status_code == 403, (method, path, r.status_code, r.text)
             assert r.json()["error"]["code"] in ("forbidden", "permission_denied")
 
+        # Global evaluation/feedback data is authenticated; reads/deletes are workspace-admin only.
+        for path in ("/api/evals", "/api/feedback"):
+            assert anon.get(path).status_code == 401
+            g = guest.get(path)
+            assert g.status_code == 403 and g.json()["error"]["code"] == "permission_denied"
+            assert owner.get(path).status_code == 200
+        assert guest.post("/api/feedback", json={"rating": "useful", "message": "Useful app"}).status_code == 201
+
         # Body-based travel/read routes also enforce trip membership in account mode.
         for path, body in (
             ("/api/travel/replan/stream", {"tripId": "t_guard", "instruction": "cheap"}),
