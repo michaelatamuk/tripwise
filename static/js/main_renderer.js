@@ -6,7 +6,7 @@ function renderAssistantEntry(){
   return `<section class="entry-panel" data-testid="assistant-entry" aria-labelledby="entryTitle">
     <div class="entry-intro">
       <h1 class="entry-title" id="entryTitle">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1>
-      <p class="entry-lead">${esc(_t("entry.lead","A few words about your trip — AI drafts it; nothing is booked or charged."))}</p>
+      <p class="entry-lead">${esc(_t("entry.lead","A few words about your trip — AI builds a draft; nothing is booked or charged."))}</p>
     </div>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
     <div class="entry-alts">
