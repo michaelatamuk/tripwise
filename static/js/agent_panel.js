@@ -204,6 +204,8 @@
   function statusLabel(status) {
     const fallback = {
       active: "Active", paused: "Paused", done: "Done", failed: "Failed", disabled: "Disabled",
+      pending: "Pending", approved: "Approved", rejected: "Rejected", expired: "Expired",
+      stale: "Stale", superseded: "Superseded", error: "Error", applying: "Applying", undone: "Undone",
     }[status] || String(status || "");
     return at("agent.status." + status, fallback);
   }
@@ -559,12 +561,10 @@
     if (seq) state.lastSeq = seq;
     const type = String(evt.type || "");
     const userTyping = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement && document.activeElement.tagName) || "");
-    if (type.startsWith("proposal.")) {
-      refreshProposalDot();
-      if (state.open && !state.busy && !userTyping) loadAll(false);
-    } else if (type === "run.done") {
-      if (state.open && !state.busy && !userTyping) loadAll(false);
-    }
+    if (type.startsWith("proposal.")) refreshProposalDot();
+    const refreshes = type.startsWith("proposal.") || type === "run.done" || type === "mission.updated"
+      || type === "shadow.would_notify" || type === "notification.deferred_quiet";
+    if (refreshes && state.open && !state.busy && !userTyping) loadAll(false);
   }
 
   function startEventPolling() {
