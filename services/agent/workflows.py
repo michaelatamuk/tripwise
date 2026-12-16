@@ -7,7 +7,7 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from services import calendar_service, checker, clock, replan_service, store, today_service, watch_service
+from services import calendar_service, checker, clock, memory_service, replan_service, store, today_service, watch_service
 from services.errors import TripWiseError
 from services.agent import brief as brief_service
 from services.agent import catalog, events as events_service, proposals as proposal_service
@@ -99,6 +99,23 @@ def get_run(run_id: str) -> dict[str, Any]:
 
 def _emit(trip_id: str, event_type: str, payload: dict[str, Any]) -> None:
     try:
+        if event_type in ("run.done", "run.failed") and payload.get("runId"):
+            conn = store.connect()
+            try:
+                row = conn.execute(
+                    "SELECT r.mission_id, m.title, m.kind FROM agent_runs r "
+                    "LEFT JOIN agent_missions m ON m.id=r.mission_id WHERE r.id=?",
+                    (payload["runId"],),
+                ).fetchone()
+            finally:
+                conn.close()
+            if row:
+                if row["mission_id"]:
+                    payload = {**payload, "missionId": row["mission_id"]}
+                if row["title"]:
+                    payload = {**payload, "missionTitle": row["title"]}
+                if row["kind"]:
+                    payload = {**payload, "missionKind": row["kind"]}
         events_service.append_event(trip_id, event_type, payload)
     except Exception:
         pass
@@ -180,7 +197,14 @@ def run_watch_weather(trip_id: str, *, threshold: float = 0.4, day_index: int | 
         weather = catalog.call_tool(trip_id, "get_weather", run_id=run_id)
         trace_steps.append({"step": "get_weather", "available": weather.get("available")})
         if not weather.get("available"):
-            reason = f"Live forecast unavailable: {weather.get('reason') or 'unknown'}"
+            raw_reason = str(weather.get("reason") or "unknown")
+            hints = {
+                "outside_forecast_window": "this trip is outside the 15-day live forecast window",
+                "no_coordinates": "no coordinates are saved for this trip yet",
+                "network_error": "the forecast service could not be reached — check the connection",
+                "invalid_response": "the forecast provider returned malformed data",
+            }
+            reason = f"Live forecast unavailable: {hints.get(raw_reason, raw_reason)}."
             watch_state_service.upsert_watch_state(
                 trip_id, WATCH_WEATHER_KEY, last_value={"status": "unavailable",
                                                         "reason": weather.get("reason")},
@@ -675,3 +699,79 @@ def run_watch_trip_event(trip_id: str, *, event: dict[str, Any] | None = None,
                 "dayIndex": day_index}
     except Exception as exc:
         _fail_run(trip_id, run_id, trace_steps, 2, exc, "The trip event watch could not finish. Nothing was modified.")
+
+
+_MEMORY_TEXT_RULES = (
+    (("vegetarian", "vegan", "вегетариан", "צמחונ", "素食"), "vegetarian_friendly_dining",
+     "Prefer vegetarian-friendly restaurants", 0.85),
+    (("walkable", "walking", "walk ", "пешком", "ходьб", "הליכ", "步行"), "walkable_neighborhoods",
+     "Prefer walkable central neighbourhoods", 0.8),
+    (("rental car", "avoid car", "no car", "train", "машин", "поезд", "רך רכב", "租车", "火车"), "avoid_rental_car",
+     "Prefer trains, taxis and walkable neighbourhoods over rental cars", 0.85),
+    (("early", "morning", "09:30", "before 9", "утр", "ранн", "בוקר", "早上", "早"), "no_activities_before_0930",
+     "No activities before 09:30", 0.8),
+)
+
+
+def run_memory_proposal(trip_id: str, *, key: str | None = None, value: str | None = None,
+                         text: str = "", actor: str | None = None, auth_mode: str | None = None,
+                         mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic opt-in memory proposal: explicit key/value or simple preference keywords."""
+    store.init_db()
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    run_id = _start_run(trip_id, "memory_proposal_v1", trigger="manual", mode="sample",
+                        actor=actor, auth_mode=auth_mode, mission_id=mission_id)
+    trace_steps: list[dict[str, Any]] = []
+    try:
+        catalog.call_tool(trip_id, "get_trip", run_id=run_id)
+        catalog.call_tool(trip_id, "get_travel_memory", run_id=run_id)
+        trace_steps.append({"step": "read_context", "ok": True})
+        mem_key = str(key or "").strip().lower()
+        mem_value = str(value or "").strip()
+        explicit = bool(mem_key and mem_value)
+        if not explicit:
+            text_clean = str(text or "").strip()
+            lowered = text_clean.lower() if text_clean else str((state.get('preferences') or {}).get('dietary') or "").lower()
+            for words, rule_key, rule_value, conf in _MEMORY_TEXT_RULES:
+                if any(word in lowered for word in words):
+                    mem_key, mem_value = rule_key, rule_value
+                    break
+        if not mem_key or not mem_value:
+            return _no_proposal(
+                trip_id, run_id,
+                "Tell me what preference to remember, for example: remember vegetarian-friendly dining.",
+                trace_steps, 1,
+            )
+        existing = next((m for m in memory_service.list_memories()
+                         if m.get("key") == mem_key and m.get("value") == mem_value and m.get("enabled")), None)
+        if existing:
+            return _no_proposal(trip_id, run_id, "That travel memory is already saved.", trace_steps, 1)
+        ev = evidence_service.mint_evidence(
+            trip_id, provider="local_profile", source_type="official",
+            label="Travel memory request", value=f"{mem_key}: {mem_value}"[:500],
+            method="explicit_user_request" if explicit else "trip_preference_derivation",
+            raw={"key": mem_key, "value": mem_value, "explicit": explicit,
+                 "sourceTripId": trip_id, "text": (text or "")[:200]},
+            run_id=run_id,
+        )
+        patch = {
+            "label": f"Remember travel preference: {mem_key}",
+            "summary": f"Save \"{mem_value}\" as an opt-in travel memory after your approval.",
+            "memory": {"key": mem_key, "value": mem_value,
+                       "confidence": 0.95 if explicit else 0.8},
+            "ops": [],
+        }
+        prop = proposal_service.create_proposal(
+            trip_id, patch=patch, kind="memory_proposal", evidence_ids=[ev["id"]],
+            base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+            actor=actor, auth_mode=auth_mode,
+            title=f"Remember: {mem_value[:80]}",
+            summary=f"Save \"{mem_value}\" as an opt-in travel memory after your approval.",
+        )
+        trace_steps.append({"step": "propose_memory", "proposalId": prop["id"], "key": mem_key})
+        _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=2, trace_steps=trace_steps)
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop, "memoryKey": mem_key}
+    except Exception as exc:
+        _fail_run(trip_id, run_id, trace_steps, 2, exc, "The memory proposal could not finish. Nothing was modified.")

@@ -128,7 +128,10 @@ def create_mission(trip_id: str, *, kind: str, goal: dict[str, Any] | None = Non
         row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
     out = _row_to_mission(row)
     try:
-        events_service.append_event(trip_id, "mission.updated", {"missionId": mission_id, "status": "active"})
+        events_service.append_event(trip_id, "mission.updated", {
+            "missionId": mission_id, "status": "active", "action": "created",
+            "title": out["title"], "kind": out["kind"],
+        })
     except Exception:
         pass
     return out
@@ -169,9 +172,17 @@ def update_mission(mission_id: str, *, status: str | None = None, title: str | N
         )
         row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
     out = _row_to_mission(row)
+    prev_status = mission["status"]
+    if out["status"] == "paused" and prev_status != "paused":
+        action = "paused"
+    elif out["status"] == "active" and prev_status != "active":
+        action = "resumed"
+    else:
+        action = "updated"
     try:
         events_service.append_event(mission["tripId"], "mission.updated", {
-            "missionId": mission_id, "status": out["status"], "nextRunAt": out["nextRunAt"],
+            "missionId": mission_id, "status": out["status"], "action": action,
+            "title": out["title"], "kind": out["kind"], "nextRunAt": out["nextRunAt"],
         })
     except Exception:
         pass
@@ -245,16 +256,15 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
         res = workflows.run_calendar_update(trip_id, match_id=goal.get("matchId"), **common)
     elif kind == "watch_trip_event":
         res = workflows.run_watch_trip_event(trip_id, event=goal, **common)
+    elif kind == "memory_proposal":
+        res = workflows.run_memory_proposal(
+            trip_id, key=goal.get("key"), value=goal.get("value"),
+            text=str(goal.get("text") or goal.get("instruction") or ""), **common,
+        )
     else:
         raise TripWiseError("This mission workflow is not available yet.", code="not_implemented", status_code=501)
     now = clock.iso()
     with store.tx() as conn:
         conn.execute("UPDATE agent_missions SET last_run_at=?, updated_at=? WHERE id=?", (now, now, mission_id))
         row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
-    try:
-        events_service.append_event(trip_id, "mission.updated", {
-            "missionId": mission_id, "status": "active", "lastRunAt": now,
-        })
-    except Exception:
-        pass
     return {**res, "mission": _row_to_mission(row)}

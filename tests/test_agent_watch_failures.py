@@ -35,7 +35,7 @@ def test_malformed_forecast_is_reported_honestly_and_creates_no_proposal(env, mo
     assert "malformed" in forecast["summary"].lower() and forecast["days"] == []
     res = workflows.run_watch_weather("sample_watch_fail", threshold=0.4, force=True)
     assert res["status"] == "no_proposal"
-    assert "invalid_response" in res["reason"]
+    assert "malformed" in res["reason"].lower()
     assert store.get_trip_state("sample_watch_fail")["revisionSeq"] == 1
 
 
@@ -49,4 +49,15 @@ def test_network_failure_keeps_network_error_reason(env, monkeypatch):
     forecast = watch_service.get_live_forecast("sample_watch_fail", force=True)
     assert forecast["status"] == "unavailable" and forecast["reason"] == "network_error"
     res = workflows.run_watch_weather("sample_watch_fail", threshold=0.4, force=True)
-    assert res["status"] == "no_proposal" and "network_error" in res["reason"]
+    assert res["status"] == "no_proposal" and "connection" in res["reason"].lower()
+
+
+def test_outside_forecast_window_reason_is_plain_language(env, monkeypatch):
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-01-01T10:00:00Z")
+    watch_service._LIVE_FORECAST_CACHE.clear()
+    forecast = watch_service.get_live_forecast("sample_watch_fail", force=True)
+    assert forecast["status"] == "unavailable" and forecast["reason"] == "outside_forecast_window"
+    res = workflows.run_watch_weather("sample_watch_fail", threshold=0.4, force=True)
+    assert res["status"] == "no_proposal"
+    assert "outside the 15-day live forecast window" in res["reason"].lower()
+    assert "outside_forecast_window" not in res["reason"]

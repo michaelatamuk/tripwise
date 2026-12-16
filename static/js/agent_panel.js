@@ -7,7 +7,7 @@
     eventSource: null, eventPoll: null, watchTripId: null, lastSeq: 0,
     manualCooldown: {},
   };
-  const EVENT_TYPES = ["proposal.created", "proposal.resolved", "proposal.updated", "mission.updated", "run.done", "briefing.created"];
+  const EVENT_TYPES = ["proposal.created", "proposal.resolved", "proposal.updated", "mission.updated", "run.done", "run.failed", "shadow.would_notify", "notification.deferred_quiet", "briefing.created"];
 
   function at(key, fallback) {
     try {
@@ -66,7 +66,7 @@
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
         </div>
       </div>
-      <div class="agent-tabs" role="tablist" aria-label="${escHtml(at("agent.sections", "Agent sections"))}">
+      <div class="agent-tabs" role="tablist" aria-label="${escHtml(at("agent.sections", "Assistant sections"))}">
         <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-controls="agentSheetBody" aria-selected="true">${escHtml(at("agent.proposals", "Proposals"))}</button>
         <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.missions", "Missions"))}</button>
         <button type="button" class="agent-tab" role="tab" data-agent-tab="brief" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.brief", "Brief"))}</button>
@@ -117,6 +117,10 @@
     msg.hidden = false;
     msg.textContent = state.message;
     msg.className = "agent-sheet-msg" + (state.messageKind ? " is-" + state.messageKind : "");
+  }
+
+  function noProposalText(reason) {
+    return at("agent.answerPrefix", "Assistant") + ": " + (reason || at("agent.noProposal", "No change proposed."));
   }
 
   function impactChips(impact) {
@@ -186,6 +190,8 @@
     const rows = state.proposals || [];
     const pending = rows.filter((p) => p.status === "pending");
     const rest = rows.filter((p) => p.status !== "pending").slice(0, 5);
+    const memCap = state.capabilities && state.capabilities.capabilities && state.capabilities.capabilities.memory_proposal;
+    const showMemory = !memCap || memCap.state !== "disabled";
     let html = `<div class="agent-ask-row">
       <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPh", "Ask the agent to change your trip…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
       <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.askBtn", "Ask"))}</button>
@@ -195,6 +201,7 @@
       <button type="button" class="agent-quick-btn" id="agentTodayBtn">${escHtml(at("agent.today", "Today briefing"))}</button>
       <button type="button" class="agent-quick-btn" id="agentBookingBtn">${escHtml(at("agent.checkBooking", "Check booking"))}</button>
       <button type="button" class="agent-quick-btn" id="agentCalendarBtn">${escHtml(at("agent.checkCalendar", "Check calendar"))}</button>
+      ${showMemory ? `<button type="button" class="agent-quick-btn" id="agentMemoryBtn">${escHtml(at("agent.suggestMemory", "Suggest memory"))}</button>` : ""}
     </div>`;
     if (state.briefing) html += renderBriefingCard(state.briefing);
     html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))}${pending.length ? ` (${pending.length})` : ""}</div>`;
@@ -285,25 +292,147 @@
       }).join("");
   }
 
+  function fmtActivityTime(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    let loc = "en-GB";
+    try {
+      const l = typeof getLocale === "function" ? getLocale() : "";
+      if (l && typeof I18N_LOCALES !== "undefined" && I18N_LOCALES[l]) loc = I18N_LOCALES[l].intl;
+    } catch (_) {}
+    const now = new Date();
+    let timeText = "";
+    try { timeText = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }); }
+    catch (_) { timeText = d.toTimeString().slice(0, 5); }
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+      return at("agent.timeToday", "Today") + ", " + timeText;
+    }
+    try {
+      const opts = { day: "numeric", month: "short" };
+      if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+      return d.toLocaleDateString(loc, opts) + ", " + timeText;
+    } catch (_) { return timeText; }
+  }
+
+  function eventLabel(type) {
+    const fallback = {
+      "proposal.created": "Proposal ready",
+      "proposal.resolved": "Proposal handled",
+      "proposal.updated": "Proposal updated",
+      "mission.updated": "Task updated",
+      "run.done": "Check finished",
+      "run.failed": "Check failed",
+      "shadow.would_notify": "Watch alert (preview)",
+      "notification.deferred_quiet": "Notification held",
+      "briefing.created": "Briefing ready",
+    }[type] || at("agent.act.genericUpdate", "Update");
+    return at("agent.event." + type, fallback);
+  }
+
+  function describeActivity(e) {
+    const type = String(e.type || "");
+    const p = e.payload || {};
+    const missionById = {};
+    (state.missions || []).forEach((m) => { if (m && m.id) missionById[m.id] = m; });
+    const propById = {};
+    (state.proposals || []).forEach((pr) => { if (pr && pr.id) propById[pr.id] = pr; });
+    const missionTitle = (id) => {
+      const m = missionById[id];
+      return m && m.title ? String(m.title) : "";
+    };
+    const propTitle = (id) => {
+      const pr = propById[id];
+      return pr && pr.title ? String(pr.title) : "";
+    };
+    const kindText = (kind) => kind ? kindLabel(kind) : at("agent.act.tripCheck", "Trip check");
+    const clean = (v) => String(v == null ? "" : v).slice(0, 240);
+    let main = "";
+    let detail = "";
+    if (type === "proposal.created") {
+      const pr = propById[p.proposalId];
+      main = clean(p.title || (pr && pr.title) || kindText(p.kind || (pr && pr.kind) || ""));
+      detail = at("agent.act.noChangeYet", "Ready for your review — nothing has changed yet.");
+    } else if (type === "proposal.resolved") {
+      const pr = propById[p.proposalId];
+      const kind = p.kind || (pr && pr.kind) || "";
+      main = clean(p.title || (pr && pr.title) || kindText(kind));
+      const status = String(p.status || (pr && pr.status) || "");
+      if (status === "rejected") {
+        detail = kind === "memory_proposal"
+          ? at("agent.act.memoryRejected", "Not saved to travel memory.")
+          : at("agent.act.rejected", "You dismissed it. Nothing changed.");
+      } else if (kind === "memory_proposal") {
+        detail = at("agent.act.memorySaved", "Saved to your travel memory.");
+      } else {
+        detail = at("agent.act.approved", "You approved it. The change is now in your trip.");
+      }
+    } else if (type === "proposal.updated") {
+      const pr = propById[p.proposalId];
+      const kind = p.kind || (pr && pr.kind) || "";
+      main = clean(p.title || (pr && pr.title) || kindText(kind));
+      detail = kind === "memory_proposal"
+        ? at("agent.act.memoryUndone", "Removed from your travel memory.")
+        : at("agent.act.undone", "You undid it — the trip is back to how it was.");
+    } else if (type === "mission.updated") {
+      main = clean(p.title || missionTitle(p.missionId) || kindText(p.kind));
+      const action = String(p.action || "");
+      const status = String(p.status || "");
+      if (action === "created") detail = at("agent.act.taskCreated", "Task started and active.");
+      else if (action === "paused" || status === "paused") detail = at("agent.act.taskPaused", "Paused — checks will not run until you resume it.");
+      else if (action === "resumed") detail = at("agent.act.taskResumed", "Active again — checks will run on schedule.");
+      else if (action === "updated") detail = at("agent.act.taskUpdated", "Task details updated.");
+      else if (status === "disabled") detail = at("agent.act.taskOff", "Task is turned off.");
+      else detail = at("agent.act.taskActive", "Task is active.");
+    } else if (type === "run.done") {
+      const kind = String(p.missionKind || "");
+      main = clean(p.missionTitle || missionTitle(p.missionId) || kindText(kind));
+      const proposalIds = Array.isArray(p.proposalIds) ? p.proposalIds : [];
+      if (kind === "today_briefing") {
+        detail = at("agent.act.briefingReady", "Today's briefing is ready.");
+      } else if (proposalIds.length) {
+        const firstTitle = clean(p.title || propTitle(proposalIds[0]));
+        detail = firstTitle
+          ? at("agent.act.runProposedTitle", "Proposal ready: “{title}” — open Proposals to review.").replace("{title}", firstTitle)
+          : at("agent.act.runProposed", "Found something for you — open Proposals to review.");
+      } else {
+        detail = at("agent.act.runNothing", "Checked — no changes needed.");
+      }
+    } else if (type === "run.failed") {
+      main = clean(p.missionTitle || missionTitle(p.missionId) || kindText(p.missionKind));
+      detail = at("agent.act.runFailed", "The check could not finish. Nothing was changed.");
+    } else if (type === "shadow.would_notify") {
+      main = clean(p.title || at("agent.act.watchPreview", "Watch preview"));
+      const body = clean(p.body || "");
+      detail = body
+        ? body + " " + at("agent.act.shadow", "Preview only — no notification was sent.")
+        : at("agent.act.shadow", "Preview only — no notification was sent.");
+    } else if (type === "notification.deferred_quiet") {
+      main = clean(p.title || at("agent.act.notificationHeld", "Notification"));
+      detail = at("agent.act.deferred", "Quiet hours are on — notification saved for later.");
+    } else {
+      main = clean(p.title || p.summary || at("agent.act.genericUpdate", "Update"));
+      detail = clean(p.summary || p.body || "");
+    }
+    return { main, detail };
+  }
+
   function renderActivity() {
     const rows = (state.events || []).slice().sort((a, b) => Number(b.seq || 0) - Number(a.seq || 0));
+    const intro = `<div class="agent-activity-intro">${escHtml(at("agent.activityIntro", "What your assistant checked and changed recently. Nothing changes without your approval."))}</div>`;
     if (!rows.length) {
-      return `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent agent activity yet."))}</div>`;
+      return intro + `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent assistant activity yet."))}</div>`;
     }
-    return `<div class="agent-section-label">${escHtml(at("agent.recentActivity", "Recent activity"))}</div>` +
+    return `<div class="agent-section-label">${escHtml(at("agent.recentActivity", "Recent activity"))}</div>` + intro +
       rows.map((e) => {
         const type = String(e.type || "");
-        const label = at("agent.event." + type, type);
-        const p = e.payload || {};
-        let detail = "";
-        if (p.title) detail = String(p.title);
-        else if (p.kind && p.status) detail = `${kindLabel(p.kind)} · ${statusLabel(p.status)}`;
-        else if (p.proposalId) detail = `${p.proposalId}${p.status ? " · " + statusLabel(p.status) : ""}`;
-        else if (p.missionId) detail = `${p.missionId}${p.status ? " · " + statusLabel(p.status) : ""}`;
-        else if (p.runId) detail = `${p.runId}${p.status ? " · " + p.status : ""}`;
+        const label = eventLabel(type);
+        const d = describeActivity(e);
+        const detail = d.detail && d.detail !== d.main ? d.detail : "";
         return `<div class="agent-activity-row" data-event-type="${escHtml(type)}">
-          <div class="agent-activity-head"><span class="agent-chip">${escHtml(label)}</span><span class="agent-muted">${escHtml(fmtCheckTime(e.ts))}</span></div>
-          ${detail ? `<div class="agent-muted">${escHtml(detail)}</div>` : ""}
+          <div class="agent-activity-head"><span class="agent-chip">${escHtml(label)}</span><span class="agent-muted agent-activity-time">${escHtml(fmtActivityTime(e.ts))}</span></div>
+          ${d.main ? `<div class="agent-activity-main">${escHtml(d.main)}</div>` : ""}
+          ${detail ? `<div class="agent-activity-detail">${escHtml(detail)}</div>` : ""}
         </div>`;
       }).join("");
   }
@@ -431,7 +560,7 @@
     const tid = state.tripId || await ensureTripId();
     if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); return; }
     if (state.busy) return;
-    state.busy = true; setMessage(at("agent.working", "Agent is working…"), "");
+    state.busy = true; setMessage(at("agent.working", "Assistant is working…"), "");
     try {
       const created = await apiFetch(`/api/trips/${tid}/agent/missions`, { method: "POST", body: JSON.stringify({ kind: kind, goal: goal || {}, title: title || undefined, schedule: schedule || undefined }) });
       const res = await apiFetch(`/api/agent/missions/${created.mission.id}/run`, { method: "POST", body: JSON.stringify({}) });
@@ -439,7 +568,7 @@
       if (res.status === "proposal_created") {
         state.tab = "proposals"; setMessage(at("agent.proposalReady", "Proposal ready — review it."), "ok");
       } else if (res.status === "no_proposal") {
-        setMessage(res.reason || at("agent.noProposal", "No change proposed."), "");
+        setMessage(noProposalText(res.reason), "info");
       } else if (res.status === "briefing") {
         state.briefing = res.briefing; state.tab = "proposals"; setMessage("");
       } else {
@@ -448,7 +577,7 @@
       await loadAll(false);
     } catch (e) {
       state.busy = false;
-      setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
+      setMessage(e.message || at("agent.requestFailed", "Assistant request failed"), "error");
       state.loading = false; renderSheet();
     }
   }
@@ -459,7 +588,12 @@
     const ask = body.querySelector("#agentAskBtn");
     const input = body.querySelector("#agentCommandInput");
     if (ask && input) {
-      const submit = () => { const text = input.value.trim(); if (!text) return; runMission("edit_trip", { instruction: text }, text.slice(0, 80)); };
+      const submit = () => {
+        const text = input.value.trim();
+        if (!text) return;
+        if (/^(remember|save preference|запомни|记住|תזכור)/i.test(text)) runMission("memory_proposal", { text }, text.slice(0, 80));
+        else runMission("edit_trip", { instruction: text }, text.slice(0, 80));
+      };
       ask.addEventListener("click", submit);
       input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });
     }
@@ -473,6 +607,9 @@
     const calendarBtn = body.querySelector("#agentCalendarBtn");
     if (calendarBtn) calendarBtn.addEventListener("click", () => runMission(
       "calendar_update", {}, at("agent.checkCalendar", "Check calendar")));
+    const memoryBtn = body.querySelector("#agentMemoryBtn");
+    if (memoryBtn) memoryBtn.addEventListener("click", () => runMission(
+      "memory_proposal", {}, at("agent.suggestMemory", "Suggest memory")));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-apply");
       const p = state.proposals.find((x) => x.id === id); if (!p || state.busy) return;
@@ -489,7 +626,7 @@
       const id = btn.getAttribute("data-prop-reject"); if (state.busy) return;
       state.busy = true; btn.disabled = true;
       try {
-        await apiFetch(`/api/agent/proposals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason: at("agent.dismissReason", "Dismissed in Agent panel") }) });
+        await apiFetch(`/api/agent/proposals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason: at("agent.dismissReason", "Dismissed in Assistant panel") }) });
         state.busy = false; setMessage(at("agent.dismissed", "Dismissed."), "ok");
         await loadAll(false);
       } catch (e) { state.busy = false; setMessage(e.message || at("agent.dismissError", "Could not dismiss"), "error"); renderSheet(); }
@@ -505,13 +642,13 @@
     }));
     body.querySelectorAll("[data-mission-run]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-mission-run"); if (state.busy) return;
-      state.busy = true; btn.disabled = true; setMessage(at("agent.working", "Agent is working…"), "");
+      state.busy = true; btn.disabled = true; setMessage(at("agent.working", "Assistant is working…"), "");
       try {
         const res = await apiFetch(`/api/agent/missions/${id}/run`, { method: "POST", body: JSON.stringify({ manualCheck: true }) });
         state.busy = false;
         state.manualCooldown[id] = Date.now() + 30000;
         if (res.status === "proposal_created") { state.tab = "proposals"; setMessage(at("agent.proposalReady", "Proposal ready — review it."), "ok"); }
-        else if (res.status === "no_proposal") setMessage(res.reason || at("agent.noProposal", "No change proposed."), "");
+        else if (res.status === "no_proposal") setMessage(noProposalText(res.reason), "info");
         else if (res.status === "briefing") { state.briefing = res.briefing; state.tab = "proposals"; setMessage(""); }
         else setMessage(at("agent.done", "Done."), "ok");
         await loadAll(false);
@@ -523,7 +660,7 @@
           state.manualCooldown[id] = Date.now() + retry * 1000;
           setMessage(at("agent.manualRateLimited", "Please wait before checking this mission again."), "");
         } else {
-          setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
+          setMessage(e.message || at("agent.requestFailed", "Assistant request failed"), "error");
         }
         state.loading = false;
         renderSheet();
@@ -542,7 +679,7 @@
         await loadAll(false);
       } catch (e) {
         state.busy = false;
-        setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
+        setMessage(e.message || at("agent.requestFailed", "Assistant request failed"), "error");
         state.loading = false;
         renderSheet();
       }

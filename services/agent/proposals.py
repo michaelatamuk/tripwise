@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import uuid
 from datetime import timedelta
 from typing import Any
 
-from services import clock, patch_engine, store
+from services import booking_service, clock, memory_service, patch_engine, store
 from services.errors import NotFoundError, TripWiseError
 from services.agent import evidence as evidence_service
 from services.agent import events as events_service
@@ -122,6 +123,103 @@ def _proposals_today(trip_id: str) -> int:
     return int(row["c"] or 0)
 
 
+def _normalize_memory_payload(patch: dict[str, Any]) -> dict[str, Any]:
+    memory = patch.get("memory") if isinstance(patch, dict) and isinstance(patch.get("memory"), dict) else {}
+    key = str(memory.get("key") or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9_]{1,64}", key):
+        raise _invalid("Memory proposal requires a key of 1-64 lowercase letters, digits or underscores")
+    value = booking_service.redact_payment(str(memory.get("value") or "").strip())[0]
+    value = value.strip()[:240]
+    if not value:
+        raise _invalid("Memory proposal requires a non-empty value")
+    try:
+        confidence = float(memory.get("confidence", 0.8))
+    except (TypeError, ValueError):
+        confidence = 0.8
+    confidence = max(0.0, min(1.0, confidence))
+    return {"key": key, "value": value, "confidence": round(confidence, 2)}
+
+
+def _create_memory_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[str],
+                            base_revision_seq: int | None, expires_in_seconds: int,
+                            title: str | None, summary: str | None, mission_id: str | None,
+                            run_id: str | None, actor: str | None, auth_mode: str | None) -> dict[str, Any]:
+    state = store.get_trip_state(trip_id)
+    current_seq = int(state.get("revisionSeq") or 0)
+    if base_revision_seq is not None and int(base_revision_seq) != current_seq:
+        raise TripWiseError("The trip changed since this proposal was prepared", code="stale_proposal",
+                            status_code=409, details={"currentRevisionSeq": current_seq})
+    memory = _normalize_memory_payload(patch)
+    evidence = evidence_service.get_evidence_many(trip_id, evidence_ids)
+    impacts = {"moneyDelta": 0, "timeDeltaMin": 0, "walkingDeltaKm": 0,
+               "lockedItemsTouched": [], "daysChanged": [], "requiresApproval": True,
+               "memory": {"key": memory["key"], "value": memory["value"]}}
+    patch_for_hash = {"label": str(patch.get("label") or "")[:160],
+                      "summary": str(patch.get("summary") or "")[:500],
+                      "memory": memory}
+    preview_hash = verifier.compute_preview_hash(
+        proposal_kind="memory_proposal", base_revision_seq=current_seq,
+        patch=patch_for_hash, evidence_ids=evidence_ids, impacts=impacts,
+    )
+    now = clock.iso()
+    expires = clock.iso(clock.now() + timedelta(seconds=expires_in_seconds))
+    conn = store.connect()
+    try:
+        existing = conn.execute(
+            "SELECT * FROM agent_proposals WHERE trip_id=? AND status='pending' AND preview_hash=? ORDER BY created_at DESC LIMIT 1",
+            (trip_id, preview_hash),
+        ).fetchone()
+        if not existing:
+            for r in conn.execute(
+                "SELECT * FROM agent_proposals WHERE trip_id=? AND status='pending' AND kind='memory_proposal'",
+                (trip_id,),
+            ).fetchall():
+                try:
+                    pm = (json.loads(r["patch_json"] or "{}").get("memory") or {})
+                except Exception:
+                    pm = {}
+                if pm.get("key") == memory["key"] and pm.get("value") == memory["value"]:
+                    existing = r
+                    break
+    finally:
+        conn.close()
+    if existing:
+        out = _row_to_proposal(existing)
+        out["deduped"] = True
+        return out
+    t = (title or f"Remember: {memory['value'][:80]}").strip()[:160]
+    s = (summary or f"Save \"{memory['value']}\" as an opt-in travel memory after your approval.")[:2000]
+    if evidence:
+        why = "; ".join(f"{e.get('label')}: {e.get('value')} ({e.get('sourceType')}, {str(e.get('fetchedAt') or '')[:16]}Z)"
+                        for e in evidence[:4])[:2000]
+    else:
+        why = "Explicit memory suggestion; saved only after you approve. No external data attached."
+    confidence = "high" if evidence else "medium"
+    diff = {"before": {"memory": None}, "after": {"memory": memory}, "moneyDelta": 0,
+            "changes": [{"kind": "memory", "before": "Not saved in travel memory", "after": memory["value"]}]}
+    stored_patch = {"label": patch_for_hash["label"], "summary": patch_for_hash["summary"], "memory": memory}
+    proposal_id = "prp_" + uuid.uuid4().hex[:20]
+    with store.tx() as conn:
+        conn.execute(
+            "INSERT INTO agent_proposals(id, trip_id, mission_id, run_id, status, kind, title, summary, why, confidence, "
+            "evidence_ids_json, patch_json, impacts_json, diff_json, preview_hash, base_revision_seq, policy_version, "
+            "expires_at, created_by, created_auth_mode, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (proposal_id, trip_id, mission_id, run_id, "pending", "memory_proposal", t, s, why, confidence,
+             json.dumps(evidence_ids, ensure_ascii=False), json.dumps(stored_patch, ensure_ascii=False),
+             json.dumps(impacts, ensure_ascii=False), json.dumps(diff, ensure_ascii=False), preview_hash,
+             current_seq, verifier.POLICY_VERSION, expires, actor, auth_mode, now),
+        )
+        row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+    out = _row_to_proposal(row)
+    out["deduped"] = False
+    events_service.append_event(trip_id, "proposal.created", {
+        "proposalId": out["id"], "status": out["status"], "kind": out["kind"],
+        "title": out["title"], "missionId": mission_id,
+        "previewHash": out["previewHash"],
+    })
+    return out
+
+
 def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[str] | None = None,
                     kind: str = "plan_edit", base_revision_seq: int | None = None,
                     expires_in_seconds: int = DEFAULT_TTL_SECONDS,
@@ -139,6 +237,12 @@ def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[s
         raise TripWiseError("Daily agent proposal quota reached for this trip. Try again tomorrow.",
                             code="quota_exceeded", status_code=429,
                             details={"limit": limit, "used": used, "scope": "trip_proposals_per_day"})
+    if kind == "memory_proposal":
+        return _create_memory_proposal(
+            trip_id, patch=patch, evidence_ids=evidence_ids or [], base_revision_seq=base_revision_seq,
+            expires_in_seconds=expires_in_seconds, title=title, summary=summary,
+            mission_id=mission_id, run_id=run_id, actor=actor, auth_mode=auth_mode,
+        )
     result = verifier.verify_patch(trip_id, patch, base_revision_seq=base_revision_seq, evidence_ids=evidence_ids or [])
     evidence = result["evidence"]
     t, s, why = _deterministic_copy(kind=kind, patch=result["patch"], evidence=evidence,
@@ -186,7 +290,8 @@ def create_proposal(trip_id: str, *, patch: dict[str, Any], evidence_ids: list[s
     out = _row_to_proposal(row)
     out["deduped"] = False
     events_service.append_event(trip_id, "proposal.created", {
-        "proposalId": out["id"], "status": out["status"], "kind": out["kind"], "previewHash": out["previewHash"],
+        "proposalId": out["id"], "status": out["status"], "kind": out["kind"],
+        "title": out["title"], "missionId": mission_id, "previewHash": out["previewHash"],
     })
     return out
 
@@ -286,6 +391,42 @@ def approve_proposal(proposal_id: str, *, preview_hash: str | None = None,
     calendar_match_id = None
     applied_done = False
     try:
+        if row["kind"] == "memory_proposal":
+            current_state = store.get_trip_state(row["trip_id"])
+            current_seq = int(current_state.get("revisionSeq") or 0)
+            if current_seq != int(row["base_revision_seq"]):
+                with store.tx() as wc:
+                    wc.execute("UPDATE agent_proposals SET status='stale', resolved_at=? WHERE id=?",
+                               (clock.iso(), proposal_id))
+                raise TripWiseError("The trip changed since this proposal was prepared",
+                                    code="stale_proposal", status_code=409,
+                                    details={"currentRevisionSeq": current_seq})
+            memory = _normalize_memory_payload(json.loads(row["patch_json"] or "{}"))
+            existing_memory = next(
+                (m for m in memory_service.list_memories()
+                 if m.get("key") == memory["key"] and m.get("value") == memory["value"] and m.get("enabled")),
+                None,
+            )
+            if existing_memory:
+                raise TripWiseError("This memory is already saved", code="invalid_state", status_code=409)
+            saved_memory = memory_service.create_memory({
+                "key": memory["key"], "value": memory["value"], "confidence": memory["confidence"],
+                "source_trip_id": row["trip_id"], "enabled": True,
+            })
+            applied_done = True
+            now = clock.iso()
+            with store.tx() as conn:
+                conn.execute(
+                    "UPDATE agent_proposals SET status='approved', resolved_at=?, resolved_by=?, applied_revision_id=NULL WHERE id=?",
+                    (now, actor, proposal_id),
+                )
+                row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
+            events_service.append_event(row["trip_id"], "proposal.resolved", {
+                "proposalId": proposal_id, "status": "approved", "kind": "memory_proposal",
+                "title": row["title"], "memoryKey": memory["key"],
+            })
+            return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
+                    "memory": saved_memory, "revisionId": None, "revisionSeq": current_seq}
         if row["kind"] == "calendar_update":
             conn = store.connect()
             try:
@@ -347,7 +488,8 @@ def approve_proposal(proposal_id: str, *, preview_hash: str | None = None,
                 )
             row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
         events_service.append_event(row["trip_id"], "proposal.resolved", {
-            "proposalId": proposal_id, "status": "approved", "revisionId": applied["revisionId"],
+            "proposalId": proposal_id, "status": "approved", "kind": row["kind"],
+            "title": row["title"], "revisionId": applied["revisionId"],
         })
         return {"status": "approved", "alreadyApplied": False, "proposal": _row_to_proposal(row),
                 "revisionId": applied["revisionId"], "revisionSeq": applied["revisionSeq"],
@@ -387,7 +529,7 @@ def reject_proposal(proposal_id: str, *, reason: str | None = None, actor: str |
             )
         row = conn.execute("SELECT * FROM agent_proposals WHERE id=?", (proposal_id,)).fetchone()
     events_service.append_event(row["trip_id"], "proposal.resolved", {
-        "proposalId": proposal_id, "status": "rejected",
+        "proposalId": proposal_id, "status": "rejected", "kind": row["kind"], "title": row["title"],
     })
     return {"status": "rejected", "proposal": _row_to_proposal(row)}
 
@@ -395,6 +537,22 @@ def reject_proposal(proposal_id: str, *, reason: str | None = None, actor: str |
 def undo_proposal(proposal_id: str, *, idempotency_key: str | None = None, actor: str | None = None) -> dict[str, Any]:
     store.init_db()
     row = _get_row(proposal_id)
+    if row["kind"] == "memory_proposal" and row["status"] == "approved":
+        memory = _normalize_memory_payload(json.loads(row["patch_json"] or "{}"))
+        existing = next(
+            (m for m in memory_service.list_memories()
+             if m.get("key") == memory["key"] and m.get("value") == memory["value"]),
+            None,
+        )
+        if not existing:
+            raise TripWiseError("Saved memory was changed or removed", code="undo_conflict", status_code=409)
+        memory_service.delete_memory(existing["id"])
+        events_service.append_event(row["trip_id"], "proposal.updated", {
+            "proposalId": proposal_id, "status": "undone", "kind": "memory_proposal",
+            "title": row["title"],
+        })
+        current_seq = int(store.get_trip_state(row["trip_id"]).get("revisionSeq") or 0)
+        return {"status": "undone", "proposal": _row_to_proposal(row), "revisionSeq": current_seq}
     if row["status"] != "approved" or not row["applied_revision_id"]:
         raise TripWiseError("Only applied proposals can be undone", code="invalid_state", status_code=409)
     trip_id = row["trip_id"]
@@ -431,7 +589,8 @@ def undo_proposal(proposal_id: str, *, idempotency_key: str | None = None, actor
                     (clock.iso(), match_id, trip_id),
                 )
     events_service.append_event(trip_id, "proposal.updated", {
-        "proposalId": proposal_id, "status": "undone", "revisionSeq": restored["revision"]["seq"],
+        "proposalId": proposal_id, "status": "undone", "kind": row["kind"],
+        "title": row["title"], "revisionSeq": restored["revision"]["seq"],
     })
     return {"status": "undone", "proposal": _row_to_proposal(row), "revisionSeq": restored["revision"]["seq"],
             "trip": restored["trip"]}

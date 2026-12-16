@@ -92,6 +92,16 @@ def test_edit_mission_api_creates_proposal_runs_and_events(client):
     body = ev.json()
     types = [e["type"] for e in body["events"]]
     assert "proposal.created" in types and "run.done" in types
+    run_ev = next(e for e in body["events"] if e["type"] == "run.done")
+    assert run_ev["payload"]["missionTitle"] == mission["title"]
+    assert run_ev["payload"]["missionKind"] == "edit_trip"
+    assert run_ev["payload"]["proposalIds"] == [prop["id"]]
+    created_ev = next(e for e in body["events"] if e["type"] == "proposal.created")
+    assert created_ev["payload"]["title"] == prop["title"]
+    mission_ev = next(e for e in body["events"] if e["type"] == "mission.updated")
+    assert mission_ev["payload"]["action"] == "created" and mission_ev["payload"]["title"] == mission["title"]
+    # a run emits a single run.done event, not a duplicate mission.updated noise event
+    assert not any(e["type"] == "mission.updated" and "lastRunAt" in e["payload"] for e in body["events"])
     assert [e["seq"] for e in body["events"]] == sorted(e["seq"] for e in body["events"])
     last_seq = body["latestSeq"]
     ev2 = client.get(f"/api/trips/{tid}/agent/events?afterSeq={last_seq}")
@@ -193,12 +203,12 @@ def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
     assert r.status_code in (403, 409)
     assert r.json()["error"]["code"] in ("agent_disabled", "capability_unavailable")
 
-    # unsupported implemented-later kind returns clear not_implemented on run
+    # memory_proposal is available with a model key and honestly reports no candidate for vague text.
     monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "1")
     monkeypatch.setenv("OPENJIUWEN_API_KEY", "test-key")
     m2 = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "memory_proposal", "goal": {"text": "x"}}).json()["mission"]
     rr2 = client.post(f"/api/agent/missions/{m2['id']}/run", json={})
-    assert rr2.status_code == 501 and rr2.json()["error"]["code"] == "not_implemented"
+    assert rr2.status_code == 200 and rr2.json()["status"] == "no_proposal"
 
 
 def test_manual_check_now_is_rate_limited_but_internal_runs_are_not(client, monkeypatch):
