@@ -173,3 +173,27 @@ def test_watch_trip_event_flight_delay_and_manual_event(client):
         "eventType": "manual", "reason": "rain", "dayIndex": 88,
     })
     assert malformed.status_code == 422
+
+
+def test_reflow_day_closed_reason_and_locked_day_guard(client):
+    tid = _trip("t_reflow_closed")
+    rr = _run_mission(client, tid, "reflow_day", {"dayIndex": 1, "reason": "closed"})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "day_reflow"
+    assert "closed" in prop["title"].lower() or "closed" in prop["why"].lower()
+    ops = prop["patch"]["ops"]
+    assert any(op["op"] == "update_item" and "alternative" in (op.get("fields", {}).get("activity") or "").lower()
+               for op in ops)
+    # Locked day cannot be re-flowed; honest no_proposal and no mutation.
+    state = store.get_trip_state(tid)
+    state.pop("revisionSeq", None)
+    state.setdefault("locks", {})["days"] = [2]
+    store.save_trip(tid, state, label="Lock day 3", source="manual")
+    locked = _run_mission(client, tid, "reflow_day", {"dayIndex": 2, "reason": "closed"})
+    assert locked.status_code == 200
+    lbody = locked.json()
+    assert lbody["status"] == "no_proposal" and "protected" in lbody["reason"].lower()
+    assert store.get_trip_state(tid)["itinerary"]["days"][2]["items"][0].get("activity") != "closed"

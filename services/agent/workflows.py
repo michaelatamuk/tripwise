@@ -387,6 +387,7 @@ def run_plan_trip(trip_id: str, *, text: str = "", actor: str | None = None,
 _REFLOW_REASON_ALIASES = {
     "rain": "rain", "weather": "rain",
     "delay": "delay", "flight_delay": "delay",
+    "closed": "closed", "closure": "closed", "venue_closed": "closed",
     "tired": "skip_walking", "skip_walking": "skip_walking", "skip walking": "skip_walking",
     "cheaper": "cut_cost", "cut_cost": "cut_cost", "cut today's cost": "cut_cost",
 }
@@ -407,7 +408,7 @@ def run_reflow_day(trip_id: str, *, day_index: int | None = None, reason: str = 
         raise TripWiseError("dayIndex is outside this trip's itinerary", code="invalid_request", status_code=422)
     reason_norm = _REFLOW_REASON_ALIASES.get(str(reason or "").strip().lower())
     if not reason_norm:
-        raise TripWiseError("reason must be rain, delay, skip_walking or cut_cost",
+        raise TripWiseError("reason must be rain, delay, closed, skip_walking or cut_cost",
                             code="invalid_request", status_code=422)
     run_id = _start_run(trip_id, "reflow_day_v1", trigger="manual", mode="sample",
                         actor=actor, auth_mode=auth_mode, mission_id=mission_id)

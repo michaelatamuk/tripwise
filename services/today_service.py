@@ -191,6 +191,32 @@ def build_day_replan_patch(state: dict[str, Any], day_index: int, reason: str, i
         changes.append({"kind": "timing", "before": "Original afternoon schedule",
                         "after": f"Arrival +{delay} min — check-in/dinner shifted, add buffer"})
         why = f"Arrival delayed by ~{human_delay} — shifted arrival, check-in and evening plans with extra buffer."
+    elif r in ("closed", "closure", "venue_closed"):
+        locks = state.get("locks") or {}
+        day_locked = day_index in (locks.get("days") or [])
+        locked_ids = set(locks.get("items") or [])
+        cand = None
+        if not day_locked:
+            for it in items:
+                if it.get("locked") or it.get("id") in locked_ids:
+                    continue
+                kind = str(it.get("kind") or "").lower()
+                tags = [str(t).lower() for t in (it.get("tags") or [])]
+                if kind in ("transport", "meal") or "transport" in tags or "meal" in tags:
+                    continue
+                cand = it
+                break
+        if not cand:
+            return None, "All usable stops on this day are protected; no closed-stop reflow is available."
+        old_activity = cand.get("activity", "Stop")
+        new_activity = f"{old_activity} — flexible alternative"
+        ops.append({"op": "update_item", "dayIndex": day_index, "itemId": cand.get("id"), "fields": {
+            "activity": new_activity,
+            "notes": ((cand.get("notes") or "") + " Original venue reported closed; substituted with a nearby flexible option.").strip(),
+        }})
+        changes.append({"kind": "item", "before": old_activity, "after": new_activity,
+                        "deltaMoney": 0, "deltaWalkingKm": 0})
+        why = "Venue reported closed — swapped the affected stop for a flexible alternative while keeping locks and timing."
     elif r in ("skip_walking", "skip walking", "tired"):
         walk_item = next((it for it in items if "beach" in (it.get("activity") or "").lower() or "walking tour" in (it.get("activity") or "").lower()), None)
         if walk_item is None:
