@@ -23,7 +23,9 @@
 }
 
 /* Agent masthead entry + slide-over/bottom sheet */
-.agent-masthead-btn{position:relative;display:inline-flex;align-items:center;gap:6px}
+.agent-masthead-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:34px;padding:5px 13px;border-radius:999px;border:1px solid rgba(231,111,81,.55);background:rgba(231,111,81,.14);color:#FFEAE2;font:600 12.5px/1.2 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.agent-masthead-btn:hover{background:rgba(231,111,81,.24);border-color:rgba(231,111,81,.8);color:#FFF7F2}
+.agent-masthead-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .agent-pending-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
 .agent-pending-dot[hidden]{display:none}
 body.agent-sheet-open{overflow:hidden}
@@ -96,7 +98,7 @@ body.agent-sheet-open{overflow:hidden}
   .agent-tab{min-height:44px}
   .agent-quick-btn{min-height:44px}
   .agent-field-row{grid-template-columns:1fr}
-  .agent-masthead-btn{min-height:40px}
+  .agent-masthead-btn{flex:0 0 auto;min-height:44px}
 }
 
 /* TW 4.0 offline queue modal */
