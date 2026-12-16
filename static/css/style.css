@@ -1,15 +1,15 @@
-@import "theme.css?v=324";
-@import "app-shell.css?v=324";
-@import "components.css?v=324";
-@import "events.css?v=324";
-@import "itinerary.css?v=324";
-@import "responsive.css?v=324";
-@import "agent.css?v=324";
-@import "settings.css?v=324";
-@import "help.css?v=324";
-@import "trips.css?v=324";
-@import "workspace.css?v=324";
-@import "group.css?v=324";
+@import "theme.css?v=325";
+@import "app-shell.css?v=325";
+@import "components.css?v=325";
+@import "events.css?v=325";
+@import "itinerary.css?v=325";
+@import "responsive.css?v=325";
+@import "agent.css?v=325";
+@import "settings.css?v=325";
+@import "help.css?v=325";
+@import "trips.css?v=325";
+@import "workspace.css?v=325";
+@import "group.css?v=325";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1175,3 +1175,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .entry-panel .entry-alt:nth-child(2){border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.04)!important;padding:8px 16px!important;border-radius:999px!important;min-height:44px!important;color:#D9D3C9!important;font-weight:600!important}
   .entry-panel .entry-alt:nth-child(2):hover{background:rgba(255,255,255,.08)!important;color:#F4F0E8!important}
 }
+
+
+/* Dark-styled OSM tiles (no API key / no watermark) */
+#tripMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.62)}

@@ -188,9 +188,8 @@ async function initTripMap(){
   const map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false});
   _mapInstance=map;
   let tileErrors=0;
-  const tiles=L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
-    subdomains:"abcd",
+  const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     maxZoom:19
   }).addTo(map);
   tiles.on("tileerror",()=>{
