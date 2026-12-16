@@ -1,0 +1,92 @@
+# TripWise 4.1a — safe local-first companion expansion
+
+This document records the first 4.1 slice. It keeps the TW 4.0 safety contract:
+no auto-apply, no auto-spend or booking, no arbitrary webpage fetch, and every
+trip change goes through `patch_engine` with `previewHash + baseRevisionSeq`,
+explicit approval and undo.
+
+## What ships in 4.1a
+
+### Provider adapter hub (honest live-data boundary)
+- `services/provider_hub.py` aggregates one capability view across:
+  - quotes (`services/providers.py`: flights / hotels / cars / attractions adapters),
+  - routing (`services/routing_service.py` adapters with labelled estimates fallback),
+  - flight status (`services/flight_status_service.py` live adapter hook + manual fallback),
+  - offline maps (`services/map_pack_service.py` manifest/license metadata).
+- `GET /api/trips/{trip_id}/providers` returns `schemaVersion: "4.1a"`,
+  per-area `configured`, `sourceType` (`none`/`estimate`/`manual`/`schematic`
+  unless an adapter is configured) and honest limits. No credentials are
+  exposed and no live data is invented without a registered adapter.
+- `POST /api/trips/{trip_id}/flight-status/refresh` asks registered live
+  flight-status adapters (`fetch_status(flight, state)` returning
+  `sourceType: "live"`). With no adapter it returns `provider_not_configured`
+  and keeps the manual note; invalid/provider-error output also leaves the
+  manual row untouched. Valid live output stores `source: "live:<provider>"`
+  and the Today UI shows `Live status via <provider>` + a quiet refresh button.
+- Adapter contracts are fixture-tested in `tests/test_tw41_safe_local.py`.
+  Real provider implementations still need chosen providers + credentials.
+
+### Group negotiation assistant (approval-only group_choice)
+- `GET /api/trips/{trip_id}/group/negotiation` (trip group member) returns a
+  deterministic summary of existing votes/comments: per-topic counts, winner or
+  tie, participation, recommendation, open questions. Read-only.
+- `POST /api/trips/{trip_id}/group/negotiation/propose` (owner/editor) creates a
+  pending `group_choice` proposal through `patch_engine` op
+  `record_group_choice` (stored in `TripState.groupChoices`) with server-minted
+  vote-summary evidence, `previewHash`, `baseRevisionSeq`; approval/undo use the
+  standard proposal lifecycle. Nothing changes until approval.
+- Trip Group → Votes panel shows the Assistant summary card and a quiet
+  `Record as proposal` action for a topic with a unique winner. Existing plan
+  vote application remains separate.
+- Capability `group_consensus` is now `enabled` (`local`) when the agent is on.
+
+### Post-trip debrief + learning loop
+- `services/post_trip_debrief.py` builds a deterministic debrief from saved trip
+  state and logged spending: isPast flag, day/item/booking/expense counts,
+  planned vs actual spend, highlights and suggested preferences (budget buffer,
+  pace, dietary, generic review reminder). No model key required.
+- `GET /api/trips/{trip_id}/debrief` returns the debrief; suggestions already
+  saved/enabled in Travel Memory are omitted.
+- `POST /api/trips/{trip_id}/debrief/memory` with `{key}` creates a pending
+  `memory_proposal` via the normal proposal service; it is written to Travel
+  Memory only after explicit approval and undo removes it.
+- Capability `post_trip_debrief` is `enabled` (`local`) when the agent is on.
+
+### Region offline map pack manifest
+- `services/map_pack_service.py` builds `tripwise-region-manifest-v1`:
+  region label, padded bounds, center, saved stops (day/time/activity/location/
+  coordinates), map provider/license status, honest note that tiles are not
+  bundled without a licensed provider.
+- `GET /api/trips/{trip_id}/offline-map-pack?language=...` returns the manifest.
+- The self-contained Offline Pack HTML embeds the same manifest as
+  `<script id="tripwise-region-manifest" type="application/json">`; no external
+  tiles or requests are added.
+- Optional operator metadata env: `TRIPWISE_MAP_TILE_PROVIDER` and
+  `TRIPWISE_MAP_TILE_LICENSE` mark a tile provider/license as configured, while
+  `tilesIncluded` stays `false` until a licensed tile adapter is implemented.
+
+## Optional live provider env / contracts
+- Quotes: register adapter via `services.providers.register_adapter(area, adapter)`
+  (adapter `fetch_quote(state, item_ref)` -> live quote fields).
+- Routing: `services.routing_service.register_adapter(adapter)` with
+  `route(prev, nxt, mode)` -> live distance/minutes.
+- Flight status: `services.flight_status_service.register_live_adapter(adapter)`
+  with `fetch_status(flight, state)` -> `{sourceType:"live", provider, status,
+  delayMin, gate, terminal}`.
+- No adapter is included by default; `watch_prices` capability turns on only
+  when a quote adapter is registered.
+
+## Deferred beyond 4.1a
+- Real live price/flight-status/routing provider implementations and credentials.
+- Licensed offline tile packs (adapter/tile storage beyond the manifest).
+- Mutating auto-apply rules / autonomy level 2 and arbitrary webpage fetch —
+  deliberately not enabled; these change the 4.0 safety model and need an
+  explicit policy decision.
+
+## Verification
+- `tests/test_tw41_safe_local.py` (provider hub, flight live adapter honesty,
+  map manifest + offline pack embed, group negotiation approval/undo, debrief
+  memory proposal approval/undo, UI hooks/i18n).
+- Existing route access audit covers all new trip-scoped endpoints.
+- `python scripts/test_fast.py`, `python scripts/test_all.py`,
+  `python scripts/release_check.py --browser --url <server>`.

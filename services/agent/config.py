@@ -66,8 +66,12 @@ def _has_model_key() -> bool:
 
 
 def _has_price_provider() -> bool:
-    # No live quote adapter is configured by default in 4.0; keep this explicit.
-    return False
+    # Live quote capability turns on only when an explicit adapter is registered.
+    try:
+        from services import providers
+        return any(bool(p.get("configured")) for p in providers.list_providers())
+    except Exception:
+        return False
 
 
 def _cap(state: str, reason: str | None = None, reason_key: str | None = None,
@@ -89,7 +93,7 @@ def build_capabilities(enabled: bool, auth_mode: str) -> dict[str, Any]:
             for key in (
                 "plan_trip", "edit_trip", "watch_weather", "watch_trip_event",
                 "today_briefing", "reflow_day", "calendar_update", "memory_proposal",
-                "watch_prices", "group_consensus",
+                "watch_prices", "group_consensus", "post_trip_debrief",
             )
         }
         # Deterministic pre-trip guardrails are separate from model/agent missions.
@@ -115,7 +119,8 @@ def build_capabilities(enabled: bool, auth_mode: str) -> dict[str, Any]:
                 "disabled" if not _has_price_provider() else "enabled",
                 "Live prices need a provider key." if not _has_price_provider() else None,
                 "agent.reason.providerNeeded" if not _has_price_provider() else None),
-            "group_consensus": _cap("disabled", "Planned for 4.1.", "agent.reason.comingIn41"),
+            "group_consensus": _cap("enabled", None, None, ["local"]),
+            "post_trip_debrief": _cap("enabled", None, None, ["local"]),
             "planning_advisories": _cap("enabled", None, None, ["local", "offline"]),
         }
     return {

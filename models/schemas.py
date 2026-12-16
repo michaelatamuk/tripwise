@@ -93,6 +93,7 @@ class TripState(TWModel):
     claims: list[dict[str, Any]] = Field(default_factory=list)
     expenses: list[dict[str, Any]] = Field(default_factory=list)
     memoriesApplied: list[str] = Field(default_factory=list)
+    groupChoices: dict[str, Any] = Field(default_factory=dict)
     preferences: dict[str, Any] = Field(default_factory=dict)
     weatherSnapshot: dict[str, Any] = Field(default_factory=dict)
     demoClock: Optional[dict[str, Any]] = None
@@ -107,6 +108,7 @@ class PatchOp(TWModel):
         "swap_car", "update_car", "add_item", "update_item", "remove_item",
         "move_item", "add_day", "update_day", "update_budget", "update_dates",
         "reorder_items", "remove_attraction", "apply_plan", "translate_content",
+        "record_group_choice",
     ]
     dayIndex: Optional[int] = None
     itemId: Optional[str] = None

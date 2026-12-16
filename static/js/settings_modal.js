@@ -259,7 +259,7 @@ function _accountState(){
   return S._account;
 }
 function _groupState(){
-  if(!S._groupUI) S._groupUI = { members: [], pending: [], comments: [], voteTopics: [], inboundToken: '', inboundPath: '', inboundMessage: '', loadedFor: '', message: '', error: '', busy: false };
+  if(!S._groupUI) S._groupUI = { members: [], pending: [], comments: [], voteTopics: [], negotiation: null, inboundToken: '', inboundPath: '', inboundMessage: '', loadedFor: '', message: '', error: '', busy: false };
   return S._groupUI;
 }
 async function loadTripGroupState(){
@@ -267,7 +267,7 @@ async function loadTripGroupState(){
   const a = _accountState();
   const tripId = S._serverTripId || '';
   g.message = g.message || '';
-  if(!a.user || !tripId){ g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.inboundToken = ''; g.inboundPath = ''; g.loadedFor = ''; return; }
+  if(!a.user || !tripId){ g.members = []; g.pending = []; g.comments = []; g.voteTopics = []; g.negotiation = null; g.inboundToken = ''; g.inboundPath = ''; g.loadedFor = ''; return; }
   try{
     const res = await window.TripLibrary.api(`/trips/${tripId}/members`);
     g.members = (res && res.members) || [];
@@ -277,14 +277,16 @@ async function loadTripGroupState(){
     g.inboundPath = (inboundRes && inboundRes.path) || '';
     const isMember = g.members.some(m => m.userId === a.user.id || (m.email || '').toLowerCase() === (a.user.email || '').toLowerCase());
     if(isMember){
-      const [commentsRes, votesRes] = await Promise.all([
+      const [commentsRes, votesRes, negotiationRes] = await Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/comments`).catch(() => ({ comments: [] })),
         window.TripLibrary.api(`/trips/${tripId}/votes`).catch(() => ({ topics: [] })),
+        window.TripLibrary.api(`/trips/${tripId}/group/negotiation`).catch(() => null),
       ]);
       g.comments = (commentsRes && commentsRes.comments) || [];
       g.voteTopics = (votesRes && votesRes.topics) || [];
+      g.negotiation = negotiationRes || null;
     } else {
-      g.comments = []; g.voteTopics = [];
+      g.comments = []; g.voteTopics = []; g.negotiation = null;
     }
     g.loadedFor = tripId; g.error = '';
   }catch(e){
@@ -389,6 +391,18 @@ async function settingsApplyVoteWinner(topicRef, choice){
     if(typeof render === 'function') render();
     showToast(`Plan updated: ${variantId}`);
   }catch(e){ g.message = e.message || 'Could not apply plan choice'; _refreshGroupUI(); }
+}
+async function settingsProposeGroupChoice(optionRef, choice){
+  const g = _groupState();
+  const tripId = S._serverTripId || '';
+  try{
+    await window.TripLibrary.api(`/trips/${tripId}/group/negotiation/propose`, {
+      method:'POST', body: JSON.stringify({ optionRef, choice }),
+    });
+    g.message = _tgT('group.negotiationProposed','Group choice proposal created — review it in Assistant → Proposals.');
+    await loadTripGroupState(); _refreshGroupUI();
+    if(typeof showToast === 'function') showToast(g.message);
+  }catch(e){ g.message = e.message || 'Could not create group choice proposal'; _refreshGroupUI(); }
 }
 async function settingsCastVote(){
   const g = _groupState();
@@ -723,6 +737,21 @@ function _tgDiscussionPanelHtml(grp,myMember,isOwner){
 function _tgVotesPanelHtml(grp,myMember,isOwner){
   const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
   const topics=grp.voteTopics||[];
+  const neg=grp.negotiation||null;
+  const negTopics=(neg&&Array.isArray(neg.topics))?neg.topics:[];
+  const canEdit=myMember && (myMember.role==='owner'||myMember.role==='editor');
+  const negCard=neg?`<section class="tg-card" data-testid="group-negotiation">
+    <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.negotiationTitle','Assistant summary'))}</h3></div>
+    <p class="tg-helper">${esc(_t('group.negotiationHelp','Deterministic summary of group votes and comments. Nothing changes until a proposal is approved.'))}</p>
+    <div class="muted" style="font-size:12.5px;margin-bottom:8px">${esc(neg.summary||'')}</div>
+    ${negTopics.length?negTopics.map(t=>`<div class="tg-choice-row" data-negotiation-topic="${esc(t.optionRef)}">
+      <div class="tg-choice-head"><span>${esc(_tgTitle(t.optionRef))}</span>${t.state==='leaning'?`<span class="tg-chip is-owner">${esc(_t('group.leading','Leading'))}: ${esc(_tgTitle(t.winner))}</span>`:(t.state==='tie'?`<span class="tg-chip is-warn">${esc(_t('group.tied','Tied'))}</span>`:'')}</div>
+      <div class="tg-helper">${esc(t.recommendation||'')}</div>
+      ${(t.readyForProposal&&t.winner&&canEdit)?`<div class="tg-vote-actions"><button type="button" class="tg-btn secondary" data-propose-group-choice="${esc(t.optionRef)}" onclick="settingsProposeGroupChoice('${esc(t.optionRef)}','${esc(t.winner)}')">${esc(_t('group.negotiationPropose','Record as proposal'))}: ${esc(_tgTitle(t.winner))}</button></div>`:''}
+    </div>`).join(''):`<div class="tg-helper">${esc(_t('group.noVotesYet','No votes yet.'))}</div>`}
+    ${(neg.openQuestions&&neg.openQuestions.length)?`<div class="tg-helper" style="margin-top:8px"><strong>${esc(_t('group.negotiationQuestions','Open questions'))}:</strong> ${esc(neg.openQuestions.map(q=>q.body).join(' · ')).slice(0,400)}</div>`:''}
+  </section>`:'';
+  const negSection=negCard||'';
   const cards=topics.map(t=>{
     const counts=Array.isArray(t.counts)?t.counts:[];
     const total=counts.reduce((a,c)=>a+(Number(c.count)||0),0)||Number(t.totalVotes||0);
@@ -741,7 +770,7 @@ function _tgVotesPanelHtml(grp,myMember,isOwner){
   const busy=grp.busyKey==='vote';
   return `<div class="tg-panel" data-tg-panel="votes">
     ${_tgPanelMessageHtml(grp,'votes')}
-    <div class="tg-stack">${empty}${cards}
+    <div class="tg-stack">${negSection}${empty}${cards}
       <section class="tg-card">
         <div class="tg-card-head"><h3 class="tg-card-title">${esc(_t('group.addVote','Add a vote'))}</h3></div>
         <p class="tg-helper">${esc(_t('group.addVoteHelp','Use the same topic name as the group — for example plan or hotel — so your votes are counted together.'))}</p>

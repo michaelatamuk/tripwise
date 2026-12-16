@@ -1016,6 +1016,23 @@ def post_trip_vote(trip_id: str, request: Request, body: dict[str, Any] = Body(d
     return collab_service.cast_vote(trip_id, user, str(body.get("optionRef") or ""), str(body.get("choice") or ""))
 
 
+@router.get("/trips/{trip_id}/group/negotiation")
+def get_group_negotiation(trip_id: str, request: Request):
+    from services import group_negotiation_service
+    user = _require_auth_user(request)
+    return group_negotiation_service.summarize(trip_id, user)
+
+
+@router.post("/trips/{trip_id}/group/negotiation/propose")
+def propose_group_choice(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import group_negotiation_service
+    user = _require_auth_user(request)
+    body = body or {}
+    return group_negotiation_service.create_group_choice_proposal(
+        trip_id, user, str(body.get("optionRef") or ""), str(body.get("choice") or ""),
+    )
+
+
 def _sync_actor_role(trip_id: str, user: dict[str, Any]) -> str:
     from services import collab_service
     conn = store.connect()
@@ -1093,6 +1110,12 @@ def put_flight_status(trip_id: str, body: dict[str, Any] = Body(default_factory=
         trip_id, str(body.get("status") or ""), body.get("delayMin") or 0,
         str(body.get("gate") or ""), str(body.get("terminal") or ""), str(body.get("note") or ""),
     )
+
+
+@router.post("/trips/{trip_id}/flight-status/refresh")
+def refresh_flight_status(trip_id: str):
+    from services import flight_status_service
+    return flight_status_service.refresh_live_status(trip_id)
 
 
 @router.get("/trips/{trip_id}/inbound-token")

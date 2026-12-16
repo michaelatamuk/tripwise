@@ -244,6 +244,44 @@ def translate_saved_trip(trip_id: str, request: Request, body: dict[str, Any] = 
     return {"status": "proposal_created", "proposal": prop}
 
 
+@router.get("/trips/{trip_id}/providers")
+def get_trip_providers(trip_id: str, request: Request):
+    from services import provider_hub
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    data = provider_hub.get_capabilities()
+    data["tripId"] = trip_id
+    return data
+
+
+@router.get("/trips/{trip_id}/offline-map-pack")
+def get_offline_map_pack(trip_id: str, request: Request, language: str = "en"):
+    from services import map_pack_service
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    return {"manifest": map_pack_service.build_region_manifest(trip_id, language=language)}
+
+
+@router.get("/trips/{trip_id}/debrief")
+def get_trip_debrief(trip_id: str, request: Request):
+    from services import post_trip_debrief
+    store.init_db()
+    access.require_trip_access(trip_id, request)
+    return {"debrief": post_trip_debrief.build_debrief(trip_id)}
+
+
+@router.post("/trips/{trip_id}/debrief/memory")
+def propose_debrief_memory(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    from services import post_trip_debrief
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, allow_disabled=False)
+    key = str((body or {}).get("key") or "").strip()
+    result = post_trip_debrief.create_memory_proposal(
+        trip_id, key, actor=_actor_id(actor), auth_mode=actor.get("authMode"),
+    )
+    return {"status": "proposal_created", **result}
+
+
 @router.post("/travel/planning-advisories")
 def post_planning_advisories(body: dict[str, Any] = Body(default_factory=dict)):
     """Deterministic pre-trip guardrails over a draft planning state (no persistence)."""

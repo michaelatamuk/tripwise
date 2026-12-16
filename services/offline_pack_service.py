@@ -233,6 +233,8 @@ def generate_offline_pack(trip_id: str, language: str = "en") -> str:
         "expenses": exp,
     }
     generated = clock.iso()
+    from services import map_pack_service
+    region_manifest = map_pack_service.build_region_manifest(trip_id, language=str(T["html_lang"]), state=state)
     js_txt = _json_for_script({"exp_empty": T["exp_empty"], "exp_saved": T["exp_saved"],
                                "next": T["next"], "no_pack_activities": T["no_pack_activities"]})
     pack_items_js = _json_for_script(T["pack_items"])
@@ -284,6 +286,7 @@ def generate_offline_pack(trip_id: str, language: str = "en") -> str:
   </div>
   {"".join(day_blocks)}
 </main>
+<script id="tripwise-region-manifest" type="application/json">{_json_for_script(region_manifest)}</script>
 <script id="tripwise-offline-state" type="application/json">{_json_for_script(pack_state)}</script>
 <script>
 (function(){{

@@ -420,6 +420,27 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
             raise PatchError("No-op translation patch (nothing changed)", code="noop")
         return changed
 
+    if name == "record_group_choice":
+        data = value if isinstance(value, dict) and value else fields
+        if not isinstance(data, dict) or not data:
+            raise PatchError("record_group_choice requires fields")
+        ref = str(data.get("optionRef") or "").strip()[:120]
+        choice = str(data.get("choice") or "").strip()[:120]
+        if not ref or not choice:
+            raise PatchError("record_group_choice requires optionRef and choice")
+        groups = state.setdefault("groupChoices", {})
+        if not isinstance(groups, dict):
+            groups = {}
+            state["groupChoices"] = groups
+        entry: dict[str, Any] = {"optionRef": ref, "choice": choice}
+        if isinstance(data.get("votes"), int):
+            entry["votes"] = data["votes"]
+        if isinstance(data.get("totalVotes"), int):
+            entry["totalVotes"] = data["totalVotes"]
+        changed = groups.get(ref) != entry
+        groups[ref] = entry
+        return changed
+
     if name == "add_day":
         if not isinstance(value, dict):
             raise PatchError("add_day requires value object")

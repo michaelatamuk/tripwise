@@ -159,7 +159,8 @@ def test_capability_endpoint_local_lite_and_disabled(env, client, monkeypatch):
     assert caps["capabilities"]["plan_trip"]["state"] == "sample_only"
     assert caps["capabilities"]["planning_advisories"]["state"] == "enabled"
     assert caps["capabilities"]["watch_prices"]["state"] == "disabled"
-    assert caps["capabilities"]["group_consensus"]["state"] == "disabled"
+    assert caps["capabilities"]["group_consensus"]["state"] == "enabled"
+    assert caps["capabilities"]["post_trip_debrief"]["state"] == "enabled"
 
     monkeypatch.setenv("TRIPWISE_AGENT_ENABLED", "0")
     off = client.get("/api/agent/capabilities").json()
