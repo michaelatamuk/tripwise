@@ -475,12 +475,10 @@
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
     const showIdeas = !asking && !busy && !step && !u.result;
-    const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-labelledby="paIdeasLabel">
-      <div class="pa-ideas-label" id="paIdeasLabel"><span>${_esc(T("pa.ideaLabel", "Start from an idea"))}</span><span>${_esc(T("pa.ideaHint", "fills the brief"))}</span></div>
+    const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-label="${_esc(T("pa.ideaLabel", "Start from an idea"))}">
       <div class="pa-idea-grid">${ideas.map((it) => `
         <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">
-          <span class="pa-idea-icon" aria-hidden="true">${icon(it.icon)}</span>
-          <span class="pa-idea-text"><strong>${_esc(it.title)}</strong><small>${_esc(it.meta)}</small></span>
+          <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
         </button>`).join("")}</div>
     </div>` : "";
     return `<section class="pa-hero" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">

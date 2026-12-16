@@ -1,15 +1,15 @@
-@import "theme.css?v=282";
-@import "app-shell.css?v=282";
-@import "components.css?v=282";
-@import "events.css?v=282";
-@import "itinerary.css?v=282";
-@import "responsive.css?v=282";
-@import "agent.css?v=282";
-@import "settings.css?v=282";
-@import "help.css?v=282";
-@import "trips.css?v=282";
-@import "workspace.css?v=282";
-@import "group.css?v=282";
+@import "theme.css?v=283";
+@import "app-shell.css?v=283";
+@import "components.css?v=283";
+@import "events.css?v=283";
+@import "itinerary.css?v=283";
+@import "responsive.css?v=283";
+@import "agent.css?v=283";
+@import "settings.css?v=283";
+@import "help.css?v=283";
+@import "trips.css?v=283";
+@import "workspace.css?v=283";
+@import "group.css?v=283";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -638,4 +638,34 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
 @media (max-width:700px){
   .entry-panel .entry-ribbon{height:118px;width:min(210px,62%);margin:-2px auto -2px}
   .entry-panel{padding-bottom:16px;gap:12px}
+}
+
+/* Lightest entry: airy, borderless column with one composer and quiet text links */
+.entry-panel{width:min(700px,calc(100vw - 40px));padding:0;gap:18px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+.entry-panel::before{display:none}
+.entry-panel .entry-ribbon{height:158px;width:min(270px,68%);margin:0 auto -6px;border-radius:0;background:transparent}
+.entry-panel .entry-ribbon img{object-fit:contain;opacity:.9}
+.entry-panel .entry-intro{align-items:center;gap:8px}
+.entry-panel .entry-title{font-size:clamp(32px,3.2vw,44px);text-align:center}
+.entry-panel .entry-lead{text-align:center;font-size:14.5px;max-width:44em;color:#B7B1A7}
+.entry-panel .pa-hero{align-items:center;gap:14px}
+.entry-panel .pa-hero .pa-hero-composer{max-width:640px;width:100%}
+.entry-panel .pa-ideas{width:100%;display:flex;justify-content:center}
+.pa-idea-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.entry-panel .pa-hero .pa-idea{min-height:36px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.11);gap:0;align-items:center}
+.entry-panel .pa-hero .pa-idea:hover{border-color:rgba(42,157,143,.45);background:rgba(42,157,143,.06);transform:none}
+.entry-panel .pa-hero .pa-idea.is-picked{border-color:rgba(42,157,143,.65);background:rgba(42,157,143,.10)}
+.pa-idea-icon{display:none}
+.pa-idea-text strong{font-size:12.5px;font-weight:600;color:#C9C3B9}
+.entry-panel .entry-alts{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:2px}
+.entry-panel .entry-alt{appearance:none;border:0;background:none;padding:6px 4px;min-height:44px;display:inline-flex;align-items:center;gap:6px;color:#A9A39B;font:600 12.5px var(--body);cursor:pointer;border-radius:8px;flex-direction:row;transform:none}
+.entry-panel .entry-alt:hover{color:#F4F0E8;background:none;border:0;transform:none}
+@media (max-width:700px){
+  .entry-panel{width:100%;padding:0;gap:14px;border-radius:0}
+  .entry-panel .entry-ribbon{height:112px;width:min(200px,58%);margin:0 auto -4px}
+  .entry-panel .entry-title{font-size:clamp(30px,9vw,38px)}
+  .entry-panel .pa-hero .pa-hero-composer{flex-direction:column;align-items:stretch}
+  .entry-panel .pa-hero .pa-hero-btn{width:100%}
+  .entry-panel .pa-hero .pa-idea{min-height:34px;padding:6px 10px}
+  .entry-panel .entry-alts{gap:2px 12px}
 }
