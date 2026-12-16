@@ -22,7 +22,7 @@ This document records the practical security model implemented with TW 4.0. It c
 - **Evidence honesty:** evidence is server-minted; `live` requires provider URL + method; manual entries cannot claim live; tool outputs redact payment fields (card/CVV/password/secret) from bookings.
 - **Tool boundary:** read-only catalog only; no arbitrary URL fetch; unsupported tools/arguments rejected; wall-clock/cost fields are reported honestly (`costReported=false` when unreported).
 - **Runtime controls:** per-trip daily run quota (`TRIPWISE_AGENT_RUNS_PER_DAY`), manual Check now throttle, weather watch cooldown, bounded event retention, scheduler lease/single-worker lock/retry caps, quiet hours with timezone/DST, shadow would-notify mode, legacy watch migration with backup + rollback.
-- **Privacy lifecycle:** trip deletion cascades all agent tables; duplicate/export/share do not leak internal agent briefs/proposals/evidence/events; Offline Pack has a privacy note and 5 MB cap; offline queue stores only local captures and rejects external action types; no secrets intentionally written to logs/export snapshots.
+- **Privacy lifecycle:** trip deletion cascades all agent tables; duplicate/export/share do not leak internal agent briefs/proposals/evidence/events; admin backup/restore roundtrips agent tables only for restored trips; Offline Pack has a privacy note and 5 MB cap; offline queue stores only local captures and rejects external action types; no secrets intentionally written to logs/export snapshots.
 - **Boundaries in UI:** Agent UI localizes capability-disabled/shadow/sample-only states; free-host disabled state hides Agent entry while keeping offline queue usable.
 
 ## Residual risks / explicit limits

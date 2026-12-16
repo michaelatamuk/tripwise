@@ -77,3 +77,32 @@ def test_duplicate_export_share_and_delete_do_not_leak_agent_records(env):
     assert all(v == 0 for v in _count_agent_rows(tid).values())
     # Duplicate remains intact and still has no agent rows.
     assert all(v == 0 for v in _count_agent_rows(dup_id).values())
+
+
+def test_backup_restore_roundtrips_agent_state(env):
+    tid = "t_backup_agent"
+    store.create_trip(sample_v2.build_sample_state(tid), label="Created", source="manual")
+    brief_service.put_brief(tid, {"goal": "Backup roundtrip goal"})
+    mission = mission_service.create_mission(tid, kind="edit_trip", goal={"instruction": "Swap hotel"})
+    ev = evidence_service.mint_evidence(
+        tid, provider="manual_user", source_type="official", label="Backup evidence", value="v", method="manual_entry",
+    )
+    prop = proposal_service.create_proposal(
+        tid, patch={"label": "Swap hotel", "summary": "Swap hotel", "ops": [{
+            "op": "swap_hotel", "fields": {"name": "Casa Fuster Hotel", "pricePerNight": 340, "nights": 4, "total": 1360},
+        }]}, evidence_ids=[ev["id"]], kind="plan_edit",
+    )
+    events_service.append_event(tid, "proposal.created", {"proposalId": prop["id"]})
+    backup = store.export_backup()
+    assert backup["agent"]["agent_proposals"] and backup["agent"]["trip_agent_briefs"]
+
+    store.delete_trip(tid)
+    assert _count_agent_rows(tid)["agent_proposals"] == 0
+    res = store.restore_backup(backup)
+    assert res["ok"] is True and res["tripsRestored"] >= 1
+    assert store.get_trip_state(tid)["id"] == tid
+    assert brief_service.get_brief(tid)["goal"] == "Backup roundtrip goal"
+    assert [m["id"] for m in mission_service.list_missions(tid)] == [mission["id"]]
+    assert [p["id"] for p in proposal_service.list_proposals(tid)] == [prop["id"]]
+    assert any(e["type"] == "proposal.created" for e in events_service.list_events(tid)["events"])
+    assert evidence_service.get_evidence(tid, ev["id"])["label"] == "Backup evidence"

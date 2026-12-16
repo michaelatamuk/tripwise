@@ -1086,6 +1086,12 @@ def import_trip(payload: dict[str, Any]) -> dict[str, Any]:
         raise TripWiseError(f"Invalid export payload: {exc}", code="invalid_export", status_code=422) from exc
 
 
+_BACKUP_AGENT_TABLES = (
+    "trip_agent_briefs", "agent_missions", "agent_runs", "agent_tool_calls",
+    "agent_evidence", "agent_proposals", "agent_jobs", "agent_watch_state", "agent_events",
+)
+
+
 def export_backup() -> dict[str, Any]:
     conn = connect()
     try:
@@ -1098,7 +1104,10 @@ def export_backup() -> dict[str, Any]:
         settings = {}
         for r in conn.execute("SELECT key, value_json FROM app_settings").fetchall():
             settings[r["key"]] = json.loads(r["value_json"])
-        return {"version": 2, "exportedAt": clock.iso(), "trips": trips, "memories": memories, "settings": settings}
+        agent = {t: [dict(r) for r in conn.execute(f"SELECT * FROM {t}").fetchall()]
+                 for t in _BACKUP_AGENT_TABLES}
+        return {"version": 2, "exportedAt": clock.iso(), "trips": trips, "memories": memories,
+                "settings": settings, "agent": agent}
     finally:
         conn.close()
 
@@ -1107,6 +1116,7 @@ def restore_backup(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict) or not isinstance(payload.get("trips"), list):
         raise TripWiseError("Invalid backup payload", code="invalid_export", status_code=422)
     trips_restored = 0
+    restored_ids: set[str] = set()
     now = clock.iso()
     for raw in payload.get("trips", []):
         try:
@@ -1123,6 +1133,7 @@ def restore_backup(payload: dict[str, Any]) -> dict[str, Any]:
                 _upsert_trip_row(conn, normalized, created_at=normalized.get("createdAt") or now, updated_at=now)
                 _insert_revision(conn, normalized["id"], 1, "Restored from backup", "import", normalized, {})
         trips_restored += 1
+        restored_ids.add(str(normalized["id"]))
     for m in payload.get("memories", []) or []:
         upsert_memory({
             "key": m.get("key"), "value": m.get("value", ""), "source_trip_id": m.get("source_trip_id"),
@@ -1131,6 +1142,27 @@ def restore_backup(payload: dict[str, Any]) -> dict[str, Any]:
         })
     for key, value in (payload.get("settings") or {}).items():
         set_setting(key, value)
+    agent_payload = payload.get("agent") if isinstance(payload.get("agent"), dict) else {}
+    for table in _BACKUP_AGENT_TABLES:
+        rows = agent_payload.get(table)
+        if not isinstance(rows, list) or not rows:
+            continue
+        with tx() as conn:
+            cols = [r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                trip_id = row.get("trip_id")
+                if trip_id is not None and str(trip_id) not in restored_ids:
+                    continue
+                use = [c for c in cols if c in row]
+                if not use:
+                    continue
+                placeholders = ",".join("?" for _ in use)
+                conn.execute(
+                    f"INSERT OR REPLACE INTO {table} ({','.join(use)}) VALUES ({placeholders})",
+                    tuple(row[c] for c in use),
+                )
     return {"ok": True, "tripsRestored": trips_restored}
 
 
