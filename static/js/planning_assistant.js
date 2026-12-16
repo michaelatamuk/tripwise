@@ -403,23 +403,26 @@
       </div>`;
     }
     const ideas = [
-      { icon: "sun", title: T("pa.suggest1Title", "Foodie days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
-      { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
-      { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
+      { icon: "sun", title: T("pa.suggest1Title", "Foodie days"), meta: T("pa.suggest1Meta", "5 days \u00b7 under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
+      { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days \u00b7 museums & cafes"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
+      { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace \u00b7 calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
     const showIdeas = !busy && !step && !u.note && !u.error;
     const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-label="${_esc(T("pa.ideaLabel", "Start from an idea"))}">
+      <div class="pa-ideas-label"><span>${_esc(T("pa.ideaLabel", "Start from an idea"))}</span></div>
       <div class="pa-idea-grid">${ideas.map((it) => `
         <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">
-          <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
+          <span class="pa-idea-ico" aria-hidden="true">${icon(it.icon)}</span>
+          <span class="pa-idea-text"><strong>${_esc(it.title)}</strong><span class="pa-idea-meta">${_esc(it.meta)}</span></span>
+          <span class="pa-idea-arrow" aria-hidden="true">${icon("chevron")}</span>
         </button>`).join("")}</div>
     </div>` : "";
     return `<section class="pa-hero${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
         <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${busy ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
-        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning\u2026") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <div class="pa-trust-line">${_esc(T("pa.trustLine","Nothing is booked or charged."))}</div>
       </div>
-      <div class="pa-trust-line">${_esc(T("pa.trustLine","Draft only \u00b7 nothing is booked or charged."))}</div>
       ${ideasHtml}
       <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
       ${_renderStepList(u) + stepRow + note}

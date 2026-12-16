@@ -92,10 +92,10 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=352" in index
+    assert "/static/js/planning_assistant.js?v=353" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v325" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v326" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
@@ -138,10 +138,10 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=352" in index
+    assert "/static/js/trip_rail.js?v=353" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v325" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v326" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     for marker in ("rail-budget", "trip-draft-mobile", "data-rail-jump",
                    "costBreakdown", "unpriced", "rail-check",

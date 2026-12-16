@@ -5,13 +5,14 @@ function renderAssistantEntry(){
   const lock=`<svg class="entry-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
   return `<section class="entry-panel" data-testid="assistant-entry" aria-labelledby="entryTitle">
     <div class="entry-intro">
+      <div class="entry-eyebrow">${icon("sparkles")} ${esc(_t("entry.eyebrow","AI trip planner"))}</div>
       <h1 class="entry-title" id="entryTitle">${esc(_t("entry.headingLead","Where to"))} <em>${esc(_t("entry.headingAccent","next?"))}</em></h1>
       <p class="entry-lead">${esc(_t("entry.lead","Describe your trip \u2014 I'll draft the full plan."))}</p>
     </div>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
     <div class="entry-alts">
-      <button type="button" class="entry-alt" id="entryManualBtn" onclick="choosePlanEntry('manual')">${esc(_t("entry.manualTitle","Or build it step by step"))} →</button>
-      <button type="button" class="entry-alt" id="entrySampleBtn" onclick="previewFinishedTrip()">${esc(_t("entry.sampleTitle","See a sample trip"))} →</button>
+      <button type="button" class="entry-alt" id="entryManualBtn" onclick="choosePlanEntry('manual')">${esc(_t("entry.manualTitle","Build step by step"))} →</button>
+      <button type="button" class="entry-alt" id="entrySampleBtn" onclick="previewFinishedTrip()">${esc(_t("entry.sampleTitle","See sample trip"))} →</button>
     </div>
   </section>`;
 }
