@@ -29,6 +29,8 @@ const S = {
   maxPhase:0, editingFromSummary:false,
   // ── Agent Activity panel state ──
   agentLogOpen:false, techLogOpen:false, _eventsCollapsed:false,
+  // Opt-in debug logger (Settings → Privacy & data): adds an Assistant log tab in the right rail.
+  assistantDebugLog:false, agentDebugLog:[],
   // ── features ──
   weather:null, weatherStatus:"idle", weatherError:"", destCoords:null, tripTimezone:null, originTimezone:null, _confettiFired:false,
   currencyRate:null, currencyStatus:"idle", currencyError:"",

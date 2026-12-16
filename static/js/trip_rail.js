@@ -41,12 +41,18 @@
     if (key === "attractions") return !!(sk.attractions || S.attractionsSkipped);
     return false;
   }
-  function railMode() { return (S && S._railMode === "assistant") ? "assistant" : "draft"; }
+  function railMode() {
+    if (!S) return "draft";
+    if (S._railMode === "assistant") return "assistant";
+    if (S._railMode === "log" && S.assistantDebugLog) return "log";
+    return "draft";
+  }
   function setRailMode(mode, rerender) {
     if (!S) return;
-    S._railMode = mode === "assistant" ? "assistant" : "draft";
+    if (mode === "log" && !S.assistantDebugLog) mode = "draft";
+    S._railMode = (mode === "assistant" || mode === "log") ? mode : "draft";
     S._railFocusMode = S._railMode;
-    if (mode === "assistant") { S.agentLogOpen = true; S._eventsCollapsed = false; }
+    if (S._railMode === "assistant") { S.agentLogOpen = true; S._eventsCollapsed = false; }
     else { S.agentLogOpen = false; }
     if (rerender !== false && typeof render === "function") render();
   }
@@ -244,52 +250,46 @@
     </div>`;
   }
 
-  function assistantLogCardHtml() {
-    const phase = Number(S.phase || 0);
-    const log = Array.isArray(S.agentEventLog) ? S.agentEventLog : [];
-    const items = [];
-    const seen = new Set();
-    const add = (text, time) => {
-      const clean = String(text || "").trim();
-      if (!clean || seen.has(clean) || items.length >= 6) return;
-      seen.add(clean);
-      items.push({ text: clean, time: String(time || "") });
-    };
-    // Durable step summaries survive each new planning call (callBackend resets the raw SSE log).
-    for (let i = log.length - 1; i >= 0 && items.length < 6; i--) {
-      const e = log[i];
-      if (_isNoisyLogEntry(e)) continue;
-      add(humanEventText(e), (e && e.time) || "");
-    }
-    const steps = Array.isArray(S._assistantStepLog) ? S._assistantStepLog : [];
-    for (let i = steps.length - 1; i >= 0 && items.length < 6; i--) {
-      const e = steps[i];
-      add(e && e.text, (e && e.time) || "");
-    }
-    if (!items.length && !(phase >= 3 && phase <= 7)) return "";
-    const rows = items.map((it, i) => `<div class="rail-activity-row${i === 0 ? " is-latest" : ""}" data-testid="rail-activity-row">
-      <span class="rail-activity-dot" aria-hidden="true"></span>
-      <span class="rail-activity-text">${_e(it.text)}</span>
-      ${it.time ? `<span class="rail-activity-time">${_e(it.time)}</span>` : ""}
-    </div>`).join("");
-    return `<div class="rail-card rail-activity" data-testid="rail-assistant-log">
-      <div class="rail-card-title">${_e(T("rail.assistantActivity", "Assistant activity"))}</div>
-      ${items.length
-        ? `<div class="rail-muted rail-activity-lead">${_e(T("rail.activityForStep", "Latest trip decisions and actions — newest first."))}</div><div class="rail-activity-list">${rows}</div>`
-        : `<div class="rail-muted">${_e(T("rail.activityEmpty", "No assistant changes recorded yet — decisions from each step will appear here."))}</div>`}
-    </div>`;
-  }
-
   function draftHtml(includeProgress) {
     const phase = Number(S.phase || 0);
-    const activity = assistantLogCardHtml();
-    if (phase <= 2) return frameHtml() + activity;
+    if (phase <= 2) return frameHtml();
     // Desktop already shows step progress in the left menu; only the mobile
     // drawer needs the compact progress grid.
     const progress = includeProgress ? tripProgressCardHtml(budgetModel()) : "";
-    if (phase >= 8) return day1Html() + progress + activity;
-    return ledgerHtml() + progress + activity;
+    if (phase >= 8) return day1Html() + progress;
+    return ledgerHtml() + progress;
   }
+
+  function tripLogRailHtml() {
+    const entries = Array.isArray(S.agentDebugLog) ? S.agentDebugLog : [];
+    const rows = entries.map((e) => {
+      const text = String(e.text || "").trim();
+      const raw = String(e.raw || "").trim();
+      const hasDetail = !!raw && raw !== text;
+      return `<div class="rail-log-row" data-testid="rail-log-row">
+        <div class="rail-log-meta"><span>${_e(e.time || "")}</span>${e.type ? `<span class="rail-log-type">${_e(e.type)}</span>` : ""}</div>
+        <div class="rail-log-text">${_e(text || raw || "—")}</div>
+        ${hasDetail ? `<details class="rail-log-details"><summary>${_e(T("rail.logPayload", "Payload"))}</summary><pre class="rail-log-detail">${_e(raw)}</pre></details>` : ""}
+      </div>`;
+    }).join("");
+    return `<div class="rail-log" data-testid="rail-assistant-debug-log">
+      <div class="rail-log-head">
+        <div class="rail-card-title">${_e(T("rail.assistantLog", "Assistant log"))}${entries.length ? `<span class="rail-log-count">${entries.length}</span>` : ""}</div>
+        <button type="button" class="rail-link${entries.length ? "" : " is-empty"}" id="railLogClearBtn" onclick="clearAssistantDebugLog()"${entries.length ? "" : " disabled"}>${_e(T("rail.logClear", "Clear"))}</button>
+      </div>
+      ${entries.length ? `<div class="rail-log-list" id="railDebugList">${rows}</div>` : `<div class="rail-muted">${_e(T("rail.logEmpty", "No assistant events yet. Run planning or ask Assistant — detailed events will appear here."))}</div>`}
+    </div>`;
+  }
+
+  function renderTripLogRail() {
+    if (!S || !S.assistantDebugLog) return;
+    const el = document.getElementById("tripLogRail");
+    if (!el) return;
+    el.innerHTML = tripLogRailHtml();
+    const list = el.querySelector("#railDebugList");
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+  window.refreshTripRailLog = renderTripLogRail;
 
   function ensureStructure() {
     const side = document.getElementById("sideCol");
@@ -298,20 +298,23 @@
     let head = document.getElementById("tripRailTabs");
     let draft = document.getElementById("tripDraftRail");
     let assistant = document.getElementById("tripAssistantRail");
-    if (!head || !draft || !assistant || !inner.contains(head) || !inner.contains(assistant)) {
-      ["tripRailTabs", "tripDraftRail", "tripAssistantRail"].forEach((id) => {
+    let log = document.getElementById("tripLogRail");
+    if (!head || !draft || !assistant || !log || !inner.contains(head) || !inner.contains(assistant) || !inner.contains(log)) {
+      ["tripRailTabs", "tripDraftRail", "tripAssistantRail", "tripLogRail"].forEach((id) => {
         const old = document.getElementById(id);
         if (old) old.remove();
       });
       inner.insertAdjacentHTML("afterbegin",
         `<div class="trip-rail-tabs" id="tripRailTabs" aria-label="${_e(T("rail.title", "Trip draft"))}"></div>
         <section class="trip-draft-rail" id="tripDraftRail" aria-labelledby="tripDraftTab"></section>
-        <section class="trip-assistant-rail" id="tripAssistantRail" aria-label="${_e(T("rail.assistant", "Assistant"))}" hidden></section>`);
+        <section class="trip-assistant-rail" id="tripAssistantRail" aria-label="${_e(T("rail.assistant", "Assistant"))}" hidden></section>
+        <section class="trip-log-rail" id="tripLogRail" aria-label="${_e(T("rail.assistantLog", "Assistant log"))}" hidden></section>`);
       head = document.getElementById("tripRailTabs");
       draft = document.getElementById("tripDraftRail");
       assistant = document.getElementById("tripAssistantRail");
+      log = document.getElementById("tripLogRail");
     }
-    return { side, inner, head, draft, assistant };
+    return { side, inner, head, draft, assistant, log };
   }
 
   function ensureChip() {
@@ -441,18 +444,25 @@
     }
     const st = ensureStructure();
     if (!st) return;
-    const { inner, head, draft, assistant } = st;
+    const { inner, head, draft, assistant, log } = st;
     if (chip.parentElement !== inner) inner.appendChild(chip);
     const phase = Number(S.phase || 0);
     const mode = railMode();
+    const debugTabs = !!S.assistantDebugLog && mode !== "assistant";
     inner.classList.toggle("rail-mode-draft", mode === "draft");
     inner.classList.toggle("rail-mode-assistant", mode === "assistant");
-    head.innerHTML = mode === "draft"
-      ? `<span class="trip-rail-heading" id="tripDraftTab">${_e(T("rail.title", "Trip draft"))}</span>`
-      : `<button type="button" class="trip-rail-tab" id="tripDraftTab" data-rail-mode="draft" aria-controls="tripDraftRail">← ${_e(T("rail.backDraft", "Trip draft"))}</button><span class="trip-rail-heading" id="tripAssistantTab">${_e(T("rail.assistant", "Assistant"))}</span>`;
+    inner.classList.toggle("rail-mode-log", mode === "log");
+    head.classList.toggle("has-debug-tabs", debugTabs);
+    if (debugTabs) {
+      head.innerHTML = `<button type="button" class="trip-rail-tab${mode === "draft" ? " is-current" : ""}" id="tripDraftTab" data-rail-mode="draft" role="tab" aria-selected="${mode === "draft"}" aria-controls="tripDraftRail">${_e(T("rail.title", "Trip draft"))}</button><button type="button" class="trip-rail-tab${mode === "log" ? " is-current" : ""}" id="tripLogTab" data-rail-mode="log" role="tab" aria-selected="${mode === "log"}" aria-controls="tripLogRail">${_e(T("rail.assistantLog", "Assistant log"))}</button>`;
+    } else {
+      head.innerHTML = mode === "draft"
+        ? `<span class="trip-rail-heading" id="tripDraftTab">${_e(T("rail.title", "Trip draft"))}</span>`
+        : `<button type="button" class="trip-rail-tab" id="tripDraftTab" data-rail-mode="draft" aria-controls="tripDraftRail">← ${_e(T("rail.backDraft", "Trip draft"))}</button><span class="trip-rail-heading" id="tripAssistantTab">${_e(T("rail.assistant", "Assistant"))}</span>`;
+    }
     head.querySelectorAll("[data-rail-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const next = btn.getAttribute("data-rail-mode") === "assistant" ? "assistant" : "draft";
+        const next = btn.getAttribute("data-rail-mode") || "draft";
         if (next !== railMode()) setRailMode(next);
       });
     });
@@ -464,8 +474,10 @@
     }
     draft.hidden = mode !== "draft";
     assistant.hidden = mode !== "assistant";
+    log.hidden = mode !== "log" || !S.assistantDebugLog;
     if (mode === "draft") {
       assistant.innerHTML = "";
+      log.innerHTML = "";
       draft.innerHTML = draftHtml();
       draft.querySelectorAll("[data-rail-jump]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -476,8 +488,13 @@
       draft.querySelectorAll("[data-rail-mode-link]").forEach((btn) => {
         btn.addEventListener("click", () => setRailMode(btn.getAttribute("data-rail-mode-link") || "assistant"));
       });
+    } else if (mode === "log") {
+      draft.innerHTML = "";
+      assistant.innerHTML = "";
+      renderTripLogRail();
     } else {
       draft.innerHTML = "";
+      log.innerHTML = "";
       const existingComposer = assistant.querySelector(".pa-card");
       assistant.innerHTML = assistantHtml();
       bindAssistantOpen(assistant, false);

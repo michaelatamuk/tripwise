@@ -211,7 +211,8 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     assert "content:\"▸\"" not in comp and "content:\"▾\"" not in comp and "content:\"▸\"" not in ev and "content:\"▾\"" not in ev
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     rail = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
-    assert "rail-assistant-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" not in rail
+    assert "rail-assistant-log" not in rail and "rail-assistant-debug-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" not in rail
+    assert "function tripLogRailHtml" in rail and "tripLogRail" in rail and "rail-mode-log" in rail
     assert "Budget & costs" in rail and "Your choices" in rail and "Total budget" in rail
     assert 'class="rail-break-row${pending ? " is-pending" : ""}"' in rail
     for gone in ("Confirmed so far", "No confirmed costs yet", "This step — not confirmed yet",
@@ -223,10 +224,21 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     status = (root / "static" / "js" / "agent_status.js").read_text(encoding="utf-8")
     api = (root / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
     assert "function recordTaskActivity" in status and "recordTaskActivity(task" in api
+    # Opt-in debug logger: off by default, persisted in settings, adds a detailed log stream.
+    state = (root / "static" / "js" / "state.js").read_text(encoding="utf-8")
+    settings_js = (root / "static" / "js" / "settings_modal.js").read_text(encoding="utf-8")
+    assert "assistantDebugLog:false" in state and "agentDebugLog:[]" in state
+    assert "assistantDebugLog" in settings_js and "setAssistantDebug" in settings_js and "settingsSetAssistantDebug" in settings_js
+    assert "function _logDebugEvent" in status and "_logDebugEvent(iconName,text,evtType,raw)" in status
+    assert "S.agentDebugLog=[]" in (root / "static" / "js" / "navigation.js").read_text(encoding="utf-8")
+    for gone_key in ("rail.activityEmpty", "rail.activityForStep", "rail.assistantActivity"):
+        assert f'"{gone_key}":' not in i18n, gone_key
     assert "Assistant finished this step" in rail and "Assistant finished this step" in status
     for key in ("trip.saved", "trip.saveChanges", "mc.returnRound", "stage.short.plan",
                 "profile.defaultsHint", "group.samplePreviewTitle", "debrief.previewNote",
-                "debrief.title", "settings.dataHelper", "rail.assistantActivity",
+                "debrief.title", "settings.dataHelper", "rail.assistantLog",
+                "rail.logPayload", "rail.logClear", "rail.logEmpty",
+                "settings.assistantLogger", "settings.assistantLoggerHint", "settings.assistantLoggerToggle",
                 "rail.draftProgress", "rail.estimated", "rail.stepDestPicked"):
         if key == "rail.estimated":
             assert i18n.count('"rail.estFlights":') == 3 and i18n.count('"rail.estHotel":') == 3

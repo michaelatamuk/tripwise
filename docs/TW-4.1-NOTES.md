@@ -216,6 +216,17 @@ explicit approval and undo.
   is filtered out, while durable step summaries (destinations, flights,
   hotels, car, attractions, itinerary) survive between planning calls.
 
+- **Opt-in Assistant debug logger:** the compact "Assistant activity" card is
+  removed from the Trip draft rail (it repeated decisions already shown in each
+  step and added no new information). Settings → Privacy & data now has an
+  off-by-default **Assistant logger** toggle (`assistantDebugLog` persisted in
+  local settings). When enabled, a second **Assistant log** tab appears in the
+  right rail and streams the full running SSE event log (time, event type,
+  text, expandable raw payloads) across planning calls and Assistant actions,
+  with a Clear button and no chatter filtering. Turning the toggle off removes
+  the tab and returns the rail to Trip draft. Mobile keeps the existing calm
+  Assistant summary sheet.
+
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.
 - Licensed offline tile packs (adapter/tile storage beyond the manifest).

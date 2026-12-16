@@ -334,13 +334,47 @@ def run_desktop_flow(browser):
     check("budget & costs" in rfl and "total budget" in rfl and "$2,000" in rfl and
           all(x not in rfl for x in ("confirmed", "pick a flight", "unpriced", "press next", "budget math", "per person")),
           "flight step before selection shows only Total budget — no guessed prices or extra explanations", rail_flights)
-    check(page.locator("#tripDraftRail [data-testid=rail-assistant-log]").is_visible(),
-          "right rail keeps an Assistant activity log visible on destination/flight steps")
-    page.evaluate("S.agentEventLog.push({icon:'plane',text:'Picked Vueling Airlines for Flights',time:'12:00',type:'tool'}); render();")
+    check(page.locator("#tripDraftRail [data-testid=rail-assistant-log]").count() == 0 and
+          page.locator("#tripLogTab").count() == 0 and page.locator("#tripLogRail").is_hidden(),
+          "compact Assistant activity card is removed; debug Assistant log tab is hidden by default")
+    page.locator("button.header-btn:has-text('Settings')").click()
+    page.wait_for_timeout(300)
+    page.locator('[data-settings-nav="privacy"]').click()
+    page.wait_for_timeout(200)
+    check(page.locator("#settingsDebug").is_visible() and page.locator("#setAssistantDebug").is_visible() and
+          not page.locator("#setAssistantDebug").is_checked(),
+          "Settings -> Privacy & data has an off-by-default Assistant logger toggle")
+    page.locator("#setAssistantDebug").check()
     page.wait_for_timeout(180)
-    rail_log = page.locator("#tripDraftRail [data-testid=rail-assistant-log]").inner_text()
-    check("Picked Vueling Airlines" in rail_log and "final answer ready" not in rail_log.lower() and "finished thinking" not in rail_log.lower(),
-          "Assistant activity shows meaningful work and filters internal status chatter", rail_log)
+    check(page.evaluate("S.assistantDebugLog===true && JSON.parse(localStorage.getItem('tw_settings_v1')||'{}').assistantDebugLog===true"),
+          "Assistant logger toggle persists in local settings")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    check(page.locator("#tripLogTab").is_visible() and page.locator("#tripDraftTab").is_visible(),
+          "enabling Assistant logger adds a second Assistant log tab in the right rail")
+    page.locator("#tripLogTab").click()
+    page.wait_for_timeout(250)
+    page.evaluate("updateStatus('sparkles','Thinking about your trip…','chat.processing_status',''); updateStatus('search','Searching the web…','chat.tool_call','free_search\\n{\\\"query\\\":\\\"Paris flights\\\"}');")
+    page.wait_for_function("document.querySelector('#tripLogRail').innerText.includes('chat.tool_call')", timeout=5000)
+    log_state = page.evaluate("""() => {
+      const root=document.querySelector('#tripLogRail [data-testid=rail-assistant-debug-log]');
+      return {text:root?root.innerText:'', rows:root?root.querySelectorAll('[data-testid=rail-log-row]').length:0,
+              details:root?root.querySelectorAll('details.rail-log-details').length:0,
+              draftHidden:document.getElementById('tripDraftRail').hidden};
+    }""")
+    check(log_state["rows"] >= 2 and "searching the web" in log_state["text"].lower() and
+          "chat.tool_call" in log_state["text"] and "thinking about your trip" in log_state["text"].lower() and
+          log_state["details"] >= 1 and log_state["draftHidden"],
+          "Assistant log tab shows the detailed running event stream (types and raw payload), without filtering chatter", log_state)
+    shot(page, "desktop_03b_assistant_log")
+    page.locator("#tripDraftTab").click()
+    page.wait_for_timeout(250)
+    check(page.locator("#tripDraftRail").is_visible() and page.locator("#tripLogRail").is_hidden(),
+          "Trip draft tab returns to the normal draft rail")
+    page.evaluate("settingsSetAssistantDebug(false); clearAssistantDebugLog(); S.agentEventLog=[]; S.agentStatus=''; if(typeof renderEvents==='function') renderEvents();")
+    page.wait_for_timeout(200)
+    check(page.locator("#tripLogTab").count() == 0 and page.evaluate("S.assistantDebugLog===false"),
+          "turning Assistant logger off removes the Assistant log tab")
     progress_rail = page.evaluate("""() => {
       const card=document.querySelector('#tripDraftRail [data-testid=rail-trip-progress]');
       const nav=document.getElementById('unifiedNav');

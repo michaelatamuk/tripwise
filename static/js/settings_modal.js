@@ -40,6 +40,7 @@ function _loadSettings(){
     if(d.numHotels)         S.numHotels=d.numHotels;
     if(d.numCarRentals)     S.numCarRentals=d.numCarRentals;
     if(d.numAttractions)    S.numAttractions=d.numAttractions;
+    if(Object.prototype.hasOwnProperty.call(d,'assistantDebugLog')) S.assistantDebugLog=!!d.assistantDebugLog;
   }catch(_){}
 }
 
@@ -53,6 +54,7 @@ function _saveSettings(){
       numHotels:       S.numHotels,
       numCarRentals:   S.numCarRentals,
       numAttractions:  S.numAttractions,
+      assistantDebugLog: !!S.assistantDebugLog,
     }));
   }catch(_){}
 }
@@ -89,8 +91,16 @@ const _SETTINGS_SEARCH_INDEX=[
   {section:'notifications', title:'Phone webhook', keywords:'webhook ntfy phone token url notifications', target:'#setWebhookUrl'},
   {section:'notifications', title:'Send test notification', keywords:'test notification email push webhook', target:'#settingsSendTestBtn'},
   {section:'privacy', title:'Backup & restore', keywords:'backup restore export data privacy download upload json', target:'#settingsBackupBtn'},
-  {section:'privacy', title:'Booking partner tags', keywords:'affiliate partner tags hotel flight car booking', target:'#setAffiliateHotel'}
+  {section:'privacy', title:'Booking partner tags', keywords:'affiliate partner tags hotel flight car booking', target:'#setAffiliateHotel'},
+  {section:'privacy', title:'Assistant logger', keywords:'debug log assistant logger events troubleshooting diagnostics', target:'#setAssistantDebug'}
 ];
+function settingsSetAssistantDebug(on){
+  S.assistantDebugLog=!!on;
+  if(!S.assistantDebugLog && S._railMode==='log'){ S._railMode='draft'; S._railFocusMode='draft'; }
+  _saveSettings();
+  renderSettingsModal();
+  if(typeof render==='function') render();
+}
 function _settingsUI(){
   if(!S._settingsUI) S._settingsUI={section:'planning',query:'',mobileView:'list',open:{},confirm:null};
   if(!_SETTINGS_NAV.some(n=>n.id===S._settingsUI.section)) S._settingsUI.section='planning';
@@ -1125,6 +1135,11 @@ function renderSettingsModal(){
           <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
           <button type="button" class="btn small" id="settingsExportCurrentBtn" onclick="exportCurrentTripJson()">Export current trip</button>
         </div>
+      </div>
+      <div class="sc-card" id="settingsDebug">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.assistantLogger','Assistant logger'))}</h4><span class="sc-chip ${S.assistantDebugLog?'accent':''}">${S.assistantDebugLog?'On':'Off'}</span></div>
+        <div class="sc-helper">${esc(_t('settings.assistantLoggerHint','Adds an Assistant log tab to the right sidebar with the detailed running event log. Off by default — use it for debugging.'))}</div>
+        <label class="sc-switch-row"><input type="checkbox" id="setAssistantDebug" ${S.assistantDebugLog?'checked':''} onchange="settingsSetAssistantDebug(this.checked)"><span>${esc(_t('settings.assistantLoggerToggle','Show detailed Assistant log'))}</span></label>
       </div>
       <div class="sc-card" id="settingsAffiliate">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.affiliate","Booking partner tags"))}</h4><span class="sc-chip ${affiliateConfigured?'accent':''}">${affiliateConfigured?'Tags set':'No partner tags'}</span></div>
