@@ -29,7 +29,7 @@ const _PHRASE_LANG={
   'Mexico':'Spanish','Brazil':'Portuguese','Netherlands':'Dutch','Austria':'German',
   'UAE':'Arabic','Egypt':'Arabic',
 };
-function togglePhrases(){ S._phrasesTouched=true; S.phrasesOpen=!S.phrasesOpen; render(); }
+function togglePhrases(){ const isMobile=typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width: 820px)').matches; const shown=!!S.phrasesOpen && !(isMobile && !S._phrasesTouched); S._phrasesTouched=true; S.phrasesOpen=!shown; render(); }
 function renderLocalPhrasesCard(){
   const ps=window.TripStore?TripStore.getSelections():{destination:S.selectedDest};
   const pr=window.TripStore?TripStore.getResults():{destinations:S.destinations};
