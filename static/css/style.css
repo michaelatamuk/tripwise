@@ -1,15 +1,15 @@
-@import "theme.css?v=321";
-@import "app-shell.css?v=321";
-@import "components.css?v=321";
-@import "events.css?v=321";
-@import "itinerary.css?v=321";
-@import "responsive.css?v=321";
-@import "agent.css?v=321";
-@import "settings.css?v=321";
-@import "help.css?v=321";
-@import "trips.css?v=321";
-@import "workspace.css?v=321";
-@import "group.css?v=321";
+@import "theme.css?v=322";
+@import "app-shell.css?v=322";
+@import "components.css?v=322";
+@import "events.css?v=322";
+@import "itinerary.css?v=322";
+@import "responsive.css?v=322";
+@import "agent.css?v=322";
+@import "settings.css?v=322";
+@import "help.css?v=322";
+@import "trips.css?v=322";
+@import "workspace.css?v=322";
+@import "group.css?v=322";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1028,4 +1028,78 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .entry-panel .pa-hero .pa-idea-text strong{white-space:normal;font-size:12px}
   .summary-nav{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;gap:4px}
   .summary-nav-link{flex:0 0 auto}
+}
+
+
+/* ===== Mobile declutter pass: compact chrome, calmer trip overview, simpler rows ===== */
+@media (max-width:820px){
+  /* Single-row compact header with icon-only navigation */
+  .header{height:56px!important;min-height:56px!important;padding:6px 12px!important;flex-wrap:nowrap!important;gap:8px!important}
+  .brand{gap:8px!important;flex:0 0 auto}
+  .brand-mark{width:36px!important;height:36px!important;border-radius:11px!important}
+  .brand-title{font-size:19px!important}
+  .brand-sub{display:none!important}
+  .header-right{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;width:auto!important;flex:1 1 auto!important;gap:2px!important;margin:0!important;min-width:0}
+  .header-btn{position:relative!important;width:38px!important;min-width:38px!important;height:40px!important;min-height:40px!important;padding:0!important;gap:0!important;font-size:0!important;flex:0 0 38px!important}
+  .header-btn svg,body:has(#app.entry-stage) .header-btn svg{display:block!important;width:19px!important;height:19px!important}
+  .header-btn>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;padding:0!important;margin:0!important}
+  .header-btn[hidden]{display:none!important}
+  body:has(#app.entry-stage) .header-btn{font-size:0!important;padding:0!important;flex:0 0 38px!important;min-height:40px!important}
+
+  /* Entry: start near the top instead of floating in the middle */
+  body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-expanded) .content.entry-shell{padding:14px 16px 22px!important;min-height:0!important}
+  #app.entry-stage,#app.entry-stage.entry-expanded{align-items:flex-start!important;justify-content:flex-start!important;padding:16px 0 0!important;margin:0!important;min-height:0!important;flex:0 1 auto!important}
+  .entry-panel{margin:0 auto!important}
+
+  /* Trip view: hide legacy wizard chrome and redundant masthead identity */
+  body:has(.content.summary-mode) .stepper-bar{display:none!important}
+  .content.summary-mode .main-content{padding-top:2px!important}
+  .content.overview-shell .trip-masthead-band,.content.work-shell .trip-masthead-band{padding:0 0 8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  .trip-masthead{flex-direction:row!important;align-items:center!important;gap:6px!important}
+  .trip-masthead-id{display:none!important}
+  .trip-mode-switch{flex:1 1 auto!important;min-width:0!important}
+  .trip-mode-btn{min-height:40px!important;padding:6px 8px!important;font-size:12.5px!important}
+  .agent-masthead-divider{display:none!important}
+  #agentOpenBtn{width:42px!important;min-width:42px!important;height:40px!important;min-height:40px!important;padding:0!important;justify-content:center!important}
+  #agentOpenBtn .agent-masthead-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+  .summary-nav{display:none!important}
+
+  /* Shorter hero with fewer chips */
+  .summary-hero{min-height:220px!important;border-radius:20px!important}
+  .summary-hero-content{padding:14px!important;gap:8px!important}
+  .summary-hero .hero-title{font-size:28px!important;line-height:1.08!important}
+  .summary-hero .hero-chips{gap:5px!important}
+  .summary-hero .hero-chip{font-size:11px!important;padding:4px 8px!important;gap:4px!important}
+  .summary-hero .hero-chip .ico{width:12px!important;height:12px!important}
+  .summary-hero .hero-chip-countdown,.summary-hero .hero-chip-dim{display:none!important}
+
+  /* Compact budget + trip health */
+  .budget-card{padding:14px 16px!important}
+  .budget-card .donut-wrap,.budget-card .card-note{display:none!important}
+  .budget-card .budget-rows{gap:6px!important}
+  .health-card{padding:14px 16px!important}
+  .health-card .health-sub,.health-card .health-rows,.health-card .health-actions{display:none!important}
+  .health-card .health-top{margin:0!important;gap:12px!important}
+
+  /* Map: tidy day chips (2 rows) and lower map height */
+  .map-card{padding:12px!important}
+  .map-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important;gap:6px!important;overflow:visible!important;flex-wrap:wrap!important}
+  .map-day-chip{width:100%!important;justify-content:center!important;min-height:36px!important;padding:6px 6px!important;font-size:12px!important}
+  #tripMap{height:230px!important}
+
+  /* Itinerary rows: only show non-obvious controls; give the title room */
+  .itinerary-item{grid-template-columns:40px minmax(0,1fr)!important;gap:8px!important;padding:10px 0!important}
+  .itin-head{align-items:flex-start!important;gap:6px!important;flex-wrap:nowrap!important}
+  .itin-activity{font-size:14px!important;line-height:1.35!important;flex:1 1 auto!important;min-width:0!important}
+  .itin-actions{margin-left:0!important;flex:0 0 auto!important}
+  .itin-actions .lock-btn:not(.locked){display:none!important}
+  .itin-actions .lock-btn{min-width:28px!important;min-height:28px!important;padding:3px!important}
+  .itin-actions .itin-edit-btn{border-color:transparent!important;background:transparent!important;opacity:.5}
+  .itin-loc,.itin-notes{font-size:11.5px!important}
+
+  /* Compact floating action pills instead of a full-width green banner */
+  .trip-actions:not(.expanded){position:fixed!important;left:auto!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;display:flex!important;gap:8px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .trip-actions:not(.expanded) .action-divider{display:none!important}
+  .trip-actions:not(.expanded) .trip-btn{min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.15)!important;background:rgba(16,19,26,.88)!important;color:#EDE8DF!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9)!important}
+  .trip-actions:not(.expanded) #saveTripBtn.success{background:rgba(42,157,143,.22)!important;color:#C5F1E8!important;border-color:rgba(42,157,143,.45)!important;font-weight:650!important}
 }

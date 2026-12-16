@@ -260,7 +260,7 @@ def build_clean_sample_state(trip_id: str | None = None) -> dict[str, Any]:
     # 1) Stay comfortably within budget: Casa Fuster at $340/night (total $1,360).
     hotel = state["selections"]["hotel"]
     hotel.update({
-        "name": "Casa Fuster Hotel", "neighborhood": "Passeig de Gr?cia",
+        "name": "Casa Fuster Hotel", "neighborhood": "Passeig de Gràcia",
         "roomType": "Classic Room", "pricePerNight": 340, "nights": 4, "total": 1360,
         "currency": "USD", "lat": 41.3914, "lng": 2.1647, "rating": 4,
         "amenities": ["Rooftop Pool", "Wi-Fi"],
@@ -270,18 +270,18 @@ def build_clean_sample_state(trip_id: str | None = None) -> dict[str, Any]:
     for it in days[0]["items"]:
         if it["id"] == "d1-checkin":
             it.update({"activity": "Check in Casa Fuster Hotel",
-                       "location": "Casa Fuster Hotel, Passeig de Gr?cia",
+                       "location": "Casa Fuster Hotel, Passeig de Gràcia",
                        "lat": 41.3914, "lng": 2.1647,
                        "notes": "Classic Room; request a high floor for city views."})
-    # 2) Rain-safe Day 2: Casa Batll? indoor timed visit, relaxed lunch, no long beach walk.
+    # 2) Rain-safe Day 2: Casa Batlló indoor timed visit, relaxed lunch, no long beach walk.
     day2 = days[1]["items"]
     for it in day2:
         if it["id"] == "d2-park":
             it.update({
-                "activity": "Casa Batll? visit", "location": "Casa Batll?, Passeig de Gr?cia",
+                "activity": "Casa Batlló visit", "location": "Casa Batlló, Passeig de Gràcia",
                 "lat": 41.3917, "lng": 2.1649, "cost": 35,
                 "tags": ["indoor", "kid-friendly", "paid"], "walkingKm": 0.6,
-                "notes": "Indoor Gaud? house with timed entry 11:15; rain-safe.",
+                "notes": "Indoor Gaudí house with timed entry 11:15; rain-safe.",
                 "time": "11:15", "endTime": "12:30", "durationMin": 75,
             })
         elif it["id"] == "d2-lunch":
