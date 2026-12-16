@@ -12,7 +12,7 @@ Go to **Work on trip → On the day → Today & alerts**. Pick a day to see what
 
 ## 3. Take it offline
 
-Go to **Work on trip → On the day → Offline & calendar → Download Offline Pack**. Save the HTML file on your phone or laptop. It contains your itinerary, confirmations, budget, spend log, phrases, checklist, notes and a schematic route. Maps, weather, photos, live prices and rate refreshes still need a connection. The Offline Pack is generated in English for now.
+Go to **Work on trip → On the day → Offline & calendar → Download Offline Pack**. Save the HTML file on your phone or laptop. It contains your itinerary, confirmations, budget, spend log, phrases, checklist, notes and a schematic route. Maps, weather, photos, live prices and rate refreshes still need a connection. The Offline Pack is generated in English for now. It also includes a **Trip wallet** with the trip brief, confirmed references/addresses, an emergency reminder and a privacy note (capped at 5 MB). In **Work on trip → On the day → Offline & calendar → Offline queue**, day notes, expense drafts and alert dismissals captured while offline are stored only on this device and replay idempotently when you are back online; external actions are never queued.
 
 ## 4. Find the right tool
 
@@ -23,7 +23,7 @@ Once a trip exists, the trip bar switches between **View trip** (map, itinerary,
 - **On the day:** Today & alerts, Spending, Offline & calendar
 - **Understand your trip:** Facts & what-ifs
 
-**Change trip** previews every edit, includes **Optimize plan**, and offers alternatives when something is locked. **Compare ways to plan** runs Quick and Deep live for this trip without changing it. **Offline & calendar** holds Download Offline Pack, Add to Calendar (.ics) and Calendar sync; **Spending** tracks real spending. Memory, Debrief and Feedback live in **Settings → Privacy & data**.
+**Change trip** previews every edit, includes **Optimize plan**, and offers alternatives when something is locked. **Compare ways to plan** runs Quick and Deep live for this trip without changing it. **Offline & calendar** holds Download Offline Pack, Add to Calendar (.ics) and Calendar sync; **Spending** tracks real spending. Memory, Debrief and Feedback live in **Settings → Privacy & data**. When the agent is enabled, the **Agent** button in the trip bar opens the Agent sheet with **Brief**, verified **Proposals** (explicit Apply/Dismiss/Undo), **Missions** (last/next check, Pause/Resume, rate-limited Check now), **Today briefing** and a **Shadow watches** badge. Proposals never auto-apply, and external actions are never queued.
 
 ## 5. Your data & privacy
 
