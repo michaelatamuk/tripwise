@@ -471,6 +471,12 @@ def offline_pack(trip_id: str):
     })
 
 
+@router.post("/trips/{trip_id}/offline-queue/replay")
+def replay_offline_queue(trip_id: str, body: dict[str, Any] = Body(default_factory=dict)):
+    from services.agent import offline_queue
+    return offline_queue.replay_offline_queue(trip_id, (body or {}).get("items"))
+
+
 @router.get("/trips/{trip_id}/calendar.ics")
 def calendar_ics(trip_id: str):
     from fastapi.responses import Response
