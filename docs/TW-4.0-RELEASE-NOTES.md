@@ -1,6 +1,6 @@
 # TripWise 4.0 — implementation notes (safe agentic companion)
 
-This file describes what is implemented in the repository for TW 4.0 and what is intentionally not included yet. It is written to be honest about scope and operator defaults.
+This file describes what is implemented in the repository for TW 4.0 and what is intentionally not included yet. It is written to be honest about scope and operator defaults. Threat model, access model and residual risks are documented in [`docs/TW-4.0-SECURITY.md`](TW-4.0-SECURITY.md).
 
 ## What ships
 

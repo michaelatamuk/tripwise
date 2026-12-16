@@ -19,6 +19,12 @@ def test_tw40_release_notes_exist_and_readmes_link_them():
         assert "docs/TW-4.0-RELEASE-NOTES.md" in text, f"{rel} should link TW 4.0 release notes"
     plan = (ROOT / "docs" / "TW-4.0-PLAN.md").read_text(encoding="utf-8")
     assert "TW-4.0-RELEASE-NOTES.md" in plan and "Implementation status" in plan
+    assert "TW-4.0-SECURITY.md" in notes
+    security = (ROOT / "docs" / "TW-4.0-SECURITY.md").read_text(encoding="utf-8")
+    low = security.lower()
+    for marker in ("trust boundaries", "residual risks", "tw_csrf", "previewhash",
+                   "read-only", "default-deny", "memory_proposal", "redact"):
+        assert marker in low, f"security doc missing {marker}"
 
 
 def test_tw40_agent_eval_and_guardrail_are_release_gates():
