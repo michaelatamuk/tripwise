@@ -1,15 +1,15 @@
-@import "theme.css?v=289";
-@import "app-shell.css?v=289";
-@import "components.css?v=289";
-@import "events.css?v=289";
-@import "itinerary.css?v=289";
-@import "responsive.css?v=289";
-@import "agent.css?v=289";
-@import "settings.css?v=289";
-@import "help.css?v=289";
-@import "trips.css?v=289";
-@import "workspace.css?v=289";
-@import "group.css?v=289";
+@import "theme.css?v=290";
+@import "app-shell.css?v=290";
+@import "components.css?v=290";
+@import "events.css?v=290";
+@import "itinerary.css?v=290";
+@import "responsive.css?v=290";
+@import "agent.css?v=290";
+@import "settings.css?v=290";
+@import "help.css?v=290";
+@import "trips.css?v=290";
+@import "workspace.css?v=290";
+@import "group.css?v=290";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -714,3 +714,14 @@ body:has(.pa-questions) .entry-panel .entry-lead{display:none}
   .pa-q-continue{width:100%}
   .pa-q-skip{text-align:center}
 }
+
+/* Planning state: aligned linear progress, no competing links, non-clickable status look */
+body:has(.pa-hero.is-busy) .entry-alts,body:has(.pa-steps) .entry-alts{display:none}
+.entry-panel .pa-hero .pa-steps{width:100%;max-width:640px;margin:0 auto;padding:2px 2px;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px 12px;text-align:left;font-size:12px}
+.entry-panel .pa-hero .pa-steps-label{font-size:12px;font-weight:600;color:#B7B1A7;margin-inline-end:2px}
+.entry-panel .pa-hero .pa-steps .pa-step{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;border-radius:0;background:none;font:500 12px var(--body);color:#7F7A73;white-space:nowrap}
+.entry-panel .pa-hero .pa-steps .pa-step + .pa-step::before{content:"→";color:#4F545D;margin-inline-end:3px;font-weight:400}
+.entry-panel .pa-hero .pa-steps .pa-step.is-active{color:#F3D389;font-weight:650}
+.entry-panel .pa-hero .pa-steps .pa-step.is-done{color:#9FE6DD}
+html[dir="rtl"] .entry-panel .pa-hero .pa-steps .pa-step + .pa-step::before{content:"←"}
+@media (max-width:700px){.entry-panel .pa-hero .pa-steps{font-size:11px;max-width:none}}
