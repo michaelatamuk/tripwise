@@ -203,6 +203,7 @@ function renderTripActions(){
         <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="debriefOpenBtn" onclick="openDebriefModal()">${icon("star")} ${esc(typeof i18nT==="function"?i18nT("trip.debriefAction","Trip debrief"):"Trip debrief")}</button>
         <button type="button" role="menuitem" id="copyItinBtn" class="trip-btn action-extra action-more" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(typeof i18nT==="function"?i18nT("trip.copyItinerary","Copy itinerary"):"Copy itinerary")}</button>
         <button type="button" role="menuitem" id="offlinePackBtn" class="trip-btn action-extra action-more" onclick="downloadOfflinePack()">${icon("save")} ${esc(_ta("tools.offlinePack","Download offline pack"))}</button>
+        <button type="button" role="menuitem" id="regionManifestBtn" class="trip-btn action-extra action-more" onclick="downloadRegionManifest()">${icon("map")} ${esc(_ta("tools.regionManifest","Region map manifest (JSON)"))}</button>
         <button type="button" role="menuitem" id="icsBtn" class="trip-btn action-extra action-more" onclick="downloadTripIcs()">${icon("calendar")} ${esc(_ta("tools.addCalendar","Add to calendar (.ics)"))}</button>
         <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
       </div>

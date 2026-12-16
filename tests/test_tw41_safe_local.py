@@ -278,7 +278,15 @@ def test_tw41_ui_hooks_and_i18n_present():
     assert "refreshLiveFlightStatus" in live and "/flight-status/refresh" in live
     settings = (root / "static" / "js" / "settings_modal.js").read_text(encoding="utf-8")
     assert "settingsProposeGroupChoice" in settings and "/group/negotiation" in settings
+    tools = (root / "static" / "js" / "trip_tools.js").read_text(encoding="utf-8")
+    assert "loadDebriefSummary" in tools and "/debrief" in tools and "/debrief/memory" in tools
+    assert "downloadRegionManifest" in tools and "/offline-map-pack" in tools
+    weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
+    assert "regionManifestBtn" in weather and "downloadRegionManifest()" in weather
+    index = (root / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="debriefSummary"' in index and 'data-testid="debrief-summary"' in index
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("today.refreshLiveStatus", "today.liveStatusUnavailable",
-                "group.negotiationTitle", "group.negotiationHelp", "group.negotiationProposed"):
+                "group.negotiationTitle", "group.negotiationHelp", "group.negotiationProposed",
+                "debrief.propose", "debrief.proposedNote", "tools.regionManifest"):
         assert i18n.count(f'"{key}":') == 3, key

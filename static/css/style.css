@@ -1,15 +1,15 @@
 @import "theme.css?v=90";
-@import "app-shell.css?v=216";
-@import "components.css?v=216";
+@import "app-shell.css?v=217";
+@import "components.css?v=217";
 @import "events.css?v=90";
 @import "itinerary.css?v=90";
-@import "responsive.css?v=216";
-@import "agent.css?v=216";
-@import "settings.css?v=216";
-@import "help.css?v=216";
-@import "trips.css?v=216";
-@import "workspace.css?v=216";
-@import "group.css?v=216";
+@import "responsive.css?v=217";
+@import "agent.css?v=217";
+@import "settings.css?v=217";
+@import "help.css?v=217";
+@import "trips.css?v=217";
+@import "workspace.css?v=217";
+@import "group.css?v=217";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -188,4 +188,7 @@ body{background:radial-gradient(1100px 620px at 12% -8%,rgba(231,111,81,.115),tr
   .map-card{padding:14px}
   .content.planning-shell .side-col .events-pane .events-mode-text,.content.planning-shell .side-col .events-pane .events-sub-dot{display:none}
   .content.planning-shell .side-col .events-pane .events-subtitle{max-width:150px}
+  .debrief-suggestion{flex-wrap:wrap}
+  .debrief-suggestion .btn{min-height:40px}
 }
+.debrief-suggestion .btn{flex:none}

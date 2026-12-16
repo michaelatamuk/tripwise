@@ -104,6 +104,23 @@
     } catch (e) { showToast(e.message || 'Could not export calendar', 'error'); }
   }
 
+  async function downloadRegionManifest() {
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const lang = (typeof getLocale === 'function' ? getLocale() : 'en');
+      const res = await fetch(`/api/trips/${tripId}/offline-map-pack?language=${encodeURIComponent(lang)}`);
+      if (!res.ok) throw new Error('Could not load region map manifest');
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data.manifest || data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `tripwise-${tripId}-region-manifest.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(typeof i18nT === 'function' ? i18nT('debrief.manifestDownloaded', 'Region map manifest downloaded') : 'Region map manifest downloaded');
+    } catch (e) { showToast(e.message || 'Could not download region manifest', 'error'); }
+  }
+
   // Calendar sync: read-only feed link + local .ics matching
   function _calUI() {
     if (!S._calUI) S._calUI = { text: '', matches: [], result: '', error: '', busy: false, feedUrl: '', feedMsg: '', connections: [], connMessage: '', connName: '', connUrl: '', connAuto: true };
@@ -542,11 +559,56 @@
     u.busy = false;
   }
 
-  // ── Post-trip debrief: opt-in memory, only saved on explicit confirm ──
+  // ── Post-trip debrief: deterministic summary + approval-only memory proposals ──
+  function _debriefT(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
+
+  async function loadDebriefSummary() {
+    const el = document.getElementById('debriefSummary');
+    if (!el) return;
+    const T = _debriefT;
+    el.innerHTML = `<div class="muted" style="font-size:12.5px">${_esc(T('debrief.loading', 'Loading your trip debrief…'))}</div>`;
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      const res = await window.TripLibrary.api(`/trips/${tripId}/debrief`);
+      const d = (res && res.debrief) || {};
+      const highlights = (d.highlights || []).map(h => `<li>${_esc(h)}</li>`).join('');
+      const suggestions = (d.suggestions || []).map(s => `<div class="debrief-suggestion" data-debrief-key="${_esc(s.key)}" style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--border);padding:7px 0">
+        <div style="min-width:0"><strong style="font-size:13px">${_esc(s.value)}</strong><div class="muted" style="font-size:12px;line-height:1.45">${_esc(s.reason || '')}</div></div>
+        <button type="button" class="btn small" data-debrief-propose="${_esc(s.key)}" onclick="proposeDebriefMemory('${_esc(s.key)}', this)">${_esc(T('debrief.propose', 'Propose to remember'))}</button>
+      </div>`).join('');
+      const statusLine = d.isPast ? T('debrief.past', 'Trip finished') : T('debrief.preview', 'Upcoming trip preview');
+      el.innerHTML = `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.025)">
+        <div class="muted" style="font-size:12px;margin-bottom:4px">${_esc(statusLine)} · ${_esc(String(d.daysCount || 0))} ${_esc(T('debrief.days', 'days'))} · ${_esc(String(d.itemsCount || 0))} ${_esc(T('debrief.items', 'items'))}</div>
+        <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T('debrief.spend', 'Planned {planned} · logged {actual}').replace('{planned}', '$' + Number((d.spend && d.spend.plannedAllIn) || 0).toFixed(0)).replace('{actual}', '$' + Number((d.spend && d.spend.actual) || 0).toFixed(0)))}</div>
+        ${highlights ? `<ul style="margin:5px 0 7px;padding-left:18px;font-size:12.5px;line-height:1.5">${highlights}</ul>` : ''}
+        <div class="muted" style="font-size:12px;line-height:1.4;margin-bottom:4px">${_esc(T('debrief.note', 'Suggestions become pending memory proposals; nothing changes until you approve them in Assistant.'))}</div>
+        <div data-testid="debrief-suggestions">${suggestions || `<div class="muted" style="font-size:12.5px">${_esc(T('debrief.noSuggestions', 'No new suggestions right now.'))}</div>`}</div>
+        <div id="debriefSummaryMsg" class="muted" style="font-size:12px;margin-top:4px" role="status"></div>
+      </div>`;
+    } catch (e) {
+      el.innerHTML = `<div class="muted" style="font-size:12.5px">${_esc(T('debrief.unavailable', 'Debrief is unavailable right now — save the trip first or try again.'))}</div>`;
+    }
+  }
+
+  async function proposeDebriefMemory(key, btn) {
+    const msg = document.getElementById('debriefSummaryMsg');
+    try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
+      await window.TripLibrary.api(`/trips/${tripId}/debrief/memory`, {
+        method: 'POST', body: JSON.stringify({ key }),
+      });
+      if (btn) { btn.disabled = true; btn.textContent = _debriefT('debrief.proposed', 'Proposal created'); }
+      const text = _debriefT('debrief.proposedNote', 'Proposal created — approve or dismiss it in Assistant → Proposals.');
+      if (msg) msg.textContent = text;
+      showToast(text);
+    } catch (e) { showToast(e.message || 'Could not create memory proposal', 'error'); }
+  }
+
   function openDebriefModal() {
     const ta = document.getElementById('debriefText');
     if (ta) ta.value = '';
     openModal('debriefModal');
+    loadDebriefSummary();
     setTimeout(() => { const el = document.getElementById('debriefText'); if (el) el.focus(); }, 80);
   }
   function closeDebriefModal() { closeModal('debriefModal'); }
@@ -696,6 +758,8 @@
   window.renderSpendInlineBody = renderSpendInlineBody;
   window.loadSpendData = loadSpendData;
   window.downloadOfflinePack = downloadOfflinePack;
+  window.downloadRegionManifest = downloadRegionManifest;
+  window.proposeDebriefMemory = proposeDebriefMemory;
   window.downloadTripIcs = downloadTripIcs;
   window.openCalendarSync = openCalendarSync;
   window.addCalendarConnection = addCalendarConnection;
@@ -719,6 +783,7 @@
   window.closeMemoryModal = closeMemoryModal;
   window.loadMemories = loadMemories;
   window.openDebriefModal = openDebriefModal;
+  window.loadDebriefSummary = loadDebriefSummary;
   window.closeDebriefModal = closeDebriefModal;
   window.saveDebriefMemory = saveDebriefMemory;
   window.toggleMemory = toggleMemory;

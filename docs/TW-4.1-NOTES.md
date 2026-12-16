@@ -51,6 +51,11 @@ explicit approval and undo.
   `memory_proposal` via the normal proposal service; it is written to Travel
   Memory only after explicit approval and undo removes it.
 - Capability `post_trip_debrief` is `enabled` (`local`) when the agent is on.
+- View trip → More → **Trip debrief** now opens the deterministic summary with
+  highlights and suggestion cards; each suggestion has a quiet `Propose to
+  remember` button that creates a pending proposal (approval in Assistant →
+  Proposals; nothing is written directly). The existing free-text opt-in memory
+  note stays available below.
 
 ### Region offline map pack manifest
 - `services/map_pack_service.py` builds `tripwise-region-manifest-v1`:
@@ -58,7 +63,8 @@ explicit approval and undo.
   coordinates), map provider/license status, honest note that tiles are not
   bundled without a licensed provider.
 - `GET /api/trips/{trip_id}/offline-map-pack?language=...` returns the manifest.
-- The self-contained Offline Pack HTML embeds the same manifest as
+- View trip → More → **Region map manifest (JSON)** downloads the manifest; the
+  self-contained Offline Pack HTML also embeds the same manifest as
   `<script id="tripwise-region-manifest" type="application/json">`; no external
   tiles or requests are added.
 - Optional operator metadata env: `TRIPWISE_MAP_TILE_PROVIDER` and
