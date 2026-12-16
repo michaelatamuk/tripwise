@@ -1,15 +1,15 @@
-@import "theme.css?v=284";
-@import "app-shell.css?v=284";
-@import "components.css?v=284";
-@import "events.css?v=284";
-@import "itinerary.css?v=284";
-@import "responsive.css?v=284";
-@import "agent.css?v=284";
-@import "settings.css?v=284";
-@import "help.css?v=284";
-@import "trips.css?v=284";
-@import "workspace.css?v=284";
-@import "group.css?v=284";
+@import "theme.css?v=285";
+@import "app-shell.css?v=285";
+@import "components.css?v=285";
+@import "events.css?v=285";
+@import "itinerary.css?v=285";
+@import "responsive.css?v=285";
+@import "agent.css?v=285";
+@import "settings.css?v=285";
+@import "help.css?v=285";
+@import "trips.css?v=285";
+@import "workspace.css?v=285";
+@import "group.css?v=285";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -675,3 +675,18 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
 .brand-mark svg{width:24px!important;height:24px!important}
 .entry-panel .entry-ribbon{display:none}
 .entry-panel{gap:20px}
+
+/* Quick-question choices as visible segmented options (no dropdown for 2-3 answers) */
+.pa-hero .pa-questions{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.025);text-align:left}
+.pa-hero .pa-q-title{font-size:13.5px;font-weight:650;color:#F4F0E8}
+.pa-hero .pa-q{display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--fg-dim)}
+.pa-hero .pa-q-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pa-hero .pa-q-opt{appearance:none;min-height:44px;padding:8px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.025);color:var(--fg-dim);font:600 12.5px var(--body);cursor:pointer;text-align:center;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.pa-hero .pa-q-opt:hover{border-color:rgba(42,157,143,.42);color:var(--fg);background:rgba(42,157,143,.06)}
+.pa-hero .pa-q-opt.is-active{border-color:rgba(42,157,143,.68);background:rgba(42,157,143,.13);color:#F4F0E8;box-shadow:inset 0 0 0 1px rgba(42,157,143,.25)}
+.pa-hero .pa-q-opt:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+.pa-hero .pa-questions .pa-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.pa-hero .pa-teal-btn{border-color:rgba(42,157,143,.5);background:rgba(42,157,143,.14);color:#C9F2EC;font-weight:700}
+.pa-hero .pa-teal-btn:hover{background:rgba(42,157,143,.24);border-color:rgba(42,157,143,.75);color:#fff}
+.pa-hero .pa-questions .input{width:100%;min-height:42px;background:rgba(8,10,14,.45);border:1px solid rgba(255,255,255,.12);border-radius:11px;color:var(--fg);padding:8px 12px;font-size:14px}
+@media (max-width:700px){.pa-hero .pa-q-options{grid-template-columns:1fr}.pa-hero .pa-questions .pa-actions .btn{flex:1}}

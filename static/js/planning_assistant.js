@@ -436,7 +436,8 @@
       <div class="pa-q-title">${_esc(T("pa.questionsTitle", "A few quick questions (up to 3)"))}</div>
       ${u.questions.map((q) => {
         if (q.type === "select") {
-          return `<label class="pa-q"><span>${_esc(q.label)}</span><select id="paQ_${esc(q.id)}" class="select">${q.options.map(([v, label]) => `<option value="${_esc(v)}"${v === q.value ? " selected" : ""}>${_esc(label)}</option>`).join("")}</select></label>`;
+          const cur = q.value || ((q.options[0] && q.options[0][0]) || "");
+          return `<div class="pa-q"><span>${_esc(q.label)}</span><div class="pa-q-options" role="radiogroup" aria-label="${_esc(q.label)}" data-pa-q="${_esc(q.id)}">${q.options.map(([v, label]) => `<button type="button" class="pa-q-opt${v === cur ? " is-active" : ""}" role="radio" aria-checked="${v === cur}" data-value="${_esc(v)}">${_esc(label)}</button>`).join("")}</div><input type="hidden" id="paQ_${esc(q.id)}" value="${_esc(cur)}"></div>`;
         }
         return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
       }).join("")}
@@ -529,6 +530,19 @@
     if (continueBtn) continueBtn.addEventListener("click", () => _applyAnswers(false));
     const skipBtn = root.querySelector("#paSkipQuestionsBtn");
     if (skipBtn) skipBtn.addEventListener("click", () => _applyAnswers(true));
+    root.querySelectorAll(".pa-q-options").forEach((group) => {
+      group.querySelectorAll(".pa-q-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          group.querySelectorAll(".pa-q-opt").forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-checked", on ? "true" : "false");
+          });
+          const hidden = document.getElementById("paQ_" + group.getAttribute("data-pa-q"));
+          if (hidden) hidden.value = btn.getAttribute("data-value") || "";
+        });
+      });
+    });
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
     const acceptBtn = root.querySelector("#paAcceptBtn");
