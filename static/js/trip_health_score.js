@@ -103,6 +103,33 @@ function renderSummaryHealthAlerts(){
     ${more}
   </section>`;
 }
+function renderSummaryGlance(){
+  const tx=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const b=(typeof computeBudget==="function")?computeBudget():null;
+  const m=_healthReviewModel();
+  let healthText="", healthCls="ok";
+  if(m){
+    const blockers=(m.findings||[]).filter(f=>f.severity==="blocker").length;
+    const warnings=(m.findings||[]).filter(f=>f.severity==="warning").length;
+    if(blockers){ healthText=tx("health.state.blockers","Blockers: {n}").replace("{n}",String(blockers)); healthCls="danger"; }
+    else if(warnings){ healthText=tx("health.state.warnings","Warnings: {n}").replace("{n}",String(warnings)); healthCls="warn"; }
+    else healthText=tx("health.state.clear","Clear");
+    healthText += " \u00b7 " + m.score + "/100";
+  } else if(typeof _computeHealthScore==="function"){
+    healthText = tx("health.state.clear","Clear") + " \u00b7 " + _computeHealthScore().total + "/100";
+  }
+  let budgetText="";
+  if(b && b.budget){
+    const ofTxt=tx("of","of");
+    const rem = b.remaining>=0 ? `${fmtMoney(b.remaining)} ${tx("ctx.left","left")}` : `${fmtMoney(b.over)} ${tx("rail.overBudget","over budget")}`;
+    budgetText = `${fmtMoney(b.total)} ${ofTxt} ${fmtMoney(b.budget)} \u00b7 ${rem}`;
+  }
+  if(!healthText && !budgetText) return "";
+  return `<div class="summary-glance" data-testid="summary-glance">
+    <button type="button" class="glance-item glance-health is-${healthCls}" onclick="openSummaryCheck()">${icon("heart")} <span>${esc(healthText)}</span></button>
+    ${budgetText?`<a class="glance-item glance-budget" href="#sm-budget">${icon("wallet")} <span>${esc(budgetText)}</span></a>`:""}
+  </div>`;
+}
 function openSummaryCheck(){
   if (typeof setEditTool === "function") setEditTool("check", { focus: true });
 }
@@ -153,7 +180,8 @@ function renderTripHealthScore(){
     ? T("summary.healthSource", "Same score as Work on trip → Check trip (deterministic checks).")
     : T("summary.healthDraft", "Draft estimate — save the trip to run Check trip.");
   const btn = m ? `<button type="button" class="btn small" id="healthOpenCheckBtn" onclick="openSummaryCheck()">${esc(T("summary.openCheck", "Review in Check trip"))}</button>` : "";
-  return `<section class="card health-card" aria-labelledby="healthTitle">
+  const healthClean = !!(m && !(m.findings||[]).some(f => f.severity === "blocker" || f.severity === "warning"));
+  return `<section class="card health-card" data-health-clean="${healthClean ? "true" : "false"}" aria-labelledby="healthTitle">
     <h3 class="section-title" id="healthTitle">${icon("heart")} ${esc(t("summary.tripHealth", "Trip health"))}</h3>
     <div class="health-top">
       <div class="health-ring" style="background:conic-gradient(${color} ${total * 3.6}deg,var(--border) 0deg)">
@@ -184,6 +212,8 @@ function _syncSummaryHealth(){
   }
   const host = document.getElementById("summaryHealthAlerts");
   if (host) host.innerHTML = renderSummaryHealthAlerts();
+  const glance = document.getElementById("summaryGlance");
+  if (glance && typeof renderSummaryGlance === "function") glance.innerHTML = renderSummaryGlance();
 }
 
 async function _refreshTripHealth(force){
@@ -220,4 +250,5 @@ function _invalidateTripHealth(){ if (S) { S._tripReview = null; S._tripReviewKe
 window._refreshTripHealth = _refreshTripHealth;
 window._invalidateTripHealth = _invalidateTripHealth;
 window.renderSummaryHealthAlerts = renderSummaryHealthAlerts;
+window.renderSummaryGlance = renderSummaryGlance;
 window._syncSummaryHealth = _syncSummaryHealth;

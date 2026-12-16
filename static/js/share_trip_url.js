@@ -91,6 +91,7 @@ function _afterTripRestore(){
     if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
   }
   S.destImages=S.destImages||{}; S.destHeroImage=null;
+  if((S.mapDayFilter==='all'||!S.mapDayFilter) && typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width: 820px)').matches) S.mapDayFilter='1';
   S.hotelImages=S.hotelImages||{}; S.carImages=S.carImages||{}; S.flightImages=S.flightImages||{}; S.attractionImages=S.attractionImages||{};
   S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
   S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";

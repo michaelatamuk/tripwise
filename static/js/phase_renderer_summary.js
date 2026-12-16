@@ -1,7 +1,11 @@
 /* ── phase renderer overview / manage trip — Trip Command Center ───────────────────── */
 function _expandCard(key,summaryHtml,detailHtml){
+  const mobile = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
   return `${summaryHtml}
-    <div class="expand-body open">${detailHtml}</div>`;
+    <details class="booking-details"${mobile ? "" : " open"}>
+      <summary class="booking-details-toggle"><span>Details</span>${icon("chevron")}</summary>
+      <div class="expand-body open">${detailHtml}</div>
+    </details>`;
 }
 /* In-place summary patches: async photo/weather/currency updates must not rebuild the whole page (no flicker). */
 function _patchSummaryHero(img, destName){
@@ -345,7 +349,7 @@ function renderSummary(){
         </div>
       </div>
       ${!isTL?dayLegend:''}
-      ${isTL?renderItineraryTimeline(true):renderItineraryDaysList({clickable:true})}
+      ${isTL?renderItineraryTimeline(true):renderItineraryDaysList({clickable:true,collapsible:(typeof window!=="undefined" && window.matchMedia && window.matchMedia("(max-width: 820px)").matches)})}
     </section>`;})():"";
 
   const view = S._summaryView === "manage" ? "manage" : "overview";
@@ -380,6 +384,7 @@ function renderSummary(){
       <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} ${esc(t("summary.bookings","Bookings"))}</a>
     </nav>
     <div id="summaryHealthAlerts" data-testid="summary-health-alerts-host">${typeof renderSummaryHealthAlerts==="function"?renderSummaryHealthAlerts():""}</div>
+    <div id="summaryGlance" data-testid="summary-glance-host">${typeof renderSummaryGlance==="function"?renderSummaryGlance():""}</div>
     <div class="summary-grid">
       <div class="summary-main">
         ${renderMapCard()}

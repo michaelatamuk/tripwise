@@ -1,7 +1,7 @@
 /* ── navigation ───────────────────────────────────────────────────── */
 function setPhase(p){
   if (typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
-  if(p===9){ S.editingFromSummary=false; S._summaryView='overview'; S._summaryToolsOpen=false; }
+  if(p===9){ S.editingFromSummary=false; S._summaryView='overview'; S._summaryToolsOpen=false; if((S.mapDayFilter==='all'||!S.mapDayFilter) && typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width: 820px)').matches) S.mapDayFilter='1'; }
   else if(S.phase===9 && S.itinerary) S.editingFromSummary=true;
   S.phase=p;
   S.maxPhase=Math.max(S.maxPhase||0,p);

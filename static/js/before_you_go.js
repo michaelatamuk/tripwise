@@ -46,8 +46,10 @@
     setTimeout(() => {
       if (typeof loadDestinationOfficialInfo === "function") loadDestinationOfficialInfo(place || title);
     }, 0);
-    return `<div class="card info-card before-you-go" data-testid="before-you-go">
-      <div class="info-card-head"><span class="info-card-title">${icon("info")} ${_esc(T.title)}${place ? ` — ${_esc(place)}` : ""}</span></div>
+    const mobile = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+    return `<details class="card info-card before-you-go" data-testid="before-you-go"${mobile ? "" : " open"}>
+      <summary class="info-card-head byg-summary"><span class="info-card-title">${icon("info")} ${_esc(T.title)}${place ? ` — ${_esc(place)}` : ""}</span><span class="byg-chevron" aria-hidden="true">${icon("chevron")}</span></summary>
+      <div class="byg-body">
       <div class="muted byg-intro">${_esc(T.intro)}</div>
       <div class="byg-cols">
         <ul class="byg-list">
@@ -58,7 +60,8 @@
         </ul>
         <div id="bygCountryInfo" data-testid="byg-country-info" class="byg-country-info"><div class="muted" style="font-size:12px">${_esc(T.loading)}</div></div>
       </div>
-    </div>`;
+      </div>
+    </details>`;
   }
   async function loadDestinationOfficialInfo(destination) {
     const el = document.getElementById("bygCountryInfo");

@@ -1,15 +1,15 @@
-@import "theme.css?v=323";
-@import "app-shell.css?v=323";
-@import "components.css?v=323";
-@import "events.css?v=323";
-@import "itinerary.css?v=323";
-@import "responsive.css?v=323";
-@import "agent.css?v=323";
-@import "settings.css?v=323";
-@import "help.css?v=323";
-@import "trips.css?v=323";
-@import "workspace.css?v=323";
-@import "group.css?v=323";
+@import "theme.css?v=324";
+@import "app-shell.css?v=324";
+@import "components.css?v=324";
+@import "events.css?v=324";
+@import "itinerary.css?v=324";
+@import "responsive.css?v=324";
+@import "agent.css?v=324";
+@import "settings.css?v=324";
+@import "help.css?v=324";
+@import "trips.css?v=324";
+@import "workspace.css?v=324";
+@import "group.css?v=324";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1104,4 +1104,74 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .trip-actions:not(.expanded) .action-divider{display:none!important}
   .trip-actions:not(.expanded) .trip-btn{min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.15)!important;background:rgba(16,19,26,.88)!important;color:#EDE8DF!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9)!important}
   .trip-actions:not(.expanded) #saveTripBtn.success{background:rgba(42,157,143,.22)!important;color:#C5F1E8!important;border-color:rgba(42,157,143,.45)!important;font-weight:650!important}
+}
+
+
+/* ===== Critique pass: mobile glance row, accordions, collapsed bookings, map/FAB polish ===== */
+.summary-glance{display:none}
+.booking-details > summary{display:none}
+.before-you-go > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.before-you-go > summary::-webkit-details-marker{display:none}
+.before-you-go .byg-chevron{display:inline-flex;color:var(--fg-dim);transition:transform .15s ease}
+.before-you-go .byg-chevron .ico{width:16px;height:16px}
+.before-you-go[open] .byg-chevron{transform:rotate(180deg)}
+.before-you-go .byg-body{margin-top:8px}
+
+@media (max-width:820px){
+  /* header: 4 icons max, 44px touch targets */
+  #aboutOpenBtn{display:none!important}
+  .header-btn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important}
+  /* glance row replaces top budget/health cards */
+  .summary-glance{display:flex;flex-direction:column;gap:6px;margin:0 0 2px}
+  .summary-glance .glance-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.028);color:#D9D3C9;font:600 12.5px var(--body);text-decoration:none;text-align:left;cursor:pointer;box-sizing:border-box}
+  .summary-glance .glance-item .ico{width:16px;height:16px;color:var(--accent-soft);flex:none}
+  .summary-glance .glance-health.is-ok .ico{color:var(--accent2)}
+  .summary-glance .glance-health.is-warn .ico{color:var(--gold)}
+  .summary-glance .glance-health.is-danger .ico{color:var(--accent)}
+  .summary-glance .glance-item span{min-width:0;overflow-wrap:anywhere}
+  .health-card[data-health-clean="true"]{display:none!important}
+  /* booking cards collapse to summary + Details row on mobile */
+  .booking-details > summary{display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:44px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);color:var(--fg-dim);font:600 12.5px var(--body);cursor:pointer;user-select:none}
+  .booking-details > summary::-webkit-details-marker{display:none}
+  .booking-details > summary .ico{width:14px;height:14px;transition:transform .15s ease}
+  .booking-details[open] > summary .ico{transform:rotate(180deg)}
+  .booking-details .expand-body.open{padding-top:10px;margin-top:0;border-top:0}
+  /* itinerary accordion + View cleanliness */
+  .summary-itin .itinerary-view-toggle,.summary-itin .itin-legend,.summary-itin .itinerary-card-head{display:none!important}
+  .summary-itin .itin-actions,.summary-itin .itin-cost{display:none!important}
+  .summary-itin .itinerary-card{padding:12px!important}
+  .summary-itin .itin-day-details{margin-bottom:10px!important;border-bottom:1px solid var(--border)}
+  .summary-itin .itin-day-details:last-child{border-bottom:0;margin-bottom:0!important}
+  .summary-itin .itin-day-summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 0;margin:0;border-bottom:0;cursor:pointer;list-style:none;user-select:none}
+  .summary-itin .itin-day-summary::-webkit-details-marker{display:none}
+  .summary-itin .itin-day-summary .itin-day-title{flex:1 1 auto;min-width:0;font-size:15px!important;line-height:1.25}
+  .summary-itin .itin-day-meta{flex:none;font:500 11.5px var(--body);color:var(--fg-dim);white-space:nowrap}
+  .summary-itin .itin-day-chevron{flex:none;display:inline-flex;color:var(--fg-dim);transition:transform .15s ease}
+  .summary-itin .itin-day-chevron .ico{width:16px;height:16px}
+  .summary-itin .itin-day-details[open] .itin-day-chevron{transform:rotate(180deg)}
+  .summary-itin .itin-day-details[open] .itin-day-summary{border-bottom:1px solid var(--border)}
+  .summary-itin .itinerary-item{grid-template-columns:38px minmax(0,1fr)!important;gap:8px!important;padding:9px 0!important}
+  .summary-itin .itin-head{gap:6px!important}
+  .summary-itin .itin-activity{font-size:13.5px!important;line-height:1.35!important}
+  .summary-itin .itin-notes{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+  /* map polish */
+  .map-day-chip{min-height:44px!important}
+  .leaflet-control-zoom{display:none!important}
+  #tripMap{height:230px!important;background:#10151e!important}
+  .leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;background:rgba(13,15,20,.72)!important;color:#B7B1A7!important}
+  .leaflet-control-attribution a{color:#C9C3B9!important}
+  /* Good to know compaction */
+  .summary-extras .summary-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .summary-extras .summary-info-grid > .weather-card,.summary-extras .summary-info-grid > .before-you-go{grid-column:1 / -1!important}
+  .summary-extras .weather-note{display:none!important}
+  .before-you-go{padding:12px 14px!important}
+  .before-you-go .byg-intro{margin-top:6px}
+  /* single floating More pill; Saved becomes a toast/status */
+  .trip-actions:not(.expanded) .trip-btn:not(.more-toggle){display:none!important}
+  .trip-actions:not(.expanded) .action-divider{display:none!important}
+  .trip-actions:not(.expanded) .more-toggle{display:inline-flex!important;min-height:46px!important;padding:8px 14px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.16)!important;background:rgba(16,19,26,.9)!important;color:#EDE8DF!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9)!important}
+  /* entry CTA/link clarity */
+  .entry-panel .pa-hero .pa-hero-btn:disabled{opacity:1!important;filter:none!important;transform:none!important;background:rgba(255,255,255,.07)!important;color:#8F8A82!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important;cursor:not-allowed!important}
+  .entry-panel .entry-alt:nth-child(2){border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.04)!important;padding:8px 16px!important;border-radius:999px!important;min-height:44px!important;color:#D9D3C9!important;font-weight:600!important}
+  .entry-panel .entry-alt:nth-child(2):hover{background:rgba(255,255,255,.08)!important;color:#F4F0E8!important}
 }

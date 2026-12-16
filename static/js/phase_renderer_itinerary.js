@@ -8,40 +8,60 @@ function _mapMarkerBadge(dayIdx, seq){
 }
 
 /* Shared day-by-day list used by the Itinerary step and the Overview / Manage trip workspace */
-function renderItineraryDaysList({clickable=false}={}){
+function renderItineraryDaysList({clickable=false,collapsible=false}={}){
   const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
-  return (itinerary?.days||[]).map((day,di)=>{
+  const days=(itinerary&&itinerary.days)||[];
+  const now=new Date();
+  const todayISO=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  let openIdx=days.findIndex(d=>String(d.date||"")===todayISO);
+  if(openIdx<0) openIdx=0;
+  return days.map((day,di)=>{
     let seq=0;
     const color=_DAY_COLORS[di%_DAY_COLORS.length];
+    const items=(day.items||[]);
+    const totalCost=items.reduce((s,it)=>s+(Number(it.cost)||0),0);
+    const itemsHtml=items.map((item,ii)=>{
+      const hasCoords=!!(item.lat&&item.lng);
+      if(hasCoords) seq++;
+      const mySeq=hasCoords?seq:null;
+      const canLink=clickable&&hasCoords;
+      const attrs=canLink?`onclick="focusMapStop(${di+1},${mySeq})" title="Show on map"`:"";
+      return `<div class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
+        <div class="itin-time">${esc(item.time)}</div>
+        <div class="itin-main">
+          <div class="itin-head">
+            ${hasCoords?(canLink?`<button type="button" class="map-badge-btn" aria-label="Show ${esc(item.activity)} on map" title="Show on map" onclick="event.stopPropagation();focusMapStop(${di+1},${mySeq})">${_mapMarkerBadge(di,seq)}</button>`:_mapMarkerBadge(di,seq)):`<span class="itin-bullet" style="background:${color}66"></span>`}
+            <span class="itin-activity">${esc(item.activity)}</span>
+            ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:""}
+            <span class="itin-actions">
+              <button type="button" class="lock-btn itin-lock-btn${item.locked?" locked":""}" data-item-lock="${esc(item.id || (di+"-"+ii))}" aria-pressed="${!!item.locked}" aria-label="${item.locked?"Unlock":"Lock"} ${esc(item.activity)}" title="${item.locked?"Item locked":"Lock item"}" onclick="toggleItemLock(${di},${ii},event)">${item.locked?_LOCK_SVG:_UNLOCK_SVG}</button>
+              <button type="button" class="lock-btn itin-edit-btn" aria-label="Edit ${esc(item.activity)}" title="Edit activity" onclick="openEditItem(${di},${ii},event)">${_EDIT_SVG}</button>
+            </span>
+          </div>
+          <div class="itin-loc">${icon("compass")} ${esc(item.location)}</div>
+          ${item.notes?`<div class="itin-notes">${esc(item.notes)}</div>`:""}
+        </div>
+      </div>`;
+    }).join("");
+    if(collapsible){
+      const meta=`${plural(items.length,"stop")}${totalCost>0?` \u00b7 ${fmtMoney(totalCost)}`:""}`;
+      return `<details class="itin-day itin-day-details" data-day="${di+1}"${di===openIdx?" open":""}>
+        <summary class="itin-day-head itin-day-summary">
+          <span class="itin-day-dot" style="background:${color}"></span>
+          <span class="itin-day-title">Day ${esc(day.day)}: ${esc(day.title)}</span>
+          <span class="itin-day-meta">${esc(meta)}</span>
+          <span class="itin-day-chevron" aria-hidden="true">${icon("chevron")}</span>
+        </summary>
+        <div class="itin-items">${itemsHtml}</div>
+      </details>`;
+    }
     return `<div class="itin-day" data-day="${di+1}">
       <div class="itin-day-head">
         <span class="itin-day-dot" style="background:${color}"></span>
         <span class="itin-day-title">Day ${esc(day.day)}: ${esc(day.title)}</span>
         <button type="button" class="lock-btn itin-day-lock${isDayLocked(di) ? " locked" : ""}" data-day-lock="${di}" aria-pressed="${isDayLocked(di)}" aria-label="${isDayLocked(di) ? "Unlock" : "Lock"} day ${esc(day.day)}" title="${isDayLocked(di) ? "Day protected" : "Lock day"}" onclick="toggleDayLock(${di}, event)">${isDayLocked(di) ? _LOCK_SVG : _UNLOCK_SVG}</button>
       </div>
-      <div class="itin-items">${(day.items||[]).map((item,ii)=>{
-        const hasCoords=!!(item.lat&&item.lng);
-        if(hasCoords) seq++;
-        const mySeq=hasCoords?seq:null;
-        const canLink=clickable&&hasCoords;
-        const attrs=canLink?`onclick="focusMapStop(${di+1},${mySeq})" title="Show on map"`:"";
-        return `<div class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>
-          <div class="itin-time">${esc(item.time)}</div>
-          <div class="itin-main">
-            <div class="itin-head">
-              ${hasCoords?(canLink?`<button type="button" class="map-badge-btn" aria-label="Show ${esc(item.activity)} on map" title="Show on map" onclick="event.stopPropagation();focusMapStop(${di+1},${mySeq})">${_mapMarkerBadge(di,seq)}</button>`:_mapMarkerBadge(di,seq)):`<span class="itin-bullet" style="background:${color}66"></span>`}
-              <span class="itin-activity">${esc(item.activity)}</span>
-              ${item.cost>0?`<span class="itin-cost">${fmtMoney(item.cost)}</span>`:""}
-              <span class="itin-actions">
-                <button type="button" class="lock-btn itin-lock-btn${item.locked?" locked":""}" data-item-lock="${esc(item.id || (di+"-"+ii))}" aria-pressed="${!!item.locked}" aria-label="${item.locked?"Unlock":"Lock"} ${esc(item.activity)}" title="${item.locked?"Item locked":"Lock item"}" onclick="toggleItemLock(${di},${ii},event)">${item.locked?_LOCK_SVG:_UNLOCK_SVG}</button>
-                <button type="button" class="lock-btn itin-edit-btn" aria-label="Edit ${esc(item.activity)}" title="Edit activity" onclick="openEditItem(${di},${ii},event)">${_EDIT_SVG}</button>
-              </span>
-            </div>
-            <div class="itin-loc">${icon("compass")} ${esc(item.location)}</div>
-            ${item.notes?`<div class="itin-notes">${esc(item.notes)}</div>`:""}
-          </div>
-        </div>`;
-      }).join("")}</div>
+      <div class="itin-items">${itemsHtml}</div>
     </div>`;
   }).join("");
 }

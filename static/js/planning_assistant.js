@@ -260,6 +260,7 @@
         u.complete.push(step);
       }
       u.busy = false; u.current = "";
+      if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 820px)").matches) S.mapDayFilter="1";
       if (typeof acceptPlan === "function") acceptPlan();
       if (typeof _prepDestFetches === "function") { try { _prepDestFetches(); } catch (_) {} }
       if (typeof fetchDestinationImages === "function") { try { fetchDestinationImages(); } catch (_) {} }
@@ -402,7 +403,7 @@
       </div>`;
     }
     const ideas = [
-      { icon: "sun", title: T("pa.suggest1Title", "Leisurely food days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
+      { icon: "sun", title: T("pa.suggest1Title", "Foodie days"), meta: T("pa.suggest1Meta", "5 days · under $2,000"), prompt: T("pa.suggest1", "5 relaxed days, local food, under $2000") },
       { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];

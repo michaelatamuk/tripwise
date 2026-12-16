@@ -1016,7 +1016,7 @@
       "pa.ideaLabel": "Начните с идеи",
       "pa.ideaHint": "заполнит описание",
       "pa.ideaAdded": "Идея вставлена в описание. Нажмите «Собрать черновик».",
-      "pa.suggest1Title": "Неспешные дни с едой",
+      "pa.suggest1Title": "Гастрономия",
       "pa.suggest1Meta": "5 дней · до $2000",
       "pa.suggest2Title": "Город на уикенд",
       "pa.suggest2Meta": "2 дня · музеи и кафе",

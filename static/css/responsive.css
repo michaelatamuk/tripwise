@@ -31,12 +31,12 @@
   .summary-grid {display:flex;flex-direction:column;gap:16px;align-items:stretch}
   .summary-main,.summary-rail {display:contents}
   .summary-main > section,.summary-rail > section {width:100%}
-  .summary-rail > .budget-card {order:0}
-  .summary-rail > .health-card {order:1}
-  .summary-main > .map-card {order:2}
-  .summary-main > .summary-itin {order:3}
-  .summary-rail > #sm-bookings {order:4}
-  .summary-main > .summary-extras {order:5}
+  .summary-main > .summary-itin {order:0}
+  .summary-main > .map-card {order:1}
+  .summary-rail > #sm-bookings {order:2}
+  .summary-rail > .budget-card {order:3}
+  .summary-main > .summary-extras {order:4}
+  .summary-rail > .health-card {order:5}
   .summary-main > section,.summary-rail > section {scroll-margin-top:96px}
 }
 
