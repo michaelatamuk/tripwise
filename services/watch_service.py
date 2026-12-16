@@ -180,9 +180,13 @@ def get_live_forecast(trip_id: str, force: bool = False) -> dict[str, Any]:
             summary = "No significant rain expected"
         out = {**base, "status": "ok", "provider": "Open-Meteo", "days": days, "summary": summary,
                "peakDate": worst["date"] if worst else None, "peakProbability": peak_prob}
-    except Exception:
-        out = {**base, "status": "unavailable", "reason": "network_error", "days": [],
-               "summary": "Live forecast unavailable — check connection"}
+    except Exception as exc:
+        if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError, IndexError)):
+            out = {**base, "status": "unavailable", "reason": "invalid_response", "days": [],
+                   "summary": "Live forecast unavailable — provider returned malformed data"}
+        else:
+            out = {**base, "status": "unavailable", "reason": "network_error", "days": [],
+                   "summary": "Live forecast unavailable — check connection"}
     _LIVE_FORECAST_CACHE[trip_id] = (now_ts, out)
     return out
 
