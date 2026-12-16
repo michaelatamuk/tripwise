@@ -185,6 +185,16 @@ async def _trip_access_guard(request, call_next):
                     elif rest.startswith("/share") and not read:
                         owner = True
                     agent_access.require_trip_access(trip_id, request, write=not read, owner=owner)
+            else:
+                public_exact = {
+                    "/api/config", "/api/geocode", "/api/push/public-key",
+                    "/api/currency/snapshot", "/api/routing/status",
+                }
+                public_prefix = ("/api/calendar/", "/api/inbound/email/")
+                public_remaining = path in public_exact and read or path.startswith(public_prefix)
+                if not public_remaining:
+                    # Hosted/account modes default-deny unmapped API routes for anonymous callers.
+                    agent_access.require_authenticated_actor(request)
     except TripWiseError as exc:
         return _access_error_response(exc)
     except Exception:

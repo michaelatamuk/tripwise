@@ -59,6 +59,13 @@ def test_account_mode_guards_trip_settings_and_public_links(env):
         assert anon.put("/api/trips/t_guard", json={"state": {}}).status_code == 401
         assert anon.delete("/api/trips/t_guard").status_code == 401
         assert anon.get("/api/sample/v2").status_code == 200  # read-only sample preview stays public
+        # Hosted/account mode default-denies unmapped API routes for anonymous callers.
+        for path in ("/api/agent/capabilities", "/api/travel-info", "/api/evals"):
+            r = anon.get(path)
+            assert r.status_code in (401, 403), (path, r.status_code)
+        assert anon.post("/api/multicity/plan", json={}).status_code == 401
+        assert anon.get("/api/currency/snapshot").status_code == 200  # explicit public read-only snapshot
+        assert guest.get("/api/travel-info").status_code == 200
 
         # First signed-in user claims the legacy trip as owner.
         assert owner.get("/api/trips/t_guard").status_code == 200
