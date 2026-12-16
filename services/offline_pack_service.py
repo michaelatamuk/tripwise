@@ -7,6 +7,9 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from services import checker, clock, store
+from services.errors import TripWiseError
+
+MAX_PACK_BYTES = 5 * 1024 * 1024
 
 
 def _esc(v: Any) -> str:
@@ -158,6 +161,63 @@ def generate_offline_pack(trip_id: str) -> str:
     from services import travel_info_service
     official_html = travel_info_service.official_links_html(str(state.get("destination") or ""), str(state.get("title") or ""))
     exp = state.get("expenses") or []
+    # Wallet: brief, confirmed references/addresses and privacy note (no secrets).
+    try:
+        from services.agent import brief as brief_service
+        brief = brief_service.get_brief(trip_id)
+    except Exception:
+        brief = {}
+    travelers = state.get("travelers") or brief.get("travelers") or {}
+    traveler_bits = []
+    if travelers.get("adults"):
+        traveler_bits.append(f"{travelers.get('adults')} adult(s)")
+    if travelers.get("children"):
+        traveler_bits.append(f"{travelers.get('children')} child(ren)")
+    facts = [
+        f"{state.get('origin') or '?'} → {state.get('destination') or '?'}",
+        f"{state.get('dateFrom') or '?'} → {state.get('dateTo') or '?'}",
+        " · ".join(traveler_bits) if traveler_bits else "",
+    ]
+    brief_rows = []
+    if brief.get("goal"):
+        brief_rows.append(f"<div><span class='muted'>Goal</span> {_esc(brief.get('goal'))}</div>")
+    if brief.get("pace"):
+        brief_rows.append(f"<div><span class='muted'>Pace</span> {_esc(brief.get('pace'))} · "
+                          f"<span class='muted'>Walking/day</span> {_esc(brief.get('walkingLimitKmPerDay'))} km</div>")
+    for label, key in (("Interests", "interests"), ("Must see", "mustSee"), ("Avoid", "avoid")):
+        vals = brief.get(key)
+        if isinstance(vals, list) and vals:
+            brief_rows.append(f"<div><span class='muted'>{_esc(label)}</span> {_esc(', '.join(str(v) for v in vals))}</div>")
+    wallet_refs = []
+    for b in bookings:
+        ref = " · ".join(x for x in [
+            str(b.get("type") or "booking"), str(b.get("provider") or ""),
+            str(b.get("confirmation") or ""),
+            str(b.get("address") or b.get("location") or ""),
+            str(b.get("phone") or b.get("contact") or ""),
+        ] if x)
+        if ref:
+            wallet_refs.append(f"<div>{_esc(ref)}</div>")
+    sel = state.get("selections") or {}
+    for kind, label in (("flight", "Flight"), ("hotel", "Hotel"), ("car", "Car")):
+        item = sel.get(kind) or {}
+        if isinstance(item, dict) and item:
+            bits = [str(item.get("airline") or item.get("name") or item.get("company") or label),
+                    str(item.get("confirmation") or item.get("flightNo") or ""),
+                    str(item.get("address") or item.get("location") or "")]
+            line = " · ".join(x for x in bits if x)
+            if line and not any(line in r for r in wallet_refs):
+                wallet_refs.append(f"<div>{_esc(label)}: {_esc(line)}</div>")
+    wallet_html = (
+        '<section class="card" data-testid="offline-wallet"><h2>Trip wallet</h2>'
+        f'<div class="muted">{_esc(" · ".join(x for x in facts if x))}</div>'
+        f'{"".join(brief_rows)}'
+        f'<div style="margin-top:8px"><strong>Saved references</strong>{"".join(wallet_refs) or "<div class=muted>No confirmed references yet.</div>"}</div>'
+        '<div class="muted" style="margin-top:8px">Emergency: call <strong>112</strong> in the EU/UK (or your local emergency number). '
+        'This wallet is a local snapshot — carry your passport/ID and check official sources when online.</div>'
+        '<div class="muted" data-testid="offline-wallet-privacy" style="margin-top:8px">Privacy: this file contains booking references and trip notes and is stored only on this device. Share it carefully and delete it when no longer needed.</div>'
+        '</section>'
+    )
     pack_state = {
         "tripId": state.get("id"), "title": state.get("title"), "currency": state.get("currency", "USD"),
         "remainingBudget": budget["remaining"], "budgetTotal": budget["totalBudget"],
@@ -166,7 +226,7 @@ def generate_offline_pack(trip_id: str) -> str:
         "expenses": exp,
     }
     generated = clock.iso()
-    return f'''<!doctype html>
+    html_out = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TripWise Offline Pack — {_esc(state.get("title"))}</title>
 <style>
@@ -207,6 +267,7 @@ def generate_offline_pack(trip_id: str) -> str:
     </ul>
   </section>
   <section class="card" data-testid="offline-official-section"><h2>Destination-specific official sources</h2>{official_html}</section>
+  {wallet_html}
   <section class="card"><h2>Confirmations</h2>{booking_html}</section>
   <section class="card"><h2>Useful phrases{(" · " + _esc(state.get("destination") or "")) if phrases else ""}</h2>{"".join(f'<div class="code"><span>{_esc(a)}</span><strong>{_esc(b)}</strong></div>' for a, b in phrases) or '<div class="muted">Phrase pack not available for this destination yet.</div>'}</section>
   <div class="grid">
@@ -256,8 +317,10 @@ def generate_offline_pack(trip_id: str) -> str:
 }})();
 </script>
 </body></html>'''
-
-
+    if len(html_out.encode("utf-8")) > MAX_PACK_BYTES:
+        raise TripWiseError("Offline pack is larger than the 5 MB limit. Remove large attachments and try again.",
+                            code="offline_pack_too_large", status_code=413)
+    return html_out
 def _ics_escape(v: Any) -> str:
     return str(v or "").replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
 
