@@ -1,15 +1,15 @@
-@import "theme.css?v=286";
-@import "app-shell.css?v=286";
-@import "components.css?v=286";
-@import "events.css?v=286";
-@import "itinerary.css?v=286";
-@import "responsive.css?v=286";
-@import "agent.css?v=286";
-@import "settings.css?v=286";
-@import "help.css?v=286";
-@import "trips.css?v=286";
-@import "workspace.css?v=286";
-@import "group.css?v=286";
+@import "theme.css?v=287";
+@import "app-shell.css?v=287";
+@import "components.css?v=287";
+@import "events.css?v=287";
+@import "itinerary.css?v=287";
+@import "responsive.css?v=287";
+@import "agent.css?v=287";
+@import "settings.css?v=287";
+@import "help.css?v=287";
+@import "trips.css?v=287";
+@import "workspace.css?v=287";
+@import "group.css?v=287";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -690,3 +690,27 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
 .pa-hero .pa-teal-btn:hover{background:rgba(42,157,143,.24);border-color:rgba(42,157,143,.75);color:#fff}
 .pa-hero .pa-questions .input{width:100%;min-height:42px;background:rgba(8,10,14,.45);border:1px solid rgba(255,255,255,.12);border-radius:11px;color:var(--fg);padding:8px 12px;font-size:14px}
 @media (max-width:700px){.pa-hero .pa-q-options{grid-template-columns:1fr}.pa-hero .pa-questions .pa-actions .btn{flex:1}}
+
+/* Quick questions: same 640px column as composer, no separate box, one clear action */
+.entry-panel .pa-hero.is-asking{width:100%;max-width:640px;margin:0 auto}
+.entry-panel .pa-hero .pa-questions{gap:14px;padding:0;border:0;border-radius:0;background:transparent}
+.entry-panel .pa-hero .pa-q-title{font-size:14px;font-weight:650;color:#F4F0E8}
+.entry-panel .pa-hero .pa-q{font-size:13px;color:#B7B1A7;gap:9px}
+.entry-panel .pa-hero .pa-q-options{display:grid;gap:10px}
+.entry-panel .pa-hero .pa-q-opt{min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.025);color:#B7B1A7;font:600 13px var(--body)}
+.entry-panel .pa-hero .pa-q-opt.is-active{border-color:rgba(42,157,143,.72);background:rgba(42,157,143,.13);color:#F4F0E8;box-shadow:inset 0 0 0 1px rgba(42,157,143,.22)}
+.entry-panel .pa-hero .pa-questions .pa-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:4px}
+.pa-q-skip{appearance:none;border:0;background:none;padding:8px 0;min-height:44px;color:#9E9990;font:600 12.5px var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pa-q-skip:hover{color:#F4F0E8}
+.pa-q-continue{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid rgba(42,157,143,.55);background:rgba(42,157,143,.16);color:#C9F2EC;font:700 13px var(--body);cursor:pointer}
+.pa-q-continue:hover{background:rgba(42,157,143,.26);border-color:rgba(42,157,143,.8);color:#fff}
+.pa-q-continue:focus-visible,.pa-q-skip:focus-visible,.entry-panel .pa-hero .pa-q-opt:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+html[dir="rtl"] .pa-q-continue svg{transform:scaleX(-1)}
+body:has(.pa-questions) .entry-alts{display:none}
+body:has(.pa-questions) .entry-panel .entry-lead{display:none}
+@media (max-width:700px){
+  .entry-panel .pa-hero .pa-q-options{grid-template-columns:1fr!important}
+  .entry-panel .pa-hero .pa-questions .pa-actions{flex-direction:column-reverse;align-items:stretch;gap:4px}
+  .pa-q-continue{width:100%}
+  .pa-q-skip{text-align:center}
+}

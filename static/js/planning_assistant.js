@@ -437,13 +437,13 @@
       ${u.questions.map((q) => {
         if (q.type === "select") {
           const cur = q.value || ((q.options[0] && q.options[0][0]) || "");
-          return `<div class="pa-q"><span>${_esc(q.label)}</span><div class="pa-q-options" role="radiogroup" aria-label="${_esc(q.label)}" data-pa-q="${_esc(q.id)}">${q.options.map(([v, label]) => `<button type="button" class="pa-q-opt${v === cur ? " is-active" : ""}" role="radio" aria-checked="${v === cur}" data-value="${_esc(v)}">${_esc(label)}</button>`).join("")}</div><input type="hidden" id="paQ_${esc(q.id)}" value="${_esc(cur)}"></div>`;
+          return `<div class="pa-q"><span>${_esc(q.label)}</span><div class="pa-q-options" role="radiogroup" aria-label="${_esc(q.label)}" data-pa-q="${_esc(q.id)}" style="grid-template-columns:repeat(${Math.max(1, q.options.length)},minmax(0,1fr))">${q.options.map(([v, label]) => `<button type="button" class="pa-q-opt${v === cur ? " is-active" : ""}" role="radio" aria-checked="${v === cur}" data-value="${_esc(v)}">${_esc(label)}</button>`).join("")}</div><input type="hidden" id="paQ_${esc(q.id)}" value="${_esc(cur)}"></div>`;
         }
         return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
       }).join("")}
       <div class="pa-actions">
-        <button type="button" class="btn small secondary pa-teal-btn" id="paContinueBtn">${_esc(T("pa.continue", "Continue planning"))}</button>
-        <button type="button" class="btn small secondary" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip / use current settings"))}</button>
+        <button type="button" class="pa-q-skip" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip / use current settings"))}</button>
+        <button type="button" class="pa-q-continue" id="paContinueBtn"><span>${_esc(T("pa.continue", "Continue planning"))}</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
     </div>`;
   }
