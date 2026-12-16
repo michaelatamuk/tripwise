@@ -240,12 +240,15 @@
         const runLabel = remaining > 0
           ? `${at("agent.checkIn", "Check again in")} ${remaining}s`
           : at("agent.checkNow", "Check now");
+        const canToggle = m.status === "active" || m.status === "paused";
+        const nextStatus = m.status === "paused" ? "active" : "paused";
+        const toggleLabel = m.status === "paused" ? at("agent.resume", "Resume") : at("agent.pause", "Pause");
         return `<div class="agent-mission" data-mission="${escHtml(m.id)}">
         <div class="agent-prop-head"><strong>${escHtml(m.title)}</strong><span class="agent-chip">${escHtml(kindLabel(m.kind))}</span></div>
         <div class="agent-muted"><span class="agent-chip">${escHtml(statusLabel(m.status))}</span> · ${escHtml(at("agent.lastChecked", "Last checked"))}: ${escHtml(fmtCheckTime(m.lastRunAt))}</div>
         <div class="agent-muted">${m.nextRunAt ? `${escHtml(at("agent.nextCheck", "Next check"))}: ${escHtml(fmtCheckTime(m.nextRunAt))}` : escHtml(missionScheduleNote(m))}</div>
         ${m.nextRunAt ? `<div class="agent-muted">${escHtml(missionScheduleNote(m))}</div>` : ""}
-        <div class="agent-prop-actions"><button type="button" class="btn small secondary" data-mission-run="${escHtml(m.id)}"${remaining > 0 ? " disabled" : ""}>${escHtml(runLabel)}</button></div>
+        <div class="agent-prop-actions"><button type="button" class="btn small secondary" data-mission-run="${escHtml(m.id)}"${remaining > 0 ? " disabled" : ""}>${escHtml(runLabel)}</button>${canToggle ? `<button type="button" class="btn small secondary" data-mission-toggle="${escHtml(m.id)}" data-next-status="${nextStatus}">${escHtml(toggleLabel)}</button>` : ""}</div>
       </div>`;
       }).join("");
   }
@@ -448,6 +451,23 @@
         state.loading = false;
         renderSheet();
         scheduleCooldownTick();
+      }
+    }));
+    body.querySelectorAll("[data-mission-toggle]").forEach((btn) => btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-mission-toggle");
+      const nextStatus = btn.getAttribute("data-next-status") || "paused";
+      if (state.busy) return;
+      state.busy = true; btn.disabled = true;
+      try {
+        await apiFetch(`/api/agent/missions/${id}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
+        state.busy = false;
+        setMessage(nextStatus === "paused" ? at("agent.missionPaused", "Mission paused") : at("agent.missionResumed", "Mission resumed"), "ok");
+        await loadAll(false);
+      } catch (e) {
+        state.busy = false;
+        setMessage(e.message || at("agent.requestFailed", "Agent request failed"), "error");
+        state.loading = false;
+        renderSheet();
       }
     }));
     const newEdit = body.querySelector("#agentNewEditBtn");

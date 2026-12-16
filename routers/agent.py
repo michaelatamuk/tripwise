@@ -115,6 +115,17 @@ def list_agent_missions(trip_id: str, request: Request):
     return {"missions": mission_service.list_missions(trip_id)}
 
 
+@router.patch("/agent/missions/{mission_id}")
+def update_agent_mission(mission_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    mission = mission_service.get_mission(mission_id)
+    actor = access.require_trip_access(mission["tripId"], request, write=True, allow_disabled=False)
+    updated = mission_service.update_mission(
+        mission_id, status=body.get("status"), title=body.get("title"), actor=_actor_id(actor),
+    )
+    return {"mission": updated}
+
+
 @router.post("/agent/missions/{mission_id}/run")
 def run_agent_mission(mission_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
     store.init_db()

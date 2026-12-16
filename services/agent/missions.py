@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from datetime import timedelta
 from typing import Any
 
 from services import clock, store
@@ -128,6 +129,50 @@ def create_mission(trip_id: str, *, kind: str, goal: dict[str, Any] | None = Non
     out = _row_to_mission(row)
     try:
         events_service.append_event(trip_id, "mission.updated", {"missionId": mission_id, "status": "active"})
+    except Exception:
+        pass
+    return out
+
+
+def update_mission(mission_id: str, *, status: str | None = None, title: str | None = None,
+                   actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _get_row(mission_id)
+    mission = _row_to_mission(row)
+    if status is None and title is None:
+        raise TripWiseError("Provide status or title to update", code="invalid_request", status_code=422)
+    if status is not None and status not in ("active", "paused"):
+        raise TripWiseError("status must be active or paused", code="invalid_request", status_code=422)
+    clean_title = None
+    if title is not None:
+        clean_title = str(title).strip()[:160]
+        if not clean_title:
+            raise TripWiseError("title cannot be empty", code="invalid_request", status_code=422)
+    now_dt = clock.now()
+    now = clock.iso(now_dt)
+    next_run_at = mission.get("nextRunAt")
+    new_status = status or mission["status"]
+    if status == "paused":
+        next_run_at = None
+    elif status == "active" and mission["status"] != "active":
+        schedule = mission.get("schedule") or {}
+        mode = schedule.get("mode")
+        try:
+            every = int(schedule.get("everySeconds") or 0)
+        except (TypeError, ValueError):
+            every = 0
+        next_run_at = clock.iso(now_dt + timedelta(seconds=every)) if mode in ("while_open", "interval") and every >= 300 else None
+    with store.tx() as conn:
+        conn.execute(
+            "UPDATE agent_missions SET status=?, title=?, next_run_at=?, updated_by=?, updated_at=? WHERE id=?",
+            (new_status, clean_title or mission["title"], next_run_at, actor, now, mission_id),
+        )
+        row = conn.execute("SELECT * FROM agent_missions WHERE id=?", (mission_id,)).fetchone()
+    out = _row_to_mission(row)
+    try:
+        events_service.append_event(mission["tripId"], "mission.updated", {
+            "missionId": mission_id, "status": out["status"], "nextRunAt": out["nextRunAt"],
+        })
     except Exception:
         pass
     return out

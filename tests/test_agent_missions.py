@@ -242,3 +242,30 @@ def test_daily_mission_run_quota_is_per_trip(client, monkeypatch):
     # Next UTC day resets the quota.
     monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-06T00:01:00Z")
     assert client.post(f"/api/agent/missions/{m['id']}/run", json={}).status_code == 200
+
+
+def test_mission_pause_resume_api_and_scheduler_skip(client):
+    from services.agent import scheduler
+    tid = _sample_trip("t_pause_mission")
+    created = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "watch_weather", "goal": {"threshold": 0.4},
+        "schedule": {"mode": "interval", "everySeconds": 300},
+    })
+    assert created.status_code == 200
+    mid = created.json()["mission"]["id"]
+    paused = client.patch(f"/api/agent/missions/{mid}", json={"status": "paused"})
+    assert paused.status_code == 200
+    pm = paused.json()["mission"]
+    assert pm["status"] == "paused" and pm["nextRunAt"] is None
+    # Paused mission is skipped by scheduler.
+    skipped = scheduler.tick(now="2027-06-05T10:10:00Z", poll_watches=False, respect_quiet=False)
+    assert skipped["scheduledMissions"] == [] and skipped["counts"]["done"] == 0
+    resumed = client.patch(f"/api/agent/missions/{mid}", json={"status": "active"})
+    assert resumed.status_code == 200
+    rm = resumed.json()["mission"]
+    assert rm["status"] == "active" and rm["nextRunAt"] == "2027-06-05T10:05:00Z"
+    ran = scheduler.tick(now="2027-06-05T10:05:00Z", poll_watches=False, respect_quiet=False)
+    assert len(ran["scheduledMissions"]) == 1 and ran["counts"]["done"] == 1
+    # Validation: invalid status and empty update rejected.
+    assert client.patch(f"/api/agent/missions/{mid}", json={"status": "bogus"}).status_code == 422
+    assert client.patch(f"/api/agent/missions/{mid}", json={}).status_code == 422
