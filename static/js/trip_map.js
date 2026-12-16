@@ -331,7 +331,7 @@ function _renderMapMarkers(){
       const days=[...new Set(c.items.map(i=>i.day))];
       const ring=days.length===1?_DAY_COLORS[(days[0]-1)%_DAY_COLORS.length]:"#E9C46A";
       const icon=L.divIcon({className:"",html:`<div class="map-cluster" style="border-color:${ring}"><span>${c.items.length}</span></div>`,iconSize:[38,38],iconAnchor:[19,19]});
-      const marker=L.marker([lat,lng],{icon}).addTo(map);
+      const marker=L.marker([lat,lng],{icon}).addTo(_mapClusterLayer);
       const el=marker.getElement();
       if(el){
         const label=`${c.items.length} ${_mapUi("stops")} — ${_mapUi("tap to zoom in")}`;
