@@ -42,7 +42,7 @@ async function fetchAttractionImages(){
     if(src) S.attractionImages[name]=src;
   }
   if(S.phase===9){
-    if(typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    if(typeof _patchSummaryBookingMedia==="function"){ _patchSummaryBookingMedia(); return; }
     render();
   } else if(S.phase===7) render();
 }

@@ -57,7 +57,7 @@ async function fetchHotelImages(){
   }));
   for(const [name,src] of results){ if(src) S.hotelImages[name]=src; }
   if(S.phase===9){
-    if(typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    if(typeof _patchSummaryBookingMedia==="function"){ _patchSummaryBookingMedia(); return; }
     render();
   } else if(S.phase===5) render();
 }
@@ -73,7 +73,7 @@ async function fetchFlightImages(){
     else S.flightImages[f.airline]='';
   }
   if(changed){
-    if(S.phase===9 && typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    if(S.phase===9 && typeof _patchSummaryBookingMedia==="function"){ _patchSummaryBookingMedia(); return; }
     render();
   }
 }

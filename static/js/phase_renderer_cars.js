@@ -14,7 +14,7 @@ async function fetchCarImages(){
   }));
   for(const [key,src] of results){ if(src) S.carImages[key]=src; }
   if(S.phase===9){
-    if(typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    if(typeof _patchSummaryBookingMedia==="function"){ _patchSummaryBookingMedia(); return; }
     render();
   } else if(S.phase===6) render();
 }
