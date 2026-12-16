@@ -184,41 +184,135 @@ function scoreCircle(val,lbl){
     <div class="score-label muted">${esc(lbl)}</div></div>`;
 }
 
+function _quoteEndsJsonString(text, i) {
+  const n = text.length;
+  let j = i + 1;
+  while (j < n && /\s/.test(text[j])) j++;
+  if (j >= n) return true;
+  const c = text[j];
+  if (c === "}" || c === "]" || c === ":") return true;
+  if (c !== ",") return false;
+  let k = j + 1;
+  while (k < n && /\s/.test(text[k])) k++;
+  if (k >= n) return true;
+  const c2 = text[k];
+  if (c2 === "}" || c2 === "]" || c2 === "{" || c2 === "[") return true;
+  if (c2 === '"') {
+    // A comma followed by a quoted key ("...":) is a real object boundary.
+    let m = k + 1, esc = false;
+    while (m < n) {
+      const cm = text[m];
+      if (esc) { esc = false; m++; continue; }
+      if (cm === "\\") { esc = true; m++; continue; }
+      if (cm === '"') break;
+      if (cm === "\n" || cm === "\r") return false;
+      m++;
+    }
+    if (m >= n) return false;
+    let q = m + 1;
+    while (q < n && /\s/.test(text[q])) q++;
+    return q < n && text[q] === ":";
+  }
+  return false;
+}
+
+// Repair common LLM JSON slips: unescaped inner quotes, raw newlines/tabs in
+// strings, trailing commas and a truncated tail. Best-effort only.
+function _repairLooseJson(text) {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) { out += ch; esc = false; continue; }
+      if (ch === "\\") { out += ch; esc = true; continue; }
+      if (ch === '"') {
+        if (_quoteEndsJsonString(text, i)) { inStr = false; out += ch; }
+        else out += '\\"';
+        continue;
+      }
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === "\r") { out += "\\r"; continue; }
+      if (ch === "\t") { out += "\\t"; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') { inStr = true; out += ch; continue; }
+      out += ch;
+    }
+  }
+  if (inStr) out += '"';
+  // Drop trailing commas before closing braces/brackets (outside strings).
+  let cleaned = "";
+  inStr = false; esc = false;
+  for (let i = 0; i < out.length; i++) {
+    const ch = out[i];
+    if (inStr) {
+      cleaned += ch;
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; cleaned += ch; continue; }
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < out.length && /\s/.test(out[j])) j++;
+      if (out[j] === "}" || out[j] === "]") continue;
+    }
+    cleaned += ch;
+  }
+  out = cleaned;
+  // Close containers left open by a truncated reply.
+  const stack = [];
+  inStr = false; esc = false;
+  for (let i = 0; i < out.length; i++) {
+    const ch = out[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{" || ch === "[") stack.push(ch);
+    else if (ch === "}" && stack[stack.length - 1] === "{") stack.pop();
+    else if (ch === "]" && stack[stack.length - 1] === "[") stack.pop();
+  }
+  while (stack.length) {
+    const open = stack.pop();
+    out = out.replace(/,\s*$/, "").replace(/:\s*$/, "");
+    out += open === "{" ? "}" : "]";
+  }
+  return out;
+}
+
 function parseJSON(raw) {
   if (Array.isArray(raw) || (raw && typeof raw === "object")) return raw;
 
   let t = typeof raw === "string" ? raw : JSON.stringify(raw || "");
+  const fenced = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) t = fenced[1].trim();
 
-  try {
-    const m = t.match(/```json\s*([\s\S]*?)```/) ||
-              t.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-
-    if (m) {
-      let jsonString = m[1].trim();
-      const openBraces = (jsonString.match(/\{/g) || []).length;
-      const closedBraces = (jsonString.match(/\}/g) || []).length;
-      const openBrackets = (jsonString.match(/\[/g) || []).length;
-      const closedBrackets = (jsonString.match(/\]/g) || []).length;
-
-      if (openBraces > closedBraces) {
-        if (jsonString.endsWith(']]')) jsonString = jsonString.slice(0, -1);
-        jsonString += "}".repeat(openBraces - closedBraces);
-      }
-      const currentClosedBrackets = (jsonString.match(/\]/g) || []).length;
-      if (openBrackets > currentClosedBrackets) {
-        jsonString += "]".repeat(openBrackets - currentClosedBrackets);
-      }
-      return JSON.parse(jsonString);
-    }
-  } catch (e) {
-    console.error("Parse Error Details:", e);
-    try {
-        return JSON.parse(t.replace(/\\n/g, " "));
-    } catch(secondError) {
-        throw new Error("Final parse failed: " + e.message);
-    }
+  let candidate = t.trim();
+  const starts = [candidate.indexOf("{"), candidate.indexOf("[")].filter((i) => i >= 0);
+  if (starts.length) {
+    const start = Math.min.apply(null, starts);
+    const ends = [candidate.lastIndexOf("}"), candidate.lastIndexOf("]")].filter((i) => i > start);
+    const end = ends.length ? Math.max.apply(null, ends) : -1;
+    candidate = end > start ? candidate.slice(start, end + 1) : candidate.slice(start);
   }
-  return null;
+
+  const attempts = [candidate, _repairLooseJson(candidate), t.replace(/\\n/g, " ")];
+  let lastErr = null;
+  for (let i = 0; i < attempts.length; i++) {
+    try { return JSON.parse(attempts[i]); } catch (e) { if (!lastErr) lastErr = e; }
+  }
+  try { return JSON.parse(_repairLooseJson(t.replace(/\\n/g, " "))); } catch (e) { if (!lastErr) lastErr = e; }
+  console.error("Parse Error Details:", lastErr);
+  throw new Error(typeof _errText === "function"
+    ? _errText("err.badJson", "The planner's reply could not be read. Press Try Again — this is usually temporary.")
+    : "The planner's reply could not be read. Press Try Again — this is usually temporary.");
 }
 function buildContextText(){
   const d=S.selectedDest!=null?S.destinations[S.selectedDest]:null;

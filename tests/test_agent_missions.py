@@ -192,6 +192,8 @@ def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
     assert body["status"] == "briefing"
     briefing = body["briefing"]
     assert briefing["dayNumber"] == 1 and briefing["next"] is not None
+    assert briefing["isToday"] is False and briefing["tripPhase"] == "before"
+    assert briefing["date"] and briefing["date"] != "2027-06-05"
     assert "remainingBudget" in briefing
     assert briefing["alerts"][0]["title"] == "Rain likely Day 2"
     assert briefing["alerts"][0]["source"] == "live_forecast"
@@ -279,6 +281,19 @@ def test_mission_pause_resume_api_and_scheduler_skip(client):
     # Validation: invalid status and empty update rejected.
     assert client.patch(f"/api/agent/missions/{mid}", json={"status": "bogus"}).status_code == 422
     assert client.patch(f"/api/agent/missions/{mid}", json={}).status_code == 422
+
+
+def test_mission_delete_api_removes_task_and_logs_event(client):
+    tid = _sample_trip("t_mission_delete")
+    m = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "watch_weather"}).json()["mission"]
+    d = client.delete(f"/api/agent/missions/{m['id']}")
+    assert d.status_code == 200 and d.json()["deleted"] is True
+    left = client.get(f"/api/trips/{tid}/agent/missions").json()["missions"]
+    assert all(x["id"] != m["id"] for x in left)
+    assert client.delete(f"/api/agent/missions/{m['id']}").status_code == 404
+    ev = client.get(f"/api/trips/{tid}/agent/events?afterSeq=0").json()["events"]
+    assert any(e["type"] == "mission.updated" and e["payload"].get("action") == "deleted"
+               and e["payload"].get("title") == m["title"] for e in ev)
 
 
 def test_run_trace_reports_unreported_cost_honestly(client):

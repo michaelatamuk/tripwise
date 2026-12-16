@@ -157,6 +157,14 @@ def update_agent_mission(mission_id: str, request: Request, body: dict[str, Any]
     return {"mission": updated}
 
 
+@router.delete("/agent/missions/{mission_id}")
+def delete_agent_mission(mission_id: str, request: Request):
+    store.init_db()
+    mission = mission_service.get_mission(mission_id)
+    actor = access.require_trip_access(mission["tripId"], request, write=True, allow_disabled=False)
+    return mission_service.delete_mission(mission_id, actor=_actor_id(actor))
+
+
 @router.post("/agent/missions/{mission_id}/run")
 def run_agent_mission(mission_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
     store.init_db()

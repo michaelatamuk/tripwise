@@ -97,6 +97,10 @@ def build_system_prompt(
     if task not in prompts:
         raise ValueError(f"Unknown task: {task}")
     prompt = prompts[task]
+    prompt += (
+        ' Return strict, valid JSON only. Escape every double quote inside a string value as \\"'
+        ' and never put raw newlines or tabs inside strings.'
+    )
     lang = str(language or "en").strip().lower()
     lang_names = {"ru": "Russian", "he": "Hebrew", "zh": "Simplified Chinese"}
     if lang in lang_names:

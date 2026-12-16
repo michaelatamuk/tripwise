@@ -30,6 +30,16 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
         raise TripWiseError("Trip has no itinerary days", code="invalid_schema", status_code=422)
     now = clock.parse_iso(at) if at else clock.now()
     demo = demo_day is not None or at is not None
+    today_iso = now.date().isoformat()
+    day_dates = [d.get("date") for d in days if d.get("date")]
+    trip_start = str(state.get("dateFrom") or (day_dates[0] if day_dates else "") or "")
+    trip_end = str(state.get("dateTo") or (day_dates[-1] if day_dates else "") or "")
+    if trip_start and today_iso < trip_start:
+        trip_phase = "before"
+    elif trip_end and today_iso > trip_end:
+        trip_phase = "after"
+    else:
+        trip_phase = "active"
     if demo_day is not None:
         di = max(0, min(len(days) - 1, int(demo_day)))
     else:
@@ -83,7 +93,11 @@ def get_today(trip_id: str, at: str | None = None, demo_day: int | None = None,
         "nowLocal": (f"{(cur_min // 60):02d}:{(cur_min % 60):02d}"),
         "dateLocal": day.get("date"),
         "dayIndex": di, "dayNumber": di + 1, "dayTitle": day.get("title", ""),
-        "demoClock": bool(demo), "now": next((i for i in items if i["status"] == "now"), None),
+        "demoClock": bool(demo),
+        "isToday": (not demo) and day.get("date") == today_iso,
+        "tripPhase": trip_phase,
+        "tripStart": trip_start, "tripEnd": trip_end,
+        "now": next((i for i in items if i["status"] == "now"), None),
         "next": next_item, "items": items,
         "bookingCodes": [{"type": b.get("type"), "provider": b.get("provider"), "confirmation": b.get("confirmation")} for b in bookings],
         "remainingBudget": budget["remaining"], "allIn": budget["allIn"], "budgetTotal": budget["totalBudget"],

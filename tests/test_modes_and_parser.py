@@ -104,3 +104,19 @@ def test_openjiuwen_missing_key_and_timeout_have_error_codes(monkeypatch):
     monkeypatch.setattr(oj, "_run_native_turn", slow)
     evs2 = asyncio.run(collect())
     assert evs2[-1]["_type"] == "error" and evs2[-1]["code"] == "planning_timeout"
+
+
+def test_extract_json_repairs_unescaped_quotes_and_control_chars():
+    raw = '[{"name": "Abu Dabbab", "description": "Snorkel at the "Blue Hole" and see "dugongs".\nBring water", "tips": "Go early",}]'
+    parsed = extract_json(raw)
+    assert parsed[0]["name"] == "Abu Dabbab"
+    assert '"Blue Hole"' in parsed[0]["description"]
+    assert "dugongs" in parsed[0]["description"]
+    assert parsed[0]["tips"] == "Go early"
+
+
+def test_extract_json_repairs_truncated_tail():
+    raw = '[{"name": "A", "description": "ok", "tips": "go'
+    parsed = extract_json(raw)
+    assert parsed[0]["name"] == "A"
+    assert parsed[0]["description"] == "ok"

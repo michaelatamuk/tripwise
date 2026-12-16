@@ -131,7 +131,11 @@ async def _flow(browser, mobile: bool) -> None:
         await page.locator("#agentTodayBtn").click()
         await page.wait_for_selector('[data-testid="agent-today-card"]', timeout=15000)
         txt = await page.locator('[data-testid="agent-today-card"]').inner_text()
-        check("Next stop" in txt or "Следующая" in txt, f"{label}: Today briefing card shows next stop", txt[:160])
+        check(any(k in txt for k in ("Next stop", "First stop", "Следующая", "Первый пункт")),
+              f"{label}: Day briefing card shows stop", txt[:160])
+        if "Day preview" in txt or "Предпросмотр дня" in txt:
+            check("not today" in txt or "не сегодняшнего" in txt,
+                  f"{label}: upcoming-trip briefing is labelled as a preview, not today", txt[:200])
         await _wait(300)
 
         # Missions tab last/next check + Check now cooldown.
@@ -146,12 +150,19 @@ async def _flow(browser, mobile: bool) -> None:
             # Button either disabled/cooldown text or sheet switched to proposals/briefing.
             disabled = await page.locator("[data-mission-run]:disabled").count()
             body_txt = await page.locator("#agentSheetBody").inner_text()
-            check(disabled > 0 or "Check again" in body_txt or "Proposal" in body_txt or "Today" in body_txt,
-                  f"{label}: manual Check now enters cooldown or result state")
+            msg_txt = await page.locator("#agentSheetMsg").inner_text() if await page.locator("#agentSheetMsg").is_visible() else ""
+            combined = body_txt + "\n" + msg_txt
+            check(disabled > 0 or any(k in combined for k in ("Check again", "Proposal", "Day briefing", "Day preview", "Today")),
+                  f"{label}: manual Check now enters cooldown or result state", combined[:200])
 
         # Brief editor saves via API and updates the sheet.
         await page.locator('[data-agent-tab="brief"]').click()
         await _wait(350)
+        brief_txt = await page.locator("#agentSheetBody").inner_text()
+        check("maxSteps" not in brief_txt and "maxToolCalls" not in brief_txt,
+              f"{label}: Preferences hides technical limits", brief_txt[:200])
+        check("Preferences" in brief_txt or "Настройки" in brief_txt or "Save preferences" in brief_txt or "Сохранить настройки" in brief_txt,
+              f"{label}: Preferences explains itself in plain language", brief_txt[:200])
         await page.fill("#agentBriefGoal", "Guardrail relaxed pace")
         await page.select_option("#agentBriefPace", "relaxed")
         await page.locator("#agentBriefSave").click()

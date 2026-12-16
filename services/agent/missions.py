@@ -22,7 +22,7 @@ DEFAULT_TITLES = {
     "edit_trip": "Edit trip",
     "watch_weather": "Watch weather",
     "watch_trip_event": "Watch trip events",
-    "today_briefing": "Today briefing",
+    "today_briefing": "Day briefing",
     "reflow_day": "Re-plan a day",
     "calendar_update": "Update calendar",
     "memory_proposal": "Suggest a travel memory",
@@ -135,6 +135,22 @@ def create_mission(trip_id: str, *, kind: str, goal: dict[str, Any] | None = Non
     except Exception:
         pass
     return out
+
+
+def delete_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
+    store.init_db()
+    row = _get_row(mission_id)
+    mission = _row_to_mission(row)
+    with store.tx() as conn:
+        conn.execute("DELETE FROM agent_missions WHERE id=?", (mission_id,))
+    try:
+        events_service.append_event(mission["tripId"], "mission.updated", {
+            "missionId": mission_id, "status": "deleted", "action": "deleted",
+            "title": mission["title"], "kind": mission["kind"],
+        })
+    except Exception:
+        pass
+    return {"deleted": True, "id": mission_id, "missionId": mission_id, "title": mission["title"]}
 
 
 def update_mission(mission_id: str, *, status: str | None = None, title: str | None = None,
