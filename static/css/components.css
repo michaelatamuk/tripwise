@@ -84,7 +84,7 @@
 .modal-heading svg {width:20px;height:20px;color:var(--accent-soft)}
 .modal-scroll {overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:60px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;padding-right:2px}
 .expand-body[hidden] {display:none}
-.expand-body.open {padding-top:12px}
+.expand-body.open {padding-top:12px;margin-top:12px;border-top:1px solid var(--border)}
 .expand-toggle {appearance:none;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;background:none;border:0;border-top:1px solid var(--border);font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--fg-dim);cursor:pointer;padding:11px 0 0;margin-top:12px;user-select:none;min-height:36px}
 .expand-toggle:hover {color:var(--accent-soft)}
 .expand-toggle .ico {width:14px;height:14px;transition:transform .18s ease}

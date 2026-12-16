@@ -734,10 +734,9 @@ def run_desktop_flow(browser):
       return S.selectedAttractions.length;
     }""")
     page.wait_for_timeout(400)
-    attr_toggle = page.locator(".booking-card:has-text('Attractions') .expand-toggle")
-    if attr_toggle.get_attribute("aria-expanded") != "true":
-        attr_toggle.click()
-        page.wait_for_timeout(500)
+    check(page.locator(".booking-card .expand-toggle").count() == 0,
+          "booking details are always visible (no Show details collapse)")
+    page.wait_for_timeout(300)
     clip_res = page.evaluate("""() => {
       const card=document.querySelectorAll('.booking-card')[3];
       const rows=card.querySelectorAll('.attr-detail-row');

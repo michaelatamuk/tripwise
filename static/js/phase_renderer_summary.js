@@ -1,9 +1,7 @@
 /* ── phase renderer overview / manage trip — Trip Command Center ───────────────────── */
 function _expandCard(key,summaryHtml,detailHtml){
-  const open=_expanded.has(key);
   return `${summaryHtml}
-    <div class="expand-body${open?" open":""}" ${open?"":"hidden"}>${open?detailHtml:""}</div>
-    <button type="button" class="expand-toggle" aria-expanded="${open?"true":"false"}" onclick="toggleExpand('${key}')">${open?"Hide details":"Show details"} ${icon("chevron",open?"chev-open":"")}</button>`;
+    <div class="expand-body open">${detailHtml}</div>`;
 }
 
 function _skipCard(ico,label,msg,step,cta){
