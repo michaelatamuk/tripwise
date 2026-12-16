@@ -10,6 +10,7 @@
   const CATALOG = {
     en: {},
     ru: {
+      "today.openAlert": "Открыть",
       "agent.guard.check": "Проверить",
       "agent.guard.tip": "Совет",
       "agent.guard.dismiss": "Скрыть",
@@ -633,6 +634,7 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "today.openAlert": "פתיחה",
       "agent.guard.check": "בדיקה",
       "agent.guard.tip": "טיפ",
       "agent.guard.dismiss": "סגירה",
@@ -1256,6 +1258,7 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "today.openAlert": "打开",
       "agent.guard.check": "检查",
       "agent.guard.tip": "提示",
       "agent.guard.dismiss": "忽略",

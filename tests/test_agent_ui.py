@@ -10,14 +10,14 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=183" in html
-    assert "/static/js/agent_panel.js?v=183" in html
-    assert "/static/js/offline_queue_ui.js?v=183" in html
-    assert "/static/css/style.css?v=183" in html
+    assert "/static/js/agent.js?v=184" in html
+    assert "/static/js/agent_panel.js?v=184" in html
+    assert "/static/js/offline_queue_ui.js?v=184" in html
+    assert "/static/css/style.css?v=184" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=183";' in style
+    assert '@import "agent.css?v=184";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v156" in sw
+    assert "tripwise-shell-v157" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     assert "'/static/js/offline_queue_ui.js'" in sw
@@ -50,7 +50,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
                 "agent.watchWeather", "agent.today", "agent.refresh", "agent.close",
                 "agent.saveBrief", "agent.sections", "agent.kind.watch_weather",
                 "agent.status.active", "agent.checksWhileOpen", "agent.checkNow",
-                "agent.checkIn", "agent.manualRateLimited", "agent.nextStop", "agent.alerts", "agent.briefingForDay", "agent.gettingAround", "agent.requestFailed", "agent.dismissReason", "offlineQueue.modalTitle", "offlineQueue.status.pending", "offlineQueue.replay", "agent.shadowBadge", "agent.shadowBadgeHint", "agent.pause", "agent.resume"):
+                "agent.checkIn", "agent.manualRateLimited", "agent.nextStop", "agent.alerts", "agent.briefingForDay", "agent.gettingAround", "agent.requestFailed", "agent.dismissReason", "offlineQueue.modalTitle", "offlineQueue.status.pending", "offlineQueue.replay", "agent.shadowBadge", "agent.shadowBadgeHint", "agent.pause", "agent.resume", "today.openAlert"):
         assert i18n.count(f'"{key}":') == 3, f"{key} expected in ru/he/zh"
     js = _read("static/js/agent_panel.js")
     assert 'ev.key === "Escape"' in js
@@ -60,6 +60,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     assert "missionScheduleNote" in js and "manualCheck: true" in js
     assert "manual_check_rate_limited" in js and "data-mission-run" in js
     assert "renderBriefingCard" in js and "agent-today-card" in js
+    assert "while_open" in js and "everySeconds: 3600" in js
     assert "agentShadowBadge" in js and "shadowWatches" in js
     assert "data-mission-toggle" in js and "agent.missionPaused" in js
     # SSE with polling fallback

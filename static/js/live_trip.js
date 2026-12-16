@@ -334,7 +334,7 @@
       ${(() => {
         const ch = u.channels || {};
         const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">Alerts: In-app on · Email ${ch.email && ch.email.configured ? 'on' : 'not configured'} · Phone webhook ${ch.webhook && ch.webhook.configured ? 'on' : 'not configured'} · Browser push ${ch.push && ch.push.configured ? 'on' : 'not configured'}</span></div>`;
-        const rows = (u.notifications || []).slice(0, 5).map(n => `<div class="today-notification-row"><span class="today-notification-channel">${_esc(n.channel)}</span><span class="muted">${_esc(n.status)}</span> <span>${_esc(n.title)}</span></div>`).join('');
+        const rows = (u.notifications || []).slice(0, 5).map(n => `<div class="today-notification-row"><span class="today-notification-channel">${_esc(n.channel)}</span><span class="muted">${_esc(n.status)}</span> <span>${_esc(n.title)}</span>${n.eventId ? ` <button type="button" class="btn small secondary today-notification-open" onclick="openNotificationFromAlert()">${_esc(_t("today.openAlert","Open"))}</button>` : ""}</div>`).join('');
         return chLine + (rows ? `<div class="today-notifications" data-testid="watch-notifications">${rows}</div>` : '');
       })()}
     </div>`;
@@ -529,6 +529,18 @@
     } catch (e) { showToast(e.message || 'Could not dismiss alert', 'error'); }
   }
 
+  async function openNotificationFromAlert() {
+    try {
+      if (typeof window.openAgentSheet === 'function') {
+        await window.openAgentSheet();
+        const overlay = document.getElementById('agentSheetOverlay');
+        if (overlay && !overlay.hidden) return;
+      }
+    } catch (_) {}
+    if (typeof openTodayInline === 'function') openTodayInline(true);
+  }
+
+  window.openNotificationFromAlert = openNotificationFromAlert;
   window.renderLiveTripCard = renderLiveTripCard;
   window.openTodayModal = openTodayModal;
   window.openTodayInline = openTodayInline;

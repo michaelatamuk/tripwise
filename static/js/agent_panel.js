@@ -356,13 +356,13 @@
     } catch (_) {}
   }
 
-  async function runMission(kind, goal, title) {
+  async function runMission(kind, goal, title, schedule) {
     const tid = state.tripId || await ensureTripId();
     if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); return; }
     if (state.busy) return;
     state.busy = true; setMessage(at("agent.working", "Agent is working…"), "");
     try {
-      const created = await apiFetch(`/api/trips/${tid}/agent/missions`, { method: "POST", body: JSON.stringify({ kind: kind, goal: goal || {}, title: title || undefined }) });
+      const created = await apiFetch(`/api/trips/${tid}/agent/missions`, { method: "POST", body: JSON.stringify({ kind: kind, goal: goal || {}, title: title || undefined, schedule: schedule || undefined }) });
       const res = await apiFetch(`/api/agent/missions/${created.mission.id}/run`, { method: "POST", body: JSON.stringify({}) });
       state.busy = false;
       if (res.status === "proposal_created") {
@@ -393,7 +393,7 @@
       input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });
     }
     const weatherBtn = body.querySelector("#agentWeatherBtn") || body.querySelector("#agentWeatherBtn2");
-    if (weatherBtn) weatherBtn.addEventListener("click", () => runMission("watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather")));
+    if (weatherBtn) weatherBtn.addEventListener("click", () => runMission("watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather"), { mode: "while_open", everySeconds: 3600 }));
     const todayBtn = body.querySelector("#agentTodayBtn");
     if (todayBtn) todayBtn.addEventListener("click", () => runMission("today_briefing", {}, at("agent.today", "Today briefing")));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
