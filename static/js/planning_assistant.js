@@ -444,10 +444,39 @@
         if (btn0 && !(u && u.busy)) btn0.disabled = !String(goal.value || "").trim();
       });
       const autoGrow = () => {
-        try { goal.style.height = "auto"; goal.style.height = Math.min(140, Math.max(52, goal.scrollHeight)) + "px"; } catch (_) {}
+        try {
+          const cs = window.getComputedStyle(goal);
+          const mirror = document.createElement("div");
+          mirror.setAttribute("aria-hidden", "true");
+          mirror.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;";
+          mirror.style.width = Math.max(0, goal.clientWidth) + "px";
+          mirror.style.fontFamily = cs.fontFamily;
+          mirror.style.fontSize = cs.fontSize;
+          mirror.style.fontWeight = cs.fontWeight;
+          mirror.style.lineHeight = cs.lineHeight;
+          mirror.style.letterSpacing = cs.letterSpacing;
+          mirror.style.padding = cs.padding;
+          const text = String(goal.value || goal.placeholder || "");
+          mirror.textContent = text.endsWith("\n") ? text + " " : text;
+          document.body.appendChild(mirror);
+          const needed = Math.ceil(mirror.getBoundingClientRect().height);
+          mirror.remove();
+          const next = Math.min(140, Math.max(52, needed + 2));
+          goal.style.height = next + "px";
+          goal.style.overflowY = needed + 2 > 140 ? "auto" : "hidden";
+        } catch (_) {
+          goal.style.height = Math.min(140, Math.max(52, goal.scrollHeight)) + "px";
+          goal.style.overflowY = "hidden";
+        }
       };
+      if (!window.__paEntryResizeBound) {
+        window.__paEntryResizeBound = true;
+        window.addEventListener("resize", () => { try { if (typeof window.__paEntryAutoGrow === "function") window.__paEntryAutoGrow(); } catch (_) {} });
+      }
+      window.__paEntryAutoGrow = autoGrow;
       goal.addEventListener("input", autoGrow);
       autoGrow();
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(autoGrow);
       goal.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); runFullPlan(); }
       });

@@ -1,15 +1,15 @@
-@import "theme.css?v=318";
-@import "app-shell.css?v=318";
-@import "components.css?v=318";
-@import "events.css?v=318";
-@import "itinerary.css?v=318";
-@import "responsive.css?v=318";
-@import "agent.css?v=318";
-@import "settings.css?v=318";
-@import "help.css?v=318";
-@import "trips.css?v=318";
-@import "workspace.css?v=318";
-@import "group.css?v=318";
+@import "theme.css?v=320";
+@import "app-shell.css?v=320";
+@import "components.css?v=320";
+@import "events.css?v=320";
+@import "itinerary.css?v=320";
+@import "responsive.css?v=320";
+@import "agent.css?v=320";
+@import "settings.css?v=320";
+@import "help.css?v=320";
+@import "trips.css?v=320";
+@import "workspace.css?v=320";
+@import "group.css?v=320";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1015,3 +1015,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
 
 /* Planning mode chip in the live build progress (Quick vs Deep) */
 .entry-panel .pa-hero .pa-mode-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid rgba(42,157,143,.4);background:rgba(42,157,143,.12);color:#BFE9E2;font:600 10.5px/1.4 var(--body);letter-spacing:.02em;white-space:nowrap}
+
+
+/* Composer textarea must honor its measured inline height in column layout (basis auto, not 0%) */
+.entry-panel .pa-hero .pa-hero-composer textarea{flex:1 1 auto!important}
