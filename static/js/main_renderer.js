@@ -44,6 +44,22 @@ function localizeStaticChrome(){
   ["eventsPane","sampleNote","contextBar"].forEach(id=>{const el=document.getElementById(id); if(el) translateDom(el);});
   [".app-header","header",".app-footer"].forEach(sel=>{const el=document.querySelector(sel); if(el) translateDom(el);});
 }
+function _syncEntryOverflow(){
+  try{
+    const app=document.getElementById("app");
+    const onEntry=!!(app && app.classList.contains("entry-stage"));
+    let need=false;
+    if(onEntry){
+      const panel=document.querySelector(".entry-panel");
+      const header=document.querySelector(".header");
+      const h=(header?header.offsetHeight:0)+(panel?panel.offsetHeight:0)+72;
+      need=h>window.innerHeight;
+    }
+    document.body.classList.toggle("entry-needs-scroll", need);
+    document.documentElement.classList.toggle("entry-needs-scroll", need);
+  }catch(_){}
+}
+window._syncEntryOverflow=_syncEntryOverflow;
 function render(){
   S.maxPhase=Math.max(S.maxPhase||0,S.phase);
   renderStepper();
@@ -85,6 +101,7 @@ function render(){
   bindInputs();
   if(!entryScreen && typeof injectWizardActions==="function") injectWizardActions(app);
   if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
+  _syncEntryOverflow();
   if(!entryScreen && typeof injectTripRailMobile==="function") injectTripRailMobile(app);
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const navRail=document.getElementById("navRail");
@@ -164,3 +181,7 @@ async function _applySmartDefaultMode(){
   render();
   if(typeof loadMemoryDefaults==="function") loadMemoryDefaults(true);
 })();
+
+
+window.addEventListener("resize", () => setTimeout(() => { if (typeof window._syncEntryOverflow === "function") window._syncEntryOverflow(); }, 60));
+window.addEventListener("orientationchange", () => setTimeout(() => { if (typeof window._syncEntryOverflow === "function") window._syncEntryOverflow(); }, 120));

@@ -466,6 +466,7 @@
           const next = Math.min(140, Math.max(52, needed + 2));
           goal.style.height = next + "px";
           goal.style.overflowY = needed + 2 > 140 ? "auto" : "hidden";
+          if (typeof window._syncEntryOverflow === "function") window._syncEntryOverflow();
         } catch (_) {
           goal.style.height = Math.min(140, Math.max(52, goal.scrollHeight)) + "px";
           goal.style.overflowY = "hidden";

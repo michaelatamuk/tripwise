@@ -1,15 +1,15 @@
-@import "theme.css?v=346";
-@import "app-shell.css?v=346";
-@import "components.css?v=346";
-@import "events.css?v=346";
-@import "itinerary.css?v=346";
-@import "responsive.css?v=346";
-@import "agent.css?v=346";
-@import "settings.css?v=346";
-@import "help.css?v=346";
-@import "trips.css?v=346";
-@import "workspace.css?v=346";
-@import "group.css?v=346";
+@import "theme.css?v=347";
+@import "app-shell.css?v=347";
+@import "components.css?v=347";
+@import "events.css?v=347";
+@import "itinerary.css?v=347";
+@import "responsive.css?v=347";
+@import "agent.css?v=347";
+@import "settings.css?v=347";
+@import "help.css?v=347";
+@import "trips.css?v=347";
+@import "workspace.css?v=347";
+@import "group.css?v=347";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1402,3 +1402,10 @@ html[dir="rtl"] .wizard-return-chev{transform:rotate(90deg)}
   .work-rail .edit-tool-list.mobile-tool-chips{flex-wrap:wrap!important;overflow:visible!important;overflow-x:visible!important;padding:0 0 4px!important}
   .work-rail .mobile-tool-chips .summary-tool-btn.edit-tool-btn{flex:0 1 auto!important}
 }
+
+
+/* Entry scroll lock when content fits; unlocks automatically on short screens/keyboard */
+html:has(#app.entry-stage):not(.entry-needs-scroll),
+body:has(#app.entry-stage):not(.entry-needs-scroll){overflow-y:hidden!important}
+html:has(#app.entry-stage).entry-needs-scroll,
+body:has(#app.entry-stage).entry-needs-scroll{overflow-y:auto!important}
