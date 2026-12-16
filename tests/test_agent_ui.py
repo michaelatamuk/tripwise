@@ -10,13 +10,13 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=175" in html
-    assert "/static/js/agent_panel.js?v=175" in html
-    assert "/static/css/style.css?v=175" in html
+    assert "/static/js/agent.js?v=176" in html
+    assert "/static/js/agent_panel.js?v=176" in html
+    assert "/static/css/style.css?v=176" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=175";' in style
+    assert '@import "agent.css?v=176";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v148" in sw
+    assert "tripwise-shell-v149" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     main = _read("static/js/main_renderer.js")
@@ -33,7 +33,10 @@ def test_agent_ui_never_auto_applies_and_requires_preview_hash_and_base_revision
     approve_idx = js.index("/approve`")
     click_idx = js.rfind('addEventListener("click"', 0, approve_idx)
     assert click_idx > js.index("function bindSheetActions")
-    assert "setTimeout" not in js.split("function pollAgentEvents")[0]
+    # the only timer is the mission cooldown countdown, never proposal approval
+    assert js.count("setTimeout(") == 1
+    timer_slice = js[js.find("setTimeout("):js.find("setTimeout(") + 300]
+    assert "/approve" not in timer_slice and "approve" not in timer_slice.lower()
     # no auto-spend / booking calls in agent UI
     for forbidden in ("/book", "/checkout", "/pay"):
         assert forbidden not in js
@@ -43,12 +46,17 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     i18n = _read("static/js/i18n.js")
     for key in ("agent.title", "agent.proposals", "agent.apply", "agent.dismiss",
                 "agent.watchWeather", "agent.today", "agent.refresh", "agent.close",
-                "agent.saveBrief", "agent.sections"):
+                "agent.saveBrief", "agent.sections", "agent.kind.watch_weather",
+                "agent.status.active", "agent.checksWhileOpen", "agent.checkNow",
+                "agent.checkIn", "agent.manualRateLimited"):
         assert i18n.count(f'"{key}":') == 3, f"{key} expected in ru/he/zh"
     js = _read("static/js/agent_panel.js")
     assert 'ev.key === "Escape"' in js
     assert "focusables" in js and "last.focus()" in js
     assert "opener.focus" in js
+    # missions show last/next check + paused-while-asleep state and manual check cooldown
+    assert "missionScheduleNote" in js and "manualCheck: true" in js
+    assert "manual_check_rate_limited" in js and "data-mission-run" in js
     # SSE with polling fallback
     assert "EventSource" in js and "pollAgentEvents" in js
     assert "events/stream" in js and "setInterval(pollAgentEvents" in js

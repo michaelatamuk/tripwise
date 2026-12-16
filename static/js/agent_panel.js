@@ -5,6 +5,7 @@
     proposals: [], missions: [], brief: null, loading: false, busy: false,
     message: "", messageKind: "", briefing: null, opener: null, lastFocus: null,
     eventSource: null, eventPoll: null, watchTripId: null, lastSeq: 0,
+    manualCooldown: {},
   };
   const EVENT_TYPES = ["proposal.created", "proposal.resolved", "proposal.updated", "mission.updated", "run.done", "briefing.created"];
 
@@ -28,6 +29,7 @@
       const e = (data && data.error) || {};
       const err = new Error(e.message || "Request failed");
       err.code = e.code || ("http_" + res.status);
+      err.details = e.details || {};
       throw err;
     }
     return data;
@@ -151,6 +153,35 @@
     return html;
   }
 
+  function kindLabel(kind) {
+    const fallback = {
+      plan_trip: "Plan trip", edit_trip: "Edit trip", watch_weather: "Weather watch",
+      watch_trip_event: "Trip event watch", today_briefing: "Today briefing",
+      reflow_day: "Day reflow", calendar_update: "Calendar update", memory_proposal: "Memory suggestion",
+    }[kind] || String(kind || "");
+    return at("agent.kind." + kind, fallback);
+  }
+
+  function statusLabel(status) {
+    const fallback = {
+      active: "Active", paused: "Paused", done: "Done", failed: "Failed", disabled: "Disabled",
+    }[status] || String(status || "");
+    return at("agent.status." + status, fallback);
+  }
+
+  function fmtCheckTime(value) {
+    if (!value) return at("agent.never", "never");
+    return String(value).replace("T", " ").replace("Z", " UTC");
+  }
+
+  function missionScheduleNote(m) {
+    const sch = m.schedule || {};
+    if (!sch.mode || sch.mode === "manual") return at("agent.runsWhenAsked", "Runs when you ask");
+    const schedOn = !!(state.capabilities && state.capabilities.schedulerEnabled);
+    if (!schedOn) return at("agent.checksWhileOpen", "Checks while TripWise is open — paused while the server is asleep.");
+    return at("agent.scheduledActive", "Scheduled checks are active while the server is awake.");
+  }
+
   function renderMissions() {
     const rows = state.missions || [];
     if (!rows.length) {
@@ -160,15 +191,25 @@
           <button type="button" class="btn small secondary" id="agentWeatherBtn2">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
         </div>`;
     }
+    const now = Date.now();
     return `<div class="agent-mission-create">
         <button type="button" class="btn small secondary" id="agentNewEditBtn">${escHtml(at("agent.newEdit", "Edit trip with a command"))}</button>
         <button type="button" class="btn small secondary" id="agentWeatherBtn2">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
       </div>` +
-      rows.map((m) => `<div class="agent-mission" data-mission="${escHtml(m.id)}">
-        <div class="agent-prop-head"><strong>${escHtml(m.title)}</strong><span class="agent-chip">${escHtml(m.kind)}</span></div>
-        <div class="agent-muted">${escHtml(m.status)}${m.lastRunAt ? " · " + escHtml(m.lastRunAt) : ""}</div>
-        <div class="agent-prop-actions"><button type="button" class="btn small secondary" data-mission-run="${escHtml(m.id)}">${escHtml(at("agent.run", "Run now"))}</button></div>
-      </div>`).join("");
+      rows.map((m) => {
+        const until = state.manualCooldown[m.id] || 0;
+        const remaining = Math.max(0, Math.ceil((until - now) / 1000));
+        const runLabel = remaining > 0
+          ? `${at("agent.checkIn", "Check again in")} ${remaining}s`
+          : at("agent.checkNow", "Check now");
+        return `<div class="agent-mission" data-mission="${escHtml(m.id)}">
+        <div class="agent-prop-head"><strong>${escHtml(m.title)}</strong><span class="agent-chip">${escHtml(kindLabel(m.kind))}</span></div>
+        <div class="agent-muted"><span class="agent-chip">${escHtml(statusLabel(m.status))}</span> · ${escHtml(at("agent.lastChecked", "Last checked"))}: ${escHtml(fmtCheckTime(m.lastRunAt))}</div>
+        <div class="agent-muted">${m.nextRunAt ? `${escHtml(at("agent.nextCheck", "Next check"))}: ${escHtml(fmtCheckTime(m.nextRunAt))}` : escHtml(missionScheduleNote(m))}</div>
+        ${m.nextRunAt ? `<div class="agent-muted">${escHtml(missionScheduleNote(m))}</div>` : ""}
+        <div class="agent-prop-actions"><button type="button" class="btn small secondary" data-mission-run="${escHtml(m.id)}"${remaining > 0 ? " disabled" : ""}>${escHtml(runLabel)}</button></div>
+      </div>`;
+      }).join("");
   }
 
   function renderBrief() {
@@ -209,6 +250,23 @@
     else body.innerHTML = renderBrief();
     renderMessage();
     bindSheetActions();
+    scheduleCooldownTick();
+  }
+
+  function scheduleCooldownTick() {
+    if (state._cooldownTimer) { clearTimeout(state._cooldownTimer); state._cooldownTimer = null; }
+    if (!state.open || state.tab !== "missions") return;
+    const now = Date.now();
+    const times = Object.values(state.manualCooldown || {}).filter((t) => t > now);
+    if (!times.length) return;
+    const delay = Math.min(1000, Math.max(100, Math.min(...times) - now + 50));
+    state._cooldownTimer = setTimeout(() => {
+      state._cooldownTimer = null;
+      if (state.open && state.tab === "missions") {
+        renderSheet();
+        scheduleCooldownTick();
+      }
+    }, delay);
   }
 
   function setMessage(text, kind) {
@@ -329,14 +387,28 @@
       const id = btn.getAttribute("data-mission-run"); if (state.busy) return;
       state.busy = true; btn.disabled = true; setMessage(at("agent.working", "Agent is working…"), "");
       try {
-        const res = await apiFetch(`/api/agent/missions/${id}/run`, { method: "POST", body: JSON.stringify({}) });
+        const res = await apiFetch(`/api/agent/missions/${id}/run`, { method: "POST", body: JSON.stringify({ manualCheck: true }) });
         state.busy = false;
+        state.manualCooldown[id] = Date.now() + 30000;
         if (res.status === "proposal_created") { state.tab = "proposals"; setMessage(at("agent.proposalReady", "Proposal ready — review it."), "ok"); }
         else if (res.status === "no_proposal") setMessage(res.reason || at("agent.noProposal", "No change proposed."), "");
         else if (res.status === "briefing") { state.briefing = res.briefing; state.tab = "proposals"; setMessage(""); }
         else setMessage(at("agent.done", "Done."), "ok");
         await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || "Agent request failed", "error"); renderSheet(); }
+        scheduleCooldownTick();
+      } catch (e) {
+        state.busy = false;
+        if (e.code === "manual_check_rate_limited") {
+          const retry = Math.max(1, Number((e.details && e.details.retryAfterSec) || 30));
+          state.manualCooldown[id] = Date.now() + retry * 1000;
+          setMessage(at("agent.manualRateLimited", "Please wait before checking this mission again."), "");
+        } else {
+          setMessage(e.message || "Agent request failed", "error");
+        }
+        state.loading = false;
+        renderSheet();
+        scheduleCooldownTick();
+      }
     }));
     const newEdit = body.querySelector("#agentNewEditBtn");
     if (newEdit) newEdit.addEventListener("click", () => { state.tab = "proposals"; renderSheet(); const inp = document.getElementById("agentCommandInput"); if (inp) inp.focus(); });

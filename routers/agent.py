@@ -1,16 +1,18 @@
 """TW 4.0 agent foundation APIs: capabilities, brief, proposals, missions, runs and events."""
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import StreamingResponse
 
-from services import store
+from services import clock, store
 from services.errors import TripWiseError
 from services.agent import (
     access, brief as brief_service, config, events as events_service,
-    missions as mission_service, planning_guard, proposals as proposal_service, workflows,
+    missions as mission_service, planning_guard, proposals as proposal_service,
+    watch_state as watch_state_service, workflows,
 )
 
 router = APIRouter(prefix="/api")
@@ -117,8 +119,30 @@ def list_agent_missions(trip_id: str, request: Request):
 def run_agent_mission(mission_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
     store.init_db()
     mission = mission_service.get_mission(mission_id)
-    actor = access.require_trip_access(mission["tripId"], request, write=True, allow_disabled=False)
-    return mission_service.run_mission(mission_id, actor=_actor_id(actor))
+    trip_id = mission["tripId"]
+    actor = access.require_trip_access(trip_id, request, write=True, allow_disabled=False)
+    manual_check = bool(body.get("manualCheck"))
+    check_key = f"manual_check:{mission_id}"
+    if manual_check:
+        until = watch_state_service.cooldown_remaining(trip_id, check_key)
+        if until:
+            remaining = (clock.parse_iso(until) - clock.now()).total_seconds()
+            retry = max(1, int(remaining + 0.999))
+            raise TripWiseError("Please wait before checking this mission again.",
+                                code="manual_check_rate_limited", status_code=429,
+                                details={"retryAfterSec": retry, "cooldownUntil": until})
+    res = mission_service.run_mission(mission_id, actor=_actor_id(actor))
+    if manual_check:
+        try:
+            sec = max(0, int(os.environ.get("TRIPWISE_AGENT_MANUAL_CHECK_COOLDOWN_SEC", "30")))
+        except (TypeError, ValueError):
+            sec = 30
+        watch_state_service.start_cooldown(
+            trip_id, check_key,
+            value={"missionId": mission_id, "runId": (res.get("run") or {}).get("runId")},
+            cooldown_sec=sec,
+        )
+    return res
 
 
 @router.get("/agent/runs/{run_id}")

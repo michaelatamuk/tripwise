@@ -195,3 +195,22 @@ def test_today_briefing_mission_and_capability_guard(client, monkeypatch):
     m2 = client.post(f"/api/trips/{tid}/agent/missions", json={"kind": "memory_proposal", "goal": {"text": "x"}}).json()["mission"]
     rr2 = client.post(f"/api/agent/missions/{m2['id']}/run", json={})
     assert rr2.status_code == 501 and rr2.json()["error"]["code"] == "not_implemented"
+
+
+def test_manual_check_now_is_rate_limited_but_internal_runs_are_not(client, monkeypatch):
+    tid = _sample_trip("t_manual_check")
+    mission = client.post(f"/api/trips/{tid}/agent/missions", json={
+        "kind": "today_briefing", "goal": {"demoDay": 0, "demoTime": "09:00"},
+    }).json()["mission"]
+    first = client.post(f"/api/agent/missions/{mission['id']}/run", json={"manualCheck": True})
+    assert first.status_code == 200 and first.json()["status"] == "briefing"
+    second = client.post(f"/api/agent/missions/{mission['id']}/run", json={"manualCheck": True})
+    assert second.status_code == 429
+    err = second.json()["error"]
+    assert err["code"] == "manual_check_rate_limited"
+    assert 1 <= err["details"]["retryAfterSec"] <= 30
+    # Non-UI / scheduler runs without manualCheck are not blocked by the manual throttle.
+    assert client.post(f"/api/agent/missions/{mission['id']}/run", json={}).status_code == 200
+    monkeypatch.setenv("TRIPWISE_FAKE_NOW", "2027-06-05T10:00:31Z")
+    third = client.post(f"/api/agent/missions/{mission['id']}/run", json={"manualCheck": True})
+    assert third.status_code == 200 and third.json()["status"] == "briefing"
