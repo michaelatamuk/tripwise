@@ -1,15 +1,15 @@
-@import "theme.css?v=283";
-@import "app-shell.css?v=283";
-@import "components.css?v=283";
-@import "events.css?v=283";
-@import "itinerary.css?v=283";
-@import "responsive.css?v=283";
-@import "agent.css?v=283";
-@import "settings.css?v=283";
-@import "help.css?v=283";
-@import "trips.css?v=283";
-@import "workspace.css?v=283";
-@import "group.css?v=283";
+@import "theme.css?v=284";
+@import "app-shell.css?v=284";
+@import "components.css?v=284";
+@import "events.css?v=284";
+@import "itinerary.css?v=284";
+@import "responsive.css?v=284";
+@import "agent.css?v=284";
+@import "settings.css?v=284";
+@import "help.css?v=284";
+@import "trips.css?v=284";
+@import "workspace.css?v=284";
+@import "group.css?v=284";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -669,3 +669,9 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
   .entry-panel .pa-hero .pa-idea{min-height:34px;padding:6px 10px}
   .entry-panel .entry-alts{gap:2px 12px}
 }
+
+/* Brand route mark (top-left) replaces the old plane tile; entry stays airy */
+.brand-mark{background:linear-gradient(145deg,#1A1F2B,#11141C)!important;border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 20px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.brand-mark svg{width:24px!important;height:24px!important}
+.entry-panel .entry-ribbon{display:none}
+.entry-panel{gap:20px}
