@@ -21,7 +21,7 @@
   function ui() {
     if (typeof S === "undefined" || !S) return null;
     if (!S._planningAssistant) {
-      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", result: null, note: "", current: "" };
+      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", result: null, note: "", current: "", questions: [] };
     }
     return S._planningAssistant;
   }
@@ -194,11 +194,74 @@
     };
   }
 
-  async function runFullPlan() {
+  function _buildQuestions() {
+    const u = ui();
+    const goal = String((u && u.goal) || "").trim();
+    const low = goal.toLowerCase();
+    const qs = [];
+    if (!String((S.profile && S.profile.origin) || "").trim()) {
+      qs.push({ id: "origin", type: "text", label: T("pa.q.origin", "Where are you travelling from?"),
+        placeholder: T("pa.q.originPh", "City or airport code"), value: "" });
+    }
+    if (!/cheap|budget|save|afford|best|experience|comfort|дешев|бюджет|эконом|лучш|комфорт|опыт|חסכ|זול|חוויה|נוחות|省钱|便宜|预算|体验|舒适/.test(low)) {
+      const cur = (S.prefs && S.prefs.priority) || "Best experience";
+      qs.push({ id: "priority", type: "select", label: T("pa.q.priority", "What matters most?"),
+        value: cur, options: [
+          ["Save money", T("pa.q.opt.save", "Save money")],
+          ["Best experience", T("pa.q.opt.best", "Best experience")],
+          ["Mid-range comfort", T("pa.q.opt.comfort", "Balanced comfort")],
+        ] });
+    }
+    if (!/relaxed|balanced|packed|calm|slow|easy|спокой|сбаланс|насыщ|легк|רגוע|מאוזן|מלא|נוח|轻松|均衡|紧凑|悠闲/.test(low)) {
+      qs.push({ id: "pace", type: "select", label: T("pa.q.pace", "How full should the days be?"), value: "balanced",
+        options: [
+          ["relaxed", T("pa.q.pace.relaxed", "Relaxed — fewer stops")],
+          ["balanced", T("pa.q.pace.balanced", "Balanced — plans and free time")],
+          ["packed", T("pa.q.pace.packed", "Packed — see as much as possible")],
+        ] });
+    }
+    return qs.slice(0, 3);
+  }
+
+  function _applyAnswers(skip) {
+    const u = ui();
+    if (!u || !u.questions || !u.questions.length) return;
+    if (!skip) {
+      for (const q of u.questions) {
+        const el = document.getElementById("paQ_" + q.id);
+        const val = el ? String(el.value || "").trim() : "";
+        if (!val) continue;
+        if (q.id === "origin") {
+          if (window.TripStore && typeof TripStore.updateInput === "function") TripStore.updateInput("origin", val);
+          else if (S.profile) S.profile.origin = val;
+        } else if (q.id === "priority") {
+          if (window.TripStore && typeof TripStore.updateInput === "function") TripStore.updateInput("preferences.priority", val);
+          else if (S.prefs) S.prefs.priority = val;
+        } else if (q.id === "pace") {
+          const low = String(u.goal || "").toLowerCase();
+          if (!low.includes(val)) u.goal = `${String(u.goal || "").trim()}${u.goal ? ", " : ""}${val} pace`.trim();
+        }
+      }
+    }
+    u.questions = [];
+    _startFullPlan();
+  }
+
+  function runFullPlan() {
     const u = ui();
     if (!u || u.busy || u.stepBusy) return;
     const input = document.getElementById("paGoalInput");
     if (input) u.goal = String(input.value || "").trim();
+    u.error = ""; u.note = "";
+    const qs = _buildQuestions();
+    if (qs.length) { u.questions = qs; render(); return; }
+    u.questions = [];
+    _startFullPlan();
+  }
+
+  async function _startFullPlan() {
+    const u = ui();
+    if (!u || u.busy || u.stepBusy) return;
     if (S.loading) return;
     u.busy = true; u.error = ""; u.note = ""; u.result = null; u.current = ""; u.complete = [];
     u.steps = [
@@ -361,12 +424,30 @@
     </div>`;
   }
 
+  function _renderQuestions(u) {
+    if (!u.questions || !u.questions.length) return "";
+    return `<div class="pa-questions" data-testid="pa-questions">
+      <div class="pa-q-title">${_esc(T("pa.questionsTitle", "A few quick questions (up to 3)"))}</div>
+      ${u.questions.map((q) => {
+        if (q.type === "select") {
+          return `<label class="pa-q"><span>${_esc(q.label)}</span><select id="paQ_${esc(q.id)}" class="select">${q.options.map(([v, label]) => `<option value="${_esc(v)}"${v === q.value ? " selected" : ""}>${_esc(label)}</option>`).join("")}</select></label>`;
+        }
+        return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
+      }).join("")}
+      <div class="pa-actions">
+        <button type="button" class="btn small primary" id="paContinueBtn">${_esc(T("pa.continue", "Continue planning"))}</button>
+        <button type="button" class="btn small secondary" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip / use current settings"))}</button>
+      </div>
+    </div>`;
+  }
+
   function renderHtml() {
     const u = ui();
     if (!u) return "";
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";
+    const asking = !!(u.questions && u.questions.length);
     let note = "";
     if (u.note) note = `<div class="pa-note" role="status">${_esc(u.note)}</div>`;
     if (u.error) note += `<div class="pa-error" role="alert">${_esc(u.error)}</div>`;
@@ -395,8 +476,8 @@
         <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
         <button type="button" class="btn small primary" id="paPlanBtn"${busy ? " disabled" : ""}>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip with Assistant"))}</button>
       </div>
-      ${_renderStepList(u)}
-      ${stepRow}${phase8}${note}${_renderResult(u)}
+      ${asking ? _renderQuestions(u) : ""}
+      ${!asking ? _renderStepList(u) + stepRow + phase8 + note + _renderResult(u) : ""}
     </section>`;
   }
 
@@ -415,6 +496,10 @@
     if (goal) goal.addEventListener("input", () => { const u = ui(); if (u) u.goal = goal.value; });
     const planBtn = root.querySelector("#paPlanBtn");
     if (planBtn) planBtn.addEventListener("click", runFullPlan);
+    const continueBtn = root.querySelector("#paContinueBtn");
+    if (continueBtn) continueBtn.addEventListener("click", () => _applyAnswers(false));
+    const skipBtn = root.querySelector("#paSkipQuestionsBtn");
+    if (skipBtn) skipBtn.addEventListener("click", () => _applyAnswers(true));
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
     const acceptBtn = root.querySelector("#paAcceptBtn");

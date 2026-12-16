@@ -106,7 +106,7 @@ class PatchOp(TWModel):
         "swap_hotel", "update_hotel", "swap_flight", "update_flight",
         "swap_car", "update_car", "add_item", "update_item", "remove_item",
         "move_item", "add_day", "update_day", "update_budget", "update_dates",
-        "reorder_items", "remove_attraction",
+        "reorder_items", "remove_attraction", "apply_plan",
     ]
     dayIndex: Optional[int] = None
     itemId: Optional[str] = None

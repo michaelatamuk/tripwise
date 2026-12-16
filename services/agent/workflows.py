@@ -10,6 +10,7 @@ from typing import Any
 from services import calendar_service, checker, clock, memory_service, replan_service, store, today_service, watch_service
 from services.errors import TripWiseError
 from services.agent import brief as brief_service
+from services.agent import planning_draft
 from services.agent import catalog, events as events_service, proposals as proposal_service
 from services.agent import evidence as evidence_service, watch_state as watch_state_service
 
@@ -369,9 +370,15 @@ def _no_proposal(trip_id: str, run_id: str, reason: str, trace_steps: list[dict[
     return {"status": "no_proposal", "reason": reason, "run": get_run(run_id), "proposal": None}
 
 
-def run_plan_trip(trip_id: str, *, text: str = "", actor: str | None = None,
-                  auth_mode: str | None = None, mission_id: str | None = None) -> dict[str, Any]:
-    """Deterministic sample-mode plan_trip: brief/goal -> existing deterministic planner patch."""
+def run_plan_trip(trip_id: str, *, text: str = "", end_to_end: bool = False,
+                  actor: str | None = None, auth_mode: str | None = None,
+                  mission_id: str | None = None) -> dict[str, Any]:
+    """Deterministic sample-mode plan_trip: brief/goal -> planner draft proposal.
+
+    With ``end_to_end=True`` it fills a complete draft over the existing
+    destinations -> flights -> hotels -> car -> attractions -> itinerary planner
+    data and returns one verified ``apply_plan`` proposal (still approval-only).
+    """
     store.init_db()
     state = store.get_trip_state(trip_id)
     current_seq = int(state.get("revisionSeq") or 0)
@@ -385,6 +392,36 @@ def run_plan_trip(trip_id: str, *, text: str = "", actor: str | None = None,
         goal_text = (text or brief.get("goal") or "").strip()
         state_no_seq = dict(state)
         state_no_seq.pop("revisionSeq", None)
+        if end_to_end:
+            patch, draft = planning_draft.build_end_to_end_plan_patch(state_no_seq, text=text, brief=brief)
+            trace_steps.append({"step": "plan_full_draft", "steps": 6, "found": bool(patch)})
+            if not patch:
+                reason = str(draft.get("reason") or "The planner draft is empty.")
+                return _no_proposal(trip_id, run_id, reason, trace_steps, 1)
+            ev = evidence_service.mint_evidence(
+                trip_id, provider="deterministic_planner",
+                source_type="estimate",
+                label="Trip draft",
+                value=f"{draft.get('destination', '')}: {len(draft.get('itinerary', {}).get('days') or [])} day(s)",
+                method="instant_preview_planner_steps",
+                raw={"destination": draft.get("destination"),
+                     "summary": draft.get("summary") or {},
+                     "steps": ["destinations", "flights", "hotels", "carrental", "attractions", "itinerary"]},
+                run_id=run_id,
+            )
+            prop = proposal_service.create_proposal(
+                trip_id, patch=patch, kind="plan_edit", evidence_ids=[ev["id"]],
+                base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
+                actor=actor, auth_mode=auth_mode, title="Plan full trip from brief",
+            )
+            trace_steps.append({"step": "propose_plan", "proposalId": prop["id"],
+                                "endToEnd": True})
+            _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
+                        trace_steps=trace_steps,
+                        extra_trace={"endToEnd": True, "deduped": bool(prop.get("deduped"))})
+            _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+            return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop,
+                    "draft": draft.get("summary") or {}}
         patch, notes = replan_service.build_deterministic_patch(state_no_seq, goal_text)
         trace_steps.append({"step": "plan_from_brief", "hadText": bool(goal_text), "found": bool(patch)})
         if not patch:

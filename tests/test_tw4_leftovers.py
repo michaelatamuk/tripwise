@@ -88,10 +88,10 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=203" in index
+    assert "/static/js/planning_assistant.js?v=204" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v176" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v177" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
@@ -100,14 +100,19 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
                    "Save draft & open Assistant", "phase === 8" if False else "S.phase === 8"):
         assert marker in js, marker
     # No server save during full plan: only the explicit phase-8 open flow calls ensureBackend.
-    run_fn = js[js.index("async function runFullPlan"):js.index("async function pickCurrentStep")]
+    run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
+    ask_fn = js[js.index("function runFullPlan"):js.index("async function _startFullPlan")]
+    assert "questions" in ask_fn and "ensureBackend" not in ask_fn
     open_fn = js[js.index("async function openAssistantFromPlanning"):js.index("function _renderStepList")]
     assert "_tripEnsureBackend" in open_fn
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("pa.title", "pa.subtitle", "pa.planBtn", "pa.accept", "pa.review", "pa.pick",
-                "pa.phase8Hint", "pa.locked", "pa.resultNote"):
+                "pa.phase8Hint", "pa.locked", "pa.resultNote", "pa.questionsTitle",
+                "pa.q.origin", "pa.q.priority", "pa.q.pace", "pa.continue", "pa.skipQuestions"):
         assert i18n.count(f'"{key}":') == 3, key
+    assert "TODOS" not in js
+    assert "_buildQuestions" in js and "qs.slice(0, 3)" in js
     notes = (ROOT / "docs" / "TW-4.0-RELEASE-NOTES.md").read_text(encoding="utf-8")
     assert "M2.1a" in notes and "planning composer" in notes.lower()
 

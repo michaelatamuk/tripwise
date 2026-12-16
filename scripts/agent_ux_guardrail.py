@@ -351,10 +351,63 @@ async def _offline_pack_flow(browser) -> None:
             pass
 
 
+async def _planning_assistant_flow(browser) -> None:
+    """M2.1a: Assistant planning composer from step 0, <=3 questions, no hidden save, review/pick/accept."""
+    for label, mobile in (("planning-composer-desktop", False), ("planning-composer-mobile", True)):
+        if mobile:
+            ctx = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                            has_touch=True, device_scale_factor=2)
+        else:
+            ctx = await browser.new_context(viewport={"width": 1280, "height": 900})
+        page = await ctx.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        try:
+            await page.goto(BASE + "/?advisor=planning-assistant" + ("-m" if mobile else ""), wait_until="domcontentloaded")
+            await _wait(800)
+            await page.evaluate("S.serverMode='sample'; if(typeof updateModeBadge==='function') updateModeBadge(); render();")
+            await page.wait_for_selector('[data-testid="planning-assistant"]', timeout=9000)
+            check(await page.locator("#paPlanBtn").count() == 1, f"{label}: composer visible at step 0")
+            trips_before = await page.evaluate("fetch('/api/trips').then(r=>r.json()).then(j=>(j.trips||[]).length)")
+            await page.locator("#paPlanBtn").click()
+            await _wait(350)
+            qcount = await page.locator('[data-testid="pa-questions"] .pa-q').count()
+            check(1 <= qcount <= 3, f"{label}: at most 3 clarifying questions", qcount)
+            await page.locator("#paContinueBtn").click()
+            await page.wait_for_selector('[data-testid="pa-result"]', timeout=45000)
+            rt = await page.locator('[data-testid="pa-result"]').inner_text()
+            check(("Barcelona" in rt) and any(k in rt for k in ("Accept plan", "Принять план", "אישור התוכנית", "接受计划")),
+                  f"{label}: draft result summary rendered", rt[:180])
+            trips_after = await page.evaluate("fetch('/api/trips').then(r=>r.json()).then(j=>(j.trips||[]).length)")
+            check(trips_after == trips_before, f"{label}: no hidden server save before accept", (trips_before, trips_after))
+            await page.locator("#paReviewBtn").click()
+            await _wait(600)
+            check(await page.evaluate("S.phase") == 3, f"{label}: Review steps keeps wizard editable")
+            if await page.locator("#paPickBtn").count():
+                await page.locator("#paPickBtn").click()
+                await _wait(1300)
+                note = await page.locator(".pa-note").inner_text() if await page.locator(".pa-note").count() else ""
+                check(len(note.strip()) > 0, f"{label}: per-step Assistant pick gives a note", note[:120])
+            await page.evaluate("setPhase(0)")
+            await _wait(400)
+            await page.locator("#paAcceptBtn").click()
+            await _wait(700)
+            check(await page.evaluate("S.phase") == 9, f"{label}: Accept plan opens Your trip")
+            overflow = await page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
+            check(overflow["sw"] <= overflow["cw"], f"{label}: no horizontal overflow", overflow)
+            check(not errors, f"{label}: no page errors", errors[:3])
+        except Exception as exc:  # noqa: BLE001
+            FAILURES.append(f"{label}: flow crashed: {type(exc).__name__}: {exc}")
+            print(f"FAIL: {label} flow crashed: {exc}")
+        finally:
+            await ctx.close()
+
+
 async def main() -> int:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         try:
+            await _planning_assistant_flow(browser)
             await _flow(browser, mobile=False)
             await _flow(browser, mobile=True)
             await _rtl_flow(browser, mobile=False)

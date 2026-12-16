@@ -307,6 +307,61 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
         atts.pop(idx)
         return True
 
+    if name == "apply_plan":
+        data = value if isinstance(value, dict) and value else fields
+        if not isinstance(data, dict) or not data:
+            raise PatchError("apply_plan requires fields")
+        old_sel = copy.deepcopy(sel)
+        old_dest = state.get("destination")
+        old_itin = copy.deepcopy(state.get("itinerary") or {})
+        new_dest = data.get("destination")
+        if new_dest is not None and str(new_dest).strip():
+            state["destination"] = str(new_dest).strip()[:160]
+        for kind, lock_key in (("flight", "flights"), ("hotel", "hotel"), ("car", "car")):
+            item = data.get(kind)
+            if item is None:
+                continue
+            if locks.get(lock_key) and sel.get(kind):
+                continue
+            if not isinstance(item, dict):
+                raise PatchError(f"apply_plan {kind} must be an object")
+            sel[kind] = copy.deepcopy(item)
+        if isinstance(data.get("attractions"), list):
+            sel["attractions"] = copy.deepcopy(data["attractions"])
+        itin_in = data.get("itinerary")
+        if isinstance(itin_in, dict) and isinstance(itin_in.get("days"), list) and itin_in.get("days"):
+            if (locks.get("days") or locks.get("items")) and old_itin.get("days"):
+                raise PatchError("Trip has locked days/items; end-to-end draft would overwrite them")
+            days = []
+            seen_ids = set()
+            for raw_day in itin_in["days"]:
+                if not isinstance(raw_day, dict):
+                    raise PatchError("apply_plan itinerary day must be an object")
+                day_payload = dict(raw_day)
+                items = []
+                for idx, it in enumerate(day_payload.get("items") or []):
+                    if not isinstance(it, dict):
+                        raise PatchError("apply_plan itinerary item must be an object")
+                    item = dict(it)
+                    item_id = str(item.get("id") or f"d{day_payload.get('day', len(days) + 1)}-item{idx + 1}")
+                    if item_id in seen_ids:
+                        item_id = f"{item_id}-{len(days) + 1}-{idx + 1}"
+                    seen_ids.add(item_id)
+                    item["id"] = item_id
+                    items.append(ActivityItem.model_validate(item).model_dump(mode="json"))
+                try:
+                    validated = Day.model_validate({**day_payload, "items": items}).model_dump(mode="json")
+                except Exception as exc:
+                    raise PatchError(f"Invalid apply_plan day: {exc}") from exc
+                days.append(validated)
+            new_itin = {k: copy.deepcopy(v) for k, v in itin_in.items() if k != "days"}
+            new_itin["days"] = days
+            state["itinerary"] = new_itin
+        skipped = data.get("skipped")
+        if isinstance(skipped, dict) and isinstance(state.get("selections"), dict):
+            sel["skipped"] = {k: bool(v) for k, v in skipped.items() if k in ("flights", "hotels", "car", "attractions")}
+        return (old_sel != sel or old_dest != state.get("destination") or old_itin != (state.get("itinerary") or {}))
+
     if name == "add_day":
         if not isinstance(value, dict):
             raise PatchError("add_day requires value object")

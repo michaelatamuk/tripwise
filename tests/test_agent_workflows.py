@@ -75,6 +75,45 @@ def test_plan_trip_sample_preset_creates_verified_proposal_without_mutation(clie
     assert store.get_trip_state(tid)["selections"]["hotel"]["name"] == "Casa Fuster Hotel"
 
 
+def test_plan_trip_end_to_end_draft_proposal_apply_and_undo(client):
+    state = sample_v2.build_sample_state("t_plan_full")
+    state["selections"] = {"flight": {}, "hotel": {}, "car": {}, "attractions": []}
+    state["itinerary"] = {"days": []}
+    state["destination"] = ""
+    state["title"] = "Draft trip"
+    store.create_trip(state, label="Created", source="manual")
+    rr = _run_mission(client, "t_plan_full", "plan_trip",
+                      {"endToEnd": True, "text": "5 relaxed days, local food"})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    prop = data["proposal"]
+    assert prop["kind"] == "plan_edit" and prop["status"] == "pending"
+    assert prop["patch"]["ops"][0]["op"] == "apply_plan"
+    assert data["run"]["workflow"] == "plan_trip_v1"
+    assert data["draft"]["destination"] == "Barcelona"
+    # no mutation before approval
+    before = store.get_trip_state("t_plan_full")
+    assert not (before.get("itinerary") or {}).get("days")
+    assert not (before.get("selections") or {}).get("hotel")
+    ap = proposal_service.approve_proposal(
+        prop["id"], preview_hash=prop["previewHash"], base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    after = store.get_trip_state("t_plan_full")
+    assert after["destination"] == "Barcelona"
+    assert after["selections"]["flight"]["airline"]
+    assert after["selections"]["hotel"]["name"]
+    assert after["selections"]["car"]["model"]
+    assert len(after["selections"]["attractions"]) >= 2
+    assert len((after["itinerary"] or {}).get("days") or []) >= 2
+    assert all(it.get("id") for d in after["itinerary"]["days"] for it in d.get("items") or [])
+    undone = proposal_service.undo_proposal(prop["id"])
+    assert undone["status"] == "undone"
+    restored = store.get_trip_state("t_plan_full")
+    assert not (restored.get("itinerary") or {}).get("days")
+    assert not (restored.get("selections") or {}).get("hotel")
+
+
 def test_plan_trip_no_change_is_honest_no_proposal(client):
     tid = _trip("t_plan_none")
     rr = _run_mission(client, tid, "plan_trip", {"text": "keep everything as is"})
