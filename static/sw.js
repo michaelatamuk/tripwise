@@ -1,5 +1,5 @@
 /* TripWise service worker — app shell offline shell (network-first, cache fallback). */
-const CACHE = 'tripwise-shell-v324';
+const CACHE = 'tripwise-shell-v325';
 const CORE = [
   '/',
   '/static/css/style.css',
@@ -81,6 +81,7 @@ self.addEventListener('install', (event) => {
         while ((m = re.exec(html)) !== null) urls.add(m[1]);
         await Promise.allSettled(Array.from(urls).map((u) => cache.add(u)));
       } catch (_) { /* install still succeeds with CORE */ }
+      try { await self.skipWaiting(); } catch (_) {}
     })()
   );
 });
@@ -136,9 +137,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return; // API stays live; demo preview works from cached shell
-  // network-first for navigation & static; fall back to cache when offline
+  // network-first for navigation & static; always bypass HTTP cache for HTML shell
+  const isNav = req.mode === 'navigate' || url.pathname === '/';
   event.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: isNav ? 'no-store' : 'default' }).then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});

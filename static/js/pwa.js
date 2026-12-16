@@ -100,7 +100,11 @@
         });
       }).catch(function () { /* PWA optional on http or unsupported */ });
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (reloadPending) window.location.reload();
+        if (reloadPending) { window.location.reload(); return; }
+        if (!window.__twSwAutoReloaded) {
+          window.__twSwAutoReloaded = true;
+          setTimeout(function () { window.location.reload(); }, 60);
+        }
       });
     });
   }
