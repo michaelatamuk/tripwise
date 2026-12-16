@@ -567,7 +567,8 @@
     const overlay = document.getElementById("agentSheetOverlay");
     if (overlay) overlay.hidden = true;
     document.body.classList.remove("agent-sheet-open");
-    if (state.opener && typeof state.opener.focus === "function") { try { state.opener.focus(); } catch (_) {} }
+    const target = document.getElementById("agentOpenBtn") || state.opener;
+    if (target && typeof target.focus === "function") { try { target.focus(); } catch (_) {} }
   }
 
   async function refreshAgentShell() {

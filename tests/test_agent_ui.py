@@ -10,13 +10,13 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=178" in html
-    assert "/static/js/agent_panel.js?v=178" in html
-    assert "/static/css/style.css?v=178" in html
+    assert "/static/js/agent.js?v=179" in html
+    assert "/static/js/agent_panel.js?v=179" in html
+    assert "/static/css/style.css?v=179" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=178";' in style
+    assert '@import "agent.css?v=179";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v151" in sw
+    assert "tripwise-shell-v152" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     main = _read("static/js/main_renderer.js")
@@ -53,7 +53,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     js = _read("static/js/agent_panel.js")
     assert 'ev.key === "Escape"' in js
     assert "focusables" in js and "last.focus()" in js
-    assert "opener.focus" in js
+    assert "agentOpenBtn" in js and "target.focus" in js
     # missions show last/next check + paused-while-asleep state and manual check cooldown
     assert "missionScheduleNote" in js and "manualCheck: true" in js
     assert "manual_check_rate_limited" in js and "data-mission-run" in js
