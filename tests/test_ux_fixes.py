@@ -219,6 +219,7 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     planner_js = (root / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
     assert "openAssistantFromPlanning" not in planner_js and "paOpenAssistantBtn" not in planner_js
     assert "pa-open-note" not in planner_js and 'host.innerHTML = html' in planner_js and "entryAssistantHost" in planner_js
+    assert 'querySelector("#entryAssistantHost .pa-hero")' in planner_js
     assert "pa-hero" in planner_js and "pa-hero-composer" in planner_js
     mr_js = (root / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "entry.heading" in mr_js and "Where to next?" in mr_js

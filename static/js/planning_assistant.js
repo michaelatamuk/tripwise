@@ -488,7 +488,7 @@
     const host = app.querySelector("#entryAssistantHost");
     if (host) host.innerHTML = html;
     else app.insertAdjacentHTML("afterbegin", html);
-    const root = app.querySelector(".pa-card");
+    const root = app.querySelector("#entryAssistantHost .pa-hero") || app.querySelector(".pa-hero, .pa-card");
     if (!root) return;
     const goal = root.querySelector("#paGoalInput");
     if (goal) {
