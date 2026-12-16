@@ -370,9 +370,9 @@ function renderSummary(){
       ${mastImg?`<img class="trip-masthead-thumb" src="${esc(mastImg)}" alt="">`:`<span class="trip-masthead-thumb" aria-hidden="true">${esc(String((dest&&dest.name)||"?").trim().slice(0,1).toUpperCase())}</span>`}
       <div class="trip-masthead-text"><div class="trip-masthead-title">${esc(mastTitle)}</div><div class="trip-masthead-sub">${esc(mastSub)}</div></div>
     </div>
-    <div class="trip-mode-switch" role="group" aria-label="${esc(t("trip.view","View trip"))} / ${esc(t("trip.work","Work on trip"))}">
+    <div class="trip-mode-switch" role="group" aria-label="${esc(t("trip.view","View trip"))} / ${esc(t("trip.work","Edit trip"))}">
       <button type="button" id="tripModeView" class="trip-mode-btn${isWork?"":" active"}" aria-pressed="${isWork?"false":"true"}" onclick="setSummaryView('overview')">${icon("eye")} ${esc(t("trip.view","View trip"))}</button>
-      <button type="button" id="tripModeWork" class="trip-mode-btn${isWork?" active":""}" aria-pressed="${isWork?"true":"false"}" onclick="setSummaryView('manage')">${icon("settings")} ${esc(t("trip.work","Work on trip"))}</button>
+      <button type="button" id="tripModeWork" class="trip-mode-btn${isWork?" active":""}" aria-pressed="${isWork?"true":"false"}" onclick="setSummaryView('manage')">${icon("edit")} ${esc(t("trip.work","Edit trip"))}</button>
     </div>
   </div>`;
   const overviewHtml = `<div class="summary-overview" id="summaryOverview" role="region" aria-label="${esc(t("summary.overview","Your trip"))}">
@@ -410,7 +410,7 @@ function renderSummary(){
     </div>
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
-    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
+    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Edit trip"))}</h1>
     <div class="work-layout" id="summaryTools" data-testid="edit-workspace">
       ${renderWorkRail()}
       <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
@@ -487,7 +487,7 @@ function renderWorkRail(){
     </details>`;
   };
   return `<div class="work-rail">
-    <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
+    <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Edit trip"))}">
       ${group("plan",t("work.groupPlan","Plan"),["change","styles","check","arena","multicity"],`
           ${btn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
           ${btn("styles","sparkles",t("summary.planStyles","Plan styles"),t("work.desc.planStyles","Choose a ready style for this trip — Value, Balanced or Experience."))}
