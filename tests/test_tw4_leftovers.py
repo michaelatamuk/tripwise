@@ -92,10 +92,10 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=315" in index
+    assert "/static/js/planning_assistant.js?v=316" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v288" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v289" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
@@ -117,7 +117,7 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
     ask_fn = js[js.index("function runFullPlan"):js.index("async function _startFullPlan")]
-    assert "questions" in ask_fn and "ensureBackend" not in ask_fn
+    assert "_startFullPlan()" in ask_fn and "questions" not in ask_fn and "ensureBackend" not in ask_fn
     # Orange primary fill stays reserved for Next; Assistant card actions are quiet/teal.
     assert "btn small primary" not in js
     i18n = (ROOT / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
@@ -131,17 +131,17 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     for obsolete in ("pa.phase8Hint", "pa.openAssistant", "pa.openAssistantSaved", "pa.openFull", "pa.openFullHint"):
         assert f'"{obsolete}":' not in i18n, obsolete
     assert "TODOS" not in js
-    assert "_buildQuestions" in js and "qs.slice(0, 3)" in js
+    assert "_buildQuestions" not in js and "_renderQuestions" not in js and "pa-questions" not in js and "A few quick questions" not in js
     notes = (ROOT / "docs" / "TW-4.0-RELEASE-NOTES.md").read_text(encoding="utf-8")
     assert "M2.1a" in notes and "planning composer" in notes.lower()
 
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=315" in index
+    assert "/static/js/trip_rail.js?v=316" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v288" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v289" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     for marker in ("rail-budget", "trip-draft-mobile", "data-rail-jump",
                    "costBreakdown", "unpriced", "rail-check",

@@ -21,7 +21,7 @@
   function ui() {
     if (typeof S === "undefined" || !S) return null;
     if (!S._planningAssistant) {
-      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", note: "", current: "", questions: [] };
+      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", note: "", current: "" };
     }
     return S._planningAssistant;
   }
@@ -171,59 +171,6 @@
     S.flightsSkipped = false; S.hotelsSkipped = false; S.carSkipped = false; S.attractionsSkipped = false;
   }
 
-  function _buildQuestions() {
-    const u = ui();
-    const goal = String((u && u.goal) || "").trim();
-    const low = goal.toLowerCase();
-    const qs = [];
-    if (!String((S.profile && S.profile.origin) || "").trim()) {
-      qs.push({ id: "origin", type: "text", label: T("pa.q.origin", "Where are you travelling from?"),
-        placeholder: T("pa.q.originPh", "City or airport code"), value: "" });
-    }
-    if (!/cheap|budget|save|afford|best|experience|comfort|дешев|бюджет|эконом|лучш|комфорт|опыт|חסכ|זול|חוויה|נוחות|省钱|便宜|预算|体验|舒适/.test(low)) {
-      const cur = (S.prefs && S.prefs.priority) || "Best experience";
-      qs.push({ id: "priority", type: "select", label: T("pa.q.priority", "What matters most?"),
-        value: cur, options: [
-          ["Save money", T("pa.q.opt.save", "Save money")],
-          ["Best experience", T("pa.q.opt.best", "Best experience")],
-          ["Mid-range comfort", T("pa.q.opt.comfort", "Balanced comfort")],
-        ] });
-    }
-    if (!/relaxed|balanced|packed|calm|slow|easy|спокой|сбаланс|насыщ|легк|רגוע|מאוזן|מלא|נוח|轻松|均衡|紧凑|悠闲/.test(low)) {
-      qs.push({ id: "pace", type: "select", label: T("pa.q.pace", "How full should the days be?"), value: "balanced",
-        options: [
-          ["relaxed", T("pa.q.pace.relaxed", "Relaxed — fewer stops")],
-          ["balanced", T("pa.q.pace.balanced", "Balanced — plans and free time")],
-          ["packed", T("pa.q.pace.packed", "Packed — see as much as possible")],
-        ] });
-    }
-    return qs.slice(0, 3);
-  }
-
-  function _applyAnswers(skip) {
-    const u = ui();
-    if (!u || !u.questions || !u.questions.length) return;
-    if (!skip) {
-      for (const q of u.questions) {
-        const el = document.getElementById("paQ_" + q.id);
-        const val = el ? String(el.value || "").trim() : "";
-        if (!val) continue;
-        if (q.id === "origin") {
-          if (window.TripStore && typeof TripStore.updateInput === "function") TripStore.updateInput("origin", val);
-          else if (S.profile) S.profile.origin = val;
-        } else if (q.id === "priority") {
-          if (window.TripStore && typeof TripStore.updateInput === "function") TripStore.updateInput("preferences.priority", val);
-          else if (S.prefs) S.prefs.priority = val;
-        } else if (q.id === "pace") {
-          const low = String(u.goal || "").toLowerCase();
-          if (!low.includes(val)) u.goal = `${String(u.goal || "").trim()}${u.goal ? ", " : ""}${val} pace`.trim();
-        }
-      }
-    }
-    u.questions = [];
-    _startFullPlan();
-  }
-
   function runFullPlan() {
     const u = ui();
     if (!u || u.busy || u.stepBusy) return;
@@ -237,9 +184,6 @@
       return;
     }
     u.error = ""; u.note = "";
-    const qs = _buildQuestions();
-    if (qs.length) { u.questions = qs; render(); return; }
-    u.questions = [];
     _startFullPlan();
   }
 
@@ -433,24 +377,6 @@
     </div>`;
   }
 
-  function _renderQuestions(u) {
-    if (!u.questions || !u.questions.length) return "";
-    return `<div class="pa-questions" data-testid="pa-questions">
-      <div class="pa-q-title">${_esc(T("pa.questionsTitle", "A few quick questions (up to 3)"))}</div>
-      ${u.questions.map((q) => {
-        if (q.type === "select") {
-          const cur = q.value || ((q.options[0] && q.options[0][0]) || "");
-          return `<div class="pa-q"><span>${_esc(q.label)}</span><div class="pa-q-options" role="radiogroup" aria-label="${_esc(q.label)}" data-pa-q="${_esc(q.id)}" style="grid-template-columns:repeat(${Math.max(1, q.options.length)},minmax(0,1fr))">${q.options.map(([v, label]) => `<button type="button" class="pa-q-opt${v === cur ? " is-active" : ""}" role="radio" aria-checked="${v === cur}" data-value="${_esc(v)}">${_esc(label)}</button>`).join("")}</div><input type="hidden" id="paQ_${esc(q.id)}" value="${_esc(cur)}"></div>`;
-        }
-        return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
-      }).join("")}
-      <div class="pa-actions">
-        <button type="button" class="pa-q-skip" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip — Assistant decides"))}</button>
-        <button type="button" class="pa-q-continue" id="paContinueBtn"><span>${_esc(T("pa.continue", "Continue with my choices"))}</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </div>
-    </div>`;
-  }
-
   function renderHtml() {
     const u = ui();
     if (!u) return "";
@@ -461,7 +387,6 @@
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";
-    const asking = !!(u.questions && u.questions.length);
     let note = "";
     if (u.note) note = `<div class="pa-note" role="status">${_esc(u.note)}</div>`;
     if (u.error) note += `<div class="pa-error" role="alert">${_esc(u.error)}</div>`;
@@ -478,22 +403,21 @@
       { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
-    const showIdeas = !asking && !busy && !step && !u.note && !u.error;
+    const showIdeas = !busy && !step && !u.note && !u.error;
     const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-label="${_esc(T("pa.ideaLabel", "Start from an idea"))}">
       <div class="pa-idea-grid">${ideas.map((it) => `
         <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">
           <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
         </button>`).join("")}</div>
     </div>` : "";
-    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+    return `<section class="pa-hero${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
-        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${(asking || busy) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
-        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || asking || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${busy ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
+        <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       ${ideasHtml}
       <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
-      ${asking ? _renderQuestions(u) : ""}
-      ${!asking ? _renderStepList(u) + stepRow + note : ""}
+      ${_renderStepList(u) + stepRow + note}
     </section>`;
   }
 
@@ -514,7 +438,7 @@
         const u = ui(); if (u) u.goal = goal.value;
         root.querySelectorAll(".pa-idea").forEach((x) => x.classList.remove("is-picked"));
         const btn0 = root.querySelector("#paPlanBtn");
-        if (btn0 && !(u && (u.busy || (u.questions && u.questions.length)))) btn0.disabled = !String(goal.value || "").trim();
+        if (btn0 && !(u && u.busy)) btn0.disabled = !String(goal.value || "").trim();
       });
       const autoGrow = () => {
         try { goal.style.height = "auto"; goal.style.height = Math.min(140, Math.max(52, goal.scrollHeight)) + "px"; } catch (_) {}
@@ -531,7 +455,7 @@
         if (goal) { goal.value = val; const u0 = ui(); if (u0) u0.goal = val; goal.dispatchEvent(new Event("input", { bubbles: true })); }
         root.querySelectorAll(".pa-idea").forEach((x) => x.classList.toggle("is-picked", x === tile));
         const status = root.querySelector("#paIdeaStatus");
-        if (status) status.textContent = T("pa.ideaAdded", "Idea added to your brief. Press Draft my trip.");
+        if (status) status.textContent = T("pa.ideaAdded", "Idea added to your brief. Press Build my trip.");
         const btn = root.querySelector("#paPlanBtn");
         if (btn) btn.focus({ preventScroll: true });
       });
@@ -540,28 +464,11 @@
     if (planBtn) planBtn.addEventListener("click", runFullPlan);
     const stopBtn = root.querySelector("#paStopBtn");
     if (stopBtn) stopBtn.addEventListener("click", stopFullPlan);
-    const continueBtn = root.querySelector("#paContinueBtn");
-    if (continueBtn) continueBtn.addEventListener("click", () => _applyAnswers(false));
-    const skipBtn = root.querySelector("#paSkipQuestionsBtn");
-    if (skipBtn) skipBtn.addEventListener("click", () => _applyAnswers(true));
-    root.querySelectorAll(".pa-q-options").forEach((group) => {
-      group.querySelectorAll(".pa-q-opt").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          group.querySelectorAll(".pa-q-opt").forEach((b) => {
-            const on = b === btn;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-checked", on ? "true" : "false");
-          });
-          const hidden = document.getElementById("paQ_" + group.getAttribute("data-pa-q"));
-          if (hidden) hidden.value = btn.getAttribute("data-value") || "";
-        });
-      });
-    });
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
     const disclosure = root.querySelector("#paDisclosure");
     if (disclosure) disclosure.addEventListener("toggle", () => { S._paOpen = !!disclosure.open; });
-    const expanded = !!(ui() && (ui().busy || ui().stepBusy || (ui().questions && ui().questions.length) || ui().error || ui().note));
+    const expanded = !!(ui() && (ui().busy || ui().stepBusy || ui().error || ui().note));
     app.classList.toggle("entry-expanded", expanded);
   }
 
