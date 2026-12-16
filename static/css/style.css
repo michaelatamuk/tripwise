@@ -1,15 +1,15 @@
-@import "theme.css?v=350";
-@import "app-shell.css?v=350";
-@import "components.css?v=350";
-@import "events.css?v=350";
-@import "itinerary.css?v=350";
-@import "responsive.css?v=350";
-@import "agent.css?v=350";
-@import "settings.css?v=350";
-@import "help.css?v=350";
-@import "trips.css?v=350";
-@import "workspace.css?v=350";
-@import "group.css?v=350";
+@import "theme.css?v=351";
+@import "app-shell.css?v=351";
+@import "components.css?v=351";
+@import "events.css?v=351";
+@import "itinerary.css?v=351";
+@import "responsive.css?v=351";
+@import "agent.css?v=351";
+@import "settings.css?v=351";
+@import "help.css?v=351";
+@import "trips.css?v=351";
+@import "workspace.css?v=351";
+@import "group.css?v=351";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1467,4 +1467,12 @@ body:has(#app.entry-stage).entry-needs-scroll{overflow-y:auto!important}
     background:linear-gradient(180deg,#F28A6C,#E76F51)!important;
     border-color:transparent!important;color:#1C0F0B!important;opacity:.92!important
   }
+}
+
+
+/* Manual wizard option: make it a clear, visible alternative to AI build */
+@media (max-width:820px){
+  .entry-panel .entry-alt:nth-child(1){border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.03)!important;padding:10px 18px!important;border-radius:999px!important;min-height:44px!important;color:#D9D3C9!important;font-weight:600!important}
+  .entry-panel .entry-alt:nth-child(1):hover{background:rgba(255,255,255,.07)!important;color:#F7F3EC!important}
+  .entry-panel .entry-alt:nth-child(2){background:rgba(255,255,255,.055)!important}
 }

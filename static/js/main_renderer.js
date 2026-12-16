@@ -10,7 +10,7 @@ function renderAssistantEntry(){
     </div>
     <div class="entry-assistant-host" id="entryAssistantHost"></div>
     <div class="entry-alts">
-      <button type="button" class="entry-alt" id="entryManualBtn" onclick="choosePlanEntry('manual')">${esc(_t("entry.manualTitle","Plan step by step"))} →</button>
+      <button type="button" class="entry-alt" id="entryManualBtn" onclick="choosePlanEntry('manual')">${esc(_t("entry.manualTitle","Or build it step by step"))} →</button>
       <button type="button" class="entry-alt" id="entrySampleBtn" onclick="previewFinishedTrip()">${esc(_t("entry.sampleTitle","See a sample trip"))} →</button>
     </div>
   </section>`;
