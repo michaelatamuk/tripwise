@@ -1,15 +1,15 @@
-@import "theme.css?v=322";
-@import "app-shell.css?v=322";
-@import "components.css?v=322";
-@import "events.css?v=322";
-@import "itinerary.css?v=322";
-@import "responsive.css?v=322";
-@import "agent.css?v=322";
-@import "settings.css?v=322";
-@import "help.css?v=322";
-@import "trips.css?v=322";
-@import "workspace.css?v=322";
-@import "group.css?v=322";
+@import "theme.css?v=323";
+@import "app-shell.css?v=323";
+@import "components.css?v=323";
+@import "events.css?v=323";
+@import "itinerary.css?v=323";
+@import "responsive.css?v=323";
+@import "agent.css?v=323";
+@import "settings.css?v=323";
+@import "help.css?v=323";
+@import "trips.css?v=323";
+@import "workspace.css?v=323";
+@import "group.css?v=323";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1055,10 +1055,10 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   body:has(.content.summary-mode) .stepper-bar{display:none!important}
   .content.summary-mode .main-content{padding-top:2px!important}
   .content.overview-shell .trip-masthead-band,.content.work-shell .trip-masthead-band{padding:0 0 8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
-  .trip-masthead{flex-direction:row!important;align-items:center!important;gap:6px!important}
+  .trip-masthead{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important}
   .trip-masthead-id{display:none!important}
-  .trip-mode-switch{flex:1 1 auto!important;min-width:0!important}
-  .trip-mode-btn{min-height:40px!important;padding:6px 8px!important;font-size:12.5px!important}
+  .trip-mode-switch{flex:1 1 0!important;min-width:0!important;display:flex!important}
+  .trip-mode-btn{flex:1 1 0!important;min-width:0!important;min-height:40px!important;padding:6px 4px!important;font-size:12px!important;gap:4px!important;white-space:nowrap!important;overflow:hidden!important}
   .agent-masthead-divider{display:none!important}
   #agentOpenBtn{width:42px!important;min-width:42px!important;height:40px!important;min-height:40px!important;padding:0!important;justify-content:center!important}
   #agentOpenBtn .agent-masthead-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
@@ -1071,7 +1071,8 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .summary-hero .hero-chips{gap:5px!important}
   .summary-hero .hero-chip{font-size:11px!important;padding:4px 8px!important;gap:4px!important}
   .summary-hero .hero-chip .ico{width:12px!important;height:12px!important}
-  .summary-hero .hero-chip-countdown,.summary-hero .hero-chip-dim{display:none!important}
+  .summary-hero .hero-chip-countdown{display:none!important}
+  .summary-hero .hero-chips .hero-chip:nth-child(2) .hero-chip-dim{display:none!important}
 
   /* Compact budget + trip health */
   .budget-card{padding:14px 16px!important}
@@ -1086,6 +1087,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .map-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important;gap:6px!important;overflow:visible!important;flex-wrap:wrap!important}
   .map-day-chip{width:100%!important;justify-content:center!important;min-height:36px!important;padding:6px 6px!important;font-size:12px!important}
   #tripMap{height:230px!important}
+  .itin-legend-note{display:none!important}
 
   /* Itinerary rows: only show non-obvious controls; give the title room */
   .itinerary-item{grid-template-columns:40px minmax(0,1fr)!important;gap:8px!important;padding:10px 0!important}
