@@ -10,6 +10,7 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.checkBooking": "Проверить бронь",
       "agent.resetBrief": "Сбросить настройки",
       "agent.briefReset": "Бриф сброшен к значениям поездки.",
       "agent.status.pending": "Ожидает",
@@ -655,6 +656,7 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.checkBooking": "בדיקת הזמנה",
       "agent.resetBrief": "איפוס לברירת מחדל",
       "agent.briefReset": "התדריך אופס לברירות המחדל של הטיול.",
       "agent.status.pending": "ממתינה",
@@ -1300,6 +1302,7 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.checkBooking": "检查预订",
       "agent.resetBrief": "重置为默认",
       "agent.briefReset": "简报已重置为行程默认值。",
       "agent.status.pending": "待处理",

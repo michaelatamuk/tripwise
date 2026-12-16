@@ -193,6 +193,7 @@
     <div class="agent-quick-row">
       <button type="button" class="agent-quick-btn" id="agentWeatherBtn">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
       <button type="button" class="agent-quick-btn" id="agentTodayBtn">${escHtml(at("agent.today", "Today briefing"))}</button>
+      <button type="button" class="agent-quick-btn" id="agentBookingBtn">${escHtml(at("agent.checkBooking", "Check booking"))}</button>
     </div>`;
     if (state.briefing) html += renderBriefingCard(state.briefing);
     html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))}${pending.length ? ` (${pending.length})` : ""}</div>`;
@@ -455,6 +456,9 @@
     if (weatherBtn) weatherBtn.addEventListener("click", () => runMission("watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather"), { mode: "while_open", everySeconds: 3600 }));
     const todayBtn = body.querySelector("#agentTodayBtn");
     if (todayBtn) todayBtn.addEventListener("click", () => runMission("today_briefing", {}, at("agent.today", "Today briefing")));
+    const bookingBtn = body.querySelector("#agentBookingBtn");
+    if (bookingBtn) bookingBtn.addEventListener("click", () => runMission(
+      "watch_trip_event", { eventType: "booking_mismatch" }, at("agent.checkBooking", "Check booking")));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-apply");
       const p = state.proposals.find((x) => x.id === id); if (!p || state.busy) return;
