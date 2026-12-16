@@ -1,15 +1,15 @@
-@import "theme.css?v=337";
-@import "app-shell.css?v=337";
-@import "components.css?v=337";
-@import "events.css?v=337";
-@import "itinerary.css?v=337";
-@import "responsive.css?v=337";
-@import "agent.css?v=337";
-@import "settings.css?v=337";
-@import "help.css?v=337";
-@import "trips.css?v=337";
-@import "workspace.css?v=337";
-@import "group.css?v=337";
+@import "theme.css?v=338";
+@import "app-shell.css?v=338";
+@import "components.css?v=338";
+@import "events.css?v=338";
+@import "itinerary.css?v=338";
+@import "responsive.css?v=338";
+@import "agent.css?v=338";
+@import "settings.css?v=338";
+@import "help.css?v=338";
+@import "trips.css?v=338";
+@import "workspace.css?v=338";
+@import "group.css?v=338";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1291,4 +1291,16 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
 
 @media (max-width:820px){
   .summary-itin .itin-actions .itin-lock-btn.locked{display:inline-flex!important;min-width:32px!important;min-height:32px!important;padding:0!important;color:#E9C46A!important;border-color:rgba(233,196,106,.38)!important;background:rgba(233,196,106,.08)!important}
+}
+
+
+/* Restore wizard navigation (stepper) on mobile trip view - hidden by mistake in declutter pass */
+@media (max-width:820px){
+  body:has(.content.summary-mode) .stepper-bar,
+  body:has(.content.work-shell) .stepper-bar,
+  body:has(body.work-mode) .stepper-bar{display:block!important;visibility:visible!important;opacity:1!important}
+  .stepper-bar{padding:6px 12px!important;background:#0D1017!important;border-bottom:1px solid rgba(255,255,255,.06)!important}
+  .stepper{padding:0!important;gap:6px!important;background:transparent!important;border:0!important}
+  .stepper .step-stage{min-height:40px!important;padding:6px 10px!important;border-radius:999px!important}
+  .content.summary-mode .main-content{padding-top:8px!important}
 }
