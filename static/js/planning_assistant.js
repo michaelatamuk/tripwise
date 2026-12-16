@@ -472,7 +472,7 @@
     return `<section class="pa-hero" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
         <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
-        <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}>${icon("sparkles")} ${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip"))}</button>
+        <button type="button" class="pa-hero-btn" id="paPlanBtn"${busy ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Draft my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       ${asking ? _renderQuestions(u) : ""}
       ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
@@ -493,6 +493,7 @@
     const goal = root.querySelector("#paGoalInput");
     if (goal) {
       goal.addEventListener("input", () => { const u = ui(); if (u) u.goal = goal.value; });
+      goal.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runFullPlan(); } });
       root.querySelectorAll("[data-pa-suggest]").forEach((chip) => {
         chip.addEventListener("click", () => {
           goal.value = chip.getAttribute("data-pa-suggest") || "";
@@ -515,6 +516,8 @@
     if (reviewBtn) reviewBtn.addEventListener("click", reviewSteps);
     const disclosure = root.querySelector("#paDisclosure");
     if (disclosure) disclosure.addEventListener("toggle", () => { S._paOpen = !!disclosure.open; });
+    const expanded = !!(ui() && (ui().busy || ui().stepBusy || (ui().questions && ui().questions.length) || ui().result || ui().error || ui().note));
+    app.classList.toggle("entry-expanded", expanded);
   }
 
   window.injectPlanningAssistant = injectPlanningAssistant;
