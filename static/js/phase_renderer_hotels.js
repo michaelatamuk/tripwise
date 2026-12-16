@@ -23,6 +23,23 @@ function _cleanHotelName(name){
     .replace(/\s+(superior|deluxe|executive|premium|luxury|standard|budget|classic|comfort|plus)\s*$/gi,'')
     .trim();
 }
+async function _openversePhoto(query){
+  try{
+    const res=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=3`);
+    if(!res.ok) return null;
+    const data=await res.json();
+    const results=(data&&data.results)||[];
+    const skip=new Set(["hotel","resort","hostel","suites","inn","the","and","del","las","los","boutique","apartments","apartamentos"]);
+    const tokens=String(query||"").toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/).filter(w=>w.length>2&&!skip.has(w));
+    for(const r of results){
+      const title=String((r&&r.title)||"").toLowerCase();
+      if(tokens.length && !tokens.some(w=>title.includes(w))) continue;
+      const src=(r&&(r.url||r.thumbnail))||null;
+      if(src) return src;
+    }
+  }catch(_){}
+  return null;
+}
 async function fetchHotelImages(){
   if(!S.hotels||S.hotels.length===0) return;
   S.hotelImages={};
@@ -34,10 +51,12 @@ async function fetchHotelImages(){
       const src=await _wikiThumb(cand);
       if(src) return [h.name, src];
     }
+    const ov=await _openversePhoto(h.name);
+    if(ov) return [h.name, ov];
     return [h.name, null];
   }));
   for(const [name,src] of results){ if(src) S.hotelImages[name]=src; }
-  if(S.phase===5) render();
+  if(S.phase===5||S.phase===9) render();
 }
 
 async function fetchFlightImages(){

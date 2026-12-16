@@ -41,7 +41,7 @@ async function fetchAttractionImages(){
   for(const [name, src] of results){
     if(src) S.attractionImages[name]=src;
   }
-  if(S.phase===7) render();
+  if(S.phase===7||S.phase===9) render();
 }
 
 /* ── phase renderer attractions ──────────────────────────────────────────────── */

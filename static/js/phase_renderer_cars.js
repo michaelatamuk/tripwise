@@ -13,7 +13,7 @@ async function fetchCarImages(){
     return [key, src];
   }));
   for(const [key,src] of results){ if(src) S.carImages[key]=src; }
-  if(S.phase===6) render();
+  if(S.phase===6||S.phase===9) render();
 }
 
 /* ── phase renderer cars ──────────────────────────────────────────────── */

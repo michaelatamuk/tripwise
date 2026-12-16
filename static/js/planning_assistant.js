@@ -319,6 +319,10 @@
       if (typeof acceptPlan === "function") acceptPlan();
       if (typeof _prepDestFetches === "function") { try { _prepDestFetches(); } catch (_) {} }
       if (typeof fetchDestinationImages === "function") { try { fetchDestinationImages(); } catch (_) {} }
+      if (S.hotels && S.hotels.length && typeof fetchHotelImages === "function") { try { fetchHotelImages(); } catch (_) {} }
+      if (S.carRentals && S.carRentals.length && typeof fetchCarImages === "function") { try { fetchCarImages(); } catch (_) {} }
+      if (S.attractions && S.attractions.length && typeof fetchAttractionImages === "function") { try { fetchAttractionImages(); } catch (_) {} }
+      if (S.flights && S.flights.length && typeof fetchFlightImages === "function") { try { fetchFlightImages(); } catch (_) {} }
       if (typeof saveTrip === "function") {
         setTimeout(() => { try { if (typeof saveTrip === "function") saveTrip(); } catch (_) {} }, 80);
       }
