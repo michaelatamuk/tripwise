@@ -1,15 +1,15 @@
-@import "theme.css?v=308";
-@import "app-shell.css?v=308";
-@import "components.css?v=308";
-@import "events.css?v=308";
-@import "itinerary.css?v=308";
-@import "responsive.css?v=308";
-@import "agent.css?v=308";
-@import "settings.css?v=308";
-@import "help.css?v=308";
-@import "trips.css?v=308";
-@import "workspace.css?v=308";
-@import "group.css?v=308";
+@import "theme.css?v=309";
+@import "app-shell.css?v=309";
+@import "components.css?v=309";
+@import "events.css?v=309";
+@import "itinerary.css?v=309";
+@import "responsive.css?v=309";
+@import "agent.css?v=309";
+@import "settings.css?v=309";
+@import "help.css?v=309";
+@import "trips.css?v=309";
+@import "workspace.css?v=309";
+@import "group.css?v=309";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -879,4 +879,30 @@ body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-
   .content.planning-shell:not(.entry-shell) .side-col{display:none!important}
   .content.planning-shell .trip-draft-mobile{display:block!important;margin:0 0 10px!important}
   .content.planning-shell .main-content{max-width:none!important}
+}
+
+/* Mid-size refinement: keep readable labels in the left menu; fold right rail below 1280px */
+@media (min-width:821px) and (max-width:1359px){
+  .content.planning-shell:not(.entry-shell) .nav-rail{width:210px!important;min-width:210px!important;flex:0 0 210px!important;padding:12px 10px!important}
+  .content.planning-shell .nav-rail .nav-topic{height:auto!important;padding:10px 6px 5px!important;margin:0!important;background:none!important;font-size:11px!important;line-height:1.4!important;overflow:visible!important}
+  .content.planning-shell .nav-rail .nav-subitems{margin:0 0 4px 8px!important;padding-inline-start:8px!important;border-inline-start:1px solid rgba(255,255,255,.08)!important;gap:3px!important}
+  .content.planning-shell .nav-rail .unified-nav .plan-subtab{justify-content:flex-start!important;padding:6px 10px!important;min-height:36px;gap:7px!important}
+  .content.planning-shell .nav-rail .plan-subtab-label,.content.planning-shell .nav-rail .nav-trip-go{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;overflow:visible!important}
+  .content.planning-shell .nav-rail .nav-skipped-tag{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;overflow:visible!important;margin-inline-start:auto!important}
+  .content.planning-shell .nav-rail .unified-nav .plan-subtab .plan-subtab-icon{width:22px!important;height:22px!important;border-radius:7px!important}
+  .content.planning-shell .nav-rail .nav-trip-item{padding:7px 10px!important;justify-content:flex-start!important}
+  .content.planning-shell:not(.entry-shell) .side-col{width:250px!important;min-width:250px!important;flex:0 0 250px!important}
+  .content.planning-shell .side-col-inner{padding:12px!important}
+  .content.planning-shell .main-content{min-width:0!important}
+  .content.planning-shell .step-head .title{font-size:clamp(24px,2.4vw,32px)!important;line-height:1.12}
+  .content.planning-shell .step-head.has-wizard-actions{gap:10px!important}
+  .content.planning-shell .wizard-actions{gap:4px!important}
+  .content.planning-shell .wizard-actions .btn.primary{min-height:40px;padding:0 14px;font-size:13px}
+  .content.planning-shell .wizard-step-body{padding:16px!important}
+}
+@media (min-width:821px) and (max-width:1279px){
+  .content.planning-shell:not(.entry-shell) .side-col{display:none!important}
+  .content.planning-shell .trip-draft-mobile{display:block!important;margin:0 0 10px!important}
+  .content.planning-shell .main-content{max-width:none!important}
+  .content.planning-shell .grid-2{grid-template-columns:1fr!important}
 }
