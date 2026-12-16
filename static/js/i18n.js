@@ -10,6 +10,7 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.checkCalendar": "Проверить календарь",
       "agent.sampleOnlyBadge": "Только примеры",
       "agent.sampleOnlyHint": "Добавьте ключ модели для живого планирования.",
       "agent.checkBooking": "Проверить бронь",
@@ -658,6 +659,7 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.checkCalendar": "בדיקת יומן",
       "agent.sampleOnlyBadge": "דוגמאות בלבד",
       "agent.sampleOnlyHint": "הוסיפו מפתח מודל לתכנון חי.",
       "agent.checkBooking": "בדיקת הזמנה",
@@ -1306,6 +1308,7 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.checkCalendar": "检查日历",
       "agent.sampleOnlyBadge": "仅示例预设",
       "agent.sampleOnlyHint": "添加模型密钥以启用实时规划。",
       "agent.checkBooking": "检查预订",
