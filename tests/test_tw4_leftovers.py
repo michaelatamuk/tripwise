@@ -92,17 +92,20 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=311" in index
+    assert "/static/js/planning_assistant.js?v=312" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v284" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v285" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
-    for marker in ("runFullPlan", "pickCurrentStep", "acceptPlan", "reviewSteps",
-                   "Accept plan → Your trip", "Review steps", "Ask Assistant to pick",
-                   "pa-hero", "pa-hero-composer", 'S.planEntry !== "assistant"'):
+    for marker in ("runFullPlan", "pickCurrentStep", "acceptPlan",
+                   "Ask Assistant to pick", "pa-hero", "pa-hero-composer", 'S.planEntry !== "assistant"'):
         assert marker in js, marker
+    # After a successful build, go straight to the trip overview (and auto-save it);
+    # the old verbose "draft ready for review" interstitial is gone.
+    assert "_renderResult" not in js and "Draft plan ready for review" not in js and "reviewSteps" not in js
+    assert "acceptPlan()" in js and "saveTrip()" in js
     # The planner is only the preliminary Assistant path before step 0; manual wizard never shows it.
     assert "openAssistantFromPlanning" not in js and "paOpenAssistantBtn" not in js and "pa-open-note" not in js
     assert 'host.innerHTML = html' in js and "entryAssistantHost" in js
@@ -110,7 +113,7 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     phase_fn = js[js.index("function renderHtml()"):js.index("function injectPlanningAssistant")]
     assert 'if (Number(S.phase) !== 0 || S.planEntry !== "assistant") return "";' in phase_fn
     assert "phase < 3" not in phase_fn
-    # Full planning stays in memory; nothing is saved until the user accepts or saves the trip.
+    # Full planning calls no backend persistence directly; it lands on Your trip and autosaves.
     run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
     ask_fn = js[js.index("function runFullPlan"):js.index("async function _startFullPlan")]
@@ -135,10 +138,10 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=311" in index
+    assert "/static/js/trip_rail.js?v=312" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v284" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v285" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     for marker in ("rail-budget", "trip-draft-mobile", "data-rail-jump",
                    "costBreakdown", "unpriced", "rail-check",

@@ -21,7 +21,7 @@
   function ui() {
     if (typeof S === "undefined" || !S) return null;
     if (!S._planningAssistant) {
-      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", result: null, note: "", current: "", questions: [] };
+      S._planningAssistant = { busy: false, stepBusy: false, steps: [], complete: [], goal: "", error: "", note: "", current: "", questions: [] };
     }
     return S._planningAssistant;
   }
@@ -157,7 +157,6 @@
       S.destinations = []; S.flights = []; S.hotels = []; S.carRentals = []; S.attractions = []; S.itinerary = null;
       S.selectedDest = null; S.selectedFlight = null; S.selectedHotel = null; S.selectedCar = null; S.selectedAttractions = [];
       S.flightsSkipped = false; S.hotelsSkipped = false; S.carSkipped = false; S.attractionsSkipped = false;
-      if (u) u.result = null;
       return;
     }
     TripStore.setResults({
@@ -170,29 +169,6 @@
     TripStore.setSelection("car", null);
     TripStore.setSelection("attractions", []);
     S.flightsSkipped = false; S.hotelsSkipped = false; S.carSkipped = false; S.attractionsSkipped = false;
-    if (u) u.result = null;
-  }
-
-  function _buildSummary() {
-    const dest = S.destinations && S.selectedDest != null ? S.destinations[S.selectedDest] : null;
-    const flight = S.flights && S.selectedFlight != null ? S.flights[S.selectedFlight] : null;
-    const hotel = S.hotels && S.selectedHotel != null ? S.hotels[S.selectedHotel] : null;
-    const car = S.carRentals && S.selectedCar != null ? S.carRentals[S.selectedCar] : null;
-    const attrs = (S.selectedAttractions || []).map((i) => (S.attractions || [])[i]).filter(Boolean);
-    const itin = S.itinerary || null;
-    const days = (itin && Array.isArray(itin.days)) ? itin.days.length : 0;
-    const total = itin && itin.totalEstimatedCost != null ? itin.totalEstimatedCost : null;
-    return {
-      destination: dest ? dest.name || "" : "",
-      flight: flight ? _labelFor("flights", flight) : "",
-      hotel: hotel ? _labelFor("hotels", hotel) : "",
-      car: car ? _labelFor("carrental", car) : "",
-      attractionNames: attrs.map((a) => a.name).filter(Boolean),
-      itineraryTitle: itin ? (itin.title || "") : "",
-      days,
-      total,
-      budget: (S.budget && S.budget.total) || "",
-    };
   }
 
   function _buildQuestions() {
@@ -271,7 +247,7 @@
     const u = ui();
     if (!u || u.busy || u.stepBusy) return;
     if (S.loading) return;
-    u.busy = true; u.stopRequested = false; u.error = ""; u.note = ""; u.result = null; u.current = ""; u.complete = [];
+    u.busy = true; u.stopRequested = false; u.error = ""; u.note = ""; u.current = ""; u.complete = [];
     u.steps = [
       { id: "destinations", label: T("pa.step.destinations", "Destinations") },
       { id: "flights", label: T("pa.step.flights", "Flights") },
@@ -339,9 +315,11 @@
         }
         u.complete.push(step);
       }
-      u.result = _buildSummary();
       u.busy = false; u.current = "";
-      render();
+      if (typeof acceptPlan === "function") acceptPlan();
+      if (typeof saveTrip === "function") {
+        setTimeout(() => { try { if (typeof saveTrip === "function") saveTrip(); } catch (_) {} }, 80);
+      }
     } catch (e) {
       const wasStopped = !!(u.stopRequested || (e && e.code === "stopped"));
       if (u.stopRequested && typeof window !== "undefined") window._planStopRequested = false;
@@ -350,7 +328,7 @@
         if (typeof TripStore.syncSelectionsFromLegacy === "function") TripStore.syncSelectionsFromLegacy();
         if (typeof TripStore.syncResultsFromLegacy === "function") TripStore.syncResultsFromLegacy();
       }
-      u.busy = false; u.stopRequested = false; u.current = ""; u.complete = []; u.result = null;
+      u.busy = false; u.stopRequested = false; u.current = ""; u.complete = [];
       if (wasStopped) {
         u.error = "";
         u.note = T("pa.stopped", "Stopped. Nothing was saved — your draft is unchanged.");
@@ -418,9 +396,6 @@
   function acceptPlan() {
     if (typeof setPhase === "function") setPhase(9);
   }
-  function reviewSteps() {
-    if (typeof setPhase === "function") setPhase(3);
-  }
 
   function _renderStepList(u) {
     if (!u.busy) return "";
@@ -448,28 +423,6 @@
           const isActive = !done && active && active.id === s.id;
           return `<span class="pa-step${done ? " is-done" : ""}${isActive ? " is-active" : ""}"><span class="pa-step-mark" aria-hidden="true">${done ? "✓" : (isActive ? "●" : "○")}</span>${_esc(s.label)}</span>`;
         }).join("")}
-      </div>
-    </div>`;
-  }
-
-  function _renderResult(u) {
-    const r = u.result;
-    if (!r || !r.destination) return "";
-    const attrs = r.attractionNames && r.attractionNames.length ? r.attractionNames.join(", ") : "—";
-    const total = r.total != null ? (typeof fmtMoney === "function" ? fmtMoney(r.total) : `$${Number(r.total).toLocaleString()}`) : "";
-    return `<div class="pa-result" data-testid="pa-result">
-      <div class="pa-result-title">${_esc(T("pa.resultTitle", "Draft plan ready for review"))}</div>
-      <div class="pa-result-grid">
-        <div><span class="muted">${_esc(T("pa.step.destinations", "Destinations"))}</span><strong>${_esc(r.destination)}</strong></div>
-        ${r.flight ? `<div><span class="muted">${_esc(T("pa.step.flights", "Flights"))}</span><strong>${_esc(r.flight)}</strong></div>` : ""}
-        ${r.hotel ? `<div><span class="muted">${_esc(T("pa.step.hotels", "Hotels"))}</span><strong>${_esc(r.hotel)}</strong></div>` : ""}
-        <div><span class="muted">${_esc(T("pa.step.attractions", "Attractions"))}</span><strong>${_esc(attrs)}</strong></div>
-        <div><span class="muted">${_esc(T("pa.step.itinerary", "Itinerary"))}</span><strong>${_esc(r.itineraryTitle || "—")}${r.days ? ` · ${r.days} d` : ""}${total ? ` · ≈ ${total}` : ""}</strong></div>
-      </div>
-      <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved to My Trips yet. Accept the plan to review every step, or use Save Trip when you are ready."))}</div>
-      <div class="pa-actions">
-        <button type="button" class="btn small secondary pa-teal-btn" id="paAcceptBtn">${_esc(T("pa.accept", "Accept plan → Your trip"))}</button>
-        <button type="button" class="btn small secondary" id="paReviewBtn">${_esc(T("pa.review", "Review steps"))}</button>
       </div>
     </div>`;
   }
@@ -519,22 +472,22 @@
       { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
-    const showIdeas = !asking && !busy && !step && !u.result && !u.note && !u.error;
+    const showIdeas = !asking && !busy && !step && !u.note && !u.error;
     const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-label="${_esc(T("pa.ideaLabel", "Start from an idea"))}">
       <div class="pa-idea-grid">${ideas.map((it) => `
         <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">
           <span class="pa-idea-text"><strong>${_esc(it.title)}</strong></span>
         </button>`).join("")}</div>
     </div>` : "";
-    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}${u.result ? " is-result" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+    return `<section class="pa-hero${asking ? " is-asking" : ""}${busy ? " is-busy" : ""}" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
       <div class="pa-hero-composer">
-        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${(asking || busy || u.result) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
+        <textarea id="paGoalInput" class="textarea" rows="1" maxlength="500"${(asking || busy) ? " readonly" : ""} placeholder="${_esc(T("pa.goalPh", "e.g. 5 slow days in Lisbon, local food, under $2,000"))}" aria-label="${_esc(T("pa.goalLabel", "Describe your trip"))}">${_esc(goal)}</textarea>
         <button type="button" class="pa-hero-btn" id="paPlanBtn"${(busy || asking || !String(goal || "").trim()) ? " disabled" : ""}><span>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Build my trip"))}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       ${ideasHtml}
       <div class="sr-only" id="paIdeaStatus" role="status" aria-live="polite"></div>
       ${asking ? _renderQuestions(u) : ""}
-      ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
+      ${!asking ? _renderStepList(u) + stepRow + note : ""}
     </section>`;
   }
 
@@ -600,13 +553,9 @@
     });
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
-    const acceptBtn = root.querySelector("#paAcceptBtn");
-    if (acceptBtn) acceptBtn.addEventListener("click", acceptPlan);
-    const reviewBtn = root.querySelector("#paReviewBtn");
-    if (reviewBtn) reviewBtn.addEventListener("click", reviewSteps);
     const disclosure = root.querySelector("#paDisclosure");
     if (disclosure) disclosure.addEventListener("toggle", () => { S._paOpen = !!disclosure.open; });
-    const expanded = !!(ui() && (ui().busy || ui().stepBusy || (ui().questions && ui().questions.length) || ui().result || ui().error || ui().note));
+    const expanded = !!(ui() && (ui().busy || ui().stepBusy || (ui().questions && ui().questions.length) || ui().error || ui().note));
     app.classList.toggle("entry-expanded", expanded);
   }
 
