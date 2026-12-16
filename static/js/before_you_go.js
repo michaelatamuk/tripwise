@@ -50,13 +50,12 @@
     return `<details class="card info-card before-you-go" data-testid="before-you-go"${mobile ? "" : " open"}>
       <summary class="info-card-head byg-summary"><span class="info-card-title">${icon("info")} ${_esc(T.title)}${place ? ` — ${_esc(place)}` : ""}</span><span class="byg-chevron" aria-hidden="true">${icon("chevron")}</span></summary>
       <div class="byg-body">
-      <div class="muted byg-intro">${_esc(T.intro)}</div>
       <div class="byg-cols">
         <ul class="byg-list">
-          <li><strong>${_esc(T.passport)}</strong> ${_esc(T.passportTxt)} <a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener noreferrer">IATA Travel Centre</a>.</li>
-          <li><strong>${_esc(T.advisory)}</strong> ${_esc(T.advisoryTxt)} <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener noreferrer">UK Foreign travel advice</a>.</li>
-          <li><strong>${_esc(T.health)}</strong> ${_esc(T.healthTxt)} <a href="https://wwwnc.cdc.gov/travel" target="_blank" rel="noopener noreferrer">CDC Travelers' Health</a>.</li>
-          <li><strong>${_esc(T.insurance)}</strong> ${_esc(T.insuranceTxt)} <strong>${_esc(T.emergency112)}</strong> ${_esc(T.emergencyEnd)}</li>
+          <li><strong>${_esc(T.passport)}</strong> <a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener noreferrer">IATA Travel Centre</a></li>
+          <li><strong>${_esc(T.advisory)}</strong> <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener noreferrer">UK Foreign travel advice</a></li>
+          <li><strong>${_esc(T.health)}</strong> <a href="https://wwwnc.cdc.gov/travel" target="_blank" rel="noopener noreferrer">CDC Travelers' Health</a></li>
+          <li><strong>${_esc(T.insurance)}</strong> <a href="tel:112"><strong>${_esc(T.emergency112)}</strong> ${_esc(T.emergency)}</a></li>
         </ul>
         <div id="bygCountryInfo" data-testid="byg-country-info" class="byg-country-info"><div class="muted" style="font-size:12px">${_esc(T.loading)}</div></div>
       </div>
@@ -79,10 +78,9 @@
       }
       const countryLabel = typeof uiText === "function" ? uiText(p.country) : p.country;
       const linkLabels = (p.links || []).map(l => `<li><a href="${_esc(l.url)}" target="_blank" rel="noopener noreferrer">${_esc(typeof uiText === "function" ? uiText(l.label) : l.label)}</a></li>`).join("");
-      el.innerHTML = `<div style="font-size:12.5px"><strong>${_esc(T.sourcesFor)} ${_esc(countryLabel)}</strong> <span class="muted" style="font-size:12px">${_esc(T.checked)} ${_esc(p.checkedAt)}</span></div>
-        <ul style="margin:4px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.55">${linkLabels}</ul>
-        <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T.emergency)}: <strong>${_esc(p.emergency)}</strong> · ${_esc(p.embassyHint)}</div>
-        <div class="muted" style="font-size:12px;line-height:1.45;margin-top:3px">${_esc(typeof uiText === "function" ? uiText(p.note) : p.note)}</div>
+      el.innerHTML = `<div class="byg-sources-head"><strong>${_esc(T.sourcesFor)} ${_esc(countryLabel)}</strong> <span class="muted">${_esc(T.checked)} ${_esc(p.checkedAt)}</span></div>
+        <ul class="byg-source-links">${linkLabels}</ul>
+        <div class="byg-emergency"><span class="muted">${_esc(T.emergency)}</span> <strong>${_esc(p.emergency)}</strong> · ${_esc(p.embassyHint)}</div>
         ${p.reviewDue ? `<div class="review-warning" data-testid="byg-review-due" style="font-size:12px;margin-top:4px">${_esc(p.reviewNote || "")}</div>` : ""}`;
     } catch (_) {
       el.innerHTML = `<div class="muted" style="font-size:12px;line-height:1.5">${_esc(T.offline)}</div>`;
