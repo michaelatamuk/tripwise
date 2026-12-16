@@ -66,7 +66,7 @@ RULES: list[tuple[str, list[str]]] = [
     (r"^services/travel_info_service\.py$", [
         "tests/test_tw4_leftovers.py", "tests/test_travel_info.py",
     ]),
-    (r"^services/(provider_hub|providers|flight_status_service|routing_service|map_pack_service|post_trip_debrief|group_negotiation_service|offline_pack_service)\.py$", [
+    (r"^services/(provider_hub|providers|live_providers|flight_status_service|routing_service|map_pack_service|post_trip_debrief|group_negotiation_service|offline_pack_service)\.py$", [
         "tests/test_tw41_safe_local.py", "tests/test_quotes.py",
     ]),
     (r"^(services/agent/config\.py|routers/trips\.py|routers/agent\.py)$", [

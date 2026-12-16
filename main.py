@@ -65,6 +65,11 @@ async def _init_foundation_db():
     except Exception:
         pass
     try:
+        from services import live_providers
+        live_providers.register_configured_live_adapters()
+    except Exception:
+        pass
+    try:
         from services.agent import legacy_migration
         legacy_migration.migrate_legacy_watches(create_backup=True)
     except Exception:

@@ -72,15 +72,29 @@ explicit approval and undo.
   `tilesIncluded` stays `false` until a licensed tile adapter is implemented.
 
 ## Optional live provider env / contracts
-- Quotes: register adapter via `services.providers.register_adapter(area, adapter)`
-  (adapter `fetch_quote(state, item_ref)` -> live quote fields).
-- Routing: `services.routing_service.register_adapter(adapter)` with
-  `route(prev, nxt, mode)` -> live distance/minutes.
-- Flight status: `services.flight_status_service.register_live_adapter(adapter)`
-  with `fetch_status(flight, state)` -> `{sourceType:"live", provider, status,
-  delayMin, gate, terminal}`.
 - No adapter is included by default; `watch_prices` capability turns on only
   when a quote adapter is registered.
+- **Concrete real adapters (`services/live_providers.py`, registered at startup
+  only when env keys exist):**
+  - `TRIPWISE_ORS_API_KEY` → OpenRouteService live directions for `drive`
+    (`driving-car`) and `walk` (`foot-walking`); unsupported modes such as
+    `transit` fall back to the labelled estimate. Fixed host:
+    `https://api.openrouteservice.org`.
+  - `TRIPWISE_AVIATIONSTACK_API_KEY` → AviationStack live flight status
+    (`flight_iata`, optional `flight_date`); `scheduled/active/landed` map to
+    `on_time`, `delayed` keeps provider delay (default 30 if missing),
+    `cancelled` maps to `cancelled`. Fixed host:
+    `https://api.aviationstack.com/v1`.
+  - `TRIPWISE_LIVE_PROVIDER_TIMEOUT_SEC` (default 10, clamped 1–30).
+  - Adapter hosts are fixed constants (callers cannot supply URLs); env keys are
+    sent only to the provider and are never exposed in capabilities/evidence.
+- Quote adapter hook: `services.providers.register_adapter(area, adapter)`
+  (`fetch_quote(state, item_ref)` -> live quote fields).
+- Routing hook: `services.routing_service.register_adapter(adapter)` with
+  `route(prev, nxt, mode)` -> live distance/minutes.
+- Flight status hook: `services.flight_status_service.register_live_adapter(adapter)`
+  with `fetch_status(flight, state)` -> `{sourceType:"live", provider, status,
+  delayMin, gate, terminal}`.
 
 ### Agent missions and read-only tools
 - Mission kinds `group_consensus` and `post_trip_debrief` are wired into

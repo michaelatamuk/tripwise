@@ -10,8 +10,8 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import (
-    flight_status_service, map_pack_service, memory_service, offline_pack_service,
-    post_trip_debrief, providers, routing_service, sample_v2, spend_service, store,
+    flight_status_service, live_providers, map_pack_service, memory_service, offline_pack_service,
+    post_trip_debrief, provider_hub, providers, routing_service, sample_v2, spend_service, store,
 )
 from fastapi.testclient import TestClient
 
@@ -26,6 +26,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.delenv("TRIPWISE_ACCESS_PASSWORD", raising=False)
     monkeypatch.delenv("RENDER", raising=False)
     for key in ("TRIPWISE_MAP_TILE_PROVIDER", "TRIPWISE_MAP_TILE_LICENSE",
+                "TRIPWISE_ORS_API_KEY", "TRIPWISE_AVIATIONSTACK_API_KEY",
+                "TRIPWISE_LIVE_PROVIDER_TIMEOUT_SEC",
                 "OPENJIUWEN_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     providers.clear_adapters()
@@ -306,6 +308,69 @@ def test_group_consensus_and_debrief_missions_are_approval_only(env):
         assert ddata["status"] == "proposal_created" and ddata["proposal"]["kind"] == "memory_proposal"
         assert ddata["proposal"]["status"] == "pending"
         assert not any(m.get("key") == ddata["suggestionKey"] for m in memory_service.list_memories())
+
+
+def test_concrete_live_adapters_are_opt_in_fixed_host_and_key_safe(env, monkeypatch):
+    import json as _json
+    routing_service.clear_adapters()
+    flight_status_service.clear_live_adapters()
+    assert live_providers.register_configured_live_adapters() == {"routing": [], "flightStatus": []}
+    assert routing_service.list_adapters() == [] and flight_status_service.list_live_adapters() == []
+
+    calls = []
+
+    def fake_ors(method, url, **kw):
+        calls.append((method, url, kw))
+        return {"routes": [{"summary": {"distance": 3200, "duration": 600}}]}
+
+    routing_service.register_adapter(live_providers.OpenRouteServiceRoutingAdapter("secret-ors", http_json=fake_ors))
+    leg = routing_service.get_leg(
+        {"id": "a", "lat": 41.38, "lng": 2.17}, {"id": "b", "lat": 41.40, "lng": 2.18}, "drive")
+    assert leg["sourceType"] == "live" and leg["distanceKm"] == 3.2 and leg["minutes"] == 10.0
+    assert "openrouteservice" in leg["sourceLabel"].lower()
+    assert calls and calls[0][0] == "POST"
+    assert calls[0][1] == "https://api.openrouteservice.org/v2/directions/driving-car"
+    assert calls[0][2]["headers"]["Authorization"] == "secret-ors"
+    assert calls[0][2]["json_body"]["coordinates"] == [[2.17, 41.38], [2.18, 41.40]]
+    # Unsupported mode falls back to a clearly labelled estimate.
+    est = routing_service.get_leg(
+        {"id": "a", "lat": 41.38, "lng": 2.17}, {"id": "b", "lat": 41.40, "lng": 2.18}, "transit")
+    assert est["sourceType"] == "estimate" and est["isEstimate"] is True
+
+    acalls = []
+
+    def fake_av(method, url, **kw):
+        acalls.append((method, url, kw))
+        return {"data": [{"flight_status": "delayed",
+                          "departure": {"delay": 25, "gate": "B2", "terminal": "1"},
+                          "flight": {"iata": "AF1244"}}]}
+
+    adapter = live_providers.AviationStackFlightStatusAdapter("secret-av", http_json=fake_av)
+    st = adapter.fetch_status({"flightNo": "AF1244"}, {"dateFrom": "2027-06-12"})
+    assert st["sourceType"] == "live" and st["provider"] == "aviationstack" and st["status"] == "delayed"
+    assert st["delayMin"] == 25 and st["gate"] == "B2" and st["terminal"] == "1"
+    assert acalls[0][0] == "GET" and acalls[0][1] == "https://api.aviationstack.com/v1/flights"
+    assert acalls[0][2]["params"]["access_key"] == "secret-av"
+    assert acalls[0][2]["params"]["flight_iata"] == "AF1244"
+    assert acalls[0][2]["params"]["flight_date"] == "2027-06-12"
+
+    with pytest.raises(ValueError):
+        live_providers.AviationStackFlightStatusAdapter("k", http_json=lambda *a, **k: {"data": []}).fetch_status(
+            {"flightNo": "AF1244"}, {})
+
+    routing_service.clear_adapters()
+    flight_status_service.clear_live_adapters()
+    monkeypatch.setenv("TRIPWISE_ORS_API_KEY", "env-ors")
+    monkeypatch.setenv("TRIPWISE_AVIATIONSTACK_API_KEY", "env-av")
+    reg = live_providers.register_configured_live_adapters()
+    assert reg == {"routing": ["openrouteservice"], "flightStatus": ["aviationstack"]}
+    live_providers.register_configured_live_adapters()  # idempotent
+    assert routing_service.list_adapters() == ["openrouteservice"]
+    assert flight_status_service.list_live_adapters() == ["aviationstack"]
+    caps = provider_hub.get_capabilities()
+    assert caps["liveData"]["routing"] is True and caps["liveData"]["flightStatus"] is True
+    blob = _json.dumps(caps)
+    assert "env-ors" not in blob and "env-av" not in blob
 
 
 def test_tw41_ui_hooks_and_i18n_present():
