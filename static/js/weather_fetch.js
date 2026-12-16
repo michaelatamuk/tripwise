@@ -165,7 +165,7 @@ function renderWeatherCard(){
   const _intl=(typeof I18N_LOCALES!=='undefined'&&I18N_LOCALES[_loc]&&I18N_LOCALES[_loc].intl)||'en-US';
   const daysHtml=S.weather.days.map(d=>{
     const dt=new Date(d.date+'T12:00:00');
-    const lbl=dt.toLocaleDateString(_intl,{weekday:'short',month:'numeric',day:'numeric'});
+    const lbl=dt.toLocaleDateString(_intl,{weekday:'short',day:'numeric'});
     return `<div class="weather-day">
       <div class="w-icon">${_wmo(d.code).i}</div>
       <div class="w-date">${lbl}</div>
@@ -184,27 +184,27 @@ function renderWeatherCard(){
 
 function renderTripActions(){
   const hasIt=!!(window.TripStore?TripStore.getItinerary():S.itinerary);
-  const voiceLabel=_wu(S.voicePlaying?'Stop':'Read Aloud');
+  const voiceLabel=_wu(S.voicePlaying?'Stop reading':'Read Aloud');
   const _ta=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const _tripAction = (k, d) => typeof i18nT === "function" ? i18nT(k, d) : d;
   return `<div class="trip-actions" id="tripActions">
     <button type="button" id="saveTripBtn" class="trip-btn primary-action" onclick="saveTrip()">${icon("save")} ${esc(_wu("Save Trip"))}</button>
     <span class="action-divider" aria-hidden="true"></span>
-    <button type="button" id="shareTripBtn" class="trip-btn action-secondary" onclick="shareTrip()">${icon("share")} ${esc(typeof i18nT==="function"?i18nT("trip.shareLink","Share trip link"):"Share trip link")}</button>
-    <button type="button" class="trip-btn action-secondary action-extra" id="tripGroupOpenBtn" onclick="openTripGroupModal()">${icon("users")} ${esc(typeof i18nT==="function"?i18nT("trip.groupAction","Plan together"):"Plan together")}</button>
-    <button type="button" class="trip-btn action-quiet action-extra" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
-    <button type="button" class="trip-btn action-quiet action-extra" onclick="shareEmail()">${icon("mail")} ${esc(_wu("Email"))}</button>
-    <span class="action-divider" aria-hidden="true"></span>
-    <button type="button" class="trip-btn action-quiet action-extra" onclick="showPackingModal()">${icon("luggage")} ${esc(_wu("Packing List"))}</button>
-    <button type="button" id="voiceBtn" class="trip-btn action-quiet action-extra" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${esc(voiceLabel)}</button>
-    <button type="button" class="trip-btn action-quiet action-extra" onclick="window.print()">${icon("printer")} ${esc(_wu("Print / PDF"))}</button>
+    <button type="button" id="shareTripBtn" class="trip-btn action-secondary action-extra-mobile" onclick="shareTrip()">${icon("share")} ${esc(_tripAction("trip.shareLink","Share trip link"))}</button>
+    <button type="button" class="trip-btn action-secondary action-extra-mobile" id="tripGroupOpenBtn" onclick="openTripGroupModal()">${icon("users")} ${esc(_tripAction("trip.groupAction","Plan together"))}</button>
     <div class="trip-more-wrap">
       <button type="button" class="trip-btn more-toggle" aria-expanded="false" aria-controls="tripMoreMenu" aria-haspopup="true" onclick="toggleMoreActions(this)">${icon("more")} ${esc(_wu("More"))}</button>
       <div class="trip-more-menu" id="tripMoreMenu" role="menu" hidden>
-        <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="debriefOpenBtn" onclick="openDebriefModal()">${icon("star")} ${esc(typeof i18nT==="function"?i18nT("trip.debriefAction","Trip debrief"):"Trip debrief")}</button>
-        <button type="button" role="menuitem" id="copyItinBtn" class="trip-btn action-extra action-more" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(typeof i18nT==="function"?i18nT("trip.copyItinerary","Copy itinerary"):"Copy itinerary")}</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="debriefOpenBtn" onclick="openDebriefModal()">${icon("star")} ${esc(_tripAction("trip.debriefAction","Trip debrief"))}</button>
+        <button type="button" role="menuitem" id="copyItinBtn" class="trip-btn action-extra action-more" onclick="copyItinerary()" ${hasIt?'':'disabled'}>${icon("copy")} ${esc(_tripAction("trip.copyItinerary","Copy itinerary"))}</button>
         <button type="button" role="menuitem" id="offlinePackBtn" class="trip-btn action-extra action-more" onclick="downloadOfflinePack()">${icon("save")} ${esc(_ta("tools.offlinePack","Download offline pack"))}</button>
         <button type="button" role="menuitem" id="regionManifestBtn" class="trip-btn action-extra action-more" onclick="downloadRegionManifest()">${icon("map")} ${esc(_ta("tools.regionManifest","Region map manifest (JSON)"))}</button>
         <button type="button" role="menuitem" id="icsBtn" class="trip-btn action-extra action-more" onclick="downloadTripIcs()">${icon("calendar")} ${esc(_ta("tools.addCalendar","Add to calendar (.ics)"))}</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" onclick="shareWhatsApp()">${icon("chat")} WhatsApp</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" onclick="shareEmail()">${icon("mail")} ${esc(_wu("Email"))}</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" onclick="showPackingModal()">${icon("luggage")} ${esc(_wu("Packing List"))}</button>
+        <button type="button" role="menuitem" id="voiceBtn" class="trip-btn action-extra action-more" onclick="toggleVoiceReadout()" ${hasIt?'':'disabled'}>${icon("speaker")} ${esc(voiceLabel)}</button>
+        <button type="button" role="menuitem" class="trip-btn action-extra action-more" onclick="window.print()">${icon("printer")} ${esc(_wu("Print / PDF"))}</button>
         <button type="button" role="menuitem" class="trip-btn action-extra action-more" id="historyBtn" onclick="showHistoryModal()">${_HIST_SVG} ${esc(_wu("History"))}</button>
       </div>
     </div>
@@ -229,7 +229,7 @@ function _positionMoreMenu(btn, menu){
     return;
   }
   menu.style.position='fixed';
-  menu.style.zIndex='3000';
+  menu.style.zIndex='1900';
   menu.style.bottom='auto';
   menu.style.insetInlineEnd='auto';
   const r=btn.getBoundingClientRect();
@@ -260,6 +260,9 @@ function toggleMoreActions(btn){
 document.addEventListener('click', function(e){
   const bar=document.getElementById('tripActions');
   if(!bar || !bar.classList.contains('expanded')) return;
+  // Acting on a menu item must dismiss the menu so it never floats over the
+  // modal or panel that the action just opened.
+  if(e.target.closest('#tripMoreMenu [role="menuitem"]')) { closeMoreActions(); return; }
   if(e.target.closest('.more-toggle') || e.target.closest('#tripMoreMenu')) return;
   closeMoreActions();
 });

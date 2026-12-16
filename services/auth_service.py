@@ -27,7 +27,13 @@ def _normalize_email(email: str) -> str:
     return value
 
 
-def request_magic_link(email: str) -> dict[str, Any]:
+def _dev_token_allowed(allow_dev_token: bool | None) -> bool:
+    if allow_dev_token is not None:
+        return bool(allow_dev_token)
+    return os.environ.get("TRIPWISE_DEV_AUTH", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def request_magic_link(email: str, allow_dev_token: bool | None = None) -> dict[str, Any]:
     store.init_db()
     clean = _normalize_email(email)
     token = secrets.token_urlsafe(32)
@@ -43,15 +49,19 @@ def request_magic_link(email: str) -> dict[str, Any]:
     if channels.get("email", {}).get("configured"):
         link_hint = "Open TripWise and sign in with this link code: " + token
         try:
-            delivered, _ = notify_service._deliver_email("TripWise sign-in link", link_hint)
+            delivered, _ = notify_service._deliver_email_to(clean, "TripWise sign-in link", link_hint)
         except Exception:
             delivered = False
-    result: dict[str, Any] = {"ok": True, "delivery": "email" if delivered else "dev"}
-    if not delivered:
-        # Local mode without SMTP: return the one-time token so the app/tests can finish sign-in.
-        result["devToken"] = token
-        result["expiresAt"] = expires
-    return result
+    if delivered:
+        return {"ok": True, "delivery": "email"}
+    if _dev_token_allowed(allow_dev_token):
+        # Local development without SMTP: return the one-time token so the app can finish sign-in.
+        return {"ok": True, "delivery": "dev", "devToken": token, "expiresAt": expires}
+    raise TripWiseError(
+        "Email sign-in is not configured on this server. Ask an administrator to configure SMTP or continue in local mode.",
+        code="delivery_unavailable",
+        status_code=503,
+    )
 
 
 def verify_magic_link(token: str) -> dict[str, Any]:

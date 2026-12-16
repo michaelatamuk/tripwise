@@ -10,9 +10,14 @@ Override with an explicit `pytestmark = pytest.mark.<tier>` only when needed.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
+
+# Tests exercise the local-first dev sign-in token; production requires an
+# explicit opt-in or a loopback request.
+os.environ.setdefault("TRIPWISE_DEV_AUTH", "1")
 
 # Static/contract checks on shipped HTML/CSS/JS, docs, i18n and PWA assets.
 UI_FILES = {

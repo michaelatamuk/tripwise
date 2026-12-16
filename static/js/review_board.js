@@ -13,7 +13,7 @@
   }
   function _t(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
 
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
   function renderReviewBoard() {
     const u = ui();
@@ -92,8 +92,8 @@
     if (u.applied) {
       const a = u.applied;
       return `<div class="review-result applied" data-testid="review-applied" role="status">
-        <div class="review-result-title">Applied ${a.applied ? a.applied.length : 0} safe fix(es)</div>
-        <div class="review-result-text">Score ${a.scoreBefore != null ? a.scoreBefore : '—'} → <strong>${a.scoreAfter != null ? a.scoreAfter : '—'}</strong>${a.remainingFindings && a.remainingFindings.length ? ` · ${a.remainingFindings.length} item(s) still worth checking` : ' · all blockers cleared'}</div>
+        <div class="review-result-title">Applied ${a.applied ? plural(a.applied.length, "safe fix", "safe fixes") : "0 safe fixes"}</div>
+        <div class="review-result-text">Score ${a.scoreBefore != null ? a.scoreBefore : '—'} → <strong>${a.scoreAfter != null ? a.scoreAfter : '—'}</strong>${a.remainingFindings && a.remainingFindings.length ? ` · ${plural(a.remainingFindings.length, "item")} still worth checking` : ' · all blockers cleared'}</div>
         <div class="replan-actions">
           <button type="button" class="btn small" id="reviewUndo" onclick="undoTripReview()">Undo</button>
         </div>
@@ -114,7 +114,7 @@
     }).join('');
     return `<div class="review-summary" data-testid="review-findings">
       <div class="review-summary-head">
-        <div><strong>${_esc(r.source || 'Local checks')}</strong> · Score ${_esc(r.scoreBefore)}/100 · ${fixable.length} safe fix(es)</div>
+        <div><strong>${_esc(r.source || 'Local checks')}</strong> · Score ${_esc(r.scoreBefore)}/100 · ${_esc(plural(fixable.length, "safe fix", "safe fixes"))}</div>
         <div class="review-summary-actions">
           <span class="muted review-fix-count" id="reviewFixCount">${fixable.length} of ${fixable.length} selected</span>
           <button type="button" class="btn small primary" id="reviewApplySafe" onclick="applyReviewFixes()" ${fixable.length ? '' : 'disabled'}>Apply ${fixable.length} safe fix${fixable.length === 1 ? '' : 'es'}</button>
@@ -138,7 +138,7 @@
 
   function _refreshReview() {
     const el = document.getElementById('reviewStatus');
-    if (el) el.innerHTML = _reviewStatusHtml();
+    if (el) { el.innerHTML = _reviewStatusHtml(); if (typeof translateDom === "function") translateDom(el); }
     const btn = document.getElementById('reviewRunBtn');
     const u = ui();
     if (btn) {
@@ -186,9 +186,11 @@
             _refreshReview();
           } else if (evt.type === 'findings') {
             u.review = evt; u.running = false; sawFindings = true; _refreshReview();
+            S._tripReview = { lanes: evt.lanes || {}, findings: evt.findings || [], scoreBefore: evt.scoreBefore };
+            S._tripReviewKey = typeof _tripHealthKey === 'function' ? _tripHealthKey() : '';
             const nFix = (evt.findings || []).filter(f => f.fixable && f.fixPatch).length;
             if (typeof showToast === 'function') {
-              showToast(`Check complete · Score ${evt.scoreBefore}/100 · ${nFix} safe fix${nFix === 1 ? '' : 'es'} available`);
+              showToast(`Check complete · Score ${evt.scoreBefore}/100 · ${plural(nFix, 'safe fix', 'safe fixes')} available`);
             }
           } else if (evt.type === 'error') {
             u.error = { message: evt.message || 'Review failed' }; u.running = false; _refreshReview();
@@ -241,8 +243,9 @@
         remainingFindings: res.remainingFindings || [],
       };
       u.backup = backupS;
+      if (window._invalidateTripHealth) window._invalidateTripHealth();
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
-      showToast(`Applied ${u.applied.applied.length} safe fix(es)`);
+      showToast(`Applied ${plural(u.applied.applied.length, "safe fix", "safe fixes")}`);
       render();
     } catch (e) {
       Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
@@ -295,6 +298,7 @@
       if (!ok && u.backup) Object.assign(S, u.backup);
       window._updateSavedSnapshot();
       u.applied = null; u.review = null; u.error = null; u.workflow = [];
+      if (window._invalidateTripHealth) window._invalidateTripHealth();
       showToast('Review fixes undone');
       render();
     } catch (e) {

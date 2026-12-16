@@ -144,6 +144,7 @@
 
   /* Settings modal, account/group/sync status and push UI strings. */
   Object.assign(T, {
+    "Stop reading": ["Остановить чтение", "עצור הקראה", "停止朗读"],
     "Chat mode": ["Режим чата", "מצב צ'אט", "聊天模式"],
     "Agent": ["Агент", "סוכן", "智能体"],
     "Performance": ["Быстрый", "ביצועים", "性能"],
@@ -153,20 +154,20 @@
     "Performance Mode": ["Режим повышенной скорости", "מצב ביצועים", "性能模式"],
     "Multi-Agent Cluster Mode": ["Режим команды агентов", "מצב אשכול סוכנים", "多智能体集群模式"],
     "Code Agent Mode": ["Режим агента для кода", "מצב סוכן קוד", "代码智能体模式"],
-    "Explores longer and uses more tokens — a step can take a few minutes. Needs a local JiuwenSwarm gateway.": [
-      "Думает дольше и тратит больше токенов — шаг может занять несколько минут. Нужен локальный шлюз JiuwenSwarm.",
-      "חוקר לעומק ומשתמש ביותר טוקנים — שלב עשוי לקחת כמה דקות. דרוש שער JiuwenSwarm מקומי.",
-      "思考更久、消耗更多 token，每一步可能需要几分钟。需要本地 JiuwenSwarm 网关。"
+    "Explores more options — a step can take a few minutes. Needs the local JiuwenSwarm helper.": [
+      "Изучает больше вариантов — шаг может занять несколько минут. Нужен локальный помощник JiuwenSwarm.",
+      "בוחן אפשרויות נוספות — שלב עשוי לקחת כמה דקות. דרוש העוזר המקומי JiuwenSwarm.",
+      "探索更多选项——每一步可能需要几分钟。需要本地 JiuwenSwarm 助手。"
     ],
-    " — fast and in-process with your model API key. No gateway needed.": [
-      " — быстро и встроенно, с ключом модели. Шлюз не нужен.",
-      " — מהיר ובתוך השרת עם מפתח מודל. לא נדרש שער.",
-      " — 快速、内置运行，使用模型 API 密钥。无需网关。"
+    " — fast planning with your own model API key.": [
+      " — быстрое планирование с ключом API вашей модели.",
+      " — תכנון מהיר עם מפתח API של המודל שלכם.",
+      " — 使用您自己的模型 API 密钥快速规划。"
     ],
-    " — loads a finished Paris → Barcelona plan with fixed sample values. No AI model, API key or gateway.": [
-      " — загружает готовый план Париж → Барселона с фиксированными данными. Без ИИ, ключей и шлюза.",
-      " — טוען תוכנית מוכנה פריז → ברצלונה עם ערכים לדוגמה. ללא מודל AI, מפתח או שער.",
-      " — 加载固定的巴黎 → 巴塞罗那示例方案。无需 AI 模型、API 密钥或网关。"
+    " — loads a ready-made Paris → Barcelona example with fixed values. No AI, no key needed.": [
+      " — загружает готовый пример Париж → Барселона с фиксированными данными. Без ИИ и ключей.",
+      " — טוען דוגמה מוכנה פריז → ברצלונה עם ערכים קבועים. ללא AI וללא מפתח.",
+      " — 加载固定的巴黎 → 巴塞罗那示例。无需 AI 或密钥。"
     ],
     "Destinations": ["Пункты назначения", "יעדים", "目的地"],
     "Flights": ["Рейсы", "טיסות", "航班"],
@@ -1441,6 +1442,31 @@
     "Estimated total": ["Ориентировочная стоимость", "סה\"כ משוער", "预计总计"],
     "stop": ["остановка", "עצירה", "站"],
     "stops": ["остановок", "עצירות", "站"]
+  });
+
+  Object.assign(T, {
+    "on": ["вкл.", "פעיל", "开启"],
+    "not configured": ["не настроено", "לא מוגדר", "未配置"],
+    "precipitation": ["осадки", "משקעים", "降水"],
+    "Transit note for this day": ["Заметка о транспорте на этот день", "הערת תחבורה ליום זה", "当日交通备注"],
+    "Example: Metro L2 closed - take bus 46 from Placa Catalunya.": [
+      "Например: метро L2 закрыто — сядьте на автобус 46 от Placa Catalunya.",
+      "לדוגמה: קו מטרו L2 סגור — קחו אוטובוס 46 מפלאסה קטלוניה.",
+      "例如：地铁 L2 停运——请在 Placa Catalunya 乘 46 路公交。"
+    ],
+    "Saved": ["Сохранено", "נשמר", "已保存"],
+    "Outside 15-day forecast window — live alerts disabled": [
+      "Вне 15-дневного окна прогноза — живые оповещения отключены",
+      "מחוץ לחלון תחזית של 15 יום — התראות חיות מושבתות",
+      "超出 15 天预报窗口——实时提醒已停用"
+    ],
+    "Trip Watch": ["Контроль поездки", "מעקב טיול", "行程监测"],
+    "Live forecast (Open-Meteo)": ["Прогноз (Open-Meteo)", "תחזית חיה (Open-Meteo)", "实时预报 (Open-Meteo)"]
+  });
+
+  Object.assign(T, {
+    "Search settings": ["Поиск по настройкам", "חיפוש בהגדרות", "搜索设置"],
+    "Clear search": ["Очистить поиск", "ניקוי החיפוש", "清除搜索"]
   });
 
   const LOCK_LABEL = {

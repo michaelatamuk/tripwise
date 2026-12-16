@@ -25,8 +25,10 @@ function fmtMoney(v, opts={}){
   const sym=_CCY_SYMBOLS[code]||(code+" ");
   const dec=opts.decimals??0;
   const abs=Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
-  const sign=n<0?"-":"";
-  return opts.codeOnly ? `${sign}${code} ${abs}` : `${sign}${sym}${abs}`;
+  const sign=n<0?"\u2212":"";
+  const out=opts.codeOnly ? `${sign}${code} ${abs}` : `${sign}${sym}${abs}`;
+  // Isolate the amount so RTL layouts keep the sign/currency order intact.
+  return `\u2066${out}\u2069`;
 }
 function _dateObj(iso){
   if(!iso) return null;
@@ -45,11 +47,27 @@ function fmtDate(iso, opts={}){
     const l=typeof getLocale==="function"?getLocale():"";
     if(l&&typeof I18N_LOCALES!=="undefined"&&I18N_LOCALES[l]) loc=I18N_LOCALES[l].intl;
   }catch(_){}
-  try{ return d.toLocaleDateString(loc,o); }catch(_){ return d.toLocaleDateString("en-GB",o); }
+  let out;
+  try{ out = d.toLocaleDateString(loc,o); }catch(_){ out = d.toLocaleDateString("en-GB",o); }
+  // Isolate dates so RTL layouts keep day/month/year and ranges in order.
+  return `\u2066${out}\u2069`;
 }
 function plural(n, singular, pluralWord){
   const num=Number(n||0);
   return `${num} ${num===1?singular:(pluralWord||singular+"s")}`;
+}
+/* One display title for hero, masthead, draft card and My Trips entry. */
+function tripDisplayTitle(dest){
+  const saved = (typeof S !== "undefined" && S && S._tripTitle) ? String(S._tripTitle).trim() : "";
+  if (saved) return saved;
+  const it = (typeof S !== "undefined" && S && S.itinerary && S.itinerary.title) ? String(S.itinerary.title).trim() : "";
+  if (it) return it;
+  const d = dest || (typeof S !== "undefined" && S && S.selectedDest != null && S.destinations ? S.destinations[S.selectedDest] : null);
+  if (d && d.name) {
+    const country = d.country ? (typeof uiText === "function" ? uiText(String(d.country)) : String(d.country)) : "";
+    return `${d.name}${country ? ", " + country : ""}`;
+  }
+  return "My Trip";
 }
 
 /* ── date model: dateFrom = check-in, dateTo = check-out ─────────── */

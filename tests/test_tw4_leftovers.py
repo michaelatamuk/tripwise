@@ -92,21 +92,21 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=219" in index
+    assert "/static/js/planning_assistant.js?v=228" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v192" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v201" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
     for marker in ("runFullPlan", "pickCurrentStep", "acceptPlan", "reviewSteps",
                    "Accept plan → Your trip", "Review steps", "Ask Assistant to pick",
-                   "paDisclosure", "pa.trigger", "Number(S.phase) === 8",
+                   "paDisclosure", "pa.trigger", "phase < 3 || phase > 7",
                    "window.openAssistantFromPlanning = openAssistantFromPlanning"):
         assert marker in js, marker
-    # Phase 8 keeps the center clear for the finished itinerary + Next.
+    # Option steps (3-7) own the single inline composer; brief/29+ stay clear.
     phase8_fn = js[js.index("function renderHtml()"):js.index("function injectPlanningAssistant")]
-    assert 'if (Number(S.phase) === 8) return "";' in phase8_fn
+    assert 'if (phase < 3 || phase > 7) return "";' in phase8_fn
     # Only the explicit open-Assistant flow saves the draft; full planning stays in memory.
     run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
@@ -131,10 +131,10 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=219" in index
+    assert "/static/js/trip_rail.js?v=228" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v192" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v201" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     for marker in ("rail-frame", "rail-budget", "rail-day1", "trip-draft-mobile",
                    "railAssistantChip", "rail-mode-assistant", "data-rail-jump",
@@ -166,8 +166,10 @@ def test_trip_draft_rail_assets_phase_aware_and_mobile():
                 "rail.askAssistant", "events.preparing", "events.sampleReady", "events.searching",
                 "events.contextOptimized", "itin.mapColors"):
         assert i18n.count(f'"{key}":') == 3, key
-    for obsolete in ("rail.assistantActivity", "rail.frameTitle"):
+    for obsolete in ("rail.frameTitle",):
         assert f'"{obsolete}":' not in i18n, obsolete
+    for key in ("rail.assistantActivity", "rail.draftProgress", "rail.notPicked", "rail.selectedCount"):
+        assert i18n.count(f'"{key}":') == 3, key
     # Agent panel keeps a sheet opened from planning alive across renders (not only phase 9).
     panel = (ROOT / "static" / "js" / "agent_panel.js").read_text(encoding="utf-8")
     assert "keepOpenFromPlanning" in panel and "<= 8" in panel

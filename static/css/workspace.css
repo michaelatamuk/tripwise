@@ -454,7 +454,7 @@ html[dir="rtl"] .mc-builder select{background-position:left 13px center;padding:
 .trip-group-content .settings-data-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media (max-width:640px){
   #tripGroupModal{padding:0;align-items:stretch;justify-content:stretch}
-  .trip-group-modal{width:100vw;height:100dvh;max-height:none;border-radius:0;border:0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+  .trip-group-modal{width:100%;height:100dvh;max-height:none;border-radius:0;border:0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
   .trip-group-modal .settings-close{width:44px;height:44px}
   .trip-group-content .settings-form-grid{grid-template-columns:1fr}
   .trip-group-content input,.trip-group-content select,.trip-group-content textarea{min-height:44px;font-size:14px}
@@ -473,7 +473,7 @@ html[dir="rtl"] .mc-builder select{background-position:left 13px center;padding:
 .trip-more-wrap{position:relative;display:inline-flex}
 .trip-btn.more-toggle{display:inline-flex}
 .trip-more-menu{
-  position:fixed;z-index:3000;
+  position:fixed;z-index:1900;
   min-width:220px;max-width:min(280px,calc(100vw - 16px));display:flex;flex-direction:column;gap:4px;padding:6px;
   border-radius:14px;background:#1A202D;border:1px solid rgba(255,255,255,.16);
   box-shadow:0 20px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);

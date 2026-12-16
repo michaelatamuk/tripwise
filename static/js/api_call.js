@@ -141,6 +141,7 @@ async function runTask(task,onSuccess,onError){
   try{
     const data=await callBackend(task);
     onSuccess(data);
+    if(typeof window.recordTaskActivity==="function") window.recordTaskActivity(task, data);
     stopTimer();
   }
   catch(err){

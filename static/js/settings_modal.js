@@ -812,7 +812,16 @@ function _tripGroupGateHtml(acct,grp){
   const _t=_tgT; const ui=_tripGroupUI(); const drafts=ui.drafts||{};
   const tripId=S._serverTripId||'';
   if(!acct.user){
-    return `<div class="tg-gate" data-gate="signed-out"><div class="tg-gate-ico">${icon('users')}</div><h3 class="tg-gate-title">${esc(_t('group.gateSignedOutTitle','Plan this trip together'))}</h3><p class="tg-gate-text">${esc(_t('group.gateSignedOutText','Sign in to invite people, discuss changes and vote on this trip. Solo planning stays account-free.'))}</p><button type="button" class="tg-btn primary" onclick="tripGroupGoToAccount()">${esc(_t('group.openAccount','Open Account & sync'))}</button><p class="tg-gate-foot">${esc(_t('group.gateSignedOutFoot','Your trip stays on this device until you choose to share it.'))}</p></div>`;
+    const samplePreview = (typeof S !== 'undefined' && S.serverMode === 'sample') ? `<div class="tg-sample-preview" data-testid="tg-sample-preview">
+      <div class="tg-sample-title">${icon('users')} ${esc(_t('group.samplePreviewTitle','Sample group negotiation preview'))}</div>
+      <p class="tg-helper">${esc(_t('group.samplePreviewText','See how group negotiation works on this sample trip. Sign in to invite real people, vote and turn the winning choice into an approval-only proposal.'))}</p>
+      <div class="tg-sample-votes">
+        <div><strong>${esc(_t('group.sampleOptionA','Hotel Arts Barcelona'))}</strong><span>${esc(_t('group.sampleVotesA','Alex + You (preview)'))}</span></div>
+        <div><strong>${esc(_t('group.sampleOptionB','Casa Fuster Hotel'))}</strong><span>${esc(_t('group.sampleVotesB','Maya'))}</span></div>
+      </div>
+      <div class="tg-sample-result">${icon('sparkles')} ${esc(_t('group.sampleResult','Preview: tie 1–1 · nothing changes until the group votes and you approve a proposal.'))}</div>
+    </div>` : '';
+    return `<div class="tg-gate" data-gate="signed-out"><div class="tg-gate-ico">${icon('users')}</div><h3 class="tg-gate-title">${esc(_t('group.gateSignedOutTitle','Plan this trip together'))}</h3><p class="tg-gate-text">${esc(_t('group.gateSignedOutText','Sign in to invite people, discuss changes and vote on this trip. Solo planning stays account-free.'))}</p><button type="button" class="tg-btn primary" onclick="tripGroupGoToAccount()">${esc(_t('group.openAccount','Open Account & sync'))}</button><p class="tg-gate-foot">${esc(_t('group.gateSignedOutFoot','Your trip stays on this device until you choose to share it.'))}</p></div>${samplePreview}`;
   }
   if(!tripId){
     return `<div class="tg-gate" data-gate="unsaved"><div class="tg-gate-ico">${icon('save')}</div><h3 class="tg-gate-title">${esc(_t('group.gateUnsavedTitle','Save this trip first'))}</h3><p class="tg-gate-text">${esc(_t('group.gateUnsavedText','Groups belong to a saved trip. Save this trip, then reopen Plan together to invite people.'))}</p><button type="button" class="tg-btn primary" onclick="tripGroupSave()">${esc(_t('group.saveTrip','Save trip'))}</button></div>`;
@@ -874,25 +883,29 @@ function renderSettingsModal(){
             ${_CHAT_MODES.map(m=>`<button type="button" class="seg-btn${S.jiuwenswarm_mode===m.id?' is-active':''}" data-chat-mode="${m.id}" onclick="setJiuwenSwarmMode('${m.id}')" title="${m.title}" aria-pressed="${S.jiuwenswarm_mode===m.id}">${m.label}</button>`).join('')}
           </div>
         </div>
-        <div class="chat-hint">Explores longer and uses more tokens — a step can take a few minutes. Needs a local JiuwenSwarm gateway.</div>
+        <div class="chat-hint">Explores more options — a step can take a few minutes. Needs the local JiuwenSwarm helper.</div>
       </div>`;
   }else if(mode==='openjiuwen'){
-    contextHtml=`<div class="sc-helper"><strong>Quick Planning</strong> — fast and in-process with your model API key. No gateway needed.</div>`;
+    contextHtml=`<div class="sc-helper"><strong>Quick Planning</strong> — fast planning with your own model API key.</div>`;
   }else if(mode==='sample'){
-    contextHtml=`<div class="sc-helper"><strong>Instant Preview</strong> — loads a finished Paris → Barcelona plan with fixed sample values. No AI model, API key or gateway.</div>`;
+    contextHtml=`<div class="sc-helper"><strong>Instant Preview</strong> — loads a ready-made Paris → Barcelona example with fixed values. No AI, no key needed.</div>`;
   }
 
-  const _countLabel=(l)=>l==='Car Rentals'?'Cars':l;
+  const _countLabel=(l)=>{
+    const u=typeof uiText==='function'?uiText:((x)=>x);
+    if(l==='Car Rentals') return _t('settings.carsShort','Cars');
+    return u(l);
+  };
   const countCells=_COUNT_FIELDS.map(([label,key])=>`
       <div class="count-cell" data-count-key="${key}">
         <span class="count-label">${esc(_countLabel(label))}</span>
         <div class="count-control">
-          <button type="button" class="count-step" aria-label="Decrease ${esc(label)} per step" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',-1)">−</button>
-          <input class="count-input" id="settingsCount_${key}" type="number" inputmode="numeric" min="1" max="10" step="1" value="${S[key]||2}" aria-label="${esc(label)} per step" ${isSample?'disabled':''}
+          <button type="button" class="count-step" aria-label="${esc(_t('settings.decreaseStep','Decrease {label} per step').replace('{label}',_countLabel(label)))}" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',-1)">-</button>
+          <input class="count-input" id="settingsCount_${key}" type="number" inputmode="numeric" min="1" max="10" step="1" value="${S[key]||2}" aria-label="${esc(_countLabel(label)+' '+_t('settings.perStep','per step'))}" ${isSample?'disabled':''}
             onfocus="this.select()"
             oninput="S.${key}=Math.max(1,Math.min(10,parseInt(this.value)||2));_saveSettings()"
             onchange="var v=Math.max(1,Math.min(10,parseInt(this.value)||2));S.${key}=v;this.value=v;_saveSettings()">
-          <button type="button" class="count-step" aria-label="Increase ${esc(label)} per step" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',1)">+</button>
+          <button type="button" class="count-step" aria-label="${esc(_t('settings.increaseStep','Increase {label} per step').replace('{label}',_countLabel(label)))}" ${isSample?'disabled':''} onclick="settingsStepCount('${key}',1)">+</button>
         </div>
       </div>`).join('');
 
@@ -1001,9 +1014,9 @@ function renderSettingsModal(){
       <div class="sc-card">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("settings.planningMode","Planning mode"))}</h4><span class="sc-chip accent">${esc(modeName)}</span></div>
         <div class="engine-grid" role="radiogroup" aria-label="${esc(_t("settings.planningMode","Planning mode"))}">
-          ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","JiuwenSwarm · slow, thorough, more tokens"),_ICON_SWARM,'Deep Planning — connects to a local JiuwenSwarm gateway; slower, uses more tokens, most thorough')}
-          ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","openJiuwen Native · fast, in-process, API key"),_ICON_NATIVE,'Quick Planning — runs openJiuwen Native in-process with a model API key')}
-          ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Sample Trip · pre-built, no AI model"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI model, API key or gateway')}
+          ${engineCard('jiuwenswarm','Deep Planning',_t("engine.jiuwenswarm.desc","Most thorough · slower, needs a local helper"),_ICON_SWARM,'Deep Planning — most thorough; slower and needs the local JiuwenSwarm helper')}
+          ${engineCard('openjiuwen','Quick Planning',_t("engine.openjiuwen.desc","Fast · needs your model API key"),_ICON_NATIVE,'Quick Planning — fast planning with your own model API key')}
+          ${engineCard('sample','Instant Preview',_t("engine.sample.desc","Ready-made example · no AI or key"),_ICON_PLAY,'Instant Preview — loads a pre-built example trip instantly, no AI or key needed')}
         </div>
         ${contextHtml}
         ${mode==='openjiuwen' ? `<div id="settingsConnections">${_settingsDisclosure('ai', esc(_t("settings.aiConnection","AI connection")), aiSummary, aiBody, aiOpenDefault)}</div>` : ''}
@@ -1011,9 +1024,9 @@ function renderSettingsModal(){
       ${isSample ? '' : `<div class="sc-card">
         <div class="results-head">
           <h4 class="sc-card-title">${esc(_t("settings.resultsPerStep","Results per step"))}</h4>
-          <span class="results-hint">Options shown at each step · 1–10 · default 2</span>
+          <span class="results-hint">${esc(_t("settings.resultsHint","Options shown at each step · 1–10 · default 2"))}</span>
         </div>
-        <div class="counts-strip" role="group" aria-label="Results per planning step">${countCells}</div>
+        <div class="counts-strip" role="group" aria-label="${esc(_t("settings.resultsPerStep","Results per step"))}">${countCells}</div>
       </div>`}
     </section>
 
@@ -1106,7 +1119,7 @@ function renderSettingsModal(){
     <section class="settings-pane" data-settings-pane="privacy" ${active==='privacy'?'':'hidden'}>
       <div class="sc-card" id="settingsData">
         <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t('settings.data','Privacy & data'))}</h4><span class="sc-chip ok">On this device</span></div>
-        <div class="sc-helper">All trips, revisions, documents and memories stay local on this machine (<code>data/tripwise.db</code>). Back up or restore everything below.</div>
+        <div class="sc-helper">${esc(_t('settings.dataHelper','All trips, revisions, documents and memories stay local on this device. Back up or restore everything below.'))}</div>
         <div class="settings-data-actions">
           <button type="button" class="btn small primary" id="settingsBackupBtn" onclick="downloadTripWiseBackup()">Download backup</button>
           <label class="btn small settings-data-file">Restore backup<input type="file" id="settingsRestoreInput" accept=".json,application/json" onchange="restoreTripWiseBackup(this)" hidden></label>
@@ -1154,7 +1167,7 @@ async function restoreTripWiseBackup(input){
       const list=await window.TripLibrary.listServerTrips();
       if(list) S._serverTrips=list;
     }
-    showToast(`Restored ${res.tripsRestored||0} trip(s) from backup`);
+    showToast(`Restored ${plural(res.tripsRestored||0, "trip")} from backup`);
     renderSettingsModal();
   }catch(e){ showToast(e.message||'Invalid backup file','error'); }
 }

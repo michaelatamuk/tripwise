@@ -64,7 +64,11 @@ function renderContextBar(){
     <span class="ctx-budget-label">${b.total>b.budget?`${icon("warning")} ${fmtMoney(b.total-b.budget)} ${esc(T("ctx.over","over"))}`:`${fmtMoney(b.remaining)} ${esc(T("ctx.left","left"))}`}</span>
   </div>`;
   }else{
-    budgetRow=`<div class="ctx-budget-row ctx-budget-hint"><span class="ctx-budget-label">${icon("wallet")} ${esc(T("ctx.costHint","Trip cost estimate appears after you choose options."))}</span></div>`;
+    const phase=Number(S.phase||0);
+    const hint=(phase>=3&&phase<=8)
+      ? T("ctx.chooseHint","Pick options to see a running total.")
+      : T("ctx.costHint","Trip cost estimate appears after you choose options.");
+    budgetRow=`<div class="ctx-budget-row ctx-budget-hint"><span class="ctx-budget-label">${icon("wallet")} ${esc(hint)}</span></div>`;
   }
 
   el.style.display="flex";

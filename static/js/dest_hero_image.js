@@ -33,6 +33,7 @@ function renderSummaryHero(){
   const nights=plural(Math.max(0,b.nights),"night");
   const tdays=plural(b.days,"day");
   const tv=plural(numTravelers(),"traveler");
+  const displayTitle=typeof tripDisplayTitle==="function"?tripDisplayTitle(dest):`${dest?.name||"Your trip"}${dest?.country?" "+dest.country:""}`;
   const initial=esc((dest?.name||"?").trim().slice(0,1).toUpperCase());
   // Keep the destination hero clean and viewer-focused for every planning mode —
   // engine/mode details live in Settings / Agent Activity, not over the trip cover.
@@ -42,7 +43,7 @@ function renderSummaryHero(){
     ${img?"":`<span class="hero-initial" aria-hidden="true">${initial}</span>`}
     <div class="summary-hero-shade"></div>
     <div class="summary-hero-content">
-      <h1 class="hero-title">${esc(dest?.name||"Your trip")}${dest?.country?` <span class="hero-country">${esc(dest.country)}</span>`:""}</h1>
+      <h1 class="hero-title">${esc(displayTitle)}</h1>
       <div class="hero-chips">
         <span class="hero-chip">${icon("plane")} ${esc(origin)} → ${esc(dest?.name||"")}</span>
         <span class="hero-chip">${icon("calendar")} ${esc(fmtDate(hin.budget.dateFrom))} – ${esc(fmtDate(hin.budget.dateTo))} <span class="hero-chip-dim">· ${nights} · ${tdays}</span></span>

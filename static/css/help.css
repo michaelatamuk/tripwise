@@ -90,7 +90,7 @@ html[dir="rtl"] .help-result-cat{letter-spacing:0;text-transform:none;}
 .help-result-desc{font-size:13px;line-height:1.5;color:var(--help-text3);}
 @media (max-width:860px){
   #helpModal{padding:0;align-items:stretch;justify-content:stretch;}
-  .help-shell{width:100vw;height:100dvh;border-radius:0;border:0;flex:0 0 auto;}
+  .help-shell{width:100%;height:100dvh;border-radius:0;border:0;flex:0 0 auto;}
   .help-topbar{min-height:56px;padding:8px 12px;}
   .help-back{display:inline-flex;}
   .help-back[hidden]{display:none;}

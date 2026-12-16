@@ -1,6 +1,6 @@
 /* ── S5 Trip Tools: Offline Pack, ICS, Spend Tracker, Travel Memory ── */
 (function () {
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function spendUI() { if (!S._spendUI) S._spendUI = { list: [], summary: null, split: null, busy: false }; return S._spendUI; }
   function memUI() { if (!S._memUI) S._memUI = { list: [], appliedKeys: [], busy: false }; return S._memUI; }
   const MEM_LABEL = {
@@ -163,7 +163,7 @@
     </div>`).join('');
     el.innerHTML = `<p class="muted" style="font-size:12.5px;line-height:1.5;margin:0">Paste or load a calendar file (.ics). TripWise matches events to your confirmed hotel, flight or car by confirmation or flight number and proposes time updates. Nothing changes until you press Apply.</p>
       ${u.error ? `<div class="review-warning" data-testid="calendar-error">${_esc(u.error)}</div>` : ''}
-      <textarea id="calPaste" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px" placeholder="Paste .ics calendar text here." aria-label="Calendar text">${_esc(u.text || '')}</textarea>
+      <textarea id="calPaste" class="textarea" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px" placeholder="Paste .ics calendar text here." aria-label="Calendar text">${_esc(u.text || '')}</textarea>
       <div class="booking-inbox-controls">
         <label class="btn small booking-file-label">Load calendar file<input type="file" id="calFile" accept=".ics,text/calendar" onchange="loadCalendarFile(this)" hidden></label>
         <button type="button" class="btn small primary" id="calScanBtn" onclick="scanCalendarIcs()" ${u.busy ? 'disabled' : ''}>Find booking updates</button>
@@ -178,7 +178,7 @@
         ${(u.connections || []).length ? (u.connections || []).map(c => `<div class="cal-match" data-testid="calendar-connection" data-conn-id="${_esc(c.id)}">
           <div class="cal-match-head"><strong>${_esc(c.name || c.url)}</strong><span class="muted">${_esc(c.url)}</span></div>
           <div class="muted" style="font-size:12px;margin-bottom:6px">${c.lastStatus === 'ok'
-            ? `Last checked ${_esc(String(c.lastFetchedAt || '').replace('T', ' ').replace('Z', ''))} · ${_esc(c.lastEvents)} event(s) · ${_esc(c.lastMatches)} new match(es)`
+            ? `Last checked ${_esc(String(c.lastFetchedAt || '').replace('T', ' ').replace('Z', ''))} · ${_esc(plural(c.lastEvents || 0, 'event'))} · ${_esc(plural(c.lastMatches || 0, 'new match', 'new matches'))}`
             : `Last check failed: ${_esc(c.lastError || 'unknown error')}`} · auto-refresh ${c.autoRefresh ? 'on' : 'off'}</div>
           <div class="settings-data-actions">
             <button type="button" class="btn small" id="calConnSync-${_esc(c.id)}" onclick="syncCalendarConnection('${_esc(c.id)}')" ${u.busy ? 'disabled' : ''}>Sync now</button>
@@ -186,8 +186,8 @@
           </div>
         </div>`).join('') : '<div class="muted" data-testid="calendar-connections-empty" style="font-size:12.5px;margin:4px 0">No connected calendars yet.</div>'}
         <div class="spend-quick" style="margin-top:6px">
-          <input id="calConnName" type="text" maxlength="120" placeholder="Name (optional)" aria-label="Calendar connection name" value="${_esc(u.connName || '')}">
-          <input id="calConnUrl" type="url" maxlength="2048" placeholder="https://example.com/calendar.ics" aria-label="Calendar feed URL" value="${_esc(u.connUrl || '')}">
+          <input id="calConnName" class="input" type="text" maxlength="120" placeholder="Name (optional)" aria-label="Calendar connection name" value="${_esc(u.connName || '')}">
+          <input id="calConnUrl" class="input" type="url" maxlength="2048" placeholder="https://example.com/calendar.ics" aria-label="Calendar feed URL" value="${_esc(u.connUrl || '')}">
         </div>
         <label class="muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px;margin:4px 0"><input type="checkbox" id="calConnAuto" ${u.connAuto === false ? '' : 'checked'}> Auto-refresh</label>
         <div class="settings-data-actions"><button type="button" class="btn small" id="calConnAddBtn" data-testid="calendar-connection-add" onclick="addCalendarConnection()" ${u.busy ? 'disabled' : ''}>Add &amp; fetch</button></div>
@@ -218,7 +218,7 @@
       });
       u.busy = false;
       if (res.ok) {
-        u.connMessage = `Connected and checked ${(res.connection && res.connection.name) || 'calendar'}: ${res.connection ? res.connection.lastEvents : 0} event(s), ${res.matches || 0} new match(es).`;
+        u.connMessage = `Connected and checked ${(res.connection && res.connection.name) || 'calendar'}: ${plural((res.connection ? res.connection.lastEvents : 0) || 0, 'event')}, ${plural(res.matches || 0, 'new match', 'new matches')}.`;
         u.connName = ''; u.connUrl = '';
         showToast('Calendar connection added');
       } else {
@@ -238,7 +238,7 @@
       const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/connections/${id}/sync`, { method: 'POST', body: JSON.stringify({}) });
       u.busy = false;
-      u.connMessage = res.ok ? `Synced: ${res.connection ? res.connection.lastEvents : 0} event(s), ${res.matches || 0} new match(es).` : ('Sync failed: ' + (res.error || 'unknown error'));
+      u.connMessage = res.ok ? `Synced: ${plural((res.connection ? res.connection.lastEvents : 0) || 0, 'event')}, ${plural(res.matches || 0, 'new match', 'new matches')}.` : ('Sync failed: ' + (res.error || 'unknown error'));
       await loadCalendarSync();
     } catch (e) {
       u.busy = false; u.connMessage = (e && e.message) || 'Could not sync calendar feed';
@@ -319,8 +319,8 @@
       const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await window.TripLibrary.api(`/trips/${tripId}/calendar/import`, { method: 'POST', body: JSON.stringify({ icsText: u.text }) });
       u.result = (res.matches && res.matches.length)
-        ? `Scanned ${res.events} calendar event(s): ${res.matches.length} proposed update(s). Review and press Apply to confirm.`
-        : `Scanned ${res.events} calendar event(s) — no new booking time updates found.`;
+        ? `Scanned ${plural(res.events || 0, 'calendar event')}: ${plural(res.matches.length, 'proposed update')}. Review and press Apply to confirm.`
+        : `Scanned ${plural(res.events || 0, 'calendar event')} — no new booking time updates found.`;
       u.busy = false;
       showToast('Calendar scanned');
       await loadCalendarSync();
@@ -420,9 +420,9 @@
         <select id="spendSharedPayer" aria-label="Who paid">${spMembers.map(m => `<option value="${_esc(m)}">Paid by ${_esc(m)}</option>`).join('')}</select>
       </div>
       <div class="spend-split-people" style="display:flex;flex-wrap:wrap;gap:10px;margin:6px 0">${spMembers.map(m => `<label style="display:inline-flex;gap:4px;align-items:center;font-size:12.5px"><input type="checkbox" class="spend-split-person" value="${_esc(m)}" checked> ${_esc(m)}</label>`).join('')}</div>
-      <div class="spend-toolbar"><button type="button" class="btn small primary" id="spendAddSharedBtn" onclick="addSharedSpend()">Add &amp; split</button></div>
+      <div class="spend-toolbar"><button type="button" class="btn small" id="spendAddSharedBtn" onclick="addSharedSpend()">Add &amp; split</button></div>
       ${(sp.balances || []).length ? `<div class="spend-split-balances" data-testid="spend-split-balances" style="margin-top:6px">${sp.balances.map(b => `<div class="spend-row"><span>${_esc(b.person)}</span><strong style="color:${b.balance >= 0 ? 'var(--accent2)' : 'var(--accent)'}">${b.balance >= 0 ? '+' : '-'}${_esc(typeof fmtMoney==='function'?fmtMoney(Math.abs(Number(b.balance)),{decimals:2}):('$'+Math.abs(Number(b.balance)).toFixed(2)))}</strong></div>`).join('')}</div>` : ''}
-      ${(sp.settlements || []).length ? `<div class="spend-settlements" data-testid="spend-settlements" style="margin-top:6px">${sp.settlements.map(s => `<div class="muted" style="font-size:12.5px">${_esc(s.from)} pays ${_esc(s.to)}: <strong>${_esc(typeof fmtMoney==='function'?fmtMoney(s.amount,{decimals:2}):('$'+Number(s.amount).toFixed(2)))}</strong></div>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;margin-top:6px">No shared costs yet — add one above and it will show who owes whom.</div>'}` : `<div class="muted" style="font-size:12.5px">Invite people in Settings → Trip group to split shared costs.</div>`}
+      ${(sp.settlements || []).length ? `<div class="spend-settlements" data-testid="spend-settlements" style="margin-top:6px">${sp.settlements.map(s => `<div class="muted" style="font-size:12.5px">${_esc(s.from)} pays ${_esc(s.to)}: <strong>${_esc(typeof fmtMoney==='function'?fmtMoney(s.amount,{decimals:2}):('$'+Number(s.amount).toFixed(2)))}</strong></div>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;margin-top:6px">No shared costs yet — add one above and it will show who owes whom.</div>'}` : `<div class="muted" style="font-size:12.5px">No shared group yet — <button type="button" class="tg-link-btn" onclick="openTripGroupModal()">open Plan together</button> to invite people and split shared costs (requires an account).</div>`}
     </div>`;
     return `<div class="spend-summary" data-testid="spend-summary">
       <div class="arena-metric"><span>Budget total</span><strong>${s ? _esc(fmtMoney(s.budgetTotal)) : '—'}</strong></div>
@@ -434,16 +434,16 @@
       <div class="arena-metric"><span>End-of-trip forecast</span><strong>${s ? _esc(fmtMoney(s.forecast)) : '—'}</strong></div>
       <div class="arena-metric"><span>Remaining / day${s && s.daysLeft ? ` (${s.daysLeft}d)` : ''}</span><strong>${s ? _esc(fmtMoney(s.dailyAllowance,{decimals:2})) : '—'}</strong></div>
     </div>
-    ${s && s.suggestion ? `<div class="review-warning spend-suggestion" data-testid="spend-suggestion"><span>${_esc(s.suggestion)}</span>${s.suggestionPatch ? `<button type="button" class="btn small primary" id="spendApplySuggestion" onclick="applySpendSuggestion()">Apply saving${s.suggestionDelta ? ` (−$${Math.abs(Number(s.suggestionDelta)).toFixed(0)})` : ''}</button>` : ''}</div>` : ''}
+    ${s && s.suggestion ? `<div class="review-warning spend-suggestion" data-testid="spend-suggestion"><span>${_esc(s.suggestion)}</span>${s.suggestionPatch ? `<button type="button" class="btn small" id="spendApplySuggestion" onclick="applySpendSuggestion()">Apply saving${s.suggestionDelta ? ` (${_esc(fmtMoney(Math.abs(Number(s.suggestionDelta))))})` : ''}</button>` : ''}</div>` : ''}
     ${(() => {
       const cats = Object.entries((s && s.byCategory) || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => Number(b[1]) - Number(a[1]));
       if (!cats.length) return '';
       const max = Math.max(...cats.map(([, v]) => Number(v)));
-      return `<div class="spend-cats" data-testid="spend-categories">${cats.map(([cat, val]) => `<div class="spend-cat-row"><span class="spend-cat-name">${_esc(cat)}</span><span class="spend-cat-bar"><span style="width:${Math.max(6, Math.round(Number(val) / max * 100))}%"></span></span><span class="spend-cat-val">$${Number(val).toFixed(2)}</span></div>`).join('')}</div>`;
+      return `<div class="spend-cats" data-testid="spend-categories">${cats.map(([cat, val]) => `<div class="spend-cat-row"><span class="spend-cat-name">${_esc(cat)}</span><span class="spend-cat-bar"><span style="width:${Math.max(6, Math.round(Number(val) / max * 100))}%"></span></span><span class="spend-cat-val">${_esc(fmtMoney(val,{decimals:2}))}</span></div>`).join('')}</div>`;
     })()}
     <div class="spend-quick">
       <input id="spendQuickInput" type="text" placeholder="e.g. Dinner €48 for two, taxi €14" aria-label="Quick add expense">
-      <button type="button" class="btn small primary" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
+      <button type="button" class="btn small" id="spendQuickAdd" onclick="quickAddSpend()">Add spend</button>
     </div>
     <div class="spend-toolbar"><button type="button" class="btn small" id="spendCsvBtn" onclick="downloadSpendCsv()">Export CSV</button></div>
     ${splitHtml}
@@ -571,18 +571,19 @@
       const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await window.TripLibrary.api(`/trips/${tripId}/debrief`);
       const d = (res && res.debrief) || {};
-      const highlights = (d.highlights || []).map(h => `<li>${_esc(h)}</li>`).join('');
+      const highlights = (d.highlights || []).map(h => `<li>${_esc(typeof uiText === 'function' ? uiText(h) : h)}</li>`).join('');
       const suggestions = (d.suggestions || []).map(s => `<div class="debrief-suggestion" data-debrief-key="${_esc(s.key)}" style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--border);padding:7px 0">
         <div style="min-width:0"><strong style="font-size:13px">${_esc(s.value)}</strong><div class="muted" style="font-size:12px;line-height:1.45">${_esc(s.reason || '')}</div></div>
         <button type="button" class="btn small" data-debrief-propose="${_esc(s.key)}" onclick="proposeDebriefMemory('${_esc(s.key)}', this)">${_esc(T('debrief.propose', 'Propose to remember'))}</button>
       </div>`).join('');
       const statusLine = d.isPast ? T('debrief.past', 'Trip finished') : T('debrief.preview', 'Upcoming trip preview');
       el.innerHTML = `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.025)">
-        <div class="muted" style="font-size:12px;margin-bottom:4px">${_esc(statusLine)} · ${_esc(String(d.daysCount || 0))} ${_esc(T('debrief.days', 'days'))} · ${_esc(String(d.itemsCount || 0))} ${_esc(T('debrief.items', 'items'))}</div>
-        <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T('debrief.spend', 'Planned {planned} · logged {actual}').replace('{planned}', '$' + Number((d.spend && d.spend.plannedAllIn) || 0).toFixed(0)).replace('{actual}', '$' + Number((d.spend && d.spend.actual) || 0).toFixed(0)))}</div>
-        ${highlights ? `<ul style="margin:5px 0 7px;padding-left:18px;font-size:12.5px;line-height:1.5">${highlights}</ul>` : ''}
+        <div class="muted" style="font-size:12px;margin-bottom:4px">${_esc(statusLine)} · ${_esc(plural(d.daysCount || 0, 'day'))} · ${_esc(plural(d.itemsCount || 0, 'item'))}</div>
+        <div class="muted" style="font-size:12px;line-height:1.5">${_esc(T('debrief.spend', 'Planned {planned} — logged {actual}').replace('{planned}', typeof fmtMoney === 'function' ? fmtMoney((d.spend && d.spend.plannedAllIn) || 0) : ('$' + Number((d.spend && d.spend.plannedAllIn) || 0).toFixed(0))).replace('{actual}', typeof fmtMoney === 'function' ? fmtMoney((d.spend && d.spend.actual) || 0) : ('$' + Number((d.spend && d.spend.actual) || 0).toFixed(0))))}</div>
+        ${highlights ? `<ul style="margin:5px 0 7px;padding-inline-start:18px;font-size:12.5px;line-height:1.5">${highlights}</ul>` : ''}
+        ${!d.isPast ? `<div class="muted" style="font-size:12px;line-height:1.45;margin-bottom:4px" data-testid="debrief-preview-note">${_esc(T('debrief.previewNote', 'Preview only — log expenses or come back after the trip for post-trip insights.'))}</div>` : ''}
         <div class="muted" style="font-size:12px;line-height:1.4;margin-bottom:4px">${_esc(T('debrief.note', 'Suggestions become pending memory proposals; nothing changes until you approve them in Assistant.'))}</div>
-        <div data-testid="debrief-suggestions">${suggestions || `<div class="muted" style="font-size:12.5px">${_esc(T('debrief.noSuggestions', 'No new suggestions right now.'))}</div>`}</div>
+        <div data-testid="debrief-suggestions">${suggestions || `<div class="muted" style="font-size:12.5px" data-testid="debrief-no-suggestions">${_esc(d.isPast ? T('debrief.noSuggestions', 'No new suggestions right now.') : T('debrief.previewNoSuggestions', 'Memory suggestions appear after the trip is complete.'))}</div>`}</div>
         <div id="debriefSummaryMsg" class="muted" style="font-size:12px;margin-top:4px" role="status"></div>
       </div>`;
     } catch (e) {
@@ -605,11 +606,9 @@
   }
 
   function openDebriefModal() {
-    const ta = document.getElementById('debriefText');
-    if (ta) ta.value = '';
     openModal('debriefModal');
     loadDebriefSummary();
-    setTimeout(() => { const el = document.getElementById('debriefText'); if (el) el.focus(); }, 80);
+    setTimeout(() => { const el = document.getElementById('debriefOpenMemoryBtn') || document.querySelector('#debriefModal .settings-close'); if (el) el.focus(); }, 80);
   }
   function closeDebriefModal() { closeModal('debriefModal'); }
 

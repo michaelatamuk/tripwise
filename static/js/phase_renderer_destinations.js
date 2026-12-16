@@ -64,13 +64,13 @@ function renderDestinations(){
   </div>` : ""}
   <div class="grid-2">${S.destinations.map((d,i)=>`
     <div class="card selectable ${selDest===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selDest===i?"true":"false"}" onclick="selectDestination(${i})" onkeydown="cardKey(event)">
-      ${selDest===i?`<div class="badge">${icon("check")} Selected</div>`:""}
+      ${selDest===i?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`}
       ${_destMedia(d)}
       <div class="card-title">${esc(d.name)}</div>
+      <div class="card-meta">${icon("plane")} ~${fmtMoney(d.estFlightCost)} · ${icon("bed")} ~${fmtMoney(d.estHotelPerNight)}/night</div>
       <div class="muted card-desc">${esc(d.description)}</div>
       <div class="score-row">${scoreCircle(d.matchScore,"Match")}${scoreCircle(d.budgetScore,"Budget")}${scoreCircle(d.weatherScore,"Weather")}</div>
       <div>${(d.highlights||[]).map(h=>`<span class="chip">${esc(h)}</span>`).join("")}</div>
-      <div class="card-meta">${icon("plane")} ~${fmtMoney(d.estFlightCost)} · ${icon("bed")} ~${fmtMoney(d.estHotelPerNight)}/night</div>
     </div>`).join("")}
   </div>
 </div>`;}

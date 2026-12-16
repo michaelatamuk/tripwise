@@ -41,6 +41,22 @@ function setItineraryView(v){
   render();
 }
 
+/* ── Trip-scoped session reset (shared by new/sample/restore paths) ── */
+function resetPerTripSessionState(){
+  if(typeof S==="undefined"||!S) return;
+  ["_replanUI","_mcUI","_planningAssistant","_editItemRef","_optimizerUI","_decisionUI","_liveUI","_reviewUI","_arenaUI","_spendUI","_tripExtrasUI","_calUI","_handoffUI","_bookingUI","_quotesUI"].forEach(k=>{ if(k in S) S[k]=null; });
+  S._assistantStepLog=[]; S._railMode="draft"; S._railMobileOpen=false; S._railFocusMode=null;
+  S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
+  S.error=""; S.info="";
+}
+function resetTripIdentity(){
+  if(typeof S==="undefined"||!S) return;
+  S._serverTripId=null; S._serverRevisionSeq=null;
+  S._savedEntryId=null; S._loadedFromSavedLibrary=false;
+  S._tripTitle=null; S._richDemo=false; S._richBudget=null;
+  S._locks={}; S._dayLocks={};
+}
+
 /* ── Instant Preview (Sample Trip) canonical state ─────────────────── */
 function resetTripResults(){
   S.destinations=[]; S.selectedDest=null; S.destImages={}; S.destHeroImage=null;
@@ -54,6 +70,8 @@ function resetTripResults(){
   S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
   S.agentEventLog=[]; S.agentStatus=""; S._confettiFired=false;
   S.maxPhase=0; S.editingFromSummary=false; S.mapDayFilter="all"; S.phrasesOpen=true;
+  resetTripIdentity();
+  resetPerTripSessionState();
   if(window.TripStore){
     if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
     if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
@@ -88,7 +106,7 @@ function exitInstantPreview(){
 }
 function continueWithInstantPreview(){
   S.serverMode="sample";
-  S.error=""; S.info="";
+  if(typeof resetTripResults==="function") resetTripResults();
   if(typeof applyCanonicalSampleState==="function") applyCanonicalSampleState({resetResults:false});
   if(typeof _saveSettings==="function") _saveSettings();
   if(typeof updateModeBadge==="function") updateModeBadge();
@@ -118,7 +136,10 @@ function selectDestination(i){
     S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
     S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
     S.destHeroImage=null; S.destCoords=null; S._confettiFired=false;
-    if(window.TripStore && typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+    if(window.TripStore){
+      if(typeof TripStore.syncResultsFromLegacy==="function") TripStore.syncResultsFromLegacy();
+      if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
+    }
   } else if(window.TripStore && typeof TripStore.setSelection==="function") {
     TripStore.setSelection("destination", i);
   }

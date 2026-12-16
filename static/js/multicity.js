@@ -1,6 +1,6 @@
 /* P6-6 Multi-city / open-jaw / one-way planner with labelled seasonality, crowds and carbon estimates. */
 (function () {
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
   function _ui() {
     if (!S._mcUI) S._mcUI = null;
@@ -100,7 +100,7 @@
       const sea = e.seasonality || {}, cr = e.crowds || {}, car = e.carbon || {};
       resultHtml += `<div class="mc-result" data-testid="mc-result">
         <div class="mc-head"><strong>${_esc(p.summary || "")}</strong> <span class="chip">${_esc(p.tripTypeLabel || p.tripType)}</span> <span class="chip">${p.feasible ? _esc(_t("mc.feasible","Feasible plan")) : _esc(_t("mc.notFeasible","Not feasible"))}</span></div>
-        <div class="muted" style="font-size:12px;margin:4px 0">Cities: ${_esc((p.cities || []).join(" → "))} · ${_esc(p.totalNights)} night(s) · ${_esc(p.totalDays)} day(s) · ${_esc(p.travelers && p.travelers.total)} traveler(s)</div>
+        <div class="muted" style="font-size:12px;margin:4px 0">Cities: ${_esc((p.cities || []).join(" → "))} · ${_esc(plural(p.totalNights || 0,"night"))} · ${_esc(plural(p.totalDays || 0,"day"))} · ${_esc(plural((p.travelers && p.travelers.total) || 0,"traveler"))}</div>
         ${legs ? `<div class="mc-legs" data-testid="mc-legs">${legs}</div>` : ""}
         <div class="mc-estimates" data-testid="mc-estimates">
           <div class="mc-est-card" data-testid="mc-est-season"><div><strong>${_esc(_t("mc.season","Seasonality"))}</strong> <span class="today-alert-badge">${_esc(sea.label || "Estimate")}</span></div><div>${_esc(sea.level || "")} (${_esc(sea.monthName || "")})</div><div class="muted mc-note">${_esc(sea.note || "")}</div></div>
@@ -131,7 +131,7 @@
             <option value="open_jaw" ${u.tripType === "open_jaw" ? "selected" : ""}>${_esc(_t("mc.openJaw","Open-jaw (different return city)"))}</option>
             <option value="one_way" ${u.tripType === "one_way" ? "selected" : ""}>${_esc(_t("mc.oneWay","One-way"))}</option>
           </select></label>
-          <label class="mc-field"><span>${_esc(_t("mc.returnCity","Return city"))}</span><input id="mcReturnCity" type="text" value="${_esc(u.returnCity || "")}" placeholder="e.g. Rome" autocomplete="off" ${u.tripType === "one_way" ? "disabled" : ""}></label>
+          <label class="mc-field"><span>${_esc(_t("mc.returnCity","Return city"))}</span><input id="mcReturnCity" type="text" value="${_esc(u.tripType === "round_trip" ? (u.origin || u.returnCity || "") : (u.returnCity || ""))}" placeholder="${u.tripType === "open_jaw" ? "e.g. Rome" : _esc(_t("mc.returnSame","Same as starting city"))}" autocomplete="off" ${u.tripType !== "open_jaw" ? "disabled" : ""}><span class="mc-field-hint">${_esc(u.tripType === "one_way" ? _t("mc.returnOneWay","Not needed for a one-way route") : (u.tripType === "round_trip" ? _t("mc.returnRound","Fixed to your starting city for round trips") : _t("mc.returnOpenJaw","Choose the city you fly home from"))) }</span></label>
         </div>
       </section>
       <section class="mc-block">
@@ -160,8 +160,10 @@
     </div>`;
     const rc = document.getElementById("mcReturnCity");
     if (rc) {
-      const ro = u.tripType === "one_way";
+      const ro = u.tripType !== "open_jaw";
       rc.disabled = ro;
+      if (u.tripType === "round_trip") rc.value = u.origin || "";
+      if (u.tripType === "one_way") rc.value = "";
       if (u.tripType === "open_jaw" && (!rc.value || rc.value === u.origin)) rc.value = "";
     }
   }

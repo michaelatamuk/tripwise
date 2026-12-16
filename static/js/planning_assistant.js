@@ -59,7 +59,7 @@
     if (!item || typeof item !== "object") return "";
     if (step === "destinations") return item.name || "";
     if (step === "flights") return [item.airline, item.route].filter(Boolean).join(" · ");
-    if (step === "hotels") return [item.name, item.pricePerNight != null ? `$${item.pricePerNight}/night` : ""].filter(Boolean).join(" · ");
+    if (step === "hotels") return [item.name, item.pricePerNight != null ? `${typeof fmtMoney === "function" ? fmtMoney(item.pricePerNight) : "$" + item.pricePerNight}/night` : ""].filter(Boolean).join(" · ");
     if (step === "carrental") return [item.company, item.model].filter(Boolean).join(" ");
     if (step === "attractions") return item.name || "";
     return "";
@@ -157,6 +157,7 @@
       S.destinations = []; S.flights = []; S.hotels = []; S.carRentals = []; S.attractions = []; S.itinerary = null;
       S.selectedDest = null; S.selectedFlight = null; S.selectedHotel = null; S.selectedCar = null; S.selectedAttractions = [];
       S.flightsSkipped = false; S.hotelsSkipped = false; S.carSkipped = false; S.attractionsSkipped = false;
+      if (u) u.result = null;
       return;
     }
     TripStore.setResults({
@@ -272,6 +273,15 @@
       { id: "attractions", label: T("pa.step.attractions", "Attractions") },
       { id: "itinerary", label: T("pa.step.itinerary", "Itinerary") },
     ];
+    // Keep the current trip safe until every planning step succeeds.
+    const draftBackup = JSON.parse(JSON.stringify({
+      destinations: S.destinations, selectedDest: S.selectedDest, destImages: S.destImages,
+      flights: S.flights, selectedFlight: S.selectedFlight, flightsSkipped: S.flightsSkipped,
+      hotels: S.hotels, selectedHotel: S.selectedHotel, hotelsSkipped: S.hotelsSkipped,
+      carRentals: S.carRentals, selectedCar: S.selectedCar, carSkipped: S.carSkipped,
+      attractions: S.attractions, selectedAttractions: S.selectedAttractions, attractionsSkipped: S.attractionsSkipped,
+      itinerary: S.itinerary, lastFailedTask: S.lastFailedTask,
+    }));
     _clearDraftResults();
     render();
     try {
@@ -315,13 +325,22 @@
             _applyPick(step, picked);
           }
         }
+        if (typeof window.recordTaskActivity === "function") {
+          const key = step === "carrental" ? "carRentals" : step;
+          window.recordTaskActivity(step, S[key]);
+        }
         u.complete.push(step);
       }
       u.result = _buildSummary();
       u.busy = false; u.current = "";
       render();
     } catch (e) {
-      u.busy = false; u.current = "";
+      Object.assign(S, draftBackup);
+      if (window.TripStore) {
+        if (typeof TripStore.syncSelectionsFromLegacy === "function") TripStore.syncSelectionsFromLegacy();
+        if (typeof TripStore.syncResultsFromLegacy === "function") TripStore.syncResultsFromLegacy();
+      }
+      u.busy = false; u.current = ""; u.complete = []; u.result = null;
       u.error = T("pa.error", "Assistant could not finish this plan. Nothing was saved — press Try again.")
         + (e && e.message ? " (" + e.message + ")" : "");
       render();
@@ -359,6 +378,9 @@
       u.stepBusy = false;
       _applyPick(step, picked);
       u.note = T("pa.picked", "Assistant picked: {label}").replace("{label}", label);
+      if (typeof window.recordAssistantActivity === "function") {
+        window.recordAssistantActivity("Assistant picked: " + label, step === "destinations" ? "globe" : step === "flights" ? "plane" : step === "hotels" ? "bed" : step === "carrental" ? "car" : "ticket");
+      }
       render();
     } catch (e) {
       u.stepBusy = false;
@@ -406,7 +428,7 @@
     const r = u.result;
     if (!r || !r.destination) return "";
     const attrs = r.attractionNames && r.attractionNames.length ? r.attractionNames.join(", ") : "—";
-    const total = r.total != null ? `$${Number(r.total).toLocaleString()}` : "";
+    const total = r.total != null ? (typeof fmtMoney === "function" ? fmtMoney(r.total) : `$${Number(r.total).toLocaleString()}`) : "";
     return `<div class="pa-result" data-testid="pa-result">
       <div class="pa-result-title">${_esc(T("pa.resultTitle", "Draft plan ready for review"))}</div>
       <div class="pa-result-grid">
@@ -416,7 +438,7 @@
         <div><span class="muted">${_esc(T("pa.step.attractions", "Attractions"))}</span><strong>${_esc(attrs)}</strong></div>
         <div><span class="muted">${_esc(T("pa.step.itinerary", "Itinerary"))}</span><strong>${_esc(r.itineraryTitle || "—")}${r.days ? ` · ${r.days} d` : ""}${total ? ` · ~${total}` : ""}</strong></div>
       </div>
-      <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved yet. Accept the plan to open it as your trip, or review every step and change anything you like."))}</div>
+      <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved to My Trips yet. Accept the plan to review every step, or open Assistant to continue. Use Save Trip when you are ready."))}</div>
       <div class="pa-actions">
         <button type="button" class="btn small secondary pa-teal-btn" id="paAcceptBtn">${_esc(T("pa.accept", "Accept plan → Your trip"))}</button>
         <button type="button" class="btn small secondary" id="paReviewBtn">${_esc(T("pa.review", "Review steps"))}</button>
@@ -444,9 +466,10 @@
   function renderHtml() {
     const u = ui();
     if (!u) return "";
-    // Phase 8 already has the finished itinerary and Next → Your trip; keep the
-    // center free of the planner composer so the main flow owns the screen.
-    if (Number(S.phase) === 8) return "";
+    // One Assistant entry per stage: the inline composer owns option steps
+    // (phases 3-7). Brief steps use the rail chip; phase 8+ owns the screen.
+    const phase = Number(S.phase);
+    if (phase < 3 || phase > 7) return "";
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";
@@ -460,6 +483,7 @@
       stepRow = `<div class="pa-step-row">
         <button type="button" class="btn small secondary" id="paPickBtn"${busy ? " disabled" : ""}>${_esc(label)}</button>
         <span class="pa-hint">${_esc(T("pa.perStepHint", "Picks from the options in this step using your goal and budget; you can change it anytime."))}</span>
+        <button type="button" class="pa-link-btn" id="paOpenAssistantBtn">${_esc(T("pa.openFull", "Open Assistant"))}</button>
       </div>`;
     }
     const open = !!(S._paOpen || busy || asking || u.result || u.error || u.note);
@@ -469,18 +493,19 @@
           <span class="pa-spark" aria-hidden="true">✦</span>
           <span class="pa-summary-copy">
             <span class="pa-summary-title">${_esc(T("pa.trigger", "Plan with Assistant"))}</span>
-            <span class="pa-summary-sub">${_esc(T("pa.triggerHint", "Describe the trip — nothing is saved until you accept."))}</span>
+            <span class="pa-summary-sub">${_esc(T("pa.triggerHint", "Describe the trip — nothing is saved to My Trips until you accept or open Assistant."))}</span>
           </span>
-          <span class="pa-summary-chevron" aria-hidden="true">▾</span>
+          <span class="pa-summary-chevron" aria-hidden="true">${icon("chevron")}</span>
         </summary>
         <div class="pa-body">
-          <div class="pa-sub">${_esc(T("pa.subtitle", "Describe your trip in your own words. I will fill the usual steps into a draft — nothing is saved until you accept it."))}</div>
+          <div class="pa-sub">${_esc(T("pa.subtitle", "Describe your trip in your own words. I will fill the usual steps into a draft — nothing is saved to My Trips until you accept the plan or open Assistant."))}</div>
           <div class="pa-composer">
             <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
             <button type="button" class="btn small secondary pa-teal-btn" id="paPlanBtn"${busy ? " disabled" : ""}>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip with Assistant"))}</button>
           </div>
           ${asking ? _renderQuestions(u) : ""}
           ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
+          <div class="pa-open-note">${_esc(T("pa.openFullHint", "Want the full Assistant sheet? Use Open Assistant; the draft is saved first and nothing is applied without your approval."))}</div>
         </div>
       </details>
     </section>`;
@@ -507,6 +532,8 @@
     if (skipBtn) skipBtn.addEventListener("click", () => _applyAnswers(true));
     const pickBtn = root.querySelector("#paPickBtn");
     if (pickBtn) pickBtn.addEventListener("click", pickCurrentStep);
+    const openAssistantBtn = root.querySelector("#paOpenAssistantBtn");
+    if (openAssistantBtn) openAssistantBtn.addEventListener("click", openAssistantFromPlanning);
     const acceptBtn = root.querySelector("#paAcceptBtn");
     if (acceptBtn) acceptBtn.addEventListener("click", acceptPlan);
     const reviewBtn = root.querySelector("#paReviewBtn");

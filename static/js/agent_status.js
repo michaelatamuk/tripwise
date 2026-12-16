@@ -69,6 +69,70 @@ function _autoCollapseEvents(){
   }
 }
 
+function recordAssistantActivity(text, iconName){
+  const clean=String(text||"").trim();
+  if(!clean || typeof S==="undefined" || !S) return;
+  if(!Array.isArray(S._assistantStepLog)) S._assistantStepLog=[];
+  const last=S._assistantStepLog[S._assistantStepLog.length-1];
+  if(last && last.text===clean){ last.time=_now24(); }
+  else {
+    S._assistantStepLog.push({icon:iconName||"check",text:clean,time:_now24(),phase:Number(S.phase)||0});
+    if(S._assistantStepLog.length>30) S._assistantStepLog.shift();
+  }
+  if(typeof renderTripRail==="function" && Number(S.phase)<=8){ try{ renderTripRail(); }catch(_){} }
+}
+function recordTaskActivity(task, data){
+  if(typeof S==="undefined" || !S) return;
+  const arr=(k)=>Array.isArray(S[k])?S[k]:[];
+  const pluralLite=(n,s,p)=>`${n} ${n===1?s:(p||s+"s")}`;
+  const moneyLite=(v)=>typeof fmtMoney==="function"?fmtMoney(Number(v)||0):("$"+Math.round(Number(v)||0));
+  let msg="", icon="check";
+  if(task==="destinations"){
+    const list=arr("destinations");
+    if(list.length){
+      const top=list.slice().sort((a,b)=>Number(b.matchScore||0)-Number(a.matchScore||0))[0];
+      msg="Suggested "+pluralLite(list.length,"destination")+(top&&top.name?" — top match: "+top.name:"");
+      icon="globe";
+    }
+  } else if(task==="flights"){
+    const list=arr("flights");
+    if(list.length){
+      const cheapest=list.slice().sort((a,b)=>Number(a.price||0)-Number(b.price||0))[0];
+      msg="Compared "+pluralLite(list.length,"flight option")+(cheapest?" — from "+moneyLite(cheapest.price)+(cheapest.airline?" ("+cheapest.airline+")":""):"");
+      icon="plane";
+    }
+  } else if(task==="hotels"){
+    const list=arr("hotels");
+    if(list.length){
+      const best=list.slice().sort((a,b)=>Number(b.matchScore||0)-Number(a.matchScore||0))[0];
+      msg="Compared "+pluralLite(list.length,"hotel")+(best&&best.name?" — top match: "+best.name:"");
+      icon="bed";
+    }
+  } else if(task==="carrental"){
+    const list=arr("carRentals");
+    if(list.length){
+      const cheapest=list.slice().sort((a,b)=>Number(a.pricePerDay||0)-Number(b.pricePerDay||0))[0];
+      msg="Compared "+pluralLite(list.length,"car option")+(cheapest?" — from "+moneyLite(cheapest.pricePerDay)+"/day":"");
+      icon="car";
+    }
+  } else if(task==="attractions"){
+    const list=arr("attractions");
+    if(list.length){
+      const d=S.selectedDest!=null&&S.destinations?S.destinations[S.selectedDest]:null;
+      msg="Found "+pluralLite(list.length,"attraction")+(d&&d.name?" in "+d.name:"");
+      icon="ticket";
+    }
+  } else if(task==="itinerary"){
+    const days=(S.itinerary&&Array.isArray(S.itinerary.days))?S.itinerary.days:[];
+    if(days.length){ msg="Built a "+pluralLite(days.length,"day")+" itinerary"; icon="calendar"; }
+  }
+  if(msg) recordAssistantActivity(msg, icon);
+}
+if(typeof window!=="undefined"){
+  window.recordAssistantActivity=recordAssistantActivity;
+  window.recordTaskActivity=recordTaskActivity;
+}
+
 function updateStatus(iconName,text,evtType,raw){
   S.agentStatus={icon:iconName,text};
 

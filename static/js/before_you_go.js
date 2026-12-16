@@ -1,6 +1,6 @@
 /* Before you go — translated general checklist + curated destination-specific official links. */
 (function () {
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   const TXT = {
     en: { title: "Before you go", intro: "General checklist — always confirm with official government, airline and hotel sources before you travel.",
       passport: "Passport & visa:", passportTxt: "check expiry, blank pages and entry rules for your nationality —",

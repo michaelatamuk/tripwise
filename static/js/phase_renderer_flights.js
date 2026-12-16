@@ -31,9 +31,9 @@ function renderFlights(){
   </div>
   <div class="column" style="gap:12px">${S.flights.map((f,i)=>`
     <div class="card selectable flight-card ${selFlight===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selFlight===i?"true":"false"}" onclick="selectFlight(${i})" onkeydown="cardKey(event)">
-      ${selFlight===i?`<div class="badge">${icon("check")} Selected</div>`:""}
-      <div class="grid-4">
-        <div style="min-width:0">
+      ${selFlight===i?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`}
+      <div class="grid-4 flight-grid">
+        <div class="flight-main" style="min-width:0">
           <div class="flight-airline">
             ${S.flightImages[f.airline]
               ?`<img src="${esc(S.flightImages[f.airline])}" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;border:1px solid var(--border);flex-shrink:0" onerror="this.style.display='none'">`
@@ -44,15 +44,15 @@ function renderFlights(){
           ${f.returnRoute?`<div class="muted" style="font-size:12px;margin-top:2px">${esc(f.returnRoute)}</div>`:''}
           <div class="muted" style="font-size:12px;margin-top:4px">${esc(f.pros)}</div>
         </div>
-        <div style="text-align:center">
+        <div class="flight-times" style="text-align:center">
           <div class="meta-label">Outbound</div>
           <div style="font-size:13px;font-weight:600">${esc(f.departTime)} → ${esc(f.arriveTime)}</div>
-          <div class="muted" style="font-size:12px">${esc(f.duration)} · ${f.stops===0?"Direct":`${esc(f.stops)} stop${f.stops>1?"s":""}`}</div>
+          <div class="muted" style="font-size:12px">${esc(f.duration)} · ${f.stops===0?"Direct":esc(plural(f.stops,"stop"))}</div>
           ${f.returnDepartTime?`<div class="meta-label" style="margin-top:6px">Return</div>
           <div style="font-size:13px;font-weight:600">${esc(f.returnDepartTime)} → ${esc(f.returnArriveTime||'')}</div>`:''}
         </div>
-        <div style="text-align:center;font-size:12px" class="muted">${esc(f.class)}</div>
-        <div style="text-align:right">
+        <div class="flight-class muted" style="text-align:center;font-size:12px">${esc(f.class)}</div>
+        <div class="flight-price" style="text-align:right">
           <div class="price-lg">${fmtMoney(f.price)}</div>
           <div class="muted" style="font-size:12px">round-trip / person</div>
         </div>

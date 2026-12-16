@@ -118,8 +118,10 @@ function setEditTool(tool, opts) {
       host.innerHTML = `<section class="edit-panel active" data-edit-panel="${next}">${window.renderEditPanelHtml(next)}</section>`;
       if (typeof translateDom === 'function') translateDom(host);
     }
+    if (typeof window._syncWorkRailAccordion === 'function') window._syncWorkRailAccordion();
     if (next === 'insights' && typeof window.loadInsightsInline === 'function') window.loadInsightsInline();
   }
+  if (typeof window._syncWorkRailAccordion === 'function') window._syncWorkRailAccordion();
   const o = opts || {};
   if (o.focus) {
     setTimeout(() => {

@@ -38,6 +38,7 @@ function skipAttractions(){
 }
 function findDestinations(){
   const prevPhase=S.phase;
+  S._assistantStepLog=[];
   S.phase=3; S.maxPhase=Math.max(S.maxPhase||0,3);
   S.selectedDest=null; S.destImages={}; S.lastFailedTask="findDestinations";
   S.destinations=[];

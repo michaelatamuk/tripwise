@@ -105,7 +105,7 @@
       const prev = p.preview || {};
       const rows = changes.map(c => {
         const parts = [];
-        if (c.deltaMoney) parts.push(`${c.deltaMoney > 0 ? '+' : '−'}$${Math.abs(c.deltaMoney)}`);
+        if (c.deltaMoney) parts.push(`${c.deltaMoney > 0 ? '+' : '−'}${typeof fmtMoney === 'function' ? fmtMoney(Math.abs(c.deltaMoney)) : ('$' + Math.abs(c.deltaMoney))}`);
         if (c.deltaWalkingKm) parts.push(`${c.deltaWalkingKm > 0 ? '+' : '−'}${Math.abs(c.deltaWalkingKm)} km walk`);
         return `<div class="replan-change-row">
           <span class="replan-change-before">${esc(c.before || '')}</span>
@@ -114,7 +114,7 @@
           ${parts.length ? `<span class="replan-delta">${esc(parts.join(' · '))}</span>` : ''}
         </div>`;
       }).join('');
-      const budgetLine = prev.moneyDelta ? `<div class="replan-budget-line">All-in estimate ${prev.moneyDelta < 0 ? 'decreases' : 'increases'} by <strong>$${Math.abs(prev.moneyDelta)}</strong></div>` : '';
+      const budgetLine = prev.moneyDelta ? `<div class="replan-budget-line">All-in estimate ${prev.moneyDelta < 0 ? 'decreases' : 'increases'} by <strong>${typeof fmtMoney === 'function' ? fmtMoney(Math.abs(prev.moneyDelta)) : ('$' + Math.abs(prev.moneyDelta))}</strong></div>` : '';
       const aiNote = (p.proposer === 'ai' || (p.patch && p.patch.source === 'ai'))
         ? `<div class="replan-warning" data-testid="replan-ai-note">AI-proposed edit${p.model ? ' (' + esc(p.model) + ')' : ''} · validated by Patch Engine; locks and budget checks enforced.</div>` : '';
       return `<div class="replan-result proposal" data-testid="replan-proposal">
@@ -143,7 +143,7 @@
 
   function _refreshStatus() {
     const el = document.getElementById('replanStatus');
-    if (el) el.innerHTML = _replanStatusHtml();
+    if (el) { el.innerHTML = _replanStatusHtml(); if (typeof translateDom === "function") translateDom(el); }
     const send = document.getElementById('replanSend');
     if (send) send.disabled = !!ui().running;
     document.querySelectorAll('.replan-chip').forEach(b => { b.disabled = !!ui().running; });
@@ -328,30 +328,49 @@
     }
   }
 
+  function _syncStoreFromLegacy() {
+    if (!window.TripStore) return;
+    if (typeof TripStore.syncInputFromLegacy === 'function') TripStore.syncInputFromLegacy();
+    if (typeof TripStore.syncSelectionsFromLegacy === 'function') TripStore.syncSelectionsFromLegacy();
+    if (typeof TripStore.syncResultsFromLegacy === 'function') TripStore.syncResultsFromLegacy();
+  }
+
   function _updateSavedSnapshot() {
     try {
       const saves = getSavedTrips();
       let changed = false;
+      const dest = S.selectedDest != null && S.destinations ? S.destinations[S.selectedDest] : null;
+      const name = typeof tripDisplayTitle === "function" ? tripDisplayTitle(dest) : (dest ? `${dest.name}${dest.country ? ', ' + dest.country : ''}` : 'My Trip');
+      const mode = ['jiuwenswarm', 'openjiuwen', 'sample'].includes(S.serverMode) ? S.serverMode : '';
       saves.forEach(s => {
-        if (s.serverId && s.serverId === S._serverTripId) {
+        if ((s.serverId && s.serverId === S._serverTripId) || (S._savedEntryId && s.localId === S._savedEntryId)) {
           s.state = _compactSnapshot();
           s.savedAt = new Date().toLocaleString();
+          s.savedAtIso = new Date().toISOString();
+          s.name = name;
+          s.date = `${fmtDate(S.budget.dateFrom)} — ${fmtDate(S.budget.dateTo)}`;
+          s.tripDateFrom = S.budget.dateFrom;
+          s.tripDateTo = S.budget.dateTo;
+          s.mode = mode;
+          if (S._serverTripId) s.serverId = S._serverTripId;
+          if (S._serverRevisionSeq) s.revisionSeq = S._serverRevisionSeq;
           changed = true;
         }
       });
       if (changed) localStorage.setItem(_SAVE_KEY, JSON.stringify(saves));
+      if (typeof window._syncSaveTripButton === "function") window._syncSaveTripButton();
     } catch (_) {}
   }
 
   async function applyReplanProposal() {
     const u = ui();
     const proposal = u.proposal;
-    if (!proposal || !proposal.patch) return;
+    if (!proposal || !proposal.patch || u.applying) return;
     if (!S._serverTripId) { showToast('Save or open a trip first.', 'error'); return; }
+    u.applying = true;
     const backupS = JSON.parse(JSON.stringify(S));
     try {
       _applyOpsToLegacy(proposal.patch.ops || []);
-      _updateSavedSnapshot();
       const legacySnapshot = _compactSnapshot();
       const res = (window.TripStore && typeof window.TripStore.applyPatch === "function")
         ? await window.TripStore.applyPatch(proposal.patch, { baseRevisionSeq: S._serverRevisionSeq, legacySnapshot })
@@ -363,6 +382,8 @@
             }),
           });
       S._serverRevisionSeq = res.revisionSeq || (res.revision && res.revision.seq) || S._serverRevisionSeq;
+      // Only persist locally after the server accepted the patch.
+      _updateSavedSnapshot();
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.backup = backupS;
       u.proposal = null; u.error = null; u.steps = []; u.running = false; u.applied = true;
@@ -372,6 +393,7 @@
     } catch (e) {
       Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
       Object.assign(S, backupS);
+      _syncStoreFromLegacy();
       const msg = (e && e.message) || 'Could not apply changes';
       u.error = { code: e.code || 'apply_failed', message: msg };
       if (e.code === 'locked_conflict') {
@@ -381,6 +403,8 @@
         ] };
       }
       _refreshStatus();
+    } finally {
+      u.applying = false;
     }
   }
 

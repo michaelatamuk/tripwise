@@ -1,6 +1,7 @@
 /* ── expandable cards ─────────────────────────────────────────────── */
-/* View trip is a reading screen: show flight, hotel, car and attraction details open by default (still collapsible). */
-const _expanded=new Set(["flight","hotel","car","activities"]);
+/* View trip stays compact: booking cards show their key facts and price first;
+   flight, hotel, car and attraction details open on demand (Show details). */
+const _expanded=new Set();
 function toggleExpand(key){
   if(_expanded.has(key)) _expanded.delete(key); else _expanded.add(key);
   render();

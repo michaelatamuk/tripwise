@@ -69,10 +69,257 @@ def test_first_run_recovery_ui_and_more_menu_assets():
     weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
     assert "_positionMoreMenu" in weather and "position='fixed'" in weather
     workspace = (root / "static" / "css" / "workspace.css").read_text(encoding="utf-8")
-    assert ".trip-more-menu{\n  position:fixed;z-index:3000" in workspace
+    assert ".trip-more-menu{\n  position:fixed;z-index:1900" in workspace
+    assert "closest('#tripMoreMenu [role=\"menuitem\"]')" in weather
     css = (root / "static" / "css" / "style.css").read_text(encoding="utf-8")
     assert ".welcome-note" in css and ".notice-actions" in css
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("error.useInstantPreview", "error.openPlanningSettings",
                 "profile.welcomeTitle", "profile.sampleBtn"):
         assert i18n.count(f'"{key}":') == 3, key
+
+
+def test_review_json_endpoint_matches_checker_and_health_uses_it(env):
+    from main import app
+    from services import checker, review_service, sample_v2, store
+
+    state = sample_v2.build_sample_state("p1_review_health")
+    store.create_trip(state)
+    expected = checker.score_findings(checker.run_checks(state))
+    with TestClient(app) as client:
+        r = client.post("/api/travel/review", json={"tripId": "p1_review_health", "mode": "sample"})
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["scoreBefore"] == expected
+        assert set(data["lanes"].keys()) == {"budget", "logistics", "weather", "fit", "evidence"}
+        assert client.post("/api/travel/review", json={}).status_code == 422
+    root = Path(__file__).resolve().parent.parent
+    health = (root / "static" / "js" / "trip_health_score.js").read_text(encoding="utf-8")
+    assert "/api/travel/review" in health and "scoreBefore" in health
+    assert "never save a draft just to render the health score" in health
+    assert "_tripEnsureBackend" not in health
+    summary = (root / "static" / "js" / "phase_renderer_summary.js").read_text(encoding="utf-8")
+    assert "summaryHealthAlerts" in summary and "renderSummaryHealthAlerts" in summary
+
+
+def test_p1_ux_static_guardrails_plural_money_layout_and_l10n():
+    import re
+    root = Path(__file__).resolve().parent.parent
+    helpers = (root / "static" / "js" / "helpers.js").read_text(encoding="utf-8")
+    assert "\\u2212" in helpers and "\\u2066" in helpers and "\\u2069" in helpers
+    # No user-visible "(s)" plural placeholders remain in JS UI strings.
+    pat = re.compile(r"(?:fix|item|match|quote|proposal|trip|decision|change|cost|day|night|member|address)\(s\)", re.I)
+    offenders = []
+    for f in (root / "static" / "js").glob("*.js"):
+        if f.name in ("i18n.js", "i18n_toasts.js"):
+            continue
+        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if pat.search(line) and not re.search(r"function\s+\w+\(s\)", line):
+                offenders.append((f.name, i, line.strip()[:90]))
+    assert not offenders, offenders
+
+    phase = (root / "static" / "js" / "phase_renderer_summary.js").read_text(encoding="utf-8")
+    assert "details class=\"edit-tool-group\"" in phase
+    assert 'id="sm-extras"' in phase and "summary-grid" in phase
+    assert phase.index('class="summary-extras"') > phase.index("</aside>")
+    # Fit/finish actions no longer live as nine hero buttons; details start collapsed.
+    weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
+    assert 'id="shareTripBtn" class="trip-btn action-secondary action-extra-mobile"' in weather
+    assert weather.index('id="tripMoreMenu"') < weather.index('showPackingModal()')
+    cards = (root / "static" / "js" / "expandable_cards.js").read_text(encoding="utf-8")
+    assert "new Set()" in cards
+    # Final wizard label and disabled hint come from one dock model.
+    helpers_js = (root / "static" / "js" / "render_helpers.js").read_text(encoding="utf-8")
+    assert 'labelKey:"wizard.viewTrip"' in helpers_js and "wizardNextHint" in helpers_js
+    for fname, marker in (("destinations", "select-hint"), ("flights", "select-hint"), ("hotels", "price-top"), ("cars", "price-top"), ("attractions", "price-top")):
+        text = (root / "static" / "js" / f"phase_renderer_{fname}.js").read_text(encoding="utf-8")
+        assert marker in text, (fname, marker)
+    # Effective local inputs use shared classes.
+    live = (root / "static" / "js" / "live_trip.js").read_text(encoding="utf-8")
+    assert 'id="todayTransitNote" class="textarea"' in live and 'id="flightStatusSelect" class="select"' in live
+    assert 'id="todayTabToday"' not in live
+    tools = (root / "static" / "js" / "trip_tools.js").read_text(encoding="utf-8")
+    assert 'id="calPaste" class="textarea"' in tools and 'id="calConnName" class="input"' in tools
+    assert "openTripGroupModal()" in tools and "Settings → Trip group" not in tools
+    settings = (root / "static" / "js" / "settings_modal.js").read_text(encoding="utf-8")
+    assert "data/tripwise.db" not in settings and "settings.resultsHint" in settings and "settings.carsShort" in settings
+    i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
+    for key in ("wizard.viewTrip", "wizard.hintDest", "today.tripWatch", "today.liveForecastBadge",
+                "settings.resultsHint", "settings.carsShort", "summary.healthSource",
+                "summary.healthDraft", "health.lane.budget", "health.state.blockers",
+                "pa.openFull", "rail.backDraft"):
+        assert i18n.count(f'"{key}":') == 3, key
+
+
+def test_p2_ux_polish_debrief_editing_and_consistency(env):
+    from main import app
+    from services import post_trip_debrief, sample_v2, store
+
+    state = sample_v2.build_sample_state("p2_debrief_preview")
+    state["dateFrom"] = "2027-07-10"
+    state["dateTo"] = "2027-07-14"
+    state["preferences"] = {"pace": "relaxed", "dietary": ["vegetarian"]}
+    store.create_trip(state)
+    with TestClient(app) as client:
+        r = client.get("/api/trips/p2_debrief_preview/debrief")
+        assert r.status_code == 200, r.text
+        d = r.json()["debrief"]
+        assert d["isPast"] is False and d["suggestions"] == []
+        highlights = " ".join(d["highlights"]).lower()
+        assert "stayed within budget" not in highlights and "preview" in highlights and "planned" in highlights
+        assert d["daysCount"] == 5 and d["itemsCount"] > 0
+
+    root = Path(__file__).resolve().parent.parent
+    index = (root / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="debriefText"' not in index and 'id="debriefSaveBtn"' not in index and 'id="debriefOpenMemoryBtn"' in index
+    tools = (root / "static" / "js" / "trip_tools.js").read_text(encoding="utf-8")
+    assert "debrief-preview-note" in tools and "debrief-preview-note" in tools and "openMemoryModal" not in tools.split("function loadDebriefSummary")[1].split("function openDebriefModal")[0]
+    inbox = (root / "static" / "js" / "booking_inbox.js").read_text(encoding="utf-8")
+    links = (root / "static" / "js" / "booking_links.js").read_text(encoding="utf-8")
+    assert 'class="btn small primary" id="bookingInboxOpen"' not in inbox
+    assert 'class="btn small primary" data-testid="handoff-link-' not in links
+    mc = (root / "static" / "js" / "multicity.js").read_text(encoding="utf-8")
+    assert 'u.tripType !== "open_jaw" ? "disabled" : ""' in mc and 'const ro = u.tripType !== "open_jaw"' in mc
+    saves = (root / "static" / "js" / "save_load_trips.js").read_text(encoding="utf-8")
+    assert "function _syncSaveTripButton" in saves and "_tripSaveState" in saves and "data-save-state" not in saves or "dataset.saveState" in saves
+    assert "setTimeout(() => { if (btn) { btn.innerHTML" not in saves
+    settings = (root / "static" / "js" / "settings_modal.js").read_text(encoding="utf-8")
+    assert "tg-sample-preview" in settings and "group.samplePreviewTitle" in settings
+    helpjs = (root / "static" / "js" / "help.js").read_text(encoding="utf-8")
+    assert "data/tripwise.db" not in helpjs
+    agent = (root / "static" / "js" / "agent_panel.js").read_text(encoding="utf-8")
+    assert "Shadow watches" not in agent and "Alert previews" in agent
+    helpers = (root / "static" / "js" / "helpers.js").read_text(encoding="utf-8")
+    assert "function tripDisplayTitle" in helpers
+    rh = (root / "static" / "js" / "render_helpers.js").read_text(encoding="utf-8")
+    assert "stage-title-short" in rh and "stage.short.plan" in rh
+    profile = (root / "static" / "js" / "phase_renderer_profile.js").read_text(encoding="utf-8")
+    assert "profile-defaults-hint" in profile and "profile.defaultsHint" in profile
+    css = (root / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert "data:image/svg+xml" in css and "#helpOpenBtn" in css and "tg-sample-preview" in css
+    comp = (root / "static" / "css" / "components.css").read_text(encoding="utf-8")
+    ev = (root / "static" / "css" / "events.css").read_text(encoding="utf-8")
+    assert "content:\"▸\"" not in comp and "content:\"▾\"" not in comp and "content:\"▸\"" not in ev and "content:\"▾\"" not in ev
+    i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
+    rail = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
+    assert "rail-assistant-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" in rail
+    assert "isOptionsStage && S._railMode" not in rail and 'assistant.appendChild(pending)' in rail
+    status = (root / "static" / "js" / "agent_status.js").read_text(encoding="utf-8")
+    api = (root / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
+    assert "function recordTaskActivity" in status and "recordTaskActivity(task" in api
+    assert "Assistant finished this step" in rail and "Assistant finished this step" in status
+    for key in ("trip.saved", "trip.saveChanges", "mc.returnRound", "stage.short.plan",
+                "profile.defaultsHint", "group.samplePreviewTitle", "debrief.previewNote",
+                "debrief.title", "settings.dataHelper", "rail.assistantActivity",
+                "rail.draftProgress", "rail.estimated", "rail.stepDestPicked"):
+        if key == "rail.estimated":
+            assert i18n.count('"rail.estFlights":') == 3 and i18n.count('"rail.estHotel":') == 3
+            continue
+        assert i18n.count(f'"{key}":') == 3, key
+
+
+def test_consistency_audit_gui_and_state_contracts():
+    root = Path(__file__).resolve().parent.parent
+    js = lambda name: (root / "static" / "js" / name).read_text(encoding="utf-8")
+    css = lambda name: (root / "static" / "css" / name).read_text(encoding="utf-8")
+
+    # HTML/landmarks + i18n aria typo + sheet overflow
+    idx = (root / "static" / "index.html").read_text(encoding="utf-8")
+    assert '<main class="main-content" id="mainContent"' in idx
+    assert '<section class="help-main" id="helpContent"' in idx
+    assert "data-i18n-aria=" not in idx and 'data-i18n-aria-label="offlineQueue.close"' in idx
+    for name in ("components.css", "group.css", "help.css", "settings.css", "trips.css"):
+        assert "width:100vw" not in css(name), name
+
+    # One theme source of truth; no downstream :root override or dead duplicate header block
+    style_css = css("style.css")
+    assert ":root{--fg-dim" not in style_css
+    assert "@media (min-width:641px){\n  .header-btn#helpOpenBtn" not in style_css
+    assert "trip-actions.expanded .trip-btn{white-space:normal" in style_css
+    # Every CSS @import uses the same asset stamp as index.html
+    import re
+    idx_versions = {int(v) for v in re.findall(r"\?v=(\d+)", idx)}
+    style_versions = {int(v) for v in re.findall(r"\?v=(\d+)", style_css)}
+    assert len(idx_versions) == 1 and style_versions == idx_versions
+
+    # Right rail / context / masthead / saved-list consistency
+    rail = js("trip_rail.js")
+    assert "rail.mobilePickDest" in rail and 'T("rail.draftTitle", "Trip draft")' in rail
+    assert "Available within 15 days of departure." in rail
+    ctx = js("context_bar.js")
+    assert 'T("ctx.chooseHint","Pick options to see a running total.")' in ctx
+    summary = js("phase_renderer_summary.js")
+    assert "_ctxTravelers(tv,t)" in summary and "trip.people" not in summary
+    saves = js("save_load_trips.js")
+    assert "groupCount = visible.length + (heroTrip && g === 'upcoming' ? 1 : 0)" in saves
+    profile = js("phase_renderer_profile.js")
+    assert "Starting defaults:" in profile
+    weather = js("weather_fetch.js")
+    assert "'Stop reading'" in weather
+    assert "closest('#tripMoreMenu [role=\"menuitem\"]')" in weather
+
+    # One escaping fallback everywhere (no raw-string fail-open copies)
+    for path in (root / "static" / "js").glob("*.js"):
+        text = path.read_text(encoding="utf-8")
+        assert ': String(s == null ? "" : s); }' not in text, path.name
+    assert "? esc(v) : v.replace" in js("trip_tools.js")
+
+    # State/persistence consistency: reset, restore, rollback, destination change
+    nav = js("navigation.js")
+    assert "function resetPerTripSessionState" in nav and "function resetTripIdentity" in nav
+    assert "TripStore.syncResultsFromLegacy" in nav
+    assert "resetTripIdentity();" in nav and "resetPerTripSessionState();" in nav
+    share = js("share_trip_url.js")
+    assert "Always sync the store caches" in share
+    assert "delete a.lat; delete a.lng" not in share
+    store_js = js("trip_store.js")
+    assert 'adults: p.adults == null ? "2"' in store_js and 'flexibility: b.flexibility || "±1 week"' in store_js
+    replan = js("replan_copilot.js")
+    assert "if (!proposal || !proposal.patch || u.applying) return;" in replan
+    assert replan.index("await window.TripStore.applyPatch") < replan.index("// Only persist locally after the server accepted the patch.")
+    assert "_syncStoreFromLegacy();" in replan and "s.revisionSeq = S._serverRevisionSeq" in replan
+    live = js("live_trip.js")
+    assert "if (!res.ok) {" in live and "} finally {\n      u.busy = false;" in live
+    assert "if (!got) u.error = { message: 'Day re-plan stream ended early.' };" in live
+    assistant = js("planning_assistant.js")
+    assert "draftBackup = JSON.parse(JSON.stringify({" in assistant and "Object.assign(S, draftBackup);" in assistant
+
+    # Missing catalog keys + dictionary collisions fixed
+    i18n = js("i18n.js")
+    for key in ("feedback.pickRating", "a11y.budgetUsed", "help.note", "profile.childAgesPh",
+                "rail.itinerary", "settings.memoryLoading", "ctx.chooseHint",
+                "rail.mobilePickDest", "rail.mobilePickFlights", "rail.mobilePickHotels",
+                "rail.mobilePickCar", "rail.mobilePickAttractions"):
+        assert i18n.count(f'"{key}":') == 3, key
+    toasts = js("i18n_toasts.js")
+    assert '"Stop reading": ["Остановить чтение", "עצור הקראה", "停止朗读"]' in toasts
+
+    # Backend guardrails from the audit
+    trips_py = (root / "routers" / "trips.py").read_text(encoding="utf-8")
+    assert "\nimport json\n" in trips_py and '"vapid_private_key"' in trips_py
+    assert "def _local_dev_auth_allowed" in trips_py and "allow_dev_token=_local_dev_auth_allowed(request)" in trips_py
+    main_py = (root / "main.py").read_text(encoding="utf-8")
+    assert main_py.count('"code": "guard_unavailable"') == 2
+    assert 'host: str = "127.0.0.1"' in (root / "config.py").read_text(encoding="utf-8")
+    notify_py = (root / "services" / "notify_service.py").read_text(encoding="utf-8")
+    assert "def _deliver_email_to" in notify_py and "except Exception:\n                    pass" not in notify_py
+
+
+def test_local_dev_sign_in_requires_explicit_opt_in_outside_local_mode(env, monkeypatch):
+    from services import auth_service
+    from services.errors import TripWiseError
+    monkeypatch.delenv("TRIPWISE_DEV_AUTH", raising=False)
+    monkeypatch.delenv("TRIPWISE_SMTP_HOST", raising=False)
+    monkeypatch.delenv("TRIPWISE_NOTIFY_EMAIL_TO", raising=False)
+    with pytest.raises(TripWiseError) as exc:
+        auth_service.request_magic_link("remote@example.com", allow_dev_token=False)
+    assert exc.value.code == "delivery_unavailable"
+    res = auth_service.request_magic_link("local@example.com", allow_dev_token=True)
+    assert res["delivery"] == "dev" and res.get("devToken")
+
+
+def test_settings_masks_vapid_private_key():
+    from routers.trips import _mask_settings
+    masked = _mask_settings({"vapid_private_key": "super-secret-vapid-key", "homeCity": "Paris"})
+    assert masked["vapid_private_key"] == {"set": True, "masked": "••••-key"}
+    assert masked["homeCity"] == "Paris"

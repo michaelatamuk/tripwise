@@ -83,7 +83,10 @@ def _plan(old_assets: int, new_assets: int, old_sw: int, new_sw: int) -> list[tu
         count = 0
         if path.suffix in TEXT_EXTS:
             if "?v=" in text and old_assets != new_assets:
-                text, n = re.subn(rf"\?v={old_assets}(?!\d)", f"?v={new_assets}", text)
+                # Static assets must all share one stamp: heal any stale ?v=
+                # (e.g. old CSS @import versions) while bumping.
+                pattern = r"\?v=\d+(?!\d)" if (ROOT / "static") in path.parents else rf"\?v={old_assets}(?!\d)"
+                text, n = re.subn(pattern, f"?v={new_assets}", text)
                 count += n
             if old_sw != new_sw and "tripwise-shell-v" in text:
                 text, n = re.subn(rf"tripwise-shell-v{old_sw}(?!\d)", f"tripwise-shell-v{new_sw}", text)
@@ -123,9 +126,10 @@ def _version_issues(current_assets: int, current_sw: int) -> list[str]:
                 continue
             if path == INDEX:
                 continue
-            for v in {int(x) for x in re.findall(r"\?v=(\d+)", text)}:
-                if v != current_assets and path.suffix == ".py":
-                    issues.append(f"{path.relative_to(ROOT).as_posix()} references stale ?v={v} (current {current_assets})")
+            if path.suffix in (".css", ".js", ".html", ".py"):
+                for v in {int(x) for x in re.findall(r"\?v=(\d+)", text)}:
+                    if v != current_assets:
+                        issues.append(f"{path.relative_to(ROOT).as_posix()} references stale ?v={v} (current {current_assets})")
             for v in {int(x) for x in re.findall(r"tripwise-shell-v(\d+)", text)}:
                 if v != current_sw:
                     issues.append(f"{path.relative_to(ROOT).as_posix()} references stale tripwise-shell-v{v} (current {current_sw})")

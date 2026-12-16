@@ -164,7 +164,7 @@ html[dir="rtl"] .trips-draft-kicker{letter-spacing:0;text-transform:none;}
 @media (max-width:760px){.saved-trip-open-btn{grid-template-columns:48px minmax(0,1fr);grid-template-areas:"date body" "date mode";row-gap:4px;}.mode-badge{justify-content:flex-start;}.saved-dup-toggle{margin-inline-start:52px;}}
 @media (max-width:640px){
   #savedTripsModal{padding:0;align-items:stretch;justify-content:stretch;}
-  .trips-shell{width:100vw;height:100dvh;border-radius:0;border:0;flex:0 0 auto;}
+  .trips-shell{width:100%;height:100dvh;border-radius:0;border:0;flex:0 0 auto;}
   .trips-head{padding:max(14px,env(safe-area-inset-top)) 16px 8px;padding-inline-end:62px;}
   .trips-title{font-size:26px;}
   .trips-new-btn{min-height:40px;padding:0 10px;font-size:12px;}

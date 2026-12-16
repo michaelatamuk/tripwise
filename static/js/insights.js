@@ -1,6 +1,6 @@
 /* ── Plan styles, Test a day, Facts & sources ───────────────────────── */
 (function () {
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k, d) { return typeof i18nT === 'function' ? i18nT(k, d) : d; }
   function ui() {
     if (!S._tripExtrasUI) S._tripExtrasUI = {
@@ -21,14 +21,14 @@
     if (u.scenariosError && !u.scenarios) return ERROR(u.scenariosError);
     const sc = u.scenarios || {};
     const variants = (sc.variants || []).map(v => `<div class="scenario-card" data-scenario-id="${_esc(v.variantId)}">
-      <div class="scenario-head"><strong>${_esc(v.label)}</strong><span class="arena-badge">$${_esc(v.allInCost)}</span></div>
+      <div class="scenario-head"><strong>${_esc(v.label)}</strong><span class="arena-badge">${_esc(typeof fmtMoney === 'function' ? fmtMoney(v.allInCost) : ('$' + v.allInCost))}</span></div>
       ${v.proposer === 'ai' || v.variantId === 'ai' ? '<div class="muted scenario-meta" data-testid="scenario-ai-badge">AI-proposed · validated by Patch Engine</div>' : ''}
-      <div class="muted scenario-meta">${_esc(v.hotelClass)} · ${_esc(v.pace)} · health ${_esc(v.healthScore)}/100 · delta ${v.budgetDelta > 0 ? '+' : ''}$${_esc(v.budgetDelta)}</div>
+      <div class="muted scenario-meta">${_esc(v.hotelClass)} · ${_esc(v.pace)} · health ${_esc(v.healthScore)}/100 · delta ${_esc(typeof fmtMoney === 'function' ? fmtMoney(v.budgetDelta) : ('$' + v.budgetDelta))}</div>
       <div class="scenario-highlights">${(v.highlights || []).map(h => `<span class="chip">${_esc(h)}</span>`).join('')}</div>
       <button type="button" class="btn small scenario-choose" onclick="chooseScenario('${_esc(v.variantId)}')">Choose ${_esc(v.label)}</button>
     </div>`).join('');
     return `<section class="insight-section" data-testid="scenario-compare">
-      <div class="insight-head"><strong>${esc(_t('insights.compareTitle', 'Choose a plan style'))}</strong><span class="muted">base all-in $${_esc(sc.baseAllIn ?? 0)} of $${_esc(sc.budgetTotal ?? 0)}</span></div>
+      <div class="insight-head"><strong>${esc(_t('insights.compareTitle', 'Choose a plan style'))}</strong><span class="muted">base all-in ${_esc(typeof fmtMoney === 'function' ? fmtMoney(sc.baseAllIn ?? 0) : ('$' + (sc.baseAllIn ?? 0)))} of ${_esc(typeof fmtMoney === 'function' ? fmtMoney(sc.budgetTotal ?? 0) : ('$' + (sc.budgetTotal ?? 0)))}</span></div>
       <div class="muted insight-sub">${esc(_t('insights.compareSub', 'Three ready versions of this trip. Choosing one applies it — you can Undo.'))}</div>
       <div class="scenario-grid">${variants || `<div class="muted">${esc(_t('insights.noStyles', 'No plan styles available for this trip yet.'))}</div>`}</div>
     </section>`;

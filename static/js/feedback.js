@@ -1,6 +1,6 @@
 /* P6-5 local user feedback capture */
 (function () {
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
   function _ui() {
     if (!S._feedbackUI) S._feedbackUI = { rating: "", message: "", result: "", error: "", busy: false, summary: null };

@@ -365,8 +365,12 @@ async def _planning_assistant_flow(browser) -> None:
         try:
             await page.goto(BASE + "/?advisor=planning-assistant" + ("-m" if mobile else ""), wait_until="domcontentloaded")
             await _wait(800)
-            await page.evaluate("S.serverMode='sample'; if(typeof updateModeBadge==='function') updateModeBadge(); render();")
-            await page.wait_for_selector('[data-testid="planning-assistant"]', timeout=9000)
+            await page.evaluate("S.serverMode='sample'; S.phase=3; S.maxPhase=Math.max(S.maxPhase||0,3); if(typeof updateModeBadge==='function') updateModeBadge(); render();")
+            await _wait(350)
+            if not mobile:
+                await page.locator("#railAssistantChip").click()
+                await _wait(350)
+            await page.wait_for_selector('[data-testid="planning-assistant"]', state="visible", timeout=9000)
             summary = page.locator('[data-testid="planning-assistant"] summary.pa-summary')
             check(await summary.is_visible(), f"{label}: compact Plan with Assistant trigger visible at step 0")
             check(not await page.locator("#paDisclosure").evaluate("d => d.open"),
@@ -394,8 +398,6 @@ async def _planning_assistant_flow(browser) -> None:
                 await _wait(1300)
                 note = await page.locator(".pa-note").inner_text() if await page.locator(".pa-note").count() else ""
                 check(len(note.strip()) > 0, f"{label}: per-step Assistant pick gives a note", note[:120])
-            await page.evaluate("setPhase(0)")
-            await _wait(400)
             await page.locator("#paAcceptBtn").click()
             await _wait(700)
             check(await page.evaluate("S.phase") == 9, f"{label}: Accept plan opens Your trip")

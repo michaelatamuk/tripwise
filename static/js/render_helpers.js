@@ -65,9 +65,9 @@ function renderStepper(){
   const reachable=Math.max(S.maxPhase||0,S.phase);
   const activeStage=S.phase<=2?"brief":(S.phase<=8?"plan":"trip");
   const stageDefs=[
-    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip details"), target:0, can:true},
-    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Choose options"), target:3, can:reachable>=3||!!S.itinerary},
-    {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), target:9, can:reachable>=9||!!S.itinerary},
+    {id:"brief", code:"stageBrief", icon:"edit", label:t("stage.brief","Trip details"), short:t("stage.short.brief","Details"), target:0, can:true},
+    {id:"plan", code:"stagePlan", icon:"sparkles", label:t("stage.plan","Choose options"), short:t("stage.short.plan","Options"), target:3, can:reachable>=3||!!S.itinerary},
+    {id:"trip", code:"stageTrip", icon:"map", label:t("stage.trip","Your trip"), short:t("stage.short.trip","Your trip"), target:9, can:reachable>=9||!!S.itinerary},
   ];
   const sep='<span class="stepper-sep" aria-hidden="true"></span>';
   const stages=stageDefs.map((st,idx)=>{
@@ -82,7 +82,7 @@ function renderStepper(){
     const doneNote=done?`<span class="stage-done-note">${esc(t("stage.edit","Edit"))}</span>`:"";
     const num=idx+1;
     const stageTitle=done?`${t("stage.edit","Edit")}: ${st.label}`:st.label;
-    const item=`<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(stageTitle)}" ${attrs} ${click}><span class="stage-num" aria-hidden="true">${num}</span><span class="stage-text"><span class="stage-title">${esc(st.label)}</span></span>${doneNote}</${action}>`;
+    const item=`<${action} ${type} id="${st.code}" class="${cls}" data-stage="${st.id}" title="${esc(stageTitle)}" ${attrs} ${click}><span class="stage-num" aria-hidden="true">${num}</span><span class="stage-text"><span class="stage-title"><span class="stage-title-full">${esc(st.label)}</span><span class="stage-title-short">${esc(st.short)}</span></span></span>${doneNote}</${action}>`;
     return item+(idx<stageDefs.length-1?sep:"");
   }).join("");
   document.getElementById("stepper").innerHTML=stages;
@@ -200,9 +200,25 @@ function wizardDockModel(){
     return {next:{onclick:loaded?act:"findAttractions()",disabled:!!S.loading||(loaded&&selAtt.length===0)},skip:{onclick:"skipAttractions()",labelKey:"wizard.skipAttractions",label:"Skip attractions"}};
   }
   if(phase===8){
-    return {next:{onclick:"setPhase(9)",disabled:!!S.loading},skip:null};
+    return {next:{onclick:"setPhase(9)",disabled:!!S.loading,labelKey:"wizard.viewTrip",label:"View your trip"},skip:null};
   }
   return {next:{onclick:"",disabled:true},skip:null};
+}
+function _wizardNextHint(){
+  const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const map={
+    0:["wizard.hintOrigin","Enter a departure city to continue"],
+    1:["wizard.hintBudget","Check dates and total budget to continue"],
+    2:["wizard.hintPrefs","Pick interests and a travel style to continue"],
+    3:["wizard.hintDest","Select a destination to continue"],
+    4:["wizard.hintFlight","Select a flight or skip flights"],
+    5:["wizard.hintHotel","Select a hotel or skip hotels"],
+    6:["wizard.hintCar","Select a car or skip car rental"],
+    7:["wizard.hintAttraction","Select at least one attraction or skip this step"],
+    8:["wizard.hintLoading","Just a moment…"],
+  };
+  const entry=map[S.phase];
+  return entry?T(entry[0],entry[1]):"";
 }
 function renderWizardActions(){
   if(S.phase>8) return "";
@@ -210,8 +226,11 @@ function renderWizardActions(){
   const m=wizardDockModel();
   const skip=m.skip?`<button type="button" class="btn secondary wizard-action-skip" id="wizardSkipBtn" onclick="${m.skip.onclick}" title="${esc(T(m.skip.labelKey,m.skip.label))}">${esc(T(m.skip.labelKey,m.skip.label))}</button>`:"";
   const back=S.phase>0?`<button type="button" class="btn wizard-action-back" id="wizardBackBtn" onclick="setPhase(${S.phase-1})" aria-label="${esc(T("wizard.back","Back"))}" title="${esc(T("wizard.back","Back"))}"><span class="wizard-arrow wizard-arrow-back" aria-hidden="true">←</span></button>`:"";
+  const hint=m.next.disabled?_wizardNextHint():"";
+  const hintHtml=hint?`<span class="wizard-next-hint" id="wizardNextHint" role="status">${esc(hint)}</span>`:"";
+  const label=T(m.next.labelKey||"wizard.next",m.next.label||"Next");
   return `<div class="wizard-actions" role="group" aria-label="${esc(T("wizard.nav","Trip planner steps"))}" data-wizard-phase="${S.phase}">
-    ${skip}${back}<button type="button" class="btn primary wizard-action-next" id="wizardNextBtn" onclick="${m.next.onclick}" ${m.next.disabled?"disabled":""}><span>${esc(T("wizard.next","Next"))}</span><span class="wizard-arrow" aria-hidden="true">→</span></button>
+    ${hintHtml}${skip}${back}<button type="button" class="btn primary wizard-action-next" id="wizardNextBtn" onclick="${m.next.onclick}" ${m.next.disabled?"disabled":""} title="${esc(hint||label)}"><span>${esc(label)}</span><span class="wizard-arrow" aria-hidden="true">→</span></button>
   </div>`;
 }
 function injectWizardActions(root){
@@ -242,6 +261,15 @@ function syncWizardDock(){
   if(!btn) return;
   const m=wizardDockModel();
   btn.disabled=!!m.next.disabled;
+  const hint=m.next.disabled?_wizardNextHint():"";
+  const hintEl=document.getElementById("wizardNextHint");
+  if(hintEl){
+    hintEl.textContent=hint;
+    hintEl.hidden=!hint;
+  } else if(hint){
+    btn.insertAdjacentHTML("beforebegin",`<span class="wizard-next-hint" id="wizardNextHint" role="status">${esc(hint)}</span>`);
+  }
+  btn.title=hint||((typeof i18nT==="function"?i18nT(m.next.labelKey||"wizard.next",m.next.label||"Next"):(m.next.label||"Next")));
 }
 function _syncLiveInputs(){
   syncWizardDock();

@@ -28,7 +28,7 @@ def test_modal_focus_trap_and_keyboard_escape_helpers_present():
 
 def test_form_and_image_accessible_names():
     live = _read("static/js/live_trip.js")
-    assert 'id="todayTransitNote" aria-label="Transit note for this day"' in live
+    assert 'id="todayTransitNote" class="textarea"' in live and 'aria-label="${_esc(_u("Transit note for this day"))}"' in live
     summary = _read("static/js/phase_renderer_summary.js")
     # summary card thumbnails must have descriptive alt text, not empty alt=""
     assert 'alt="${esc(fl.airline' in summary

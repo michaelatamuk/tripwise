@@ -87,21 +87,25 @@ function renderAttractions(){
     const linkBtn=a.url
       ?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="learn-more" onclick="event.stopPropagation()">${icon("external")} Learn more</a>`
       :'';
-    const selBadge=sel?`<div class="badge">${icon("check")} Selected</div>`:'';
+    const selBadge=sel?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`;
     return `<div class="card selectable ${sel?"selected":""}" role="button" tabindex="0" aria-pressed="${sel?"true":"false"}" onclick="toggleAttraction(${i})" onkeydown="cardKey(event)">
       <div class="media-box media-box-sm">
         ${imgContent}
         ${selBadge}
       </div>
-      <div class="card-title" style="font-size:15px">${esc(a.name)}</div>
-      <div class="accent" style="font-size:12px;margin-bottom:6px">${esc(a.type)} · ${esc(a.duration)}</div>
+      <div class="card-title-row">
+        <div style="min-width:0">
+          <div class="card-title" style="font-size:15px">${esc(a.name)}</div>
+          <div class="accent" style="font-size:12px">${esc(a.type)} · ${esc(a.duration)}</div>
+        </div>
+        <div class="card-price-top">
+          <span class="price-md">${a.estimatedCost===0?"Free":fmtMoney(a.estimatedCost)}</span>
+          <span class="card-rating" aria-label="${esc(a.rating)} out of 5 stars">${"★".repeat(Math.round(a.rating))}${"☆".repeat(5-Math.round(a.rating))}</span>
+        </div>
+      </div>
       <div class="muted card-desc">${esc(a.description)}</div>
       <div class="tip-line">${icon("lightning")} ${esc(a.tips)}</div>
       ${linkBtn}
-      <div class="price-row">
-        <span style="font-size:13px" aria-label="${esc(a.rating)} out of 5 stars">${"★".repeat(Math.round(a.rating))}${"☆".repeat(5-Math.round(a.rating))}</span>
-        <span class="price-md">${a.estimatedCost===0?"Free":fmtMoney(a.estimatedCost)}</span>
-      </div>
     </div>`;}).join("")}
   </div>
 </div>`;}

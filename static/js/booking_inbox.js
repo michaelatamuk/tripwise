@@ -4,7 +4,7 @@
     if (!S._bookingUI) S._bookingUI = { text: "", filename: "", document: null, booking: null, conflicts: [], proposedPatch: null, redactions: 0, applied: null, error: null, busy: false };
     return S._bookingUI;
   }
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
   function renderBookingInboxCard() {
     return `<div class="card booking-inbox-bar" id="bookingInboxBar" data-testid="booking-inbox-bar">
@@ -13,7 +13,7 @@
           <div class="review-title">Booking Inbox</div>
           <div class="muted review-sub">Paste or load a hotel/flight confirmation — TripWise parses it, flags mismatches and reconciles the plan.</div>
         </div>
-        <button type="button" class="btn small primary" id="bookingInboxOpen" onclick="openBookingInbox()">Open Booking Inbox</button>
+        <button type="button" class="btn small" id="bookingInboxOpen" onclick="openBookingInbox()">Open Booking Inbox</button>
       </div>
     </div>`;
   }
@@ -113,7 +113,7 @@
     if (u.applied) {
       return `<div class="review-result applied" data-testid="booking-applied" role="status">
         <div class="review-result-title">Booking confirmed · ${_esc(u.applied.confirmation || '')}</div>
-        <div class="review-result-text">${_esc(u.applied.provider || '')} (${_esc(u.applied.type || '')}) reconciled with the plan${u.applied.conflicts && u.applied.conflicts.length ? ` · ${u.applied.conflicts.length} mismatch(es) applied` : ' · no conflicts'}.</div>
+        <div class="review-result-text">${_esc(u.applied.provider || '')} (${_esc(u.applied.type || '')}) reconciled with the plan${u.applied.conflicts && u.applied.conflicts.length ? ` · ${plural(u.applied.conflicts.length, 'mismatch', 'mismatches')} applied` : ' · no conflicts'}.</div>
         <div class="replan-actions">
           <button type="button" class="btn small" id="bookingUndo" onclick="undoBookingInbox()">Undo</button>
         </div>
@@ -151,7 +151,7 @@
 
   function _refreshBooking() {
     const el = document.getElementById('bookingStatus');
-    if (el) el.innerHTML = _bookingStatusHtml();
+    if (el) { el.innerHTML = _bookingStatusHtml(); if (typeof translateDom === "function") translateDom(el); }
   }
 
   function updateBookingField(field, value) {

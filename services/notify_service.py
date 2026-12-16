@@ -58,9 +58,9 @@ def channels_status() -> dict[str, Any]:
     }
 
 
-def _deliver_email(subject: str, body: str) -> tuple[bool, str]:
+def _deliver_email(subject: str, body: str, to: str | None = None) -> tuple[bool, str]:
     host = _env("TRIPWISE_SMTP_HOST")
-    to = _env("TRIPWISE_NOTIFY_EMAIL_TO")
+    to = str(to or _env("TRIPWISE_NOTIFY_EMAIL_TO") or "").strip()
     sender = _env("TRIPWISE_SMTP_FROM") or _env("TRIPWISE_SMTP_USER")
     if not (host and to and sender):
         return False, "not configured"
@@ -75,10 +75,8 @@ def _deliver_email(subject: str, body: str) -> tuple[bool, str]:
         msg.set_content(body)
         with smtplib.SMTP(host, port, timeout=10) as smtp:
             if _env("TRIPWISE_SMTP_STARTTLS", "1").lower() not in ("0", "false", "no", "off"):
-                try:
-                    smtp.starttls()
-                except Exception:
-                    pass
+                # Never authenticate over a plaintext connection when STARTTLS fails.
+                smtp.starttls()
             user = _env("TRIPWISE_SMTP_USER")
             if user:
                 smtp.login(user, _env("TRIPWISE_SMTP_PASSWORD"))
@@ -86,6 +84,17 @@ def _deliver_email(subject: str, body: str) -> tuple[bool, str]:
         return True, "sent"
     except Exception as exc:
         return False, str(exc)[:200]
+
+
+def _deliver_email_to(to: str, subject: str, body: str) -> tuple[bool, str]:
+    """Deliver account/invite email to a specific recipient.
+
+    Falls back to the two-argument hook for tests that monkeypatch _deliver_email.
+    """
+    try:
+        return _deliver_email(subject, body, to=to)
+    except TypeError:
+        return _deliver_email(subject, body)
 
 
 def _deliver_webhook(subject: str, body: str, meta: dict[str, Any] | None = None) -> tuple[bool, str]:

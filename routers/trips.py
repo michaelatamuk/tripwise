@@ -1,6 +1,7 @@
 """Trip Library, revisions, patching, backup and settings APIs (Phase A foundation)."""
 from __future__ import annotations
 
+import json
 import os
 import secrets
 from datetime import timedelta
@@ -17,8 +18,7 @@ CSRF_COOKIE = "tw_csrf"
 
 router = APIRouter(prefix="/api")
 
-SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_key", "smtp_password", "notify_webhook_token"}
-MASKED_SETTING_KEYS = {"openjiuwen_api_key", "jiuwenswarm_ws_url", "openjiuwen_base_url", "openjiuwen_model", "smtp_password", "notify_webhook_token"}
+SECRET_SETTING_KEYS = {"openjiuwen_api_key", "anthropic_api_key", "deepseek_api_key", "smtp_password", "notify_webhook_token", "vapid_private_key"}
 
 
 def _account_actor(request: Request | None):
@@ -277,6 +277,19 @@ async def review_stream(body: dict[str, Any] = Body(...), request: Request = Non
                                      language=str((body or {}).get("language") or "en")),
         media_type="text/event-stream",
     )
+
+
+@router.post("/travel/review")
+def review_json(body: dict[str, Any] = Body(...), request: Request = None):
+    """Deterministic trip check without SSE, used by the View trip health card."""
+    from services import review_service
+    store.init_db()
+    trip_id = body.get("tripId")
+    if not trip_id:
+        raise TripWiseError("Body must include tripId", code="invalid_schema", status_code=422)
+    _require_body_trip_access(trip_id, request)
+    state = store.get_trip_state(trip_id)
+    return review_service.build_review(state, mode=body.get("mode"))
 
 
 @router.post("/trips/{trip_id}/review/apply")
@@ -607,12 +620,16 @@ async def decision_demo_stream(body: dict[str, Any] = Body(default_factory=dict)
 
 
 @router.post("/travel/decisions")
-def resolve_decision(body: dict[str, Any] = Body(...)):
+def resolve_decision(body: dict[str, Any] = Body(...), request: Request = None):
     from services import decisions
     did = body.get("id")
     choice = body.get("choiceId")
     if not did or not choice:
         raise TripWiseError("Body must include id and choiceId", code="invalid_schema", status_code=422)
+    entry = decisions.registry.get(str(did))
+    if not entry:
+        raise TripWiseError("Unknown decision", code="unknown_decision", status_code=404)
+    _require_body_trip_access(entry.get("tripId") or "", request)
     res = decisions.registry.resolve(str(did), str(choice))
     return {"ok": True, "decision": res}
 
@@ -893,10 +910,22 @@ def _set_auth_cookie(response: Response, token: str, csrf_token: str) -> None:
                         httponly=False, samesite="lax", secure=secure, path="/")
 
 
+def _local_dev_auth_allowed(request: Request | None = None) -> bool:
+    """Return a one-time dev sign-in token only for explicit local development."""
+    flag = os.environ.get("TRIPWISE_DEV_AUTH", "").strip().lower()
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    try:
+        host = (request.client.host if request is not None and request.client is not None else "") or ""
+        return host in ("127.0.0.1", "::1", "localhost", "testclient")
+    except Exception:
+        return False
+
+
 @router.post("/auth/magic-link")
-def auth_request_magic_link(body: dict[str, Any] = Body(default_factory=dict)):
+def auth_request_magic_link(request: Request, body: dict[str, Any] = Body(default_factory=dict)):
     body = body or {}
-    return auth_service.request_magic_link(str(body.get("email") or ""))
+    return auth_service.request_magic_link(str(body.get("email") or ""), allow_dev_token=_local_dev_auth_allowed(request))
 
 
 @router.post("/auth/verify")
@@ -952,7 +981,7 @@ def create_trip_invite(trip_id: str, request: Request, body: dict[str, Any] = Bo
     from services import collab_service
     user = _require_auth_user(request)
     body = body or {}
-    return collab_service.invite_member(trip_id, user, str(body.get("email") or ""), str(body.get("role") or "editor"))
+    return collab_service.invite_member(trip_id, user, str(body.get("email") or ""), str(body.get("role") or "editor"), allow_dev_token=_local_dev_auth_allowed(request))
 
 
 @router.post("/invites/accept")

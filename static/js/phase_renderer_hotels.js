@@ -86,7 +86,7 @@ function renderHotels(){
   <div class="grid-2">${S.hotels.map((h,i)=>{
     const img=S.hotelImages&&S.hotelImages[h.name];
     const initial=esc((h.name||"?").trim().slice(0,1).toUpperCase());
-    const selBadge=selHotel===i?`<div class="badge">${icon("check")} Selected</div>`:'';
+    const selBadge=selHotel===i?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`;
     const imgHtmlWithBadge=`<div class="media-box">
       ${img
         ?`<img src="${esc(img)}" alt="${esc(h.name)}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('media-fallback')">`
@@ -96,19 +96,19 @@ function renderHotels(){
     </div>`;
     return `<div class="card selectable ${selHotel===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selHotel===i?"true":"false"}" onclick="selectHotel(${i})" onkeydown="cardKey(event)">
       ${imgHtmlWithBadge}
-      <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+      <div class="card-title-row">
         <div style="min-width:0">
           <div class="card-title" style="font-size:16px">${esc(h.name)}</div>
           <div class="accent" style="font-size:12px">${esc(h.type)} · ${esc(h.neighborhood)}</div>
         </div>
-        ${scoreCircle(h.matchScore,"Match")}
+        <div class="card-price-top">
+          <span class="price-lg">${fmtMoney(h.pricePerNight)}<span class="price-unit">/night</span></span>
+          <span class="card-rating" aria-label="${esc(h.rating)} out of 5 stars">${"★".repeat(Math.round(h.rating))}${"☆".repeat(5-Math.round(h.rating))}</span>
+        </div>
       </div>
+      <div class="card-score-line">${scoreCircle(h.matchScore,"Match")}</div>
       <div class="muted card-desc">${esc(h.description)}</div>
       <div>${(h.amenities||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>
-      <div class="price-row">
-        <span style="font-size:13px" aria-label="${esc(h.rating)} out of 5 stars">${"★".repeat(Math.round(h.rating))}${"☆".repeat(5-Math.round(h.rating))}</span>
-        <span class="price-lg">${fmtMoney(h.pricePerNight)}<span class="price-unit">/night</span></span>
-      </div>
     </div>`;}).join("")}
   </div>
 </div>`;}

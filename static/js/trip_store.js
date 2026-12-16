@@ -49,7 +49,7 @@
     const selecSrc = sels ? { selectedDest: sels.destination, selectedFlight: sels.flight, selectedHotel: sels.hotel, selectedCar: sels.car, selectedAttractions: sels.attractions } : S;
     const resultsSrc = res ? { destinations: res.destinations, flights: res.flights, hotels: res.hotels, carRentals: res.carRentals, attractions: res.attractions, itinerary: res.itinerary } : S;
     const dest = selecSrc.selectedDest != null && resultsSrc.destinations && resultsSrc.destinations[selecSrc.selectedDest];
-    const title = dest && dest.name ? `${dest.name}${dest.country ? ", " + dest.country : ""}` : "My Trip";
+    const title = typeof tripDisplayTitle === "function" ? tripDisplayTitle(dest) : (dest && dest.name ? `${dest.name}${dest.country ? ", " + dest.country : ""}` : "My Trip");
     const dateFrom = budgetSrc.dateFrom || new Date().toISOString().slice(0, 10);
     const dateTo = budgetSrc.dateTo || dateFrom;
     const adults = Math.max(1, _num(profileSrc.adults, 1) || 1);
@@ -170,7 +170,7 @@
       preferences: prefsSrc ? JSON.parse(JSON.stringify(prefsSrc)) : {},
       weatherSnapshot: {},
       legacySnapshot: snap,
-      createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      createdAt: (_canonicalCache && _canonicalCache.createdAt) || new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
       updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     };
     return st;
@@ -240,6 +240,7 @@
     S.packingChecked = S.packingChecked || {};
     S._serverTripId = trip.id;
     S._serverRevisionSeq = trip.revisionSeq || 1;
+    S._tripTitle = String((trip && trip.title) || "").trim() || null;
     _canonicalCache = _clone(trip);
     _syncInputFromLegacy();
     _syncSelectionsFromLegacy();
@@ -292,7 +293,7 @@
     const b = (typeof S !== "undefined" && S.budget) || {};
     const pr = (typeof S !== "undefined" && S.prefs) || {};
     return {
-      travelers: { adults: p.adults == null ? "1" : p.adults, children: p.children == null ? "0" : p.children },
+      travelers: { adults: p.adults == null ? "2" : p.adults, children: p.children == null ? "0" : p.children },
       origin: p.origin || "",
       childAges: p.childAges || "",
       specialNeeds: p.specialNeeds || "",
@@ -301,7 +302,7 @@
         currency: b.currency || "USD ($)",
         dateFrom: b.dateFrom || "",
         dateTo: b.dateTo || "",
-        flexibility: b.flexibility || "exact",
+        flexibility: b.flexibility || "±1 week",
       },
       preferences: {
         interests: Array.isArray(pr.interests) ? pr.interests.slice() : [],

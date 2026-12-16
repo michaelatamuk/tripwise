@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import secrets
 from datetime import timedelta
@@ -58,7 +59,8 @@ def list_members(trip_id: str) -> dict[str, Any]:
         conn.close()
 
 
-def invite_member(trip_id: str, user: dict[str, Any], email: str, role: str = "editor") -> dict[str, Any]:
+def invite_member(trip_id: str, user: dict[str, Any], email: str, role: str = "editor",
+                  allow_dev_token: bool | None = None) -> dict[str, Any]:
     store.init_db()
     store.get_trip_state(trip_id)
     clean_email = _validate_email(email)
@@ -94,12 +96,23 @@ def invite_member(trip_id: str, user: dict[str, Any], email: str, role: str = "e
     delivered = False
     if notify_service.channels_status().get("email", {}).get("configured"):
         try:
-            delivered, _ = notify_service._deliver_email(
+            delivered, _ = notify_service._deliver_email_to(
+                clean_email,
                 "TripWise trip invitation",
                 f"You were invited to plan a trip together in TripWise. Accept with this code: {token}",
             )
         except Exception:
             delivered = False
+    if not delivered:
+        allow = allow_dev_token if allow_dev_token is not None else (
+            os.environ.get("TRIPWISE_DEV_AUTH", "").strip().lower() in ("1", "true", "yes", "on")
+        )
+        if not allow:
+            raise TripWiseError(
+                "Email delivery is not configured on this server, so the invitation could not be sent.",
+                code="delivery_unavailable",
+                status_code=503,
+            )
     result: dict[str, Any] = {
         "invite": {"id": invite_id, "tripId": trip_id, "email": clean_email, "role": role, "expiresAt": expires,
                    "delivery": "email" if delivered else "dev"},

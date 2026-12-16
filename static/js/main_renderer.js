@@ -81,8 +81,13 @@ function render(){
   if(typeof refreshAgentShell==="function") refreshAgentShell();
   if(typeof window._syncNewTripButtons==="function") window._syncNewTripButtons();
   if(typeof _centerPlanSubtab==="function") _centerPlanSubtab();
+  if(typeof _syncWorkRailAccordion==="function") _syncWorkRailAccordion();
 
-  if(onSummary){ setTimeout(initTripMap,50); startLocalTime(); startCountdown(); }
+  if(onSummary){
+    setTimeout(initTripMap,50); startLocalTime(); startCountdown();
+    if (typeof _syncSaveTripButton === "function") _syncSaveTripButton();
+    if (typeof _refreshTripHealth === "function") setTimeout(() => _refreshTripHealth(false), 30);
+  }
 }
 if(typeof window!=="undefined"){
   window.addEventListener("resize",function(){ if(typeof applyEventsOpenState==="function") applyEventsOpenState(); });

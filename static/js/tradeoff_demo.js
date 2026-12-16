@@ -4,7 +4,7 @@
     if (!S._decisionUI) S._decisionUI = { running: false, request: null, history: [], done: false, error: null, decisions: [] };
     return S._decisionUI;
   }
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _u(s) { return typeof uiText === "function" ? uiText(s) : s; }
   function _host() {
     return document.getElementById('tradeoffInlineContent') || document.getElementById('decisionContent');
@@ -21,7 +21,7 @@
       const opts = (req.options || []).map(o => {
         const imp = o.impacts || {};
         const bits = [];
-        if (imp.money) bits.push(`${imp.money > 0 ? '+' : '-'}$${Math.abs(imp.money)}`);
+        if (imp.money) bits.push(`${imp.money > 0 ? '+' : '−'}${typeof fmtMoney === 'function' ? fmtMoney(Math.abs(imp.money)) : ('$' + Math.abs(imp.money))}`);
         if (imp.timeMin) bits.push(`${imp.timeMin > 0 ? '+' : '-'}${Math.abs(Math.round(imp.timeMin / 60 * 10) / 10)}h`);
         if (imp.note) bits.push(_u(imp.note));
         return `<button type="button" class="decision-option" data-decision-option="${_esc(o.id)}" onclick="chooseTradeoff('${_esc(o.id)}')">
@@ -39,7 +39,7 @@
     }
     const hist = (u.history || []).map(h => `<div class="decision-history-item"><span class="muted">${esc(_u(h.status || 'chosen'))}</span> — ${esc(_u(h.prompt))} → <strong>${esc(_u(h.label || h.choiceId || ''))}</strong>${h.applied && h.applied.status === 'applied' ? ` <span class="chip">${esc(_u("Applied · rev #" + (_esc(h.applied.revisionSeq) || '')))}</span>` : (h.applied && h.applied.status === 'failed' ? ` <span class="muted">(${esc(_u("not applied"))}: ${_esc(h.applied.error || 'error')})</span>` : '')}</div>`).join('');
     const appliedCount = (u.history || []).filter(h => h.applied && h.applied.status === 'applied').length;
-    const doneLine = `${u.history.length} decision(s) resolved · ${appliedCount} plan change(s) applied via Patch Engine. Max 2 gates per run.`;
+    const doneLine = `${plural(u.history.length, "decision")} resolved · ${plural(appliedCount, "plan change")} applied via Patch Engine. Max 2 gates per run.`;
     const done = u.done ? `<div class="review-result applied" data-testid="decision-done"><div class="review-result-title">${esc(_u("Tradeoff decisions recorded"))}</div><div class="review-result-text">${esc(_u(doneLine))}</div></div>` : '';
     return `${body}${hist ? `<div class="decision-history">${hist}</div>` : ''}${done}`;
   }

@@ -60,7 +60,7 @@
     el.hidden = true;
     el.innerHTML = `<aside class="agent-sheet" role="dialog" aria-modal="true" aria-labelledby="agentSheetTitle" tabindex="-1">
       <div class="agent-sheet-head">
-        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Watches log would-notify events without sending notifications."))}" hidden>${escHtml(at("agent.shadowBadge", "Shadow watches"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2></div>
+        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Shows which alerts would be sent without actually sending them."))}" hidden>${escHtml(at("agent.shadowBadge", "Alert previews"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2></div>
         <div class="agent-sheet-head-actions">
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
@@ -588,7 +588,7 @@
       const sampleOnly = !!(planCap && planCap.state === "sample_only");
       capBadge.hidden = !sampleOnly;
       if (sampleOnly) {
-        capBadge.textContent = at("agent.sampleOnlyBadge", "Sample presets only");
+        capBadge.textContent = at("agent.sampleOnlyBadge", "Sample planning only");
         capBadge.title = planCap.reason || at("agent.sampleOnlyHint", "Add a model key for live planning.");
       }
     }
@@ -920,7 +920,7 @@
     if (!dot || !btn) return;
     const pending = (state.proposals || []).filter((p) => p.status === "pending").length;
     dot.hidden = pending <= 0;
-    btn.setAttribute("aria-label", pending > 0 ? at("agent.title", "Assistant") + ` — ${pending} ${at("agent.pendingNeedYou", "proposal(s) need you")}` : at("agent.title", "Assistant"));
+    btn.setAttribute("aria-label", pending > 0 ? at("agent.title", "Assistant") + ` — ${pending} ${pending === 1 ? at("agent.pendingNeedYouOne", "proposal needs you") : at("agent.pendingNeedYou", "proposals need you")}` : at("agent.title", "Assistant"));
   }
 
   async function refreshProposalDot() {

@@ -83,26 +83,53 @@
       <div class="rail-card-title">${_e(T("rail.budgetMath", "Budget math"))}</div>
       <div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.perPerson", "per person"))}</span><strong>${_e(money(perPerson))}</strong></div>
       <div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.perDay", "per person / day"))}</span><strong>${_e(money(perDay))}</strong></div>
-      <div class="rail-muted">${_e(T("rail.targetNote", "Target for {days} day(s) and {travelers} traveler(s).").replace("{days}", String(days)).replace("{travelers}", String(travelers)))}</div>
+      <div class="rail-muted">${_e(T("rail.targetNote", `Target for ${days} day${days === 1 ? "" : "s"} · ${travelers} traveler${travelers === 1 ? "" : "s"}`).replace("{days}", String(days)).replace("{travelers}", String(travelers)))}</div>
     </div>`;
+  }
+
+  function destinationEstimateRows(m) {
+    const idx = m.sel.destination;
+    const dest = idx != null && m.res.destinations ? m.res.destinations[idx] : null;
+    if (!dest) return "";
+    const rows = [];
+    if (Number(dest.estFlightCost) > 0) {
+      rows.push(`<div class="rail-break-row"><span>${_e(T("rail.estFlights", "Estimated flights"))}</span><span>~${_e(money(dest.estFlightCost))}</span></div>`);
+    }
+    if (Number(dest.estHotelPerNight) > 0) {
+      rows.push(`<div class="rail-break-row"><span>${_e(T("rail.estHotel", "Estimated hotel / night"))}</span><span>~${_e(money(dest.estHotelPerNight))}</span></div>`);
+    }
+    return rows.join("");
   }
 
   function budgetCard(m) {
     // The context bar above owns the total/progress summary. This card owns
-    // only the cost breakdown and unpriced completeness.
+    // only the cost breakdown, immediate destination estimates and next action.
     const priced = m.cats.filter((c) => c.priced);
     const rows = priced.map((c) => `<div class="rail-break-row"><span>${_e(c.label)}</span><span>${_e(money(c.amount))}</span></div>`).join("");
-    const unpriced = m.unpriced.length ? `<div class="rail-budget-status is-partial">${_e(T("rail.unpriced", "{n} cost(s) unpriced").replace("{n}", String(m.unpriced.length)))}</div>` : "";
+    const nUnpriced = m.unpriced.length;
+    const unpricedFallback = `${nUnpriced} unpriced cost${nUnpriced === 1 ? "" : "s"}`;
+    const unpriced = nUnpriced ? `<div class="rail-budget-status is-partial">${_e(T("rail.unpriced", unpricedFallback).replace("{n}", String(nUnpriced)))}</div>` : "";
     if (!priced.length) {
+      const est = destinationEstimateRows(m);
+      if (est) {
+        const nextHint = currentPhaseCard() || T("rail.estimateHint", "Choose flights and hotels next to replace these estimates with exact picks.");
+        return `<div class="rail-card rail-budget" data-testid="rail-budget">
+          <div class="rail-card-title">${_e(T("rail.costBreakdown", "Cost breakdown"))}</div>
+          <div class="rail-muted">${_e(T("rail.estimateLead", "Based on your destination pick:"))}</div>
+          ${est}
+          <div class="rail-budget-status">${_e(nextHint)}</div>
+        </div>`;
+      }
       const hint = currentPhaseCard() || T("rail.costsLater", "Costs will appear here as you choose options.");
       return `<div class="rail-card rail-budget" data-testid="rail-budget">
         <div class="rail-card-title">${_e(T("rail.costBreakdown", "Cost breakdown"))}</div>
         <div class="rail-muted">${_e(hint)}</div>
       </div>`;
     }
+    const nextHint = currentPhaseCard();
     return `<div class="rail-card rail-budget" data-testid="rail-budget">
       <div class="rail-card-title">${_e(T("rail.costBreakdown", "Cost breakdown"))}</div>
-      ${rows}${unpriced}
+      ${rows}${unpriced}${nextHint ? `<div class="rail-budget-status">${_e(nextHint)}</div>` : ""}
     </div>`;
   }
 
@@ -167,17 +194,38 @@
   }
 
   function currentPhaseCard() {
-    // A quiet "what this step decides" reminder; no duplicate values from the
-    // context bar. Only shown when there is no cost breakdown yet.
+    // Reflect the actual selection immediately so a pick never leaves a stale
+    // "Pick one destination..." hint behind.
     const phase = Number(S.phase || 0);
-    const map = {
-      3: T("rail.stepDest", "Pick one destination from the list. Nothing is booked."),
-      4: T("rail.stepFlights", "Pick a flight or skip it if you book on your own."),
-      5: T("rail.stepHotels", "Pick a stay or skip it and arrange your own."),
-      6: T("rail.stepCar", "A car is optional — skip it if you don't need one."),
-      7: T("rail.stepAttractions", "Choose the attractions you want in the plan."),
-    };
-    return map[phase] || "";
+    const m = budgetModel();
+    const sel = m.sel || {};
+    const sk = (m.res && m.res.skipped) || {};
+    if (phase === 3) {
+      return sel.destination != null
+        ? T("rail.stepDestPicked", "Destination picked. Press Next to compare flights — estimates only until you choose.")
+        : T("rail.stepDest", "Pick one destination from the list. Nothing is booked.");
+    }
+    if (phase === 4) {
+      return (sel.flight != null || sk.flights || S.flightsSkipped)
+        ? T("rail.stepFlightsPicked", "Flight step done. Press Next to compare hotels.")
+        : T("rail.stepFlights", "Pick a flight or skip it if you book on your own.");
+    }
+    if (phase === 5) {
+      return (sel.hotel != null || sk.hotels || S.hotelsSkipped)
+        ? T("rail.stepHotelsPicked", "Hotel step done. Press Next to see car rentals or skip.")
+        : T("rail.stepHotels", "Pick a stay or skip it and arrange your own.");
+    }
+    if (phase === 6) {
+      return (sel.car != null || sk.car || S.carSkipped)
+        ? T("rail.stepCarPicked", "Car step done. Press Next to choose attractions.")
+        : T("rail.stepCar", "A car is optional — skip it if you don't need one.");
+    }
+    if (phase === 7) {
+      return (Array.isArray(sel.attractions) && sel.attractions.length > 0) || sk.attractions || S.attractionsSkipped
+        ? T("rail.stepAttractionsPicked", "Attractions picked. Press Next to build your day-by-day itinerary.")
+        : T("rail.stepAttractions", "Choose the attractions you want in the plan.");
+    }
+    return "";
   }
 
   function day1Html() {
@@ -195,7 +243,7 @@
     const summary = (typeof S.weather === "string" ? S.weather : (S.weather && (S.weather.summary || S.weather.label)) || "");
     let forecastLine = "";
     if (summary) forecastLine = String(summary).slice(0, 140);
-    else if (daysUntil != null && daysUntil > 15) forecastLine = T("rail.forecastUnavailable", "Forecast available within 15 days of departure.");
+    else if (daysUntil != null && daysUntil > 15) forecastLine = T("rail.forecastUnavailable", "Available within 15 days of departure.");
     else forecastLine = T("rail.forecastNone", "No forecast saved yet.");
     const bookings = [];
     const fl = m.sel.flight != null && m.res.flights ? m.res.flights[m.sel.flight] : null;
@@ -210,16 +258,86 @@
       ${days.length ? `<div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.daysCount", "Itinerary"))}</span><span>${_e(String(days.length))} ${_e(T("rail.daysUnit", "days"))}${itin.totalEstimatedCost != null ? ` · ${_e(T("rail.estimatedCost", "estimated"))} ${_e(money(itin.totalEstimatedCost))}` : ""}</span></div>` : ""}
       <div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.forecast", "Forecast"))}</span><span>${_e(forecastLine)}</span></div>
       ${bookings.length ? `<div class="rail-frame-row"><span class="rail-muted">${_e(T("rail.bookings", "Confirmed bookings"))}</span><span>${_e(bookings.join(" · "))}</span></div>` : ""}
-      <button type="button" class="rail-assistant-link" data-rail-mode-link="assistant">${_e(T("rail.askAssistant", "Ask Assistant about weather & events"))}</button>
+      <!-- rail-assistant-link: folded into the single Assistant chip so each stage has one Assistant entry -->
     </div>`;
     return budgetCard(m) + preview + checksHtml(m);
   }
 
+  function tripProgressCardHtml(m) {
+    const sel = m.sel || {};
+    const res = m.res || {};
+    const sk = res.skipped || {};
+    const pick = T("rail.notPicked", "Not chosen yet");
+    const skipped = T("rail.skipped", "Skipped");
+    const dest = sel.destination != null && res.destinations ? res.destinations[sel.destination] : null;
+    const fl = sel.flight != null && res.flights ? res.flights[sel.flight] : null;
+    const ht = sel.hotel != null && res.hotels ? res.hotels[sel.hotel] : null;
+    const cr = sel.car != null && res.carRentals ? res.carRentals[sel.car] : null;
+    const attrs = Array.isArray(sel.attractions) ? sel.attractions : [];
+    const itin = res.itinerary || null;
+    const days = itin && Array.isArray(itin.days) ? itin.days.length : 0;
+    const rows = [
+      { phase: 3, label: T("rail.itemDestination", "Destination"), ok: !!dest, value: dest ? dest.name : pick },
+      { phase: 4, label: T("rail.flights", "Flights"), ok: !!fl || !!(sk.flights || S.flightsSkipped), value: fl ? fl.airline : ((sk.flights || S.flightsSkipped) ? skipped : pick) },
+      { phase: 5, label: T("rail.hotels", "Hotels"), ok: !!ht || !!(sk.hotels || S.hotelsSkipped), value: ht ? ht.name : ((sk.hotels || S.hotelsSkipped) ? skipped : pick) },
+      { phase: 6, label: T("rail.car", "Car"), ok: !!cr || !!(sk.car || S.carSkipped), value: cr ? `${cr.company || ""} ${cr.model || ""}`.trim() : ((sk.car || S.carSkipped) ? skipped : pick) },
+      { phase: 7, label: T("rail.attractions", "Attractions"), ok: attrs.length > 0 || !!(sk.attractions || S.attractionsSkipped), value: attrs.length ? T("rail.selectedCount", "{n} selected").replace("{n}", String(attrs.length)) : ((sk.attractions || S.attractionsSkipped) ? skipped : pick) },
+      { phase: 8, label: T("rail.itinerary", "Itinerary"), ok: days > 0, value: days > 0 ? T("rail.daysPlanned", "{n} days planned").replace("{n}", String(days)) : pick },
+    ];
+    const doneCount = rows.filter((r) => r.ok).length;
+    const rowsHtml = rows.map((r) => `<button type="button" class="rail-progress-row${r.ok ? " is-done" : ""}${Number(S.phase) === r.phase ? " is-current" : ""}" data-rail-jump="${r.phase}" aria-label="${_e(r.label)}: ${_e(r.ok ? r.value : pick)}" title="${_e(r.label)} — ${_e(r.ok ? r.value : pick)}">
+      <span class="rail-progress-ico" aria-hidden="true">${r.ok ? "✓" : "○"}</span>
+      <span class="rail-progress-text"><span class="rail-progress-label">${_e(r.label)}</span>${r.ok ? `<span class="rail-progress-value">${_e(r.value)}</span>` : ""}</span>
+    </button>`).join("");
+    return `<div class="rail-card rail-progress" data-testid="rail-trip-progress">
+      <div class="rail-card-title rail-progress-title"><span>${_e(T("rail.draftProgress", "Trip draft progress"))}</span><span class="rail-progress-count">${doneCount}/${rows.length}</span></div>
+      <div class="rail-progress-list">${rowsHtml}</div>
+    </div>`;
+  }
+
+  function assistantLogCardHtml() {
+    const phase = Number(S.phase || 0);
+    const log = Array.isArray(S.agentEventLog) ? S.agentEventLog : [];
+    const items = [];
+    const seen = new Set();
+    const add = (text, time) => {
+      const clean = String(text || "").trim();
+      if (!clean || seen.has(clean) || items.length >= 6) return;
+      seen.add(clean);
+      items.push({ text: clean, time: String(time || "") });
+    };
+    // Durable step summaries survive each new planning call (callBackend resets the raw SSE log).
+    for (let i = log.length - 1; i >= 0 && items.length < 6; i--) {
+      const e = log[i];
+      if (_isNoisyLogEntry(e)) continue;
+      add(humanEventText(e), (e && e.time) || "");
+    }
+    const steps = Array.isArray(S._assistantStepLog) ? S._assistantStepLog : [];
+    for (let i = steps.length - 1; i >= 0 && items.length < 6; i--) {
+      const e = steps[i];
+      add(e && e.text, (e && e.time) || "");
+    }
+    if (!items.length && !(phase >= 3 && phase <= 7)) return "";
+    const rows = items.map((it, i) => `<div class="rail-activity-row${i === 0 ? " is-latest" : ""}" data-testid="rail-activity-row">
+      <span class="rail-activity-dot" aria-hidden="true"></span>
+      <span class="rail-activity-text">${_e(it.text)}</span>
+      ${it.time ? `<span class="rail-activity-time">${_e(it.time)}</span>` : ""}
+    </div>`).join("");
+    return `<div class="rail-card rail-activity" data-testid="rail-assistant-log">
+      <div class="rail-card-title">${_e(T("rail.assistantActivity", "Assistant activity"))}</div>
+      ${items.length
+        ? `<div class="rail-muted rail-activity-lead">${_e(T("rail.activityForStep", "Latest trip decisions and actions — newest first."))}</div><div class="rail-activity-list">${rows}</div>`
+        : `<div class="rail-muted">${_e(T("rail.activityEmpty", "No assistant changes recorded yet — decisions from each step will appear here."))}</div>`}
+    </div>`;
+  }
+
   function draftHtml() {
     const phase = Number(S.phase || 0);
-    if (phase <= 2) return frameHtml();
-    if (phase >= 8) return day1Html();
-    return ledgerHtml();
+    const activity = assistantLogCardHtml();
+    if (phase <= 2) return frameHtml() + activity;
+    const progress = tripProgressCardHtml(budgetModel());
+    if (phase >= 8) return day1Html() + progress + activity;
+    return ledgerHtml() + progress + activity;
   }
 
   function ensureStructure() {
@@ -235,9 +353,9 @@
         if (old) old.remove();
       });
       inner.insertAdjacentHTML("afterbegin",
-        `<div class="trip-rail-tabs" id="tripRailTabs" role="tablist" aria-label="${_e(T("rail.title", "Trip draft"))}"></div>
-        <section class="trip-draft-rail" id="tripDraftRail" role="tabpanel" aria-labelledby="tripDraftTab"></section>
-        <section class="trip-assistant-rail" id="tripAssistantRail" role="tabpanel" aria-labelledby="tripAssistantTab" hidden></section>`);
+        `<div class="trip-rail-tabs" id="tripRailTabs" aria-label="${_e(T("rail.title", "Trip draft"))}"></div>
+        <section class="trip-draft-rail" id="tripDraftRail" aria-labelledby="tripDraftTab"></section>
+        <section class="trip-assistant-rail" id="tripAssistantRail" aria-label="${_e(T("rail.assistant", "Assistant"))}" hidden></section>`);
       head = document.getElementById("tripRailTabs");
       draft = document.getElementById("tripDraftRail");
       assistant = document.getElementById("tripAssistantRail");
@@ -259,6 +377,7 @@
     chip.setAttribute("aria-label", T("rail.openAssistant", "Open Assistant"));
     chip.setAttribute("aria-expanded", railMode() === "assistant" ? "true" : "false");
     chip.innerHTML = `<span class="rail-chip-dot" aria-hidden="true">✦</span><span>${_e(T("rail.assistant", "Assistant"))}</span>`;
+    if (typeof window.translateDom === "function") window.translateDom(chip);
     return chip;
   }
 
@@ -269,9 +388,21 @@
     return raw;
   }
 
+  function _isNoisyLogEntry(e) {
+    const raw = String((e && e.text) || "").trim();
+    const type = String((e && e.type) || "").toLowerCase();
+    if (!raw) return true;
+    if (/^(chat\.delta|chat\.reasoning|connection\.|session\.|thinking|final\.?answer)/.test(type)) return true;
+    return /^(Final answer ready|Finished thinking|Thinking about your trip|Response complete|Connecting to the planner|Connected|Session started|Acknowledged|Preparing example|Preparing the sample|Loading the pre-built sample|Asking specialist|Specialist is using a tool|Specialist received tool results|Specialist activity|Running \w+|Updating |Model call|Token usage|Context usage|Sample trip ready|Refining the plan|Plan refined|Assistant is working|Assistant finished this step|Step finished|Assistant received tool results|Assistant is using a tool|Assistant activity:)/i.test(raw);
+  }
+
   function assistantModel() {
     const log = Array.isArray(S.agentEventLog) ? S.agentEventLog : [];
-    const items = log.map(humanEventText).map((t) => String(t || "").trim()).filter(Boolean);
+    const useful = log.filter((e) => !_isNoisyLogEntry(e));
+    const liveItems = useful.map(humanEventText).map((t) => String(t || "").trim()).filter(Boolean);
+    const stepItems = (Array.isArray(S._assistantStepLog) ? S._assistantStepLog : [])
+      .map((e) => String((e && e.text) || "").trim()).filter(Boolean);
+    const items = [...stepItems, ...liveItems];
     const recent = [];
     items.forEach((t) => { if (!recent.length || recent[recent.length - 1] !== t) recent.push(t); });
     let kind = "idle", label = T("rail.assistIdle", "No activity yet"), hint = T("rail.assistIdleHint", "Ask Assistant to plan, check weather or prepare changes.");
@@ -286,7 +417,8 @@
     } else if (recent.length) {
       kind = "ready";
       label = recent[recent.length - 1];
-      hint = T("rail.assistCount", "{n} update(s) recorded").replace("{n}", String(items.length));
+      const updFallback = `${items.length} update${items.length === 1 ? "" : "s"} recorded`;
+      hint = T("rail.assistCount", updFallback).replace("{n}", String(items.length));
     }
     return { log, items, recent, kind, label, hint };
   }
@@ -312,7 +444,7 @@
     const openLabel = persisted ? T("rail.assistOpenReady", "Open Assistant") : T("rail.assistOpenSaved", "Save draft & open Assistant");
     const openHint = persisted
       ? T("rail.assistOpenReadyHint", "Review proposals, missions, trip brief and preferences.")
-      : T("rail.assistOpenSavedHint", "Assistant works on a saved trip — the current draft will be saved first.");
+      : T("rail.assistOpenSavedHint", "Saves the current draft to My Trips first so Assistant can work with it; nothing is applied without your approval.");
     const updates = m.recent.slice(-3).reverse();
     return `<div class="rail-assistant" data-testid="rail-assistant">
       <div class="rail-card rail-assistant-card">
@@ -360,12 +492,13 @@
     if (!st) return;
     const { inner, head, draft, assistant } = st;
     if (chip.parentElement !== inner) inner.appendChild(chip);
+    const phase = Number(S.phase || 0);
     const mode = railMode();
     inner.classList.toggle("rail-mode-draft", mode === "draft");
     inner.classList.toggle("rail-mode-assistant", mode === "assistant");
-    head.innerHTML = `
-      <button type="button" class="trip-rail-tab" role="tab" id="tripDraftTab" data-rail-mode="draft" aria-controls="tripDraftRail" aria-selected="${mode === "draft" ? "true" : "false"}">${_e(T("rail.title", "Trip draft"))}</button>
-      <button type="button" class="trip-rail-tab" role="tab" id="tripAssistantTab" data-rail-mode="assistant" aria-controls="tripAssistantRail" aria-selected="${mode === "assistant" ? "true" : "false"}">${_e(T("rail.assistant", "Assistant"))}</button>`;
+    head.innerHTML = mode === "draft"
+      ? `<span class="trip-rail-heading" id="tripDraftTab">${_e(T("rail.title", "Trip draft"))}</span>`
+      : `<button type="button" class="trip-rail-tab" id="tripDraftTab" data-rail-mode="draft" aria-controls="tripDraftRail">← ${_e(T("rail.backDraft", "Trip draft"))}</button><span class="trip-rail-heading" id="tripAssistantTab">${_e(T("rail.assistant", "Assistant"))}</span>`;
     head.querySelectorAll("[data-rail-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = btn.getAttribute("data-rail-mode") === "assistant" ? "assistant" : "draft";
@@ -394,8 +527,23 @@
       });
     } else {
       draft.innerHTML = "";
+      const existingComposer = assistant.querySelector(".pa-card");
       assistant.innerHTML = assistantHtml();
       bindAssistantOpen(assistant, false);
+      /* On desktop the rail Assistant owns the planning composer on option steps,
+         so there is one persistent Assistant entry across Next/Back. On phones the
+         rail is hidden, so the inline composer stays in the center column. */
+      if (typeof window !== "undefined" && window.innerWidth > 820) {
+        const pending = document.querySelector("#app .pa-card");
+        if (pending) assistant.appendChild(pending);
+        else if (existingComposer) assistant.appendChild(existingComposer);
+      }
+    }
+    /* Also mount the composer when the rail is in draft mode on desktop so it
+       stays hidden inside the Assistant view instead of duplicating the chip. */
+    if (typeof window !== "undefined" && window.innerWidth > 820 && mode === "draft") {
+      const pending = document.querySelector("#app .pa-card");
+      if (pending) assistant.appendChild(pending);
     }
     renderMobileAssistant(assistantHtml());
     chip.hidden = !(mode === "draft");
@@ -418,7 +566,16 @@
     } else if (m.priced.length) {
       summary = `${T("rail.planned", "Planned so far")}: ${money(m.planned)} / ${money(m.totalBudget)}`;
     } else {
-      summary = T("rail.draftTitle", "Trip draft");
+      const phase = Number(S.phase || 0);
+      const hints = {
+        3: ["rail.mobilePickDest", "Choose a destination"],
+        4: ["rail.mobilePickFlights", "Choose a flight or skip"],
+        5: ["rail.mobilePickHotels", "Choose a hotel or skip"],
+        6: ["rail.mobilePickCar", "Choose a car or skip"],
+        7: ["rail.mobilePickAttractions", "Choose attractions or skip"],
+      };
+      const hint = hints[phase];
+      summary = hint ? T(hint[0], hint[1]) : T("rail.draftTitle", "Trip draft");
     }
     const checks = checksFor(m).length;
     const html = `<details class="trip-draft-mobile" id="tripDraftMobile" data-testid="trip-draft-mobile">

@@ -4,7 +4,7 @@
     if (!S._quotesUI) S._quotesUI = { busy: false, quotes: [], providers: [], message: '', loaded: false };
     return S._quotesUI;
   }
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
 
   function renderQuotePanel() {
@@ -40,7 +40,7 @@
       const configured = (u.providers || []).filter(p => p.configured);
       u.busy = false;
       if (u.quotes.length) {
-        u.message = `Got ${u.quotes.length} live quote(s).`;
+        u.message = `Got ${plural(u.quotes.length, "live quote")}.`;
         if (typeof showToast === "function") showToast('Live prices updated');
       } else if (!configured.length && errors.length && errors.every(e => e.code === 'provider_not_configured')) {
         u.message = 'Live prices are not configured yet — showing estimates only. Add provider keys in Settings when available.';
@@ -60,7 +60,7 @@
 
   function _refreshQuotePanel() {
     const el = document.getElementById('quotePanel');
-    if (el) el.outerHTML = renderQuotePanel();
+    if (el) { el.outerHTML = renderQuotePanel(); const n = document.getElementById("quotePanel"); if (n && typeof translateDom === "function") translateDom(n); }
   }
 
   window.renderQuotePanel = renderQuotePanel;

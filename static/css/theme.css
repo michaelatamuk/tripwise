@@ -2,8 +2,8 @@
   --bg:#0B0C10; --bg-deep:#07080B;
   --surface-1:#14161D; --surface-2:#1B1E27; --surface-3:#232734;
   --card:#14161D;
-  --fg:#F4F0E8; --fg-dim:#9C968E; --fg-faint:#7C7770;
-  --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.15);
+  --fg:#F4F0E8; --fg-dim:#B7B1A7; --fg-faint:#928C84;
+  --border:rgba(255,255,255,.085); --border-strong:rgba(255,255,255,.16);
   --accent:#E76F51; --accent-soft:#F5B19E; --accent-ink:#1C0F0B;
   --accent2:#2A9D8F; --gold:#E9C46A;
   --heading:'Playfair Display', Georgia, serif;

@@ -23,9 +23,10 @@ class Settings(BaseSettings):
     openjiuwen_model: str = "deepseek-chat"
     openjiuwen_base_url: str = "https://api.deepseek.com/anthropic"
     openjiuwen_api_key: str = ""  # falls back to ANTHROPIC_API_KEY / DEEPSEEK_API_KEY
-    # Bind address: "0.0.0.0" listens on all interfaces (localhost + LAN);
-    # "127.0.0.1" is localhost-only. The uvicorn log prints this value.
-    host: str = "0.0.0.0"
+    # Bind address: "127.0.0.1" is localhost-only (safe default). Hosted/Docker
+    # deployments set HOST=0.0.0.0 explicitly; use an access password if exposing
+    # the app on a network.
+    host: str = "127.0.0.1"
     port: int = 3025
 
     # Default result counts for each planning step (user can override via Settings UI)

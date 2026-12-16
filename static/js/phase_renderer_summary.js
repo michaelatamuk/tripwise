@@ -130,7 +130,7 @@ function renderSummary(){
         <div><span class="muted">Departs</span><br><strong>${esc(fl.departTime)}</strong></div>
         <div><span class="muted">Arrives</span><br><strong>${esc(fl.arriveTime)}</strong></div>
         <div><span class="muted">Duration</span><br>${esc(fl.duration)}</div>
-        <div><span class="muted">Stops</span><br>${fl.stops===0?"Direct":`${esc(fl.stops)} stop(s)`}</div>
+        <div><span class="muted">Stops</span><br>${fl.stops===0?"Direct":esc(plural(fl.stops,"stop"))}</div>
         <div><span class="muted">Class</span><br>${esc(fl.class)}</div>
         <div><span class="muted">Per person</span><br>${fmtMoney(fl.price)}</div>
       </div>
@@ -283,8 +283,9 @@ function renderSummary(){
   const isWork=view==="manage";
   const mastImg=S.destHeroImage||(dest&&S.destImages&&S.destImages[dest.name])||"";
   const mastCountry=dest&&dest.country?(typeof uiText==="function"?uiText(dest.country):dest.country):"";
-  const mastTitle=dest?`${dest.name}${mastCountry?`, ${mastCountry}`:""}`:((S.itinerary&&S.itinerary.title)||t("stage.trip","Your trip"));
-  const mastSub=[editDates,tv?`${tv} ${t("trip.people","people")}`:""].filter(Boolean).join(" · ");
+  const mastTitle=typeof tripDisplayTitle==="function"?tripDisplayTitle(dest):(dest?`${dest.name}${mastCountry?`, ${mastCountry}`:""}`:((S.itinerary&&S.itinerary.title)||t("stage.trip","Your trip")));
+  const mastTravelers=tv?(typeof _ctxTravelers==="function"?_ctxTravelers(tv,t):plural(tv,t("trip.traveler","traveler"),t("trip.travelers","travelers"))):"";
+  const mastSub=[editDates,mastTravelers].filter(Boolean).join(" · ");
   const masthead=`<div class="trip-masthead" id="tripMasthead" data-testid="trip-masthead">
     <div class="trip-masthead-id">
       ${mastImg?`<img class="trip-masthead-thumb" src="${esc(mastImg)}" alt="">`:`<span class="trip-masthead-thumb" aria-hidden="true">${esc(String((dest&&dest.name)||"?").trim().slice(0,1).toUpperCase())}</span>`}
@@ -303,16 +304,11 @@ function renderSummary(){
       <a class="summary-nav-link" href="#sm-extras">${icon("info")} ${esc(t("summary.goodToKnow","Good to know"))}</a>
       <a class="summary-nav-link summary-nav-bookings" href="#sm-bookings">${icon("book")} ${esc(t("summary.bookings","Bookings"))}</a>
     </nav>
+    <div id="summaryHealthAlerts" data-testid="summary-health-alerts-host">${typeof renderSummaryHealthAlerts==="function"?renderSummaryHealthAlerts():""}</div>
     <div class="summary-grid">
       <div class="summary-main">
         ${renderMapCard()}
         ${itinSection}
-        <section class="summary-extras" id="sm-extras">
-          <h3 class="section-title">${icon("info")} ${esc(t("summary.goodToKnow","Good to know"))}</h3>
-          ${infoGrid}
-          ${renderLocalPhrasesCard()}
-          ${plannedCard}
-        </section>
       </div>
       <aside class="summary-rail" aria-label="Budget and bookings">
         ${renderDonutChart()}
@@ -325,6 +321,12 @@ function renderSummary(){
           <div class="card booking-card">${actCard}</div>
         </section>
       </aside>
+      <section class="summary-extras" id="sm-extras">
+        <h3 class="section-title">${icon("info")} ${esc(t("summary.goodToKnow","Good to know"))}</h3>
+        ${infoGrid}
+        ${renderLocalPhrasesCard()}
+        ${plannedCard}
+      </section>
     </div>
   </div>`;
   const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
@@ -389,6 +391,7 @@ function renderWorkRail(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const editToolIds=["change","check","styles","arena","multicity","bookings","today","spending","offline"];
   const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
+  const isMobile=typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(max-width:820px)").matches;
   const btn=(id,ico,label,desc)=>{
     const on=editTool===id;
     return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${id}',{focus:true})" title="${esc(desc)}">
@@ -396,36 +399,41 @@ function renderWorkRail(){
       <span class="edit-tool-text"><span class="edit-tool-label">${esc(label)}</span><span class="edit-tool-desc">${esc(desc)}</span></span>
     </button>`;
   };
+  const group=(id,title,ids,html)=>{
+    const open=!isMobile||ids.includes(editTool);
+    return `<details class="edit-tool-group" data-tool-group="${id}"${open?" open":""}>
+      <summary class="edit-tool-group-title">${esc(title)}</summary>
+      <div class="edit-tool-group-btns">${html}</div>
+    </details>`;
+  };
   return `<div class="work-rail">
     <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
-      <div class="edit-tool-group">
-        <div class="edit-tool-group-title">${esc(t("work.groupPlan","Plan"))}</div>
-        <div class="edit-tool-group-btns">
+      ${group("plan",t("work.groupPlan","Plan"),["change","styles","check","arena","multicity"],`
           ${btn("change","edit",t("summary.changeTrip","Change trip"),t("work.desc.change","Ask for a change and preview it before anything is applied."))}
           ${btn("styles","sparkles",t("summary.planStyles","Plan styles"),t("work.desc.planStyles","Choose a ready style for this trip — Value, Balanced or Experience."))}
           ${btn("check","check",t("summary.checkTrip","Check trip"),t("work.desc.check","Find problems, check facts and apply safe fixes."))}
           ${btn("arena","lightning",t("summary.planArena","Quick vs Deep"),t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results."))}
-          ${btn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}
-        </div>
-      </div>
-      <div class="edit-tool-group">
-        <div class="edit-tool-group-title">${esc(t("work.groupBook","Book"))}</div>
-        <div class="edit-tool-group-btns">
-          ${btn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}
-        </div>
-      </div>
-      <div class="edit-tool-group">
-        <div class="edit-tool-group-title">${esc(t("work.groupDay","On the day"))}</div>
-        <div class="edit-tool-group-btns">
+          ${btn("multicity","compass",t("summary.multicity","Multi-city plan"),t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates."))}`)}
+      ${group("book",t("work.groupBook","Book"),["bookings"],`
+          ${btn("bookings","ticket",t("summary.bookingInbox","Bookings & prices"),t("work.desc.bookings","Reservations, live prices and provider booking links."))}`)}
+      ${group("day",t("work.groupDay","On the day"),["today","spending","offline"],`
           ${btn("today","clock",t("summary.todayWatch","Today & alerts"),t("work.desc.today","What is now and next, test a day, the forecast and Trip Watch alerts."))}
           ${btn("spending","wallet",t("summary.spending","Spending"),t("tools.spendDesc","Log real costs and see what is left for the trip."))}
-          ${btn("offline","refresh",t("summary.calendarSync","Calendar sync"),t("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}
-        </div>
-      </div>
+          ${btn("offline","refresh",t("summary.calendarSync","Calendar sync"),t("work.desc.calendarSync","Match calendar events with bookings — only apply after preview."))}`)}
     </div>
   </div>`;
 }
+function _syncWorkRailAccordion(){
+  const rail=document.querySelector(".work-rail");
+  if(!rail) return;
+  const active=rail.querySelector(".edit-tool-btn.active");
+  if(active){
+    const group=active.closest("details.edit-tool-group");
+    if(group && !group.open) group.open=true;
+  }
+}
 window.renderWorkRail=renderWorkRail;
+window._syncWorkRailAccordion=_syncWorkRailAccordion;
 let _summaryRailObs=null;
 function renderSummaryRail(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;

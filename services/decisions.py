@@ -70,8 +70,8 @@ class DecisionRegistry:
             return {"status": "applied", "revisionSeq": res.get("revisionSeq"),
                     "summary": res.get("message") or patch.get("summary") or patch.get("label") or "Plan updated",
                     "patch": patch}
-        except Exception as exc:
-            return {"status": "failed", "error": getattr(exc, "message", None) or str(exc)}
+        except Exception:
+            return {"status": "failed", "error": "Could not apply this choice. Please try again."}
 
     def resolve(self, decision_id: str, choice_id: str) -> dict[str, Any]:
         with self._lock:

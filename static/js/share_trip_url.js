@@ -58,7 +58,9 @@ function _compactSnapshot(){
   (snap.destinations||[]).forEach(d=>{ delete d.description; delete d.highlights; delete d.estFlightCost; delete d.estHotelPerNight; });
   (snap.attractions||[]).forEach((a,i)=>{
     if((snap.selectedAttractions||[]).includes(i)){
-      delete a.description; delete a.lat; delete a.lng; delete a.imageSearchQuery;
+      // Keep selected attraction details and coordinates so saved trips reopen
+      // with their descriptions and map pins intact.
+      delete a.imageSearchQuery;
     }else{
       const keep=["name","type","estimatedCost","duration","rating"];
       Object.keys(a).forEach(k=>{ if(!keep.includes(k)) delete a[k]; });
@@ -75,12 +77,14 @@ function _restoreSnapshot(snap){
 }
 function _afterTripRestore(){
   S._summaryView='overview'; S._summaryToolsOpen=false;
-  if(S.selectedDest==null||!S.destinations[S.selectedDest]) return;
   S.phase=Number(S.phase)||0;
   S.maxPhase=Math.max(Number(S.maxPhase)||0, S.phase);
-  S.agentEventLog=[]; S.agentStatus=""; S.loading=false; S.error=""; S.info="";
-  S.editingFromSummary=false; S.lastFailedTask=null; S._confirmDeleteTrip=null;
+  S.loading=false; S.lastFailedTask=null; S._confirmDeleteTrip=null;
   S.agentLogOpen=false; S.techLogOpen=false; S.ctxOpen=false;
+  if(typeof resetPerTripSessionState==='function') resetPerTripSessionState();
+  else { S.agentEventLog=[]; S.agentStatus=""; S.error=""; S.info=""; }
+  S.editingFromSummary=false;
+  // Always sync the store caches, even for a draft with no destination yet.
   if(window.TripStore){
     if(typeof TripStore.syncInputFromLegacy==="function") TripStore.syncInputFromLegacy();
     if(typeof TripStore.syncSelectionsFromLegacy==="function") TripStore.syncSelectionsFromLegacy();
@@ -88,8 +92,10 @@ function _afterTripRestore(){
   }
   S.destImages=S.destImages||{}; S.destHeroImage=null;
   S.hotelImages=S.hotelImages||{}; S.carImages=S.carImages||{}; S.flightImages=S.flightImages||{}; S.attractionImages=S.attractionImages||{};
-  S.weather=null; S.weatherStatus="loading"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
-  S.currencyRate=null; S.currencyStatus="loading"; S.currencyError="";
+  S.weather=null; S.weatherStatus="idle"; S.weatherError=""; S.tripTimezone=null; S.originTimezone=null;
+  S.currencyRate=null; S.currencyStatus="idle"; S.currencyError="";
+  if(S.selectedDest==null||!S.destinations||!S.destinations[S.selectedDest]) return;
+  S.weatherStatus="loading"; S.currencyStatus="loading";
   fetchDestHeroImage(); fetchDestinationImages();
   if(S.budget&&S.budget.dateFrom&&S.budget.dateTo){ fetchDestWeather(); fetchCurrencyRate(); }
   if(S.hotels&&S.hotels.length) fetchHotelImages();

@@ -15,6 +15,11 @@ from services.agent import evidence as evidence_service
 from services.agent import proposals as proposal_service
 
 
+def plural(n: int, singular: str, plural_word: str | None = None) -> str:
+    n = int(n or 0)
+    return f"{n} {singular if n == 1 else (plural_word or singular + 's')}"
+
+
 def _trip_is_past(state: dict[str, Any]) -> bool:
     date_to = str(state.get("dateTo") or "")[:10]
     if not date_to:
@@ -82,26 +87,37 @@ def build_debrief(trip_id: str) -> dict[str, Any]:
     planned = float(spend.get("plannedAllIn") or 0)
     by_cat = spend.get("byCategory") or {}
     top_cat = max(by_cat.items(), key=lambda kv: kv[1])[0] if by_cat else None
+    is_past = _trip_is_past(state)
     highlights: list[str] = []
-    if spend.get("budgetTotal"):
-        if actual <= float(spend["budgetTotal"]):
-            highlights.append(f"Logged spending (${actual:.0f}) stayed within the budget (${float(spend['budgetTotal']):.0f}).")
-        else:
-            highlights.append(f"Logged spending (${actual:.0f}) exceeded the budget (${float(spend['budgetTotal']):.0f}).")
-    if planned > 0:
-        highlights.append(f"Planned all-in estimate was ${planned:.0f}; logged actual was ${actual:.0f}.")
-    if items_count:
-        highlights.append(f"{items_count} itinerary item(s) across {len(days)} day(s).")
-    if top_cat:
-        highlights.append(f"Largest logged expense category: {top_cat} (${float(by_cat[top_cat]):.0f}).")
-    suggestions = _suggestions(state, spend)
+    if is_past:
+        if spend.get("budgetTotal"):
+            if actual <= float(spend["budgetTotal"]):
+                highlights.append(f"Logged spending (${actual:.0f}) stayed within the budget (${float(spend['budgetTotal']):.0f}).")
+            else:
+                highlights.append(f"Logged spending (${actual:.0f}) exceeded the budget (${float(spend['budgetTotal']):.0f}).")
+        if planned > 0:
+            highlights.append(f"Planned all-in estimate was ${planned:.0f}; logged actual was ${actual:.0f}.")
+        if items_count:
+            highlights.append(f"{plural(items_count, 'itinerary item')} across {plural(len(days), 'day')}.")
+        if top_cat:
+            highlights.append(f"Largest logged expense category: {top_cat} (${float(by_cat[top_cat]):.0f}).")
+    else:
+        # Upcoming-trip preview: no post-trip spending claims ("$0 stayed within budget").
+        if planned > 0:
+            highlights.append(f"Planned all-in estimate is ${planned:.0f}; no spending has been logged yet.")
+        if items_count:
+            highlights.append(f"{plural(items_count, 'itinerary item')} planned across {plural(len(days), 'day')}.")
+        if bookings:
+            highlights.append(f"{plural(len(bookings), 'booking reference')} saved for this trip.")
+        highlights.append("This is a preview — post-trip spend insights become available after the trip.")
+    suggestions = _suggestions(state, spend) if is_past or actual > 0 else []
     return {
         "tripId": trip_id,
         "title": state.get("title") or "Trip",
         "destination": state.get("destination") or "",
         "dateFrom": state.get("dateFrom") or "",
         "dateTo": state.get("dateTo") or "",
-        "isPast": _trip_is_past(state),
+        "isPast": is_past,
         "generatedAt": clock.iso(),
         "daysCount": len(days),
         "itemsCount": items_count,
@@ -117,7 +133,9 @@ def build_debrief(trip_id: str) -> dict[str, Any]:
         },
         "highlights": highlights,
         "suggestions": suggestions,
-        "note": "Deterministic debrief from saved trip data. Suggestions become pending memory proposals and change nothing until you approve them.",
+        "note": ("Deterministic preview from saved trip data. Post-trip spend insights appear after the trip; nothing is saved to Travel Memory without your approval."
+                 if not is_past else
+                 "Deterministic debrief from saved trip data. Suggestions become pending memory proposals and change nothing until you approve them."),
     }
 
 

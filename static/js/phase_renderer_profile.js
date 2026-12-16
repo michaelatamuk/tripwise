@@ -17,6 +17,7 @@ function renderProfile(){
     </div>
     <button type="button" class="btn small secondary" data-testid="welcome-sample-btn" onclick="previewFinishedTrip()">${esc(T("profile.sampleBtn","See a sample trip"))}</button>
   </div>
+  <div class="muted profile-defaults-hint" data-testid="profile-defaults-hint">${esc(T("profile.defaultsHint","Starting defaults: 2 travelers from Paris, $2,000 — change any field to match your plans."))}</div>
   <div class="grid-2">
     <label class="label">${esc(T("profile.adults","Number of Adults"))}<input class="${cls}" type="number" min="1" data-bind="profile.adults" value="${esc(inp.travelers.adults)}" ${roAttrs}/></label>
     <label class="label">${esc(T("profile.children","Number of Children"))}<input class="${cls}" type="number" min="0" data-bind="profile.children" value="${esc(inp.travelers.children)}" ${roAttrs}/></label>

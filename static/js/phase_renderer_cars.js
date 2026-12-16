@@ -48,7 +48,7 @@ function renderCars(){
     const key=`${c.company} ${c.model}`;
     const img=S.carImages&&S.carImages[key];
     const initial=esc((c.company||"?").trim().slice(0,1).toUpperCase());
-    const selBadge=selCar===i?`<div class="badge">${icon("check")} Selected</div>`:'';
+    const selBadge=selCar===i?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`;
     const imgHtml=`<div class="media-box media-box-sm">
       ${img?`<img src="${esc(img)}" alt="${esc(c.model)}" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('media-fallback')">`:""}
       ${img?"":`<span class="media-initial">${initial}</span><span class="media-fallback-ico">${icon("car")}</span>`}
@@ -56,15 +56,19 @@ function renderCars(){
     </div>`;
     return `<div class="card selectable ${selCar===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selCar===i?"true":"false"}" onclick="selectCar(${i})" onkeydown="cardKey(event)">
       ${imgHtml}
-      <div class="card-title" style="font-size:16px">${esc(c.company)}</div>
-      <div class="accent" style="font-size:14px">${esc(c.model)}</div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${esc(c.carType)} · ${esc(c.transmission)}</div>
+      <div class="card-title-row">
+        <div style="min-width:0">
+          <div class="card-title" style="font-size:16px">${esc(c.company)}</div>
+          <div class="accent" style="font-size:14px">${esc(c.model)}</div>
+          <div class="muted" style="font-size:12px;margin-top:4px">${esc(c.carType)} · ${esc(c.transmission)}</div>
+        </div>
+        <div class="card-price-top">
+          <span class="price-lg">${fmtMoney(c.pricePerDay)}<span class="price-unit">/day</span></span>
+          <span class="card-rating" aria-label="${esc(c.rating)} out of 5 stars">${"★".repeat(Math.round(c.rating))}${"☆".repeat(5-Math.round(c.rating))}</span>
+        </div>
+      </div>
       <div style="margin:10px 0">${(c.features||[]).map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>
       <div class="muted" style="font-size:12px">${icon("compass")} ${esc(c.pickupLocation)}</div>
-      <div class="price-row">
-        <span style="font-size:13px" aria-label="${esc(c.rating)} out of 5 stars">${"★".repeat(Math.round(c.rating))}${"☆".repeat(5-Math.round(c.rating))}</span>
-        <span class="price-lg">${fmtMoney(c.pricePerDay)}<span class="price-unit">/day</span></span>
-      </div>
     </div>`;}).join("");})()}
   </div>
 </div>`;}

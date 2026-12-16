@@ -69,7 +69,7 @@ def wait_task(page, phase=None, min_len=None):
         page.wait_for_function(min_len, timeout=5000)
 
 
-def new_page(browser, mobile=False, seed_saved_mode="jiuwenswarm"):
+def new_page(browser, mobile=False, seed_saved_mode="jiuwenswarm", lang=None):
     ctx = browser.new_context(
         viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 920},
         is_mobile=mobile,
@@ -82,13 +82,41 @@ def new_page(browser, mobile=False, seed_saved_mode="jiuwenswarm"):
             "try{localStorage.setItem('tw_settings_v1', JSON.stringify({serverMode:'%s'}));}catch(e){}"
             % seed_saved_mode
         )
+    if lang:
+        ctx.add_init_script("try{localStorage.setItem('tw_locale','%s');}catch(e){}" % lang)
     page = ctx.new_page()
     errors = []
     bad = []
+    external = ("https://en.wikipedia.org/", "https://api.open-meteo.com/", "https://archive-api.open-meteo.com/")
+    def _console(m):
+        if m.type != "error":
+            return
+        t = m.text or ""
+        # Third-party photo/weather hosts can rate-limit or block CORS in local runs;
+        # app-level failures are still caught by pageerror and the response filter below.
+        if "Failed to load resource" in t:
+            return
+        if "CORS policy" in t and any(h in t for h in ("open-meteo", "wikipedia")):
+            return
+        errors.append("CONSOLE: " + t)
     page.on("pageerror", lambda e: errors.append("PAGEERROR: " + str(e)))
-    page.on("console", lambda m: errors.append("CONSOLE: " + m.text) if m.type == "error" else None)
-    page.on("response", lambda r: bad.append((r.status, r.url)) if r.status >= 400 else None)
+    page.on("console", _console)
+    page.on("response", lambda r: bad.append((r.status, r.url)) if r.status >= 400 and not r.url.startswith(external) else None)
     return ctx, page, errors, bad
+
+
+def assert_card_price_visible(page, label):
+    page.locator("#app .card.selectable").first.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+    page.wait_for_timeout(180)
+    res = page.evaluate("""() => {
+      const card=document.querySelector('#app .card.selectable'); if(!card) return {ok:false, why:'no card'};
+      const cr=card.getBoundingClientRect();
+      const p=card.querySelector('.price-lg,.price-md,.card-meta'); if(!p) return {ok:false, why:'no price', top:Math.round(cr.top)};
+      const pr=p.getBoundingClientRect();
+      return {ok: pr.top >= 0 && pr.bottom <= innerHeight && pr.top <= cr.top + Math.min(cr.height, 420) && pr.left >= cr.left - 1 && pr.right <= cr.right + 1,
+              cardTop:Math.round(cr.top), priceTop:Math.round(pr.top), priceBottom:Math.round(pr.bottom), vh:innerHeight, cardH:Math.round(cr.height)};
+    }""")
+    check(res["ok"], f"{label}: price is visible near the top of the first card (not below the fold)", res)
 
 
 def select_first_card(page):
@@ -111,6 +139,9 @@ def run_desktop_flow(browser):
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
     check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').is_visible(),
           "landing includes a compact value note and quiet sample link")
+    check(page.locator("#helpOpenBtn").inner_text().strip() == "Help" and page.locator("#aboutOpenBtn").inner_text().strip() == "About",
+          "desktop Help and About buttons show their labels (not only icon circles)")
+    check(page.locator('[data-testid="profile-defaults-hint"]').is_visible(), "starting example values are labelled as editable defaults")
     check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden on a fresh untouched trip")
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(300)
@@ -144,8 +175,8 @@ def run_desktop_flow(browser):
           "trip draft does not repeat route/dates/budget totals already shown in the context bar", rail0)
     check(rail0["chipVisible"] and rail0["chipDocked"] and not rail0["eventsVisible"],
           "Assistant chip is docked inside the rail bottom (not overlapping content) while the draft rail is active", rail0)
-    check(page.locator("#tripRailTabs [data-rail-mode]").count() == 2 and page.locator("#tripRailTabs [data-rail-mode=draft]").get_attribute("aria-selected") == "true",
-          "right rail has persistent Trip draft | Assistant tabs with the draft active by default")
+    check(page.locator("#tripRailTabs .trip-rail-heading").count() == 1 and page.locator("#tripRailTabs [data-rail-mode=assistant]").count() == 0 and page.locator("#railAssistantChip").is_visible(),
+          "right rail has one quiet heading and one Assistant entry (the expandable chip) instead of duplicate tab/chip triggers")
     page.locator("#railAssistantChip").click()
     page.wait_for_timeout(350)
     assist0 = page.evaluate("""() => {
@@ -165,10 +196,24 @@ def run_desktop_flow(browser):
           "Assistant chip expands the same right rail into a calm Assistant summary (no drawer/overlay, no raw event panel)", assist0)
     check("specialist agent" not in assist0["text"].lower() and "sample_trip" not in assist0["text"],
           "Assistant rail shows user-facing summary instead of raw specialist tool text", assist0["text"][:200])
+    # Moving to Choose options must keep the open Assistant rail instead of closing it.
+    page.evaluate("S.phase=3; S.maxPhase=Math.max(S.maxPhase||0,3); render();")
+    page.wait_for_timeout(300)
+    keep_open = page.evaluate("({mode:S._railMode, assistantVisible: !document.getElementById('tripAssistantRail').hidden, draftHidden: document.getElementById('tripDraftRail').hidden, chipHidden: document.getElementById('railAssistantChip').hidden})")
+    check(keep_open["mode"] == "assistant" and keep_open["assistantVisible"] and keep_open["draftHidden"] and keep_open["chipHidden"],
+          "moving from Trip details to Choose options keeps the Assistant rail open (it does not close on step change)", keep_open)
+    page.evaluate("S.phase=0; render();")
+    page.wait_for_timeout(200)
     page.locator("#tripRailTabs [data-rail-mode=draft]").click()
     page.wait_for_timeout(350)
     check(page.locator("#tripDraftRail").is_visible() and page.locator("#tripAssistantRail").is_hidden() and page.locator("#railAssistantChip").is_visible(),
           "Trip draft tab returns the rail to the draft without leaving hidden state")
+    # Assistant chip remains available in draft mode on option steps too.
+    page.evaluate("S.phase=3; render();")
+    page.wait_for_timeout(200)
+    check(page.locator("#railAssistantChip").is_visible(), "Assistant button stays available on Choose options steps")
+    page.evaluate("S.phase=0; render();")
+    page.wait_for_timeout(200)
     check(page.locator("[data-rail-back]").count() == 0, "right rail uses Draft | Assistant tabs instead of a separate back-navigation pill")
     page.locator('[data-bind="profile.adults"]').fill("3")
     inp_check = page.evaluate("""() => ({inp: TripStore.getInput(), sAdults: S.profile.adults})""")
@@ -204,6 +249,16 @@ def run_desktop_flow(browser):
     }""")
     check(pa3["exists"] and not pa3["open"] and pa3["h"] <= 70,
           "planning steps keep the Assistant planner collapsed to a compact bar so the step controls stay primary", pa3)
+    dest_ui = page.evaluate("""() => {
+      const btn=document.getElementById('wizardNextBtn'), hint=document.getElementById('wizardNextHint');
+      const sh=document.querySelector('#app .card.selectable .select-hint');
+      return {disabled: !!(btn && btn.disabled), hint: hint && hint.getClientRects().length ? hint.innerText : '',
+              selectHints: document.querySelectorAll('#app .card.selectable .select-hint').length,
+              selectHintVisible: !!(sh && sh.getClientRects().length), selectText: sh ? sh.innerText.trim() : ''};
+    }""")
+    check(dest_ui["disabled"] and "destination" in dest_ui["hint"].lower(), "disabled Next explains what is needed to continue", dest_ui)
+    check(dest_ui["selectHints"] >= 2 and dest_ui["selectHintVisible"] and "select" in dest_ui["selectText"].lower(),
+          "unselected option cards show a clear Select affordance", dest_ui)
     page.wait_for_timeout(1800)
     shot(page, "desktop_02_destinations")
 
@@ -216,12 +271,41 @@ def run_desktop_flow(browser):
     sel_check = page.evaluate("() => ({ts: TripStore.getSelections().destination, s: S.selectedDest})")
     check(sel_check.get("ts") == 0 and sel_check.get("s") == 0, "TripStore records destination selection and mirrors legacy state", sel_check)
     check(page.locator("#app .card.selectable.selected .badge").count() == 1, "selected destination shows Selected badge")
+    rail_selected = page.locator("#tripDraftRail").inner_text()
+    check("destination picked" in rail_selected.lower() and "estimated flights" in rail_selected.lower() and "~" in rail_selected and "$" in rail_selected,
+          "rail updates immediately after destination pick and shows destination cost estimates", rail_selected)
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
     page.wait_for_timeout(300)
+    rail_flights = page.locator("#tripDraftRail").inner_text()
+    check("estimated flights" in rail_flights.lower() and "pick a flight" in rail_flights.lower(),
+          "flight step keeps destination estimates visible and states the next choice clearly", rail_flights)
+    check(page.locator("#tripDraftRail [data-testid=rail-assistant-log]").is_visible(),
+          "right rail keeps an Assistant activity log visible on destination/flight steps")
+    page.evaluate("S.agentEventLog.push({icon:'plane',text:'Picked Vueling Airlines for Flights',time:'12:00',type:'tool'}); render();")
+    page.wait_for_timeout(180)
+    rail_log = page.locator("#tripDraftRail [data-testid=rail-assistant-log]").inner_text()
+    check("Picked Vueling Airlines" in rail_log and "final answer ready" not in rail_log.lower() and "finished thinking" not in rail_log.lower(),
+          "Assistant activity shows meaningful work and filters internal status chatter", rail_log)
+    progress_rail = page.evaluate("""() => { const card=document.querySelector('#tripDraftRail [data-testid=rail-trip-progress]'); return {present: !!card && card.getClientRects().length>0, text: card ? card.innerText : '', rows: card ? card.querySelectorAll('.rail-progress-row').length : 0, done: card ? card.querySelectorAll('.rail-progress-row.is-done').length : 0, h: card ? Math.round(card.getBoundingClientRect().height) : 0}; }""")
+    check(progress_rail["present"] and progress_rail["rows"] == 6 and progress_rail["done"] >= 1 and "Barcelona" in progress_rail["text"] and progress_rail["h"] <= 170,
+          "right rail shows a compact trip-draft progress grid (destination done, not a tall empty checklist)", progress_rail)
     assert_no_overflow(page, "flights")
     shot(page, "desktop_03_flights")
     select_first_card(page)
+    page.wait_for_timeout(300)
+    rail_flight_picked = page.locator("#tripDraftRail").inner_text()
+    check("compare hotels" in rail_flight_picked.lower() and "unpriced" in rail_flight_picked.lower(),
+          "rail moves to the hotel hint right after a flight is picked", rail_flight_picked)
+    page.locator("#railAssistantChip").click()
+    page.wait_for_timeout(300)
+    assist_flights = page.evaluate("""() => { const r=document.getElementById('tripAssistantRail'); return {text:r?r.innerText:'', composer:!!r?.querySelector('.pa-card'), stepLog:(S._assistantStepLog||[]).length}; }""")
+    check("activity" not in assist_flights["text"].lower() or "updates recorded" in assist_flights["text"].lower(),
+          "Assistant rail is not stuck on 'No activity yet' after destination/flight planning", assist_flights["text"][:240])
+    check(assist_flights["stepLog"] >= 2 and "Compared" in assist_flights["text"] and "Suggested" in assist_flights["text"] and assist_flights["composer"],
+          "Assistant rail lists durable destination + flight summaries and owns the planning composer", assist_flights)
+    page.locator("#tripRailTabs [data-rail-mode=draft]").click()
+    page.wait_for_timeout(250)
     click_primary(page, "Find Hotels")
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
     page.wait_for_timeout(1600)
@@ -277,6 +361,8 @@ def run_desktop_flow(browser):
     check(page.locator('[data-testid="planning-assistant"]').count() == 0,
           "itinerary step removes the planning composer from the center so route + Next own the flow")
     check(page.locator(".pa-card .btn.primary").count() == 0, "no orange primary button exists inside the Assistant card")
+    final_cta = page.locator("#wizardNextBtn").inner_text().strip()
+    check("View your trip" in final_cta and final_cta != "Next", "final wizard button uses a context label instead of Next", final_cta)
     shot(page, "desktop_07_itinerary")
     click_primary(page, "View Trip Overview")
     page.wait_for_function("S.phase===9", timeout=5000)
@@ -294,12 +380,28 @@ def run_desktop_flow(browser):
     check("1 nights" not in summary_text, "no '1 nights' pluralization bug")
     check("N/A" not in summary_text, "no 'N/A' placeholders in summary")
     check("Record range" not in summary_text and "last year" in summary_text.lower() and "Typical weather" in summary_text, "weather card shows typical weather based on last year")
+    titles = page.evaluate("({hero:document.querySelector('.hero-title')?.innerText.trim(), mast:document.querySelector('.trip-masthead-title')?.innerText.trim()})")
+    check(titles["hero"] and titles["hero"] == titles["mast"], "hero and masthead show the same trip title", titles)
     check(page.locator(".budget-card .donut-wrap").count() == 1 and page.locator(".budget-card").is_visible(), "budget donut lives in a proper card")
     check(page.locator(".health-card .health-num").count() == 1, "Trip Health Score is rendered")
     check(page.locator(".phrases-card .accordion-body[hidden]").count() == 0, "Useful phrases is open by default")
     check(page.locator(".summary-footer button").count() == 0, "sample summary has no mode-upsell CTA")
     check(page.locator(".hero-eyebrow").count() == 0, "sample summary hero has no prebuilt-mode badge")
     check(page.locator("#saveTripBtn").is_visible() and page.locator("#shareTripBtn").is_visible(), "Save / Share actions visible in hero")
+    hero_actions = page.evaluate("""() => {
+      const root=document.getElementById('tripActions');
+      const visible=[...root.children].filter(e=>e.classList.contains('trip-btn')||e.classList.contains('trip-more-wrap')).filter(e=>e.getClientRects().length && getComputedStyle(e).display!=='none');
+      return {count:visible.length, labels:visible.map(e=>e.innerText.trim().slice(0,24)), moreHidden: document.getElementById('tripMoreMenu').hidden};
+    }""")
+    check(hero_actions["count"] <= 4 and hero_actions["moreHidden"], "hero keeps a short action row (Save, Share, Plan together, More)", hero_actions)
+    layout = page.evaluate("""() => {
+      const grid=document.querySelector('.summary-grid').getBoundingClientRect();
+      const extras=document.getElementById('sm-extras').getBoundingClientRect();
+      const rail=document.querySelector('.summary-rail').getBoundingClientRect();
+      return {gridW:Math.round(grid.width), extrasW:Math.round(extras.width), extrasTop:Math.round(extras.top), railBottom:Math.round(rail.bottom), gridParent: document.getElementById('sm-extras').parentElement.classList.contains('summary-grid')};
+    }""")
+    check(layout["gridParent"] and abs(layout["extrasW"] - layout["gridW"]) <= 2 and layout["extrasTop"] >= layout["railBottom"] - 2,
+          "Good-to-know sections span the full trip width under both columns (no empty right column tail)", layout)
     sh = page.evaluate("document.documentElement.scrollHeight")
     note(f"desktop summary scrollHeight={sh}px")
     small = page.evaluate("""() => {
@@ -317,6 +419,15 @@ def run_desktop_flow(browser):
     check("All-in estimate" in budget_text and "On-site estimate" in budget_text and "$910" in budget_text, "budget card shows all-in estimate and on-site breakdown")
     health_text = page.locator(".health-card").inner_text()
     check("Trip health" in health_text and "/100" in health_text, "health card readable")
+    health_sync = page.evaluate("""() => {
+      const r=S._tripReview||null; const card=document.querySelector('.health-card'); const ring=document.querySelector('.health-ring').getBoundingClientRect(); const inner=document.querySelector('.health-ring-inner').getBoundingClientRect(); const num=document.querySelector('.health-num').getBoundingClientRect(); const out=document.querySelector('.health-outof').getBoundingClientRect();
+      return {score: r ? r.scoreBefore : null, shown: document.querySelector('.health-num')?.innerText, ringOverflow: num.left < inner.left-1 || num.right > inner.right+1 || out.right > inner.right+1 || out.left < inner.left-1 || inner.width > ring.width+1, text: card ? card.innerText : ''};
+    }""")
+    if health_sync["score"] is None:
+        check("draft estimate" in health_sync["text"].lower(), "unsaved draft health is clearly labelled as a draft estimate (no hidden save)", health_sync)
+    else:
+        check(health_sync["shown"] == str(health_sync["score"]), "Trip health uses the same score as Check trip", health_sync)
+    check(not health_sync["ringOverflow"], "health gauge number stays inside the ring", health_sync)
 
     # phrases accordion — open by default, still collapsible
     ph = page.locator(".phrases-card").inner_text()
@@ -390,6 +501,13 @@ def run_desktop_flow(browser):
     page.locator("#saveTripBtn").click()
     page.wait_for_function("!S._tripSaving", timeout=10000)
     check("Saved" in page.locator("#saveTripBtn").inner_text(), "Save Trip gives inline feedback")
+    page.wait_for_timeout(2600)
+    check("Saved" in page.locator("#saveTripBtn").inner_text() and page.locator("#saveTripBtn").get_attribute("data-save-state") in ("saved", "dirty"),
+          "Save Trip keeps an honest saved state instead of reverting to an ambiguous button", page.locator("#saveTripBtn").inner_text())
+    page.wait_for_timeout(450)
+    saved_health = page.evaluate("""() => { const r=S._tripReview||null; return {score:r?r.scoreBefore:null, shown:document.querySelector('.health-num')?.innerText}; }""")
+    check(saved_health["score"] is not None and saved_health["shown"] == str(saved_health["score"]),
+          "after Save Trip, health refreshes to the Check trip score", saved_health)
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(350)
     check(page.locator("#savedTripsModal").is_visible(), "My Trips modal opens")
@@ -447,14 +565,18 @@ def run_desktop_flow(browser):
     check(not page.locator("#settingsModal").is_visible(), "Escape closes Settings modal")
     check(page.evaluate("document.activeElement.classList.contains('header-btn') && document.activeElement.innerText.includes('Settings')"), "focus returns to Settings trigger after close")
 
-    # packing modal
-    page.locator(".trip-actions .trip-btn:has-text('Packing List')").click()
+    # packing modal (quiet actions live in the hero More menu)
+    page.locator("#tripActions .more-toggle").click()
+    page.wait_for_timeout(250)
+    page.locator("#tripMoreMenu .trip-btn:has-text('Packing List')").click()
     page.wait_for_timeout(350)
-    check(page.locator("#packingModal").is_visible(), "Packing List modal opens")
+    check(page.locator("#packingModal").is_visible(), "Packing List modal opens from the More menu")
     shot(page, "desktop_11_packing_modal")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
     check(not page.locator("#packingModal").is_visible(), "Escape closes Packing List modal")
+    page.evaluate("closeMoreActions()")
+    page.wait_for_timeout(150)
 
     # expandable card clipping with many attractions
     clip = page.evaluate("""() => {
@@ -598,7 +720,22 @@ def run_mobile_flow(browser):
     page.goto(BASE + "/?guard=mobile", wait_until="domcontentloaded")
     page.wait_for_timeout(800)
     assert_no_overflow(page, "mobile landing")
+    mobile_first = page.evaluate("""() => {
+      const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+      const pill=document.getElementById('eventsToggle'), chip=document.getElementById('railAssistantChip'), nav=document.getElementById('navRail'), side=document.getElementById('sideCol'), ctx=document.getElementById('contextBar');
+      const welcome=document.querySelector('.welcome-note')?.getBoundingClientRect();
+      return {pill: vis(pill), chip: vis(chip), nav: vis(nav), side: vis(side), ctx: vis(ctx), welcomeTop: welcome ? Math.round(welcome.top) : null, vh: innerHeight, pa: !!document.querySelector('.pa-card')};
+    }""")
+    check(not mobile_first["pill"] and not mobile_first["chip"] and not mobile_first["nav"] and not mobile_first["side"] and not mobile_first["ctx"] and not mobile_first["pa"],
+          "mobile first screen folds duplicate chrome/subtabs and hides floating Assistant entry", mobile_first)
+    check(mobile_first["welcomeTop"] is not None and mobile_first["welcomeTop"] < mobile_first["vh"] - 140,
+          "mobile first screen shows the welcome/value note above the fixed Next bar", mobile_first)
+    stepper_fit = page.evaluate("""() => [...document.querySelectorAll('#stepper .step-stage .stage-title')].map(e=>({text:e.innerText.trim(), ok:e.scrollWidth<=e.clientWidth+1, full:getComputedStyle(e.querySelector('.stage-title-full')||e).display}))""")
+    check(len(stepper_fit) == 3 and all(x["ok"] for x in stepper_fit) and any("Options" in x["text"] or "Опции" in x["text"] for x in stepper_fit),
+          "mobile stepper uses short labels and none are truncated with an ellipsis", stepper_fit)
     check(page.locator("button.header-btn:has-text('My Trips')").is_visible() and page.locator("button.header-btn:has-text('Settings')").is_visible(), "mobile header buttons are on-screen")
+    check(page.locator("button.header-btn:has-text('Help')").is_visible() and page.locator("button.header-btn:has-text('About')").is_visible(),
+          "mobile Help and About are labeled buttons (not unlabeled icon circles)")
     hb = page.evaluate("() => [...document.querySelectorAll('.header-btn')].filter(b=>!b.hidden && b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom}})")
     check(all(x["h"] >= 44 and x["left"] >= 0 and x["right"] <= 390 for x in hb), "mobile header buttons are >=44px and within viewport", hb)
     md = page.evaluate("""() => {
@@ -633,40 +770,55 @@ def run_mobile_flow(browser):
     assert_no_overflow(page, "mobile destinations")
     shot(page, "mobile_02_destinations")
     check(not page.evaluate("document.getElementById('eventsPane').classList.contains('open')"), "mobile Agent Activity stays collapsed after planning finishes")
-    # Agent Activity chip -> bottom sheet with explicit close control
-    page.locator("#eventsToggle").click()
-    page.wait_for_timeout(350)
-    sheet = page.evaluate("() => { const b=document.getElementById('eventsBody'); const r=b.getBoundingClientRect(); return {pos:getComputedStyle(b).position, bottom:Math.round(r.bottom), vh:innerHeight, closeVisible: document.querySelector('.events-sheet-close').offsetParent!==null}; }")
-    check(sheet["pos"] == "fixed" and sheet["closeVisible"] and sheet["bottom"] <= 844, "mobile Agent Activity opens as bottom sheet with close button", sheet)
-    msum = page.evaluate("""() => {
-      const h = document.querySelector('#tripAssistantMobile [data-testid=rail-assistant]');
-      const scroll = document.getElementById('eventsScroll');
-      const debugBtns = [...document.querySelectorAll('#eventsBody .events-toolbar button')].filter(b=>!b.classList.contains('events-sheet-close') && b.getClientRects().length && getComputedStyle(b).display !== 'none');
-      return {present: !!h && h.getClientRects().length > 0, text: h ? h.innerText : '', scrollHidden: getComputedStyle(scroll).display === 'none', debugBtns: debugBtns.length};
+    # One Assistant entry per stage on option steps: the inline composer; no floating pill over cards.
+    m_assist = page.evaluate("""() => {
+      const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+      const pill=document.getElementById('eventsToggle'), chip=document.getElementById('railAssistantChip'), pa=document.querySelector('[data-testid=planning-assistant]');
+      const hint=document.getElementById('wizardNextHint'), next=document.getElementById('wizardNextBtn');
+      return {pa: vis(pa), pill: vis(pill), chip: vis(chip), openBtn: !!document.getElementById('paOpenAssistantBtn'),
+              nextDisabled: !!(next && next.disabled), hintVisible: vis(hint), hint: hint ? hint.innerText : '',
+              selectVisible: vis(document.querySelector('#app .card.selectable .select-hint'))};
     }""")
-    check(msum["present"] and "Assistant" in msum["text"] and "open assistant" in msum["text"].lower() and msum["scrollHidden"] and msum["debugBtns"] == 0,
-          "mobile Assistant sheet shows the calm summary (Open Assistant, recent updates) without raw log or debug controls", msum)
-    page.locator(".events-sheet-close").click()
-    page.wait_for_timeout(300)
-    check(not page.evaluate("document.getElementById('eventsPane').classList.contains('open')"), "mobile bottom sheet closes via close button")
+    check(m_assist["pa"] and m_assist["openBtn"] and not m_assist["pill"] and not m_assist["chip"],
+          "mobile option step has one inline Assistant entry and no floating pill overlapping content", m_assist)
+    check(m_assist["nextDisabled"] and m_assist["hintVisible"] and "destination" in m_assist["hint"].lower(),
+          "mobile disabled Next shows the reason above the fixed bar", m_assist)
+    check(m_assist["selectVisible"], "mobile option cards show the Select affordance")
     select_first_card(page)
+    page.wait_for_timeout(250)
+    page.locator(".pa-summary").click()
+    page.wait_for_timeout(250)
+    check(page.locator("#paOpenAssistantBtn").is_visible(), "mobile expanded Assistant card offers the single Open Assistant action")
+    page.locator("#paOpenAssistantBtn").click()
+    page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=8000)
+    page.wait_for_timeout(500)
+    sheet = page.evaluate("""() => { const s=document.querySelector('#agentSheetOverlay .agent-sheet'); const r=s?s.getBoundingClientRect():null;
+      return {pos:s?getComputedStyle(s).position:'', l:r?Math.round(r.left):0, w:r?Math.round(r.width):0, vw:innerWidth, close:!!document.getElementById('agentSheetClose')&&document.getElementById('agentSheetClose').getClientRects().length>0, sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; }""")
+    check(sheet["close"] and sheet["w"] <= sheet["vw"] and sheet["l"] >= 0 and sheet["sw"] <= sheet["cw"],
+          "Assistant opens from the single inline entry and fits the mobile viewport", sheet)
+    page.locator("#agentSheetClose").click()
+    page.wait_for_timeout(300)
+    check(not page.locator("#agentSheetOverlay").is_visible(), "Assistant sheet closes from its close button")
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
     page.wait_for_timeout(300)
     assert_no_overflow(page, "mobile flights")
     shot(page, "mobile_03_flights")
+    assert_card_price_visible(page, "mobile flights")
     select_first_card(page)
     click_primary(page, "Find Hotels")
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
     page.wait_for_timeout(1200)
     assert_no_overflow(page, "mobile hotels")
     shot(page, "mobile_04_hotels")
+    assert_card_price_visible(page, "mobile hotels")
     select_first_card(page)
     click_primary(page, "Find Car Rentals")
     page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
     page.wait_for_timeout(800)
     assert_no_overflow(page, "mobile cars")
     shot(page, "mobile_05_cars")
+    assert_card_price_visible(page, "mobile cars")
     select_first_card(page)
     click_primary(page, "Discover Attractions")
     page.wait_for_function("!S.loading && S.phase===7 && S.attractions.length>0", timeout=20000)
@@ -680,6 +832,7 @@ def run_mobile_flow(browser):
     page.wait_for_timeout(200)
     assert_no_overflow(page, "mobile attractions")
     shot(page, "mobile_06_attractions")
+    assert_card_price_visible(page, "mobile attractions")
     page.locator("#app .card.selectable").nth(0).click()
     page.wait_for_timeout(200)
     page.locator("#app .card.selectable").nth(1).click()
@@ -688,6 +841,8 @@ def run_mobile_flow(browser):
     page.wait_for_function("!S.loading && S.phase===8 && !!S.itinerary", timeout=20000)
     page.wait_for_timeout(400)
     assert_no_overflow(page, "mobile itinerary")
+    m_final = page.locator("#wizardNextBtn").inner_text().strip()
+    check("View your trip" in m_final and m_final != "Next", "mobile final wizard button uses a context label instead of Next", m_final)
     shot(page, "mobile_07_itinerary")
     click_primary(page, "View Trip Overview")
     page.wait_for_function("S.phase===9", timeout=5000)
@@ -696,13 +851,32 @@ def run_mobile_flow(browser):
     check(page.locator("#tripModeWork").is_visible() and page.locator("#stepManage").count() == 0, "mobile clean overview has trip view/work switch")
     check(page.locator("#tripDraftMobile").count() == 0 and page.locator("#railAssistantChip").is_hidden(), "mobile Trip draft strip and floating chip disappear on the finished trip view")
     sw, iw, sh = page.evaluate("[document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight]")
-    note(f"mobile summary scrollHeight={sh}px (sticky jump nav + fixed action bar in use)")
+    note(f"mobile summary scrollHeight={sh}px (compact booking summaries + fixed action bar in use)")
+    check(sh <= 7600, f"mobile View trip stays compact after collapsing booking details ({sh}px <= 7600px)", sh)
     # active step visible in stepper
     step = page.evaluate("""() => { const el=document.querySelector('.stepper .step.active'); const r=el.getBoundingClientRect(); return {l:r.left,r:r.right,w:innerWidth}; }""")
     check(step["l"] >= -1 and step["r"] <= step["w"] + 1, "active stepper step is auto-centered in viewport", step)
     bar = page.evaluate("""() => { const el=document.getElementById('tripActions'); const r=el.getBoundingClientRect(); const cs=getComputedStyle(el);
       return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,vh:innerHeight,pos:cs.position,save:!!document.getElementById('saveTripBtn'),share:!!document.getElementById('shareTripBtn')}; }""")
     check(bar["pos"] == "fixed" and bar["bottom"] <= bar["vh"] + 1 and bar["left"] >= 0 and bar["right"] <= 390, "mobile sticky action bar is fixed within viewport", bar)
+    mob_actions = page.evaluate("""() => {
+      const root=document.getElementById('tripActions');
+      const vis=e=>!!(e && e.getClientRects().length && getComputedStyle(e).display!=='none');
+      const buttons=[...root.querySelectorAll('.trip-btn')].filter(vis).map(e=>({id:e.id||e.textContent.trim().slice(0,16), bg:getComputedStyle(e).backgroundColor}));
+      const orange=buttons.filter(b=>/rgb\\(231, 111, 81\\)|#e76f51/i.test(b.bg.replace(' ',' ')));
+      const stickyFixed=[...document.querySelectorAll('.summary-dash *, .content *')].filter(e=>{const cs=getComputedStyle(e); return (cs.position==='fixed'||cs.position==='sticky') && cs.display!=='none' && e.getClientRects().length && !e.closest('.modal-overlay') && e.id!=='skip-link';}).map(e=>({id:e.id, cls:typeof e.className==='string'?e.className.split(' ')[0]:'', pos:getComputedStyle(e).position}));
+      const navPos=getComputedStyle(document.querySelector('.summary-nav')).position;
+      return {buttons, orange, stickyFixed, navPos, shareVisible: vis(document.getElementById('shareTripBtn'))};
+    }""")
+    check(len(mob_actions["orange"]) == 1 and mob_actions["orange"][0]["id"] == "saveTripBtn" and not mob_actions["shareVisible"],
+          "mobile View trip has one orange primary (Save Trip) and moves Share into More", mob_actions)
+    check(mob_actions["navPos"] == "static" and len(mob_actions["stickyFixed"]) == 1 and mob_actions["stickyFixed"][0]["id"] == "tripActions",
+          "mobile View trip uses one fixed action bar (jump nav is not a second sticky bar)", mob_actions)
+    page.evaluate("showToast('Layout check')")
+    page.wait_for_timeout(260)
+    toast_geo = page.evaluate("""() => { const t=document.querySelector('.tw-toast'); const b=document.getElementById('tripActions').getBoundingClientRect(); const tr=t.getBoundingClientRect(); return {toastBottom:Math.round(tr.bottom), barTop:Math.round(b.top), cssBottom:parseFloat(getComputedStyle(t).bottom)}; }""")
+    check(toast_geo["cssBottom"] >= 80 and toast_geo["toastBottom"] <= toast_geo["barTop"] + 1,
+          "mobile toast is raised above the fixed action bar", toast_geo)
     widths = page.evaluate("[...document.querySelectorAll('.summary-info-grid > *')].map(e=>Math.round(e.getBoundingClientRect().width))")
     check(len(set(widths)) == 1 and widths[0] <= 366, f"summary info cards stack in one column ({widths})", widths)
     map_w = page.evaluate("""() => { const card=document.querySelector('.map-card').getBoundingClientRect();
@@ -726,10 +900,38 @@ def run_mobile_flow(browser):
     page.wait_for_timeout(350)
     extra_visible = page.locator(".trip-actions .action-extra:visible").count()
     check(extra_visible >= 4, f"mobile More expands extra actions ({extra_visible})", extra_visible)
+    check(page.locator("#shareTripBtn").is_visible(), "Share trip link is available from More on mobile")
     assert_no_overflow(page, "mobile summary actions expanded")
     shot(page, "mobile_09_actions_expanded")
     page.locator(".trip-actions .more-toggle").click()
     page.wait_for_timeout(250)
+
+    # mobile Work on trip tools: grouped accordion, no clipped scroll box
+    page.locator("#tripModeWork").click()
+    page.wait_for_selector("#summaryToolsStrip", timeout=5000)
+    page.wait_for_timeout(450)
+    work_m = page.evaluate("""() => {
+      const list=document.getElementById('summaryToolsStrip'); const lr=list.getBoundingClientRect(); const cs=getComputedStyle(list);
+      const groups=[...document.querySelectorAll('details.edit-tool-group')].map(e=>({id:e.dataset.toolGroup, open:e.open, h:Math.round(e.getBoundingClientRect().height)}));
+      const active=document.querySelector('.edit-tool-btn.active'); const ar=active?active.getBoundingClientRect():null;
+      const required=['Change trip','Plan styles','Check trip','Bookings & prices','Today & alerts','Spending','Calendar sync'];
+      return {overflowY:cs.overflowY, maxH:cs.maxHeight, scrollH:list.scrollHeight, clientH:list.clientHeight, groups,
+              activeVisible: !!(ar && ar.top >= lr.top-1 && ar.bottom <= lr.bottom+1), activeTool: active ? active.dataset.editTool : null,
+              buttons:[...document.querySelectorAll('.edit-tool-btn')].map(b=>(b.querySelector('.edit-tool-label')?.textContent||'').trim())};
+    }""")
+    check(work_m["overflowY"] == "visible" and work_m["maxH"] == "none" and work_m["scrollH"] <= work_m["clientH"] + 2 and len(work_m["groups"]) == 3,
+          "mobile Work on trip rail is a grouped accordion (not a clipped scroll box)", work_m)
+    check(work_m["activeVisible"] and work_m["groups"][0]["open"], "mobile active tool group is open and the active tool is visible", work_m)
+    check(all(any(req in b for b in work_m["buttons"]) for req in ["Change trip", "Plan styles", "Check trip", "Bookings & prices", "Today & alerts", "Spending", "Calendar sync"]),
+          "mobile Work on trip exposes all grouped tools", work_m["buttons"])
+    page.locator("details.edit-tool-group[data-tool-group=day] > summary").click()
+    page.wait_for_timeout(200)
+    page.locator(".edit-tool-btn[data-edit-tool=today]").click()
+    page.wait_for_timeout(500)
+    work_after = page.evaluate("""() => { const list=document.getElementById('summaryToolsStrip'); const lr=list.getBoundingClientRect(); const active=document.querySelector('.edit-tool-btn.active'); const ar=active.getBoundingClientRect(); const grp=active.closest('details.edit-tool-group'); return {open:grp&&grp.open, activeVisible: ar.top >= lr.top-1 && ar.bottom <= lr.bottom+1, panelVisible: !!document.querySelector('[data-edit-panel=today]:not([hidden])')}; }""")
+    check(work_after["open"] and work_after["activeVisible"] and work_after["panelVisible"], "selecting a grouped tool opens its group, keeps it visible and shows its panel", work_after)
+    page.locator("#tripModeView").click()
+    page.wait_for_timeout(400)
 
     # mobile settings modal
     page.evaluate("window.scrollTo(0,0)")
@@ -856,9 +1058,12 @@ def run_v2_tools_flow(browser):
     check(len(more_clickable) >= 5 and all(x["inside"] for x in more_clickable) and all(x["top"] >= 0 for x in more_clickable),
           "View trip More menu sits above the hero and every item is pointer-clickable", more_clickable)
     page.locator("#debriefOpenBtn").click()
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(800)
     check(page.locator("#debriefModal").is_visible() and len(page.locator("#debriefSummary").inner_text().strip()) > 10,
           "Trip debrief opens from More and shows the deterministic summary")
+    debrief = page.evaluate("""() => { const s=document.getElementById('debriefSummary'); const txt=s?s.innerText:''; return {text:txt, directSave: !!document.getElementById('debriefText') || !!document.getElementById('debriefSaveBtn'), memoryBtn: !!document.getElementById('debriefOpenMemoryBtn'), previewNote: !!document.querySelector('[data-testid=debrief-preview-note]'), falseClaim: txt.includes('stayed within budget')}; }""")
+    check(not debrief["directSave"] and debrief["memoryBtn"] and debrief["previewNote"] and not debrief["falseClaim"],
+          "upcoming-trip debrief is a meaningful preview and memory changes stay approval-only (no direct-save second path)", debrief)
     page.keyboard.press("Escape")
     page.wait_for_timeout(250)
     page.locator("#tripActions .more-toggle").click()
@@ -880,6 +1085,9 @@ def run_v2_tools_flow(browser):
     page.wait_for_selector("#tripGroupModal", state="visible", timeout=5000)
     page.wait_for_timeout(250)
     check(page.locator("#tripGroupModal").is_visible() and len(page.locator("#tripGroupContent").inner_text().strip()) > 20, "Plan together (per-trip group) opens from the trip hero, not from global Settings")
+    sample_group = page.evaluate("""() => { const p=document.querySelector('#tripGroupModal [data-testid=tg-sample-preview]'); const g=document.querySelector('#tripGroupModal [data-gate=signed-out]'); return {preview: !!p && p.getClientRects().length>0, text: p ? p.innerText : '', accountBtn: !!(g && g.querySelector('button'))}; }""")
+    check(sample_group["preview"] and "negotiation" in sample_group["text"].lower() and sample_group["accountBtn"],
+          "anonymous sample trip shows a local group-negotiation preview (not just a dead-end sign-in gate)", sample_group)
     page.keyboard.press("Escape")
     page.wait_for_timeout(250)
     view_mast = page.locator("#tripMasthead").bounding_box()
@@ -919,6 +1127,26 @@ def run_v2_tools_flow(browser):
     page.wait_for_selector("#summaryToolsStrip", timeout=5000)
     page.wait_for_timeout(300)
 
+    # Bookings & prices: no extra orange primary buttons in the inline panel
+    page.locator(".summary-tool-btn", has_text="Bookings & prices").click()
+    page.wait_for_timeout(1100)
+    bookings_ui = page.evaluate("""() => ({primary:[...document.querySelectorAll('#editPanelHost .btn.primary')].filter(e=>e.getClientRects().length).map(e=>e.innerText.trim()), inbox:!!document.getElementById('bookingInboxBar'), quotes:!!document.getElementById('quotePanel'), handoffs:!!document.getElementById('bookingHandoffPanel')})""")
+    check(bookings_ui["inbox"] and bookings_ui["quotes"] and bookings_ui["handoffs"] and len(bookings_ui["primary"]) == 0,
+          "Bookings & prices has no extra orange primary buttons (calm secondary actions)", bookings_ui)
+
+    # Multi-city round trip locks Return city to the starting city; only Open-jaw edits it
+    page.locator(".summary-tool-btn", has_text="Multi-city plan").click()
+    page.wait_for_timeout(500)
+    mc_rt = page.evaluate("""() => { const t=document.getElementById('mcTripType'), rc=document.getElementById('mcReturnCity'), hint=document.querySelector('.mc-field-hint'); return {type:t?.value, disabled:rc?.disabled, value:rc?.value, origin:document.getElementById('mcOrigin')?.value, hint:hint?hint.innerText:''}; }""")
+    check(mc_rt["type"] == "round_trip" and mc_rt["disabled"] is True and mc_rt["value"] == mc_rt["origin"] and len(mc_rt["hint"]) > 4,
+          "Multi-city round trip fixes Return city to the starting city (not an editable field)", mc_rt)
+    page.locator("#mcTripType").select_option("open_jaw")
+    page.wait_for_timeout(250)
+    mc_oj = page.evaluate("""() => { const rc=document.getElementById('mcReturnCity'); return {disabled:rc?.disabled, value:rc?.value}; }""")
+    check(mc_oj["disabled"] is False and not mc_oj["value"], "Multi-city Open-jaw enables the Return city field", mc_oj)
+    page.locator("#mcTripType").select_option("round_trip")
+    page.wait_for_timeout(200)
+
     # Spending inline panel
     page.locator(".summary-tool-btn", has_text="Spending").click()
     page.wait_for_function("document.querySelector('#spendInlineContent .spend-summary')", timeout=10000)
@@ -947,10 +1175,16 @@ def run_v2_tools_flow(browser):
     check(page.locator("#settingsMemory #memoryContent .memory-row").count() >= 4, "Travel Memory lists seed memories inline")
     check(page.locator("#settingsMemory #memoryContent [data-testid=memory-applied]").count() == 1, "Travel Memory shows applied-to-new-plans chips")
     page.locator("#settingsMemory #memoryContent .memory-toggle").first.click()
-    page.wait_for_timeout(500)
+    try:
+        page.wait_for_function("document.querySelectorAll('#settingsMemory #memoryContent .memory-row').length >= 4", timeout=10000)
+    except Exception:
+        pass
     check(page.locator("#settingsMemory #memoryContent .memory-row").count() >= 4, "memory toggle keeps list intact")
     page.locator("#settingsMemory #memoryContent .memory-toggle").first.click()
-    page.wait_for_timeout(500)
+    try:
+        page.wait_for_function("document.querySelectorAll('#settingsMemory #memoryContent .memory-row').length >= 4", timeout=10000)
+    except Exception:
+        pass
     check(page.locator("#memoryModal").count() == 0 and page.locator("#settingsMemory").is_visible(), "Memory toggles inline without opening a popup")
     page.keyboard.press("Escape")
     page.wait_for_timeout(250)
@@ -1000,9 +1234,19 @@ def run_rich_demo_flow(browser):
     check(page.locator("#richDemoCard").is_visible(), "My Trips shows the 5-day rich demo card")
     page.locator("#richDemoLoadBtn").click()
     page.wait_for_function("S._richDemo === true && S.phase === 9", timeout=15000)
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(2300)
     check(page.locator(".itin-day").count() == 5, "rich demo summary shows 5 itinerary days")
     check("Barcelona" in page.locator(".hero-title").inner_text(), "rich demo hero is Barcelona")
+    rich_title = page.evaluate("({hero:document.querySelector('.hero-title')?.innerText.trim(), mast:document.querySelector('.trip-masthead-title')?.innerText.trim(), expected:S._tripTitle || S.itinerary?.title})")
+    check(rich_title["hero"] and rich_title["hero"] == rich_title["mast"] and rich_title["hero"] == rich_title["expected"] and "Costa Brava" in rich_title["hero"],
+          "rich demo hero, masthead and saved library use the same canonical trip title", rich_title)
+    rich_health = page.evaluate("""() => { const r=S._tripReview||null; const card=document.querySelector('.health-card'); const w=document.querySelector('.weather-widget'); const wr=w?w.getBoundingClientRect():null; const days=[...document.querySelectorAll('.weather-day')].map(e=>{const r=e.getBoundingClientRect(); return {l:Math.round(r.left),r:Math.round(r.right),t:Math.round(r.top),b:Math.round(r.bottom)};}); const alerts=document.getElementById('summaryHealthAlerts')?.innerText||''; return {reviewScore:r?r.scoreBefore:null, shown:document.querySelector('.health-num')?.innerText, alerts, blockerDay2: alerts.includes('Day 2'), weatherDays: days.length, weatherInside: !!(wr && days.every(d=>d.l>=wr.left-1 && d.r<=wr.right+1)), widgetOverflow: w ? w.scrollWidth > w.clientWidth + 1 : null}; }""")
+    check(rich_health["reviewScore"] is not None and rich_health["shown"] == str(rich_health["reviewScore"]),
+          "rich demo health score matches Check trip (no contradictory 63 vs 13)", rich_health)
+    check(rich_health["blockerDay2"] and "blocker" in rich_health["alerts"].lower(),
+          "View trip surfaces the Day 2 blocker in the trip check alerts", rich_health["alerts"][:240])
+    check(rich_health["weatherDays"] == 5 and rich_health["weatherInside"] and not rich_health["widgetOverflow"],
+          "Good to know weather shows all 5 trip days without hidden horizontal overflow", rich_health)
     budget_text = page.locator(".budget-remaining").inner_text()
     check("$180" in budget_text and "over budget" in budget_text, "rich demo shows canonical $3,580 vs $3,400 ($180 over)", budget_text)
     check("Hotel Arts Barcelona" in page.locator(".booking-card .booking-title").nth(1).inner_text(), "rich demo hotel starts as Hotel Arts")
@@ -1101,6 +1345,81 @@ def run_first_run_flow(browser):
     ctx.close()
 
 
+def run_rtl_l10n_flow(browser):
+    print("\n=== Hebrew RTL / l10n / formatting checks ===")
+    ctx, page, errors, bad = new_page(browser, lang="he")
+    page.goto(BASE + "/?guard=rtl", wait_until="domcontentloaded")
+    page.wait_for_timeout(900)
+    check(page.evaluate("document.documentElement.dir") == "rtl", "Hebrew switches the document to RTL")
+    fmt = page.evaluate("""() => {
+      const clean = s => String(s).replace(/[\\u2066-\\u2069]/g, '');
+      const money = fmtMoney(-180), date = fmtDate('2027-01-15');
+      return {moneyRaw: money, money: clean(money), dateRaw: date, date: clean(date), isolatedMoney: money.includes('\\u2066') && money.includes('\\u2069'), isolatedDate: date.includes('\\u2066') && date.includes('\\u2069')};
+    }""")
+    check(fmt["money"] == "−$180" and "$-" not in fmt["money"] and fmt["isolatedMoney"], "negative money uses a true minus sign before the currency and bidi isolation", fmt)
+    check(fmt["isolatedDate"] and "2027" in fmt["date"], "dates are wrapped in bidi isolates", fmt)
+    page.evaluate("startInstantPreview()")
+    page.wait_for_function("!S.loading && S.phase===3 && S.destinations.length>0", timeout=20000)
+    page.evaluate("selectDestination(0); findFlights()")
+    page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
+    page.evaluate("S.selectedFlight=0; findHotels()")
+    page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
+    page.evaluate("S.selectedHotel=0; findCarRentals()")
+    page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
+    page.evaluate("S.selectedCar=0; findAttractions()")
+    page.wait_for_function("!S.loading && S.phase===7 && S.attractions.length>0", timeout=20000)
+    page.evaluate("S.selectedAttractions=[0,1]; generateItinerary()")
+    page.wait_for_function("!S.loading && S.phase===8 && !!S.itinerary", timeout=25000)
+    page.evaluate("setPhase(9)")
+    page.wait_for_function("S.phase===9", timeout=5000)
+    page.wait_for_timeout(2300)
+    health = page.evaluate("""() => { const card=document.querySelector('.health-card'); const r=S._tripReview||null; return {text:card?card.innerText:'', shown:document.querySelector('.health-num')?.innerText, score:r?r.scoreBefore:null}; }""")
+    if health["score"] is None:
+        check("הערכת טיוטה" in health["text"] and "Budget" not in health["text"] and "Activities" not in health["text"] and "Excellent" not in health["text"] and "Good" not in health["text"],
+              "draft Trip health labels, rating and hints are localized in Hebrew", health)
+    else:
+        check(health["shown"] == str(health["score"]) and "Budget" not in health["text"] and "Excellent" not in health["text"] and "Good" not in health["text"],
+              "Trip health labels and rating are localized in Hebrew while score matches Check trip", health)
+    page.locator("#tripModeWork").click()
+    page.wait_for_selector("#summaryToolsStrip", timeout=5000)
+    page.wait_for_timeout(300)
+    page.locator(".summary-tool-btn[data-edit-tool=today]").click()
+    page.wait_for_timeout(1300)
+    today = page.evaluate("""() => {
+      const root=document.getElementById('editPanelHost'); const txt=root?root.innerText:'';
+      const tabs=[...document.querySelectorAll('.today-tabs .insight-tab')].map(e=>e.innerText.trim());
+      const title=root?root.querySelector('.review-title')?.innerText:'';
+      const controls=[...document.querySelectorAll('#editPanelHost textarea, #editPanelHost select, #editPanelHost input')].filter(e=>e.id!=='flightDelayMin' && e.type!=='time' && e.type!=='checkbox' && e.id!=='todayTransitNote' || e.id==='todayTransitNote').map(e=>({id:e.id, cls:e.className, border:parseFloat(getComputedStyle(e).borderTopWidth), radius:parseFloat(getComputedStyle(e).borderTopLeftRadius), bg:getComputedStyle(e).backgroundColor}));
+      const eng=['Trip Watch','Getting around today','Check live forecast','Simulate rain alert','Demo-only','Refresh Today','Also adds an in-app notification','Alerts:'].filter(s=>txt.includes(s));
+      const ta=document.getElementById('todayTransitNote'), sel=document.getElementById('flightStatusSelect');
+      return {tabs, title, eng, ta:{cls:ta?.className, bg:ta?getComputedStyle(ta).backgroundColor:null, border:ta?parseFloat(getComputedStyle(ta).borderTopWidth):0, radius:ta?parseFloat(getComputedStyle(ta).borderTopLeftRadius):0}, sel:{cls:sel?.className, bg:sel?getComputedStyle(sel).backgroundColor:null, border:sel?parseFloat(getComputedStyle(sel).borderTopWidth):0, radius:sel?parseFloat(getComputedStyle(sel).borderTopLeftRadius):0}};
+    }""")
+    check(len(today["tabs"]) == 2 and today["tabs"][0] != "Today & alerts" and today["tabs"][0] != today["title"],
+          "Today tab label is not a duplicate of the card title (and is localized)", today)
+    check(len(today["eng"]) == 0, "Today / Trip Watch visible UI has no leftover English strings in Hebrew", today["eng"])
+    check(today["ta"]["cls"] == "textarea" and today["sel"]["cls"] == "select" and today["ta"]["border"] > 0 and today["ta"]["radius"] > 4 and today["sel"]["border"] > 0 and today["sel"]["radius"] > 4,
+          "Today and Calendar controls use the shared styled input/select/textarea classes", today)
+    page.evaluate("showSettingsModal()")
+    page.wait_for_timeout(500)
+    s_res = page.evaluate("""() => {
+      const i=document.querySelector('.settings-search input'); const ico=document.querySelector('.settings-search-ico');
+      const ir=i.getBoundingClientRect(), cr=ico.getBoundingClientRect(); const cs=getComputedStyle(i);
+      S.serverMode='openjiuwen'; renderSettingsModal();
+      return {padL:parseFloat(cs.paddingLeft), padR:parseFloat(cs.paddingRight), iconOnStart: cr.left >= ir.left && cr.right <= ir.right, gapFromIcon: Math.min(Math.abs(cr.left-ir.right), Math.abs(ir.right-cr.right)), ph:i.placeholder};
+    }""")
+    page.wait_for_timeout(350)
+    settings = page.evaluate("""() => { const car=document.querySelector('.count-cell[data-count-key=numCarRentals] .count-label'); const hint=document.querySelector('.results-hint'); return {car:car?car.innerText:'', hint:hint?hint.innerText:'', hintEng: hint ? hint.innerText.includes('Options shown') : false}; }""")
+    check(s_res["padL"] >= 34 and s_res["padR"] >= 34 and s_res["iconOnStart"] and not s_res["ph"].startswith("Search settings"),
+          "Settings search keeps icon clearance in RTL and translates its placeholder", s_res)
+    check(settings["car"] != "Cars" and settings["car"] != "" and not settings["hintEng"] and settings["hint"] != "",
+          "Settings counts labels and results hint are localized (no English Cars / Options shown)", settings)
+    page.evaluate("closeSettingsModal()")
+    page.wait_for_timeout(200)
+    check(len(errors) == 0, "RTL/l10n flow has zero console/page errors", errors[:4])
+    check(len(bad) == 0, "RTL/l10n flow has zero 4xx/5xx responses", bad[:4])
+    ctx.close()
+
+
 def main():
     t0 = time.time()
     before_ids = _server_trip_ids()
@@ -1114,6 +1433,7 @@ def main():
             run_mobile_flow(browser)
             run_v2_tools_flow(browser)
             run_rich_demo_flow(browser)
+            run_rtl_l10n_flow(browser)
         finally:
             browser.close()
             # Keep the real Trip Library clean: remove only trips created by this run.

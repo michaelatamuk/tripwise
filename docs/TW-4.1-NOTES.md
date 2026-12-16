@@ -131,6 +131,45 @@ explicit approval and undo.
   their capabilities are enabled. Both remain approval-only and emit normal
   proposal cards.
 
+## Whole-app UX critique fixes (P0 / P1 / P2)
+- **P0 (done):** first-run smart mode default from `/api/config` (`modes` /
+  `default_server_mode`), plain-language error recovery actions
+  (`Continue with Instant Preview`, `Open Settings → Planning & AI`), welcome
+  note with quiet sample link, and a fixed, pointer-clickable View trip More
+  menu.
+- **P1 (done):** cleaner mobile first screen (folded duplicate chrome/subtabs,
+  no floating Assistant overlay on inputs); mobile View trip compacted with
+  collapsed booking details, one fixed action bar, one orange Save primary,
+  Share/quiet actions inside More, raised toast, full-width Good-to-know
+  sections and a short hero action row; mobile Work on trip is a grouped
+  accordion instead of a clipped scroll box; one Assistant launcher per stage
+  with synced save wording; explicit Select affordance, disabled-Next reason,
+  and prices near card titles; final wizard CTA `View your trip`; unified
+  plurals and bidi-safe money/date formatting; Trip health uses the same
+  deterministic Check trip score and surfaces blockers on View trip; Hebrew
+  Today/Trip Watch, Settings search RTL padding, counts/hint labels, and
+  shared input/select/textarea styling fixed.
+- **P2 (done):** Bookings & prices uses secondary actions (no extra orange
+  primaries); Multi-city Return city is locked for round-trip/one-way with
+  explanatory hints; one canonical trip title across hero/masthead/library;
+  Save Trip keeps honest `Save Trip` / `Save changes` / `Saved` state; Help and
+  About are labelled buttons; chevrons are inline SVG; starting example values
+  are labelled; developer jargon (`Shadow watches`, raw DB path, demo wording)
+  removed from user UI; upcoming-trip debrief is a meaningful preview and
+  memory stays approval-only through one path; anonymous sample shows a local
+  group-negotiation preview; mobile stepper short labels and five-day weather
+  fit without truncation; Today tab/title duplication removed.
+- **Assistant draft rail:** stays open across planning steps instead of
+  auto-closing on Choose options; the Assistant button is available on every
+  step. Shows live destination cost estimates after a pick (replaced by exact
+  picks later), a compact 2-column Trip draft progress checklist, and the
+  Assistant activity log. On desktop the inline Plan with Assistant composer
+  lives inside the Assistant rail view (single Assistant entry); on phones it
+  stays inline in the center column. Internal status chatter
+  (`Final answer ready`, `Finished thinking`, `Assistant finished this step`)
+  is filtered out, while durable step summaries (destinations, flights,
+  hotels, car, attractions, itinerary) survive between planning calls.
+
 ## Deferred beyond 4.1a
 - Real live price/flight-status/routing provider implementations and credentials.
 - Licensed offline tile packs (adapter/tile storage beyond the manifest).
@@ -148,3 +187,37 @@ explicit approval and undo.
   provider capability endpoint and post-trip debrief endpoint in account mode.
 - `python scripts/test_fast.py`, `python scripts/test_all.py`,
   `python scripts/release_check.py --browser --url <server>`.
+
+## Consistency & GUI audit slice
+Full findings and remaining follow-ups live in `docs/CODE-CRITIQUE.md`.
+Summary of what changed in this slice:
+- **GUI truthfulness / duplicates:** More menu closes on item click and sits
+  below modals; mobile Trip draft drawer shows the current step instead of
+  "Trip draft — Trip draft"; context bar options hint no longer says cost
+  estimates appear "after you choose options"; saved-trip group count includes
+  the featured next trip; masthead/hero/context use the same travelers wording;
+  Day-1 forecast no longer repeats its label; profile hint says "Starting
+  defaults"; expanded mobile actions wrap long labels; Settings copy is plain
+  language; voice readout uses "Stop reading".
+- **State consistency:** destination changes sync results into `TripStore`;
+  restore always resets per-trip UI and syncs store caches even without a
+  destination; new/sample trips clear server/local identity, title, locks and
+  lazily-created per-trip UI slices; replan/day-replan/recovery persist local
+  snapshots only after server success and resync store caches on rollback;
+  day re-plan resets `busy` in `finally` and checks `res.ok`; inline Plan with
+  Assistant backs up/restores existing results on failure; compact share/save
+  keeps selected-attraction coordinates; store defaults match UI defaults.
+- **i18n/a11y/CSS:** fail-open `_esc` copies hardened; missing catalog keys
+  added for all locales; dynamic panels re-run `translateDom`; `<main>`
+  landmark and `data-i18n-aria-label` fixed; mobile sheets use `width:100%`;
+  duplicate `:root` override and dead header block removed; `bump_assets.py`
+  heals all static `?v=` stamps (the three stale `v=90` CSS imports are fixed).
+- **Backend safety:** missing `json` import in `routers/trips.py` fixed;
+  VAPID private key masked in `/api/settings`; access/CSRF middleware fails
+  closed; default host is `127.0.0.1`; dev sign-in tokens and invites are
+  restricted to local/dev opt-in; account/invite emails target the real
+  recipient and STARTTLS failures no longer downgrade to plaintext; decision
+  resolution checks trip access and sanitizes patch errors.
+- **Tests:** `tests/test_ux_fixes.py` covers the new GUI/state/backend
+  contracts plus dev-auth gating and VAPID masking; `test_i18n_coverage.py`
+  and the full `test_all.py` / UX guardrails verify no regressions.

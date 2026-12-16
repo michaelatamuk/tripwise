@@ -4,7 +4,7 @@
     if (!S._arenaUI) S._arenaUI = { running: false, workflow: [], arena: null, error: null, busy: false, steps: [], startedAt: null, cancelled: false, controller: null, _timer: null };
     return S._arenaUI;
   }
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k, d) { return typeof i18nT === "function" ? i18nT(k, d) : d; }
   function _u(s) { return typeof uiText === "function" ? uiText(s) : s; }
   function _fmtElapsed(sec) {

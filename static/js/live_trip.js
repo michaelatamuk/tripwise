@@ -4,7 +4,7 @@
     if (!S._liveUI) S._liveUI = { open: false, day: 1, time: "09:30", tab: 'today', today: null, watch: null, flightStatus: null, flightStatusLiveMessage: '', events: [], notifications: [], channels: null, proposal: null, error: null, busy: false, applied: null, noteSaved: '' };
     return S._liveUI;
   }
-  function _esc(s) { return typeof esc === "function" ? esc(String(s == null ? "" : s)) : String(s == null ? "" : s); }
+  function _esc(s) { const v = String(s == null ? "" : s); return typeof esc === "function" ? esc(v) : v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function _t(k,d){ return typeof i18nT === "function" ? i18nT(k,d) : d; }
   function _u(s){ return typeof uiText === "function" ? uiText(s) : s; }
 
@@ -30,7 +30,7 @@
         <button type="button" class="btn small" id="todayOpenBtn" onclick="openTodayInline(true)" ${tab === 'testday' ? 'hidden' : ''}>${_esc(_t("today.refresh","Refresh Today"))}</button>
       </div>
       <div class="insight-tabs today-tabs" role="tablist" aria-label="${_esc(_t("today.tabsLabel","Today sections"))}">
-        ${tabBtn('today', _t("today.tabToday","Today & alerts"))}
+        ${tabBtn('today', _t("today.tabToday","Today"))}
         ${tabBtn('testday', _t("insights.tabDay","Test a day"))}
       </div>
       <div id="todayInlineContent" class="today-inline" data-testid="today-inline" ${tab === 'testday' ? 'hidden' : ''}></div>
@@ -87,13 +87,29 @@
     try {
       const tripId = await window._tripEnsureBackend();
       const q = `?demoDay=${u.day}&demoTime=${encodeURIComponent(u.time)}`;
-      const [today, watch, flightStatus, eventsRes, notifRes] = await Promise.all([
+      if (S._serverTripId && S.itinerary && !S._richDemo && typeof syncCurrentTripToBackend === "function") {
+        await syncCurrentTripToBackend("Synced current trip for Today");
+      }
+      const loadAll = () => Promise.all([
         window.TripLibrary.api(`/trips/${tripId}/today${q}`),
         window.TripLibrary.api(`/trips/${tripId}/watch`),
         window.TripLibrary.api(`/trips/${tripId}/flight-status`).catch(() => null),
         window.TripLibrary.api(`/trips/${tripId}/events`),
         window.TripLibrary.api(`/trips/${tripId}/notifications`).catch(() => ({ notifications: [], channels: null })),
       ]);
+      let today, watch, flightStatus, eventsRes, notifRes;
+      try {
+        [today, watch, flightStatus, eventsRes, notifRes] = await loadAll();
+      } catch (e) {
+        const msg = String((e && (e.message || e.code)) || "");
+        // A draft saved earlier from the Assistant rail may predate the finished itinerary.
+        if (!S._richDemo && S.itinerary && typeof syncCurrentTripToBackend === "function" && /itinerary|invalid_schema|no itinerary/i.test(msg)) {
+          await syncCurrentTripToBackend("Synced current trip for Today");
+          [today, watch, flightStatus, eventsRes, notifRes] = await loadAll();
+        } else {
+          throw e;
+        }
+      }
       u.today = today; u.watch = watch; u.flightStatus = flightStatus; u.events = (eventsRes && eventsRes.events) || [];
       u.notifications = (notifRes && notifRes.notifications) || [];
       u.channels = (notifRes && notifRes.channels) || null;
@@ -135,7 +151,7 @@
       <div class="today-time">${_esc(it.time)}</div>
       <div class="today-main">
         <div class="today-activity">${_esc(it.activity)}${it.locked ? ` <span class="today-lock" title="${_esc(_u("Protected (booked)"))}">${_esc(_u("Protected (booked)"))}</span>` : ''}</div>
-        <div class="muted today-meta">${_esc(it.location || '')}${it.cost > 0 ? ` · $${_esc(it.cost)}` : ''}</div>
+        <div class="muted today-meta">${_esc(it.location || '')}${it.cost > 0 ? ` · ${_esc(typeof fmtMoney === 'function' ? fmtMoney(it.cost) : ('$' + it.cost))}` : ''}</div>
       </div>
       ${_statusChip(it.status)}
     </div>`).join('');
@@ -159,8 +175,8 @@
         </div>
         <div class="today-budget">
           <div class="muted today-next-label">${_esc(_u("Remaining budget"))}</div>
-          <div class="today-budget-value">$${_esc(t.remainingBudget)}</div>
-          <div class="muted today-meta">${_esc(_u("All-in"))} $${_esc(t.allIn)} ${_esc(_u("of"))} $${_esc(t.budgetTotal)}</div>
+          <div class="today-budget-value${Number(t.remainingBudget) < 0 ? ' is-over' : ''}">${_esc(typeof fmtMoney === 'function' ? fmtMoney(t.remainingBudget) : ('$' + t.remainingBudget))}</div>
+          <div class="muted today-meta">${_esc(_u("All-in"))} ${_esc(typeof fmtMoney === 'function' ? fmtMoney(t.allIn) : ('$' + t.allIn))} ${_esc(_u("of"))} ${_esc(typeof fmtMoney === 'function' ? fmtMoney(t.budgetTotal) : ('$' + t.budgetTotal))}</div>
         </div>
       </div>
       ${reviews ? `<div class="today-codes">${reviews}</div>` : ''}
@@ -210,14 +226,14 @@
       ${liveMsg}
       ${delayBanner}
       <div class="spend-quick" style="margin-top:6px">
-        <select id="flightStatusSelect" aria-label="Flight status">
+        <select id="flightStatusSelect" class="select" aria-label="${_esc(_u("Flight status"))}">
           ${Object.entries(labels).filter(([k])=>k!=='unknown').map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${v}</option>`).join('')}
         </select>
-        <input id="flightDelayMin" type="number" min="0" max="1440" placeholder="Delay (min)" value="${_esc(fs.delayMin || '')}" aria-label="Delay minutes">
-        <input id="flightGate" type="text" maxlength="40" placeholder="Gate" value="${_esc(fs.gate || '')}" aria-label="Gate">
-        <input id="flightTerminal" type="text" maxlength="40" placeholder="Terminal" value="${_esc(fs.terminal || '')}" aria-label="Terminal">
+        <input id="flightDelayMin" class="input" type="number" min="0" max="1440" placeholder="${_esc(_u("Delay (min)"))}" value="${_esc(fs.delayMin || '')}" aria-label="${_esc(_u("Delay minutes"))}">
+        <input id="flightGate" class="input" type="text" maxlength="40" placeholder="${_esc(_u("Gate"))}" value="${_esc(fs.gate || '')}" aria-label="${_esc(_u("Gate"))}">
+        <input id="flightTerminal" class="input" type="text" maxlength="40" placeholder="${_esc(_u("Terminal"))}" value="${_esc(fs.terminal || '')}" aria-label="${_esc(_u("Terminal"))}">
       </div>
-      <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">${_esc(_t("today.saveFlightStatus","Save flight status"))}</button>${hasFlight ? `<button type="button" class="btn small" id="flightStatusRefreshBtn" onclick="refreshLiveFlightStatus()">${_esc(_t("today.refreshLiveStatus","Refresh live status"))}</button>` : ''}<span class="muted today-meta">Also adds an in-app notification</span></div>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="flightStatusSaveBtn" onclick="saveFlightStatus()">${_esc(_t("today.saveFlightStatus","Save flight status"))}</button>${hasFlight ? `<button type="button" class="btn small" id="flightStatusRefreshBtn" onclick="refreshLiveFlightStatus()">${_esc(_t("today.refreshLiveStatus","Refresh live status"))}</button>` : ''}<span class="muted today-meta">${_esc(_u("Also adds an in-app notification"))}</span></div>
     </div>`;
   }
 
@@ -226,8 +242,8 @@
     const note = (u.today && u.today.transitNote) || '';
     return `<div class="today-transit-note" data-testid="transit-note-section" style="margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:10px">
       <div class="today-watch-head"><div><strong>${_esc(_t("today.transitNoteTitle","Transit note for this day"))}</strong><div class="muted today-meta">${_esc(_u("Optional reminder for today, e.g. metro line closure, ticket tip or taxi pickup point. Saved on this trip only."))}</div></div></div>
-      <textarea id="todayTransitNote" aria-label="Transit note for this day" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Example: Metro L2 closed - take bus 46 from Placa Catalunya.">${_esc(note)}</textarea>
-      <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">${_esc(_t("today.saveNote","Save transit note"))}</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? 'Saved' : 'No note yet'))}</span></div>
+      <textarea id="todayTransitNote" class="textarea" aria-label="${_esc(_u("Transit note for this day"))}" rows="2" maxlength="500" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="${_esc(_u("Example: Metro L2 closed - take bus 46 from Placa Catalunya."))}">${_esc(note)}</textarea>
+      <div class="today-watch-sim"><button type="button" class="btn small" id="todayNoteSaveBtn" onclick="saveTransitNote()">${_esc(_t("today.saveNote","Save transit note"))}</button><span class="muted today-meta" id="todayNoteStatus">${_esc(u.noteSaved || (note ? _u('Saved') : _u('No note yet')))}</span></div>
     </div>`;
   }
 
@@ -332,35 +348,36 @@
     const watchOn = !!w.active;
     const lf = w.liveForecast || {};
     const lfLine = lf.status === 'ok'
-      ? `<div class="today-live-forecast" data-testid="live-forecast-status"><span class="today-alert-badge">Live forecast (Open-Meteo)</span> <span class="muted today-meta">${_esc(lf.summary || '')}</span></div>`
-      : `<div class="muted today-meta" data-testid="live-forecast-status">${_esc(lf.summary || (w.forecastEligible ? 'Live forecast not checked yet' : 'Outside 15-day forecast window — live forecast unavailable'))}</div>`;
+      ? `<div class="today-live-forecast" data-testid="live-forecast-status"><span class="today-alert-badge">${_esc(_t("today.liveForecastBadge", "Live forecast (Open-Meteo)"))}</span> <span class="muted today-meta">${_esc(lf.summary || '')}</span></div>`
+      : `<div class="muted today-meta" data-testid="live-forecast-status">${_esc(lf.summary || (w.forecastEligible ? _t("today.liveForecastNotChecked", "Live forecast not checked yet") : _t("today.liveForecastUnavailable", "Outside 15-day forecast window — live forecast unavailable")))}</div>`;
     const alerts = open.map(ev => {
       const d = ev.detail || {};
       const opts = (d.options || []).map(o => `<button type="button" class="btn small today-watch-option" data-watch-option="${_esc(o.id)}" onclick="applyWatchOption('${_esc(ev.id)}','${_esc(o.id)}')">${_esc(o.label)}</button>`).join('');
       return `<div class="today-alert" data-testid="watch-alert-card" data-event-id="${_esc(ev.id)}">
-        <div class="today-alert-head"><strong>${_esc(ev.title)}</strong><span class="today-alert-badge">${_esc(d.label || (d.source === 'simulated' ? _u('Simulated alert (demo)') : _u('Alert')))}</span></div>
-        <div class="muted today-alert-meta">${_esc(d.window || '')}${d.probability != null ? ` · ${Math.round(d.probability * 100)}% precipitation` : ''}</div>
-        <div class="today-alert-actions">${opts}<button type="button" class="btn small" onclick="dismissWatchEvent('${_esc(ev.id)}')">Dismiss</button></div>
+        <div class="today-alert-head"><strong>${_esc(ev.title)}</strong><span class="today-alert-badge">${_esc(d.label || (d.source === 'simulated' ? _t('today.simulatedAlertTest', 'Simulated alert (test)') : _u('Alert')))}</span></div>
+        <div class="muted today-alert-meta">${_esc(d.window || '')}${d.probability != null ? ` · ${Math.round(d.probability * 100)}% ${_esc(_u('precipitation'))}` : ''}</div>
+        <div class="today-alert-actions">${opts}<button type="button" class="btn small" onclick="dismissWatchEvent('${_esc(ev.id)}')">${_esc(_u('Dismiss'))}</button></div>
       </div>`;
     }).join('');
     return `<div class="today-watch" data-testid="watch-section">
       <div class="today-watch-head">
-        <div><strong>Trip Watch</strong><div class="muted today-meta">${w.forecastEligible ? _esc(_u('Within 15-day forecast window')) : _esc(_u('Outside 15-day forecast window — live alerts disabled'))}</div></div>
+        <div><strong>${_esc(_t("today.tripWatch","Trip Watch"))}</strong><div class="muted today-meta">${w.forecastEligible ? _esc(_u('Within 15-day forecast window')) : _esc(_u('Outside 15-day forecast window — live alerts disabled'))}</div></div>
         <button type="button" class="btn small${watchOn ? ' primary' : ''}" id="watchToggleBtn" onclick="toggleWatch()">${watchOn ? _esc(_u('Watch on')) : _esc(_u('Watch this trip'))}</button>
       </div>
       ${lfLine}
       <div class="today-watch-sim">
-        <button type="button" class="btn small" id="watchLiveCheckBtn" onclick="checkLiveWatch()" ${w.forecastEligible ? '' : 'disabled'}>Check live forecast</button>
-        <span class="muted today-meta">Open-Meteo · 15-day window</span>
+        <button type="button" class="btn small" id="watchLiveCheckBtn" onclick="checkLiveWatch()" ${w.forecastEligible ? '' : 'disabled'}>${_esc(_u("Check live forecast"))}</button>
+        <span class="muted today-meta">${_esc(_u("Open-Meteo · 15-day window"))}</span>
       </div>
       <div class="today-watch-sim">
-        <button type="button" class="btn small" id="watchSimulateBtn" onclick="simulateWatchAlert()">Simulate demo rain alert</button>
-        <span class="muted today-meta">Demo-only, clearly labeled simulated</span>
+        <button type="button" class="btn small" id="watchSimulateBtn" onclick="simulateWatchAlert()">${_esc(_t("today.simulateRainTest","Simulate rain alert (test)"))}</button>
+        <span class="muted today-meta">${_esc(_t("today.testOnlyNote","Test only — clearly labeled simulated"))}</span>
       </div>
       ${alerts}
       ${(() => {
         const ch = u.channels || {};
-        const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">Alerts: In-app on · Email ${ch.email && ch.email.configured ? 'on' : 'not configured'} · Phone webhook ${ch.webhook && ch.webhook.configured ? 'on' : 'not configured'} · Browser push ${ch.push && ch.push.configured ? 'on' : 'not configured'}</span></div>`;
+        const onOff = (x) => x && x.configured ? _u("on") : _u("not configured");
+        const chLine = `<div class="today-notify-channels" data-testid="notification-channels"><span class="muted today-meta">${_esc(_t("today.alertsLine", "Alerts: In-app on · Email {email} · Phone webhook {phone} · Browser push {push}").replace("{email}", onOff(ch.email)).replace("{phone}", onOff(ch.webhook)).replace("{push}", onOff(ch.push)))}</span></div>`;
         const rows = (u.notifications || []).slice(0, 5).map(n => `<div class="today-notification-row"><span class="today-notification-channel">${_esc(n.channel)}</span><span class="muted">${_esc(n.status)}</span> <span>${_esc(n.title)}</span>${n.eventId ? ` <button type="button" class="btn small secondary today-notification-open" onclick="openNotificationFromAlert()">${_esc(_t("today.openAlert","Open"))}</button>` : ""}</div>`).join('');
         return chLine + (rows ? `<div class="today-notifications" data-testid="watch-notifications">${rows}</div>` : '');
       })()}
@@ -417,8 +434,8 @@
     const u = ui();
     if (u.busy) return;
     u.busy = true; u.proposal = null; u.error = null;
-    const tripId = S._serverTripId || await window._tripEnsureBackend();
     try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await fetch('/api/travel/replan-day/stream', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -426,6 +443,11 @@
           delayMin: (reason === 'flight_delay' && u.flightStatus && u.flightStatus.status === 'delayed') ? Number(u.flightStatus.delayMin || 0) || undefined : undefined,
         }),
       });
+      if (!res.ok) {
+        let msg = 'Could not re-plan this day';
+        try { const j = await res.json(); msg = (j && j.error && j.error.message) || j.message || msg; } catch (_) {}
+        throw new Error(msg);
+      }
       const reader = res.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let got = false;
       while (true) {
         const { value, done } = await reader.read(); if (done) break;
@@ -438,16 +460,23 @@
           else if (evt.type === 'error') { u.error = { message: evt.message || 'Could not re-plan this day' }; u.proposal = null; got = true; }
         }
       }
-      u.busy = false;
       if (!got) u.error = { message: 'Day re-plan stream ended early.' };
-      _renderTodayContent();
     } catch (e) {
-      u.busy = false; u.error = { message: e.message || 'Day re-plan failed' };
+      u.error = { message: e.message || 'Day re-plan failed' };
+    } finally {
+      u.busy = false;
       _renderTodayContent();
     }
   }
 
   function discardDayReplan() { const u = ui(); u.proposal = null; _refreshDayReplan(); showToast('Day change discarded'); }
+
+  function _syncStoreFromLegacy() {
+    if (!window.TripStore) return;
+    if (typeof TripStore.syncInputFromLegacy === 'function') TripStore.syncInputFromLegacy();
+    if (typeof TripStore.syncSelectionsFromLegacy === 'function') TripStore.syncSelectionsFromLegacy();
+    if (typeof TripStore.syncResultsFromLegacy === 'function') TripStore.syncResultsFromLegacy();
+  }
 
   async function applyDayReplan() {
     const u = ui();
@@ -456,13 +485,13 @@
     const backupS = JSON.parse(JSON.stringify(S));
     try {
       window._applyOpsToLegacy(u.proposal.patch.ops || []);
-      window._updateSavedSnapshot();
       const legacySnapshot = _compactSnapshot();
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/patches/apply`, {
         method: 'POST',
         body: JSON.stringify({ patch: u.proposal.patch, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.busy = false; u.proposal = null; u.applied = { label: 'Day change applied.' };
       showToast('Day updated');
@@ -471,6 +500,7 @@
     } catch (e) {
       Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
       Object.assign(S, backupS);
+      _syncStoreFromLegacy();
       u.busy = false; u.error = { message: (e && e.message) || 'Could not apply day change' };
       _renderTodayContent();
     }
@@ -478,8 +508,8 @@
 
   async function toggleWatch() {
     const u = ui();
-    const tripId = S._serverTripId || await window._tripEnsureBackend();
     try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await window.TripLibrary.api(`/trips/${tripId}/watch`, {
         method: 'PUT', body: JSON.stringify({ active: !(u.watch && u.watch.active) }),
       });
@@ -490,8 +520,8 @@
   }
 
   async function checkLiveWatch() {
-    const tripId = S._serverTripId || await window._tripEnsureBackend();
     try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
       const res = await window.TripLibrary.api(`/trips/${tripId}/watch/check`, { method: 'POST', body: JSON.stringify({}) });
       const f = (res && res.forecast) || {};
       if (f.status === 'ok') {
@@ -505,8 +535,8 @@
 
   async function simulateWatchAlert() {
     const u = ui();
-    const tripId = S._serverTripId || await window._tripEnsureBackend();
     try {
+      const tripId = S._serverTripId || await window._tripEnsureBackend();
       await window.TripLibrary.api(`/trips/${tripId}/watch/simulate`, {
         method: 'POST', body: JSON.stringify({ dayIndex: u.day, type: 'rain' }),
       });
@@ -522,13 +552,13 @@
     const backupS = JSON.parse(JSON.stringify(S));
     try {
       if (opt.patch && opt.patch.ops) window._applyOpsToLegacy(opt.patch.ops);
-      window._updateSavedSnapshot();
       const legacySnapshot = _compactSnapshot();
       const res = await window.TripLibrary.api(`/trips/${S._serverTripId}/events/${eventId}/apply`, {
         method: 'POST',
         body: JSON.stringify({ optionId, baseRevisionSeq: S._serverRevisionSeq, legacySnapshot }),
       });
       S._serverRevisionSeq = res.revisionSeq || S._serverRevisionSeq;
+      if (window._updateSavedSnapshot) window._updateSavedSnapshot();
       if (window._refreshRichLegacyView) await window._refreshRichLegacyView();
       u.applied = { label: 'Recovery applied — you can undo it below.' };
       showToast('Recovery applied');
@@ -537,6 +567,7 @@
     } catch (e) {
       Object.keys(S).forEach(k => { if (!(k in backupS)) delete S[k]; });
       Object.assign(S, backupS);
+      _syncStoreFromLegacy();
       showToast(e.message || 'Could not apply recovery', 'error');
     }
   }

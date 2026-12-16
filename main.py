@@ -203,7 +203,9 @@ async def _trip_access_guard(request, call_next):
     except TripWiseError as exc:
         return _access_error_response(exc)
     except Exception:
-        return await call_next(request)
+        # Fail closed: never let an unexpected guard error bypass authorization.
+        return JSONResponse(status_code=503, content={
+            "error": {"code": "guard_unavailable", "message": "Could not verify access right now. Please retry.", "details": {}}})
     return await call_next(request)
 
 
@@ -236,7 +238,9 @@ async def _csrf_guard(request, call_next):
         if not agent_access.accounts_present() or not request.cookies.get("tw_session"):
             return await call_next(request)
     except Exception:
-        return await call_next(request)
+        # Fail closed if account state cannot be verified for a cookie mutation.
+        return JSONResponse(status_code=503, content={
+            "error": {"code": "guard_unavailable", "message": "Could not verify CSRF state right now. Please retry.", "details": {}}})
     origin = (request.headers.get("origin") or "").strip()
     referer = (request.headers.get("referer") or "").strip()
     host = request.headers.get("host", "")
