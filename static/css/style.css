@@ -1,15 +1,15 @@
-@import "theme.css?v=326";
-@import "app-shell.css?v=326";
-@import "components.css?v=326";
-@import "events.css?v=326";
-@import "itinerary.css?v=326";
-@import "responsive.css?v=326";
-@import "agent.css?v=326";
-@import "settings.css?v=326";
-@import "help.css?v=326";
-@import "trips.css?v=326";
-@import "workspace.css?v=326";
-@import "group.css?v=326";
+@import "theme.css?v=327";
+@import "app-shell.css?v=327";
+@import "components.css?v=327";
+@import "events.css?v=327";
+@import "itinerary.css?v=327";
+@import "responsive.css?v=327";
+@import "agent.css?v=327";
+@import "settings.css?v=327";
+@import "help.css?v=327";
+@import "trips.css?v=327";
+@import "workspace.css?v=327";
+@import "group.css?v=327";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1199,3 +1199,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .entry-panel .entry-alt:nth-child(2){border:0!important;background:none!important;padding:6px 4px!important;border-radius:8px!important;min-height:40px!important;color:#8F8A82!important;font-weight:500!important}
   .entry-panel .entry-alt:nth-child(2):hover{background:none!important;color:#C9C3B9!important}
 }
+
+
+/* Map day filter must not make other itinerary days look disabled */
+.summary-itin .itin-day.day-dim,.summary-itin .tl-day.day-dim{opacity:1!important;filter:none!important;pointer-events:auto!important}
