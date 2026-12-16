@@ -510,7 +510,7 @@
       { icon: "compass", title: T("pa.suggest2Title", "City weekend"), meta: T("pa.suggest2Meta", "2 days · museums & cafés"), prompt: T("pa.suggest2", "Weekend city break with museums and cafes") },
       { icon: "heart", title: T("pa.suggest3Title", "Beach for two"), meta: T("pa.suggest3Meta", "Slow pace · calm sea"), prompt: T("pa.suggest3", "Calm beach holiday for two, slow pace") },
     ];
-    const showIdeas = !asking && !busy && !step && !u.result;
+    const showIdeas = !asking && !busy && !step && !u.result && !u.note && !u.error;
     const ideasHtml = showIdeas ? `<div class="pa-ideas" role="group" aria-label="${_esc(T("pa.ideaLabel", "Start from an idea"))}">
       <div class="pa-idea-grid">${ideas.map((it) => `
         <button type="button" class="pa-idea${String(goal).trim() === it.prompt ? " is-picked" : ""}" data-pa-suggest="${_esc(it.prompt)}">

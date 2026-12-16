@@ -1,15 +1,15 @@
-@import "theme.css?v=296";
-@import "app-shell.css?v=296";
-@import "components.css?v=296";
-@import "events.css?v=296";
-@import "itinerary.css?v=296";
-@import "responsive.css?v=296";
-@import "agent.css?v=296";
-@import "settings.css?v=296";
-@import "help.css?v=296";
-@import "trips.css?v=296";
-@import "workspace.css?v=296";
-@import "group.css?v=296";
+@import "theme.css?v=297";
+@import "app-shell.css?v=297";
+@import "components.css?v=297";
+@import "events.css?v=297";
+@import "itinerary.css?v=297";
+@import "responsive.css?v=297";
+@import "agent.css?v=297";
+@import "settings.css?v=297";
+@import "help.css?v=297";
+@import "trips.css?v=297";
+@import "workspace.css?v=297";
+@import "group.css?v=297";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -795,3 +795,6 @@ body:has(.pa-result) .entry-alts{display:none}
 .pa-stop-btn:hover{border-color:rgba(231,111,81,.55);background:rgba(231,111,81,.10);color:#FFD9CD}
 .pa-stop-btn:disabled{opacity:.55;cursor:wait}
 .pa-stop-btn:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+
+/* Notes/errors align with the 640px composer column; no wider bar */
+.entry-panel .pa-hero .pa-note,.entry-panel .pa-hero .pa-error{width:100%;max-width:640px;margin:0 auto;text-align:center;padding:10px 14px;border-radius:12px}
