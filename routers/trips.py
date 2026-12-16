@@ -115,10 +115,10 @@ def create_trip(body: dict[str, Any] = Body(default_factory=dict), request: Requ
 
 
 @router.post("/trips/sample", status_code=201)
-def create_sample_trip():
+def create_sample_trip(clean: bool = False):
     from services import legacy_view
     store.init_db()
-    trip = sample_v2.ensure_sample_trip(store)
+    trip = sample_v2.ensure_sample_trip(store, clean=clean)
     return {"trip": legacy_view.attach_legacy_view(trip)}
 
 

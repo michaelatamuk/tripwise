@@ -743,7 +743,7 @@ async function loadRichDemoTrip() {
         await window.TripLibrary.api('/trips/sample_bca_5d', { method: 'DELETE' });
       }
     } catch (_) {}
-    const res = await window.TripLibrary.api('/trips/sample', { method: 'POST', body: JSON.stringify({}) });
+    const res = await window.TripLibrary.api('/trips/sample?clean=1', { method: 'POST', body: JSON.stringify({}) });
     const trip = res && res.trip;
     if (!trip) throw new Error('Could not load demo trip');
     let ok = await window.TripLibrary.restoreLegacyFromServer(trip);

@@ -1,15 +1,15 @@
-@import "theme.css?v=320";
-@import "app-shell.css?v=320";
-@import "components.css?v=320";
-@import "events.css?v=320";
-@import "itinerary.css?v=320";
-@import "responsive.css?v=320";
-@import "agent.css?v=320";
-@import "settings.css?v=320";
-@import "help.css?v=320";
-@import "trips.css?v=320";
-@import "workspace.css?v=320";
-@import "group.css?v=320";
+@import "theme.css?v=321";
+@import "app-shell.css?v=321";
+@import "components.css?v=321";
+@import "events.css?v=321";
+@import "itinerary.css?v=321";
+@import "responsive.css?v=321";
+@import "agent.css?v=321";
+@import "settings.css?v=321";
+@import "help.css?v=321";
+@import "trips.css?v=321";
+@import "workspace.css?v=321";
+@import "group.css?v=321";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -649,7 +649,7 @@ html[dir="rtl"] .entry-panel .pa-hero .pa-hero-btn svg,html[dir="rtl"] .entry-ar
 .entry-panel .entry-title{font-size:clamp(32px,3.2vw,44px);text-align:center}
 .entry-panel .entry-lead{text-align:center;font-size:14.5px;max-width:44em;color:#B7B1A7}
 .entry-panel .pa-hero{align-items:center;gap:14px}
-.entry-panel .pa-hero .pa-hero-composer{max-width:640px;width:100%}
+.entry-panel .pa-hero .pa-hero-composer{max-width:700px;width:100%}
 .entry-panel .pa-ideas{width:100%;display:flex;justify-content:center}
 .pa-idea-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .entry-panel .pa-hero .pa-idea{min-height:36px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.11);gap:0;align-items:center}
@@ -797,7 +797,7 @@ body:has(.pa-result) .entry-alts{display:none}
 .pa-stop-btn:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
 
 /* Notes/errors align with the 640px composer column; no wider bar */
-.entry-panel .pa-hero .pa-note,.entry-panel .pa-hero .pa-error{width:100%;max-width:640px;margin:0 auto;text-align:center;padding:10px 14px;border-radius:12px}
+.entry-panel .pa-hero .pa-note,.entry-panel .pa-hero .pa-error{width:100%;max-width:700px;margin:0 auto;text-align:center;padding:10px 14px;border-radius:12px}
 
 /* Modern one-line auto-growing composer with compact CTA */
 .entry-panel .pa-hero .pa-hero-composer{padding:6px;gap:6px;border-radius:17px}
@@ -1019,3 +1019,13 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
 
 /* Composer textarea must honor its measured inline height in column layout (basis auto, not 0%) */
 .entry-panel .pa-hero .pa-hero-composer textarea{flex:1 1 auto!important}
+
+
+/* Alignment pass: equal-width entry column; tidy mobile chips and trip section nav */
+@media (max-width:700px){
+  .entry-panel .pa-idea-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%}
+  .entry-panel .pa-hero .pa-idea{width:100%;min-height:44px!important;padding:7px 6px!important;justify-content:center;text-align:center;line-height:1.25}
+  .entry-panel .pa-hero .pa-idea-text strong{white-space:normal;font-size:12px}
+  .summary-nav{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;gap:4px}
+  .summary-nav-link{flex:0 0 auto}
+}

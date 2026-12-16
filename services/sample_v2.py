@@ -251,7 +251,62 @@ def build_sample_state(trip_id: str | None = None) -> dict[str, Any]:
     return state
 
 
-def ensure_sample_trip(store_module=None) -> dict[str, Any]:
+def build_clean_sample_state(trip_id: str | None = None) -> dict[str, Any]:
+    """User-facing showcase sample: the rich Barcelona trip with its known showcase
+    fixes already applied so the sample opens without blockers or warnings.
+    The seeded issue variant stays available via build_sample_state() for review/fix tests."""
+    import copy
+    state = copy.deepcopy(build_sample_state(trip_id))
+    # 1) Stay comfortably within budget: Casa Fuster at $340/night (total $1,360).
+    hotel = state["selections"]["hotel"]
+    hotel.update({
+        "name": "Casa Fuster Hotel", "neighborhood": "Passeig de Gr?cia",
+        "roomType": "Classic Room", "pricePerNight": 340, "nights": 4, "total": 1360,
+        "currency": "USD", "lat": 41.3914, "lng": 2.1647, "rating": 4,
+        "amenities": ["Rooftop Pool", "Wi-Fi"],
+    })
+    days = state["itinerary"]["days"]
+    # Day 1 check-in text follows the selected hotel.
+    for it in days[0]["items"]:
+        if it["id"] == "d1-checkin":
+            it.update({"activity": "Check in Casa Fuster Hotel",
+                       "location": "Casa Fuster Hotel, Passeig de Gr?cia",
+                       "lat": 41.3914, "lng": 2.1647,
+                       "notes": "Classic Room; request a high floor for city views."})
+    # 2) Rain-safe Day 2: Casa Batll? indoor timed visit, relaxed lunch, no long beach walk.
+    day2 = days[1]["items"]
+    for it in day2:
+        if it["id"] == "d2-park":
+            it.update({
+                "activity": "Casa Batll? visit", "location": "Casa Batll?, Passeig de Gr?cia",
+                "lat": 41.3917, "lng": 2.1649, "cost": 35,
+                "tags": ["indoor", "kid-friendly", "paid"], "walkingKm": 0.6,
+                "notes": "Indoor Gaud? house with timed entry 11:15; rain-safe.",
+                "time": "11:15", "endTime": "12:30", "durationMin": 75,
+            })
+        elif it["id"] == "d2-lunch":
+            it.update({"time": "13:00", "endTime": "14:00", "durationMin": 60})
+    days[1]["items"] = [it for it in day2 if it["id"] != "d2-beach"]
+    # 3) Monday-safe Day 3: Santa Maria del Mar instead of closed Mercat del Born; vegetarian dinner.
+    for it in days[2]["items"]:
+        if it["id"] == "d3-born":
+            it.update({
+                "activity": "Santa Maria del Mar visit", "location": "Santa Maria del Mar, El Born",
+                "lat": 41.3835, "lng": 2.1819, "cost": 0,
+                "tags": ["indoor", "free"], "placeKey": None,
+                "notes": "Free Gothic basilica in El Born.",
+                "time": "14:30", "endTime": "16:00", "durationMin": 90,
+            })
+        elif it["id"] == "d3-dinner":
+            it.update({
+                "activity": "Dinner at vegetarian-friendly El Born restaurant",
+                "location": "El Born", "lat": 41.3855, "lng": 2.1836, "cost": 55,
+                "tags": ["food", "vegetarian"], "notes": "Vegetarian tasting menu available.",
+            })
+    return state
+
+
+def ensure_sample_trip(store_module=None, clean: bool = False) -> dict[str, Any]:
     """Create the sample v2 trip in the local store (or return existing sample)."""
     from services import store as store_mod
     store_mod = store_module or store_mod
@@ -260,4 +315,5 @@ def ensure_sample_trip(store_module=None) -> dict[str, Any]:
         existing = store_mod.get_trip_state(SAMPLE_TRIP_ID)
         return existing
     except Exception:
-        return store_mod.create_trip(build_sample_state(SAMPLE_TRIP_ID), label="Sample trip loaded", source="sample")
+        builder = build_clean_sample_state if clean else build_sample_state
+        return store_mod.create_trip(builder(SAMPLE_TRIP_ID), label="Sample trip loaded", source="sample")

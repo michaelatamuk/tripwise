@@ -10,14 +10,14 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=320" in html
-    assert "/static/js/agent_panel.js?v=320" in html
-    assert "/static/js/offline_queue_ui.js?v=320" in html
-    assert "/static/css/style.css?v=320" in html
+    assert "/static/js/agent.js?v=321" in html
+    assert "/static/js/agent_panel.js?v=321" in html
+    assert "/static/js/offline_queue_ui.js?v=321" in html
+    assert "/static/css/style.css?v=321" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=320";' in style
+    assert '@import "agent.css?v=321";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v293" in sw
+    assert "tripwise-shell-v294" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     assert "'/static/js/offline_queue_ui.js'" in sw
