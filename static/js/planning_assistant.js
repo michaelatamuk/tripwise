@@ -420,7 +420,9 @@
     const active = (u.steps || []).find((s) => s.id === u.current);
     const doneCount = (u.complete || []).length;
     const total = Math.max(1, (u.steps || []).length);
-    const pct = Math.round((doneCount / total) * 100);
+    const activeIndex = (u.steps || []).findIndex((s) => active && s.id === active.id);
+    const stepNum = Math.min(total, Math.max(doneCount, activeIndex >= 0 ? activeIndex + 1 : doneCount));
+    const pct = Math.round((stepNum / total) * 100);
     const title = u.busy
       ? (active ? T("pa.buildingStep", "Building your trip — {step}…").replace("{step}", active.label) : T("pa.building", "Building your trip…"))
       : T("pa.draftReady", "Draft ready");
@@ -428,11 +430,11 @@
       <div class="pa-steps-head">
         <span class="pa-steps-title">${u.busy ? '<span class="pa-spin" aria-hidden="true"></span>' : ""}${_esc(title)}</span>
         <span class="pa-steps-head-right">
-          <span class="pa-steps-count">${doneCount} / ${total}</span>
+          <span class="pa-steps-count">${stepNum} / ${total}</span>
           <button type="button" class="pa-stop-btn" id="paStopBtn"${u.stopRequested ? " disabled" : ""}>${_esc(u.stopRequested ? T("pa.stopping", "Stopping…") : T("pa.stop", "Stop"))}</button>
         </span>
       </div>
-      <div class="pa-live-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneCount}" aria-label="${_esc(T("pa.building", "Building your trip…"))}"><i style="width:${Math.max(8, pct)}%"></i></div>
+      <div class="pa-live-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${stepNum}" aria-label="${_esc(T("pa.building", "Building your trip…"))}"><i style="width:${Math.max(8, pct)}%"></i></div>
       <div class="pa-steps-list">
         ${(u.steps || []).map((s) => {
           const done = (u.complete || []).includes(s.id);
