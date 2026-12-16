@@ -42,6 +42,7 @@ python scripts/release_check.py --browser
 ## תיעוד
 
 - [מדריך עזרה בעברית](docs/HELP-HE.md)
+- [TW 4.0 ? ????? ????? ???????](docs/TW-4.0-RELEASE-NOTES.md)
 - [פריסה](docs/DEPLOYMENT.md)
 - [נגישות](docs/ACCESSIBILITY.md)
 - [בדיקות איכות](docs/EVALS.md)

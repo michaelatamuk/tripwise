@@ -42,6 +42,7 @@ python scripts/release_check.py --browser
 ## 文档
 
 - [中文帮助](docs/HELP-ZH.md)
+- [TW 4.0 ? ???????](docs/TW-4.0-RELEASE-NOTES.md)
 - [部署](docs/DEPLOYMENT.md)
 - [无障碍](docs/ACCESSIBILITY.md)
 - [质量检查](docs/EVALS.md)

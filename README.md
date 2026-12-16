@@ -179,6 +179,8 @@ Open **http://localhost:3025**.
 **One-click start (runs on your computer)**
 - Windows: double-click **start.bat** (or run `powershell -ExecutionPolicy Bypass -File .\start.ps1`). On first run it sets everything up and opens TripWise at http://localhost:3025.
 - Docker: `docker compose up -d --build` (data stays in the `tripwise-data` volume). For a public URL and CI image builds, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); for a free no-card demo, see [`docs/RENDER-FREE.md`](docs/RENDER-FREE.md). GitHub Pages alone cannot run the Python server.
+
+**TW 4.0 safe agentic companion:** deterministic verified proposals, Agent sheet (proposals, missions, brief, Today briefing), proactive planning advisories, one scheduler with shadow/quiet-hours controls, offline wallet and offline capture queue. See [`docs/TW-4.0-RELEASE-NOTES.md`](docs/TW-4.0-RELEASE-NOTES.md) for what is included, operator flags and honest 4.1 deferrals.
 - Public deployment check: set `TRIPWISE_ACCESS_PASSWORD` to require a simple login (HTTP Basic auth); without it TripWise stays open in local mode.
 - TripWise is made for **one person on their own computer**: no account, cloud or subscription is needed. Accounts, trip groups and sync are optional and not required for planning; a full multi-device cloud version would be a separate product and is not switched on by default.
 - Scanned PDFs and photo confirmations are read **on your computer** with the included text-recognition engine; nothing is sent online. The first scan may take a few seconds; up to 3 pages of a scanned PDF are read. If the engine is not installed, Booking Inbox says so, and text, PDF and email confirmations still work.

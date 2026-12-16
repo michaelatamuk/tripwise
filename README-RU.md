@@ -42,6 +42,7 @@ python scripts/release_check.py --browser
 ## Документация
 
 - [Справка на русском](docs/HELP-RU.md)
+- [TW 4.0 ? ??????? ? ?????????? ? ????????????](docs/TW-4.0-RELEASE-NOTES.md)
 - [Развёртывание](docs/DEPLOYMENT.md)
 - [Бесплатный демо-стенд на Render без оплаты](docs/RENDER-FREE.md)
 - [Доступность](docs/ACCESSIBILITY.md)
