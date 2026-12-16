@@ -1,5 +1,5 @@
 /* TripWise service worker — app shell offline shell (network-first, cache fallback). */
-const CACHE = 'tripwise-shell-v201';
+const CACHE = 'tripwise-shell-v203';
 const CORE = [
   '/',
   '/static/css/style.css',

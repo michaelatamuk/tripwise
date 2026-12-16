@@ -92,21 +92,22 @@ def test_llm_proposer_language_clause_and_malformed_json_repair(monkeypatch):
 
 def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/planning_assistant.js?v=228" in index
+    assert "/static/js/planning_assistant.js?v=230" in index
     assert index.index("planning_assistant.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v201" in sw and "'/static/js/planning_assistant.js'" in sw
+    assert "tripwise-shell-v203" in sw and "'/static/js/planning_assistant.js'" in sw
     main = (ROOT / "static" / "js" / "main_renderer.js").read_text(encoding="utf-8")
     assert "injectPlanningAssistant(app)" in main
     js = (ROOT / "static" / "js" / "planning_assistant.js").read_text(encoding="utf-8")
     for marker in ("runFullPlan", "pickCurrentStep", "acceptPlan", "reviewSteps",
                    "Accept plan → Your trip", "Review steps", "Ask Assistant to pick",
-                   "paDisclosure", "pa.trigger", "phase < 3 || phase > 7",
+                   "paDisclosure", "pa.trigger", "phase < 0 || phase > 7",
                    "window.openAssistantFromPlanning = openAssistantFromPlanning"):
         assert marker in js, marker
-    # Option steps (3-7) own the single inline composer; brief/29+ stay clear.
+    # Free-text composer works from Trip details (step 0) through Attractions (7).
     phase8_fn = js[js.index("function renderHtml()"):js.index("function injectPlanningAssistant")]
-    assert 'if (phase < 3 || phase > 7) return "";' in phase8_fn
+    assert 'if (phase < 0 || phase > 7) return "";' in phase8_fn
+    assert "phase < 3" not in phase8_fn
     # Only the explicit open-Assistant flow saves the draft; full planning stays in memory.
     run_fn = js[js.index("async function _startFullPlan"):js.index("async function pickCurrentStep")]
     assert "_tripEnsureBackend" not in run_fn and "ensureBackend" not in run_fn
@@ -131,19 +132,20 @@ def test_planning_assistant_composer_assets_i18n_and_no_hidden_save():
 
 def test_trip_draft_rail_assets_phase_aware_and_mobile():
     index = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/js/trip_rail.js?v=228" in index
+    assert "/static/js/trip_rail.js?v=230" in index
     assert index.index("trip_rail.js") < index.index("main_renderer.js")
     sw = (ROOT / "static" / "sw.js").read_text(encoding="utf-8")
-    assert "tripwise-shell-v201" in sw and "'/static/js/trip_rail.js'" in sw
+    assert "tripwise-shell-v203" in sw and "'/static/js/trip_rail.js'" in sw
     js = (ROOT / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
-    for marker in ("rail-frame", "rail-budget", "rail-day1", "trip-draft-mobile",
+    for marker in ("rail-budget", "rail-day1", "trip-draft-mobile",
                    "railAssistantChip", "rail-mode-assistant", "data-rail-jump",
-                   "rail-setup-row", "budgetMath", "costBreakdown",
+                   "budgetMath", "costBreakdown",
                    "unpriced", "forecastUnavailable", "rail-check",
                    "tripAssistantRail", "trip-rail-tab", "rail-assistant-state",
                    "data-rail-open-assistant", "humanizeEventText", "rail-assistant-link",
                    "tripAssistantMobile", "rail-assistant-mobile"):
         assert marker in js, marker
+    assert 'data-testid="rail-frame"' not in js and "rail-setup-row" not in js
     # Draft rail never saves to server; Assistant mode switches the same rail.
     assert "ensureBackend" not in js and "/api/" not in js
     assert "setRailMode" in js and "rail-mode-draft" in js and "rail-mode-assistant" in js

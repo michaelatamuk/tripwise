@@ -466,10 +466,12 @@
   function renderHtml() {
     const u = ui();
     if (!u) return "";
-    // One Assistant entry per stage: the inline composer owns option steps
-    // (phases 3-7). Brief steps use the rail chip; phase 8+ owns the screen.
+    // The free-text planner is available from Trip details (step 0) through
+    // Attractions (step 7), so users can describe the whole trip instead of
+    // clicking Next through every step. On desktop the rail chip owns the
+    // single Assistant entry; on phones this compact card stays inline.
     const phase = Number(S.phase);
-    if (phase < 3 || phase > 7) return "";
+    if (phase < 0 || phase > 7) return "";
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";

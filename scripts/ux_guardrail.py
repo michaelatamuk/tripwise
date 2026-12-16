@@ -137,8 +137,8 @@ def run_desktop_flow(browser):
 
     check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
-    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').is_visible(),
-          "landing includes a compact value note and quiet sample link")
+    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
+          "landing includes a compact value note without a second sample CTA in the wizard")
     check(page.locator("#helpOpenBtn").inner_text().strip() == "Help" and page.locator("#aboutOpenBtn").inner_text().strip() == "About",
           "desktop Help and About buttons show their labels (not only icon circles)")
     check(page.locator('[data-testid="profile-defaults-hint"]').is_visible(), "starting example values are labelled as editable defaults")
@@ -169,8 +169,8 @@ def run_desktop_flow(browser):
       };
     }""")
     t0 = rail0["text"].lower()
-    check(rail0["draftVisible"] and "before options" in t0 and "budget math" in t0 and "travelers & departure" in t0,
-          "right rail shows the phase-aware trip draft (setup checklist + budget math) instead of an empty activity panel", rail0)
+    check(rail0["draftVisible"] and "budget math" in t0 and "before options" not in t0 and "travelers & departure" not in t0,
+          "right rail shows budget math without duplicating the left Trip details step list", rail0)
     check(not rail0["hasTrack"] and "Paris →" not in rail0["text"] and "$2,000" not in rail0["text"],
           "trip draft does not repeat route/dates/budget totals already shown in the context bar", rail0)
     check(rail0["chipVisible"] and rail0["chipDocked"] and not rail0["eventsVisible"],
@@ -726,8 +726,10 @@ def run_mobile_flow(browser):
       const welcome=document.querySelector('.welcome-note')?.getBoundingClientRect();
       return {pill: vis(pill), chip: vis(chip), nav: vis(nav), side: vis(side), ctx: vis(ctx), welcomeTop: welcome ? Math.round(welcome.top) : null, vh: innerHeight, pa: !!document.querySelector('.pa-card')};
     }""")
-    check(not mobile_first["pill"] and not mobile_first["chip"] and not mobile_first["nav"] and not mobile_first["side"] and not mobile_first["ctx"] and not mobile_first["pa"],
+    check(not mobile_first["pill"] and not mobile_first["chip"] and not mobile_first["nav"] and not mobile_first["side"] and not mobile_first["ctx"],
           "mobile first screen folds duplicate chrome/subtabs and hides floating Assistant entry", mobile_first)
+    check(page.locator('[data-testid="planning-assistant"]').is_visible() and not page.locator("#paDisclosure").evaluate("d => d.open"),
+          "mobile first screen offers the collapsed free-text Plan with Assistant composer (can plan without clicking Next)")
     check(mobile_first["welcomeTop"] is not None and mobile_first["welcomeTop"] < mobile_first["vh"] - 140,
           "mobile first screen shows the welcome/value note above the fixed Next bar", mobile_first)
     stepper_fit = page.evaluate("""() => [...document.querySelectorAll('#stepper .step-stage .stage-title')].map(e=>({text:e.innerText.trim(), ok:e.scrollWidth<=e.clientWidth+1, full:getComputedStyle(e.querySelector('.stage-title-full')||e).display}))""")
@@ -753,8 +755,8 @@ def run_mobile_flow(browser):
     page.wait_for_timeout(300)
     mbody = page.evaluate("""() => { const d=document.getElementById('tripDraftMobile'); const b=d.querySelector('.trip-draft-mobile-body'); return {open:d.open, text:b.innerText, sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; }""")
     mb = mbody["text"].lower()
-    check(mbody["open"] and "before options" in mb and "budget math" in mb and mbody["sw"] <= mbody["cw"] + 1,
-          "mobile Trip draft expands in place with checklist and budget math without overflow", mbody)
+    check(mbody["open"] and "budget math" in mb and "before options" not in mb and "travelers & departure" not in mb and mbody["sw"] <= mbody["cw"] + 1,
+          "mobile Trip draft expands in place with budget math without duplicating the step checklist or overflowing", mbody)
     page.locator("#tripDraftMobile > summary").click()
     page.wait_for_timeout(250)
     check(not page.locator("#tripDraftMobile").evaluate("d => d.open"), "mobile Trip draft collapses again from the summary strip")
@@ -1322,8 +1324,8 @@ def run_first_run_flow(browser):
     expected = cfg.get("default_server_mode") if isinstance(cfg, dict) else None
     mode = page.evaluate("S.serverMode")
     check(bool(expected) and mode == expected, "first visit picks an available planning mode instead of an unreachable default", (mode, expected))
-    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').is_visible(),
-          "first-run welcome explains the product and offers a quiet sample link")
+    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
+          "first-run welcome explains the product without adding a second sample CTA in the wizard")
     assert_no_overflow(page, "first-run landing")
     page.evaluate("S.serverMode='jiuwenswarm'; S.error='Deep Planning needs a local JiuwenSwarm helper that is not running right now.'; render();")
     page.wait_for_timeout(250)

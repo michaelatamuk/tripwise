@@ -135,8 +135,8 @@ explicit approval and undo.
 - **P0 (done):** first-run smart mode default from `/api/config` (`modes` /
   `default_server_mode`), plain-language error recovery actions
   (`Continue with Instant Preview`, `Open Settings → Planning & AI`), welcome
-  note with quiet sample link, and a fixed, pointer-clickable View trip More
-  menu.
+  note (the sample trip entry lives in My Trips, not as a competing CTA in the
+  first-step wizard), and a fixed, pointer-clickable View trip More menu.
 - **P1 (done):** cleaner mobile first screen (folded duplicate chrome/subtabs,
   no floating Assistant overlay on inputs); mobile View trip compacted with
   collapsed booking details, one fixed action bar, one orange Save primary,
@@ -161,7 +161,11 @@ explicit approval and undo.
   fit without truncation; Today tab/title duplication removed.
 - **Assistant draft rail:** stays open across planning steps instead of
   auto-closing on Choose options; the Assistant button is available on every
-  step. Shows live destination cost estimates after a pick (replaced by exact
+  step. The free-text *Plan with Assistant* composer works from Trip details
+  (step 0) through Attractions (step 7), so users can plan without clicking
+  Next; on desktop it opens inside the rail Assistant view, on phones it stays
+  inline and collapsed. The right rail on Trip details no longer repeats the
+  left step checklist (only Budget math/checks). Shows live destination cost estimates after a pick (replaced by exact
   picks later), a compact 2-column Trip draft progress checklist, and the
   Assistant activity log. On desktop the inline Plan with Assistant composer
   lives inside the Assistant rail view (single Assistant entry); on phones it

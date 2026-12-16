@@ -170,20 +170,10 @@
   }
 
   function frameHtml() {
+    // The left nav rail already lists Trip details steps; the right rail only
+    // adds the budget math and checks (no duplicate checklist).
     const m = budgetModel();
-    const inp = m.inp;
-    const progress = Math.max(Number(S.maxPhase || 0), Number(S.phase || 0));
-    const datesOk = !!(inp.budget && inp.budget.dateFrom && inp.budget.dateTo && inp.budget.dateTo >= inp.budget.dateFrom);
-    const items = [
-      { ok: progress >= 1, label: T("rail.setupOrigin", "Travelers & departure") },
-      { ok: progress >= 2 && datesOk && m.totalBudget > 0, label: T("rail.setupDates", "Dates & budget") },
-      { ok: progress >= 3, label: T("rail.setupPrefs", "Travel preferences") },
-    ];
-    const checklist = `<div class="rail-card" data-testid="rail-frame"><div class="rail-card-title">${_e(T("rail.setupTitle", "Before options"))}</div>
-      ${items.map((it) => `<div class="rail-setup-row${it.ok ? " is-done" : ""}"><span class="rail-check-icon" aria-hidden="true">${it.ok ? "✓" : "○"}</span><span>${_e(it.label)}</span></div>`).join("")}
-      <div class="rail-muted">${_e(T("rail.setupNote", "The context bar tracks the facts above; your draft fills with decisions and prices once you start choosing options."))}</div>
-    </div>`;
-    return checklist + targetMath(m) + checksHtml(m);
+    return targetMath(m) + checksHtml(m);
   }
 
   function ledgerHtml() {

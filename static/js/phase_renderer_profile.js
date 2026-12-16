@@ -15,7 +15,6 @@ function renderProfile(){
       <strong>${esc(T("profile.welcomeTitle","Plan step by step with clear estimates — nothing is booked for you."))}</strong>
       <p>${esc(T("profile.welcomeDesc","Tell us who is traveling and where from, then set dates, budget and preferences. You will pick every option yourself, with honest estimates and no automatic charges."))}</p>
     </div>
-    <button type="button" class="btn small secondary" data-testid="welcome-sample-btn" onclick="previewFinishedTrip()">${esc(T("profile.sampleBtn","See a sample trip"))}</button>
   </div>
   <div class="muted profile-defaults-hint" data-testid="profile-defaults-hint">${esc(T("profile.defaultsHint","Starting defaults: 2 travelers from Paris, $2,000 — change any field to match your plans."))}</div>
   <div class="grid-2">

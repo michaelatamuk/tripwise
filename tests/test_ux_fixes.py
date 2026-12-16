@@ -63,7 +63,10 @@ def test_first_run_recovery_ui_and_more_menu_assets():
     assert "continueWithInstantPreview()" in helpers and "openPlanningModeSettings()" in helpers
     assert "notice-actions" in helpers
     profile = (root / "static" / "js" / "phase_renderer_profile.js").read_text(encoding="utf-8")
-    assert 'data-testid="welcome-note"' in profile and "previewFinishedTrip()" in profile
+    assert 'data-testid="welcome-note"' in profile and 'data-testid="welcome-sample-btn"' not in profile and "previewFinishedTrip()" not in profile
+    rail_js = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
+    assert 'data-testid="rail-frame"' not in rail_js and "rail-setup-row" not in rail_js
+    assert "left nav rail already lists Trip details steps" in rail_js
     nav = (root / "static" / "js" / "navigation.js").read_text(encoding="utf-8")
     assert "function continueWithInstantPreview" in nav and "function openPlanningModeSettings" in nav
     weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
@@ -283,6 +286,7 @@ def test_consistency_audit_gui_and_state_contracts():
     assert "if (!got) u.error = { message: 'Day re-plan stream ended early.' };" in live
     assistant = js("planning_assistant.js")
     assert "draftBackup = JSON.parse(JSON.stringify({" in assistant and "Object.assign(S, draftBackup);" in assistant
+    assert "if (phase < 0 || phase > 7) return \"\";" in assistant and "if (phase < 3 || phase > 7)" not in assistant
 
     # Missing catalog keys + dictionary collisions fixed
     i18n = js("i18n.js")
