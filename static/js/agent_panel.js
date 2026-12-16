@@ -669,6 +669,8 @@
     const overlay = document.getElementById("agentSheetOverlay");
     overlay.hidden = false;
     document.body.classList.add("agent-sheet-open");
+    const trigger = document.getElementById("agentOpenBtn");
+    if (trigger) trigger.setAttribute("aria-expanded", "true");
     const closeBtn = document.getElementById("agentSheetClose");
     if (closeBtn) closeBtn.focus();
     await loadAll(true);
@@ -679,7 +681,9 @@
     const overlay = document.getElementById("agentSheetOverlay");
     if (overlay) overlay.hidden = true;
     document.body.classList.remove("agent-sheet-open");
-    const target = document.getElementById("agentOpenBtn") || state.opener;
+    const trigger = document.getElementById("agentOpenBtn");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    const target = trigger || state.opener;
     if (target && typeof target.focus === "function") { try { target.focus(); } catch (_) {} }
   }
 
@@ -690,6 +694,7 @@
     const show = !!(caps && caps.agentEnabled && mast && typeof S !== "undefined" && S && S.phase === 9);
     if (!show) {
       if (existing) existing.remove();
+      mast?.querySelectorAll(".agent-masthead-divider").forEach((el) => el.remove());
       if (state.open) closeSheet();
       stopEventWatch();
       return;
@@ -698,7 +703,8 @@
     if (!document.getElementById("agentOpenBtn")) {
       const sw = mast.querySelector(".trip-mode-switch");
       if (!sw) return;
-      sw.insertAdjacentHTML("beforebegin", `<button type="button" id="agentOpenBtn" class="trip-mode-btn agent-masthead-btn" aria-label="${escHtml(at("agent.title", "Agent"))}" title="${escHtml(at("agent.title", "Agent"))}">${escHtml(at("agent.title", "Agent"))}<span class="agent-pending-dot" id="agentPendingDot" hidden></span></button>`);
+      const iconSvg = typeof icon === "function" ? icon("sparkles") : "";
+      sw.insertAdjacentHTML("afterend", `<span class="agent-masthead-divider" aria-hidden="true"></span><button type="button" id="agentOpenBtn" class="agent-masthead-btn" aria-label="${escHtml(at("agent.open", "Open Agent"))}" aria-haspopup="dialog" aria-controls="agentSheetOverlay" aria-expanded="false" title="${escHtml(at("agent.open", "Open Agent"))}"><span class="agent-masthead-ico" aria-hidden="true">${iconSvg}</span><span class="agent-masthead-label">${escHtml(at("agent.title", "Agent"))}</span><span class="agent-pending-dot" id="agentPendingDot" hidden></span></button>`);
       document.getElementById("agentOpenBtn").addEventListener("click", openSheet);
     }
     refreshProposalDot();

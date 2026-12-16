@@ -23,9 +23,15 @@
 }
 
 /* Agent masthead entry + slide-over/bottom sheet */
-.agent-masthead-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:34px;padding:5px 13px;border-radius:999px;border:1px solid rgba(231,111,81,.55);background:rgba(231,111,81,.14);color:#FFEAE2;font:600 12.5px/1.2 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-.agent-masthead-btn:hover{background:rgba(231,111,81,.24);border-color:rgba(231,111,81,.8);color:#FFF7F2}
-.agent-masthead-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.agent-masthead-divider{flex:0 0 auto;inline-size:1px;block-size:24px;background:rgba(255,255,255,.14)}
+.agent-masthead-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid #58667A;background:#171C27;color:#E8ECF4;font:600 12.5px/1 'DM Sans','Segoe UI',system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:background-color .14s ease,border-color .14s ease,color .14s ease}
+.agent-masthead-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;color:#2A9D8F}
+.agent-masthead-ico svg{width:15px;height:15px}
+.agent-masthead-btn:hover{background:#1D2431;border-color:#2A9D8F;color:#FFFFFF}
+.agent-masthead-btn:active{background:#222B3A}
+.agent-masthead-btn[aria-expanded="true"]{background:rgba(42,157,143,.12);border-color:#2A9D8F}
+.agent-masthead-btn:focus-visible{outline:2px solid var(--gold,#E9C46A);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.agent-masthead-btn{transition:none}}
 .agent-pending-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
 .agent-pending-dot[hidden]{display:none}
 body.agent-sheet-open{overflow:hidden}
@@ -98,7 +104,8 @@ body.agent-sheet-open{overflow:hidden}
   .agent-tab{min-height:44px}
   .agent-quick-btn{min-height:44px}
   .agent-field-row{grid-template-columns:1fr}
-  .agent-masthead-btn{flex:0 0 auto;min-height:44px}
+  .agent-masthead-divider{display:none}
+  .agent-masthead-btn{flex:0 0 auto;min-height:44px;margin-inline-start:auto;border-radius:12px}
 }
 
 /* TW 4.0 offline queue modal */

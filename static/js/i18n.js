@@ -10,6 +10,7 @@
   const CATALOG = {
     en: {},
     ru: {
+      "agent.open": "Открыть агента",
       "agent.checkCalendar": "Проверить календарь",
       "agent.sampleOnlyBadge": "Только примеры",
       "agent.sampleOnlyHint": "Добавьте ключ модели для живого планирования.",
@@ -659,6 +660,7 @@
       "engine.sample.desc": "Пример поездки · готовый план без ИИ",
     },
     he: {
+      "agent.open": "פתיחת הסוכן",
       "agent.checkCalendar": "בדיקת יומן",
       "agent.sampleOnlyBadge": "דוגמאות בלבד",
       "agent.sampleOnlyHint": "הוסיפו מפתח מודל לתכנון חי.",
@@ -1308,6 +1310,7 @@
       "engine.sample.desc": "טיול לדוגמה · מוכן מראש, ללא מודל AI",
     },
     zh: {
+      "agent.open": "打开助手",
       "agent.checkCalendar": "检查日历",
       "agent.sampleOnlyBadge": "仅示例预设",
       "agent.sampleOnlyHint": "添加模型密钥以启用实时规划。",
