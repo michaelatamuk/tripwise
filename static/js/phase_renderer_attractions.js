@@ -46,6 +46,7 @@ async function fetchAttractionImages(){
 
 /* ── phase renderer attractions ──────────────────────────────────────────────── */
 function renderAttractions(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const d=S.destinations[S.selectedDest];
   const selAttractions=window.TripStore?TripStore.getSelections().attractions:S.selectedAttractions;
 
@@ -53,7 +54,7 @@ function renderAttractions(){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("ticket")}</div>
-    <h2 class="title" style="margin:0">Skipping specific attractions</h2>
+    <h2 class="title" style="margin:0">${esc(_t("step.attractionsSkip.title","Attractions: skipped"))}</h2>
     <p class="desc" style="max-width:440px;margin:0">The itinerary will be built with general activities instead. Change your mind? Browse attractions anytime.</p>
     <button type="button" class="btn secondary" onclick="findAttractions()">${icon("search")} Browse Attractions Anyway</button>
   </div>
@@ -62,8 +63,7 @@ function renderAttractions(){
   if(!S.attractions.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
-    <p class="desc">Pick the experiences you'd like to include — or skip and let the planner choose.</p>
+    <h2 class="title">${esc(_t("step.attractions.title","What's on your must-see list?"))}</h2>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("ticket")}</div>
@@ -74,8 +74,7 @@ function renderAttractions(){
 
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Top Attractions in ${esc(d?.name||"")}</h2>
-    <p class="desc">Select the ones you'd like to include in your itinerary. Or skip to let us choose.</p>
+    <h2 class="title">${esc(_t("step.attractions.title","What's on your must-see list?"))}</h2>
   </div>
   <div class="grid-2">${S.attractions.map((a,i)=>{
     const sel=selAttractions.includes(i);

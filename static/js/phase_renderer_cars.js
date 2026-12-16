@@ -18,11 +18,12 @@ async function fetchCarImages(){
 
 /* ── phase renderer cars ──────────────────────────────────────────────── */
 function renderCars(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   if(S.carSkipped && !S.loading){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("car")}</div>
-    <h2 class="title" style="margin:0">Getting around without a rental car</h2>
+    <h2 class="title" style="margin:0">${esc(_t("step.carsSkip.title","Car rental: on your own"))}</h2>
     <p class="desc" style="max-width:440px;margin:0">Car rental is marked as not included — you're using public transport, taxis or other means. Change your mind? Search here anytime.</p>
     <button type="button" class="btn secondary" onclick="findCarRentals()">${icon("search")} Find Car Rentals Anyway</button>
   </div>
@@ -30,8 +31,7 @@ function renderCars(){
   if(!S.carRentals.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Car Rental Options</h2>
-    <p class="desc">Get around on your own terms — or skip and use public transport.</p>
+    <h2 class="title">${esc(_t("step.cars.title","How would you like to explore?"))}</h2>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("car")}</div>
@@ -41,8 +41,7 @@ function renderCars(){
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Car Rental Options</h2>
-    <p class="desc">Get around on your own terms.</p>
+    <h2 class="title">${esc(_t("step.cars.title","How would you like to explore?"))}</h2>
   </div>
   <div class="grid-2">${(()=>{const selCar=window.TripStore?TripStore.getSelections().car:S.selectedCar;return S.carRentals.map((c,i)=>{
     const key=`${c.company} ${c.model}`;

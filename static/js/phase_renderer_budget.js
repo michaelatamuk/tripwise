@@ -10,9 +10,9 @@ function renderBudget(){
   const ccyOptions=["USD ($)","EUR (€)","GBP (£)","ILS (₪)","JPY (¥)","CNY (¥)","INR (₹)","KRW (₩)","SGD (S$)",'AED (د.إ)'];
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">${esc(T("budget.title","When are you going, and what's your budget?"))}</h2>
-    <p class="desc">${esc(T("budget.desc","Pick your dates first, then set how much you want to spend."))}</p>
+    <h2 class="title">${esc(T("budget.title","When would you like to go?"))}</h2>
   </div>
+  <div class="muted profile-defaults-hint" data-testid="profile-defaults-hint">${esc(T("profile.defaultsHint","Prefilled example — change any field."))}</div>
   <div class="budget-sections">
   <div class="budget-section" data-testid="budget-dates-section">
     <div class="budget-section-title">${icon("calendar")} ${esc(T("budget.when","When"))}</div>

@@ -35,6 +35,7 @@ function render(){
   const showNav=inBrief||inPlan;
   const showSide=S.phase<=8;
   document.body.classList.toggle("work-mode", onManage);
+  document.body.classList.toggle("wizard-mode", S.phase<=8);
   document.body.classList.toggle("workspace-three-pane", showNav&&showSide);
   document.body.classList.toggle("workspace-trip-siblings", onSummary);
   app.classList.toggle("brief-stage", inBrief);
@@ -43,6 +44,18 @@ function render(){
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
   let bodyHtml=renderCurrent();
   app.innerHTML=msgs()+banner+bodyHtml;
+  // Give wizard content its own framed panel so the title area and the form
+  // content are visually separated instead of floating on the dark canvas.
+  if (S.phase <= 8) {
+    const stepHead = app.querySelector(".step-head");
+    if (stepHead && stepHead.parentElement) {
+      const panel = document.createElement("div");
+      panel.className = "wizard-step-body";
+      let node = stepHead.nextSibling;
+      while (node) { const next = node.nextSibling; panel.appendChild(node); node = next; }
+      stepHead.parentElement.appendChild(panel);
+    }
+  }
   bindInputs();
   if(typeof injectWizardActions==="function") injectWizardActions(app);
   if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
@@ -51,10 +64,8 @@ function render(){
   const navRail=document.getElementById("navRail");
   const navInner=document.getElementById("navRailInner");
   let navHtml="";
-  if(inBrief&&typeof renderBriefSubtabs==="function"){
-    navHtml=renderBriefSubtabs();
-  }else if(inPlan&&typeof renderPlanSubtabs==="function"){
-    navHtml=renderPlanSubtabs();
+  if(showNav&&typeof renderUnifiedNav==="function"){
+    navHtml=renderUnifiedNav();
   }
   if(navRail){ navRail.hidden=!navHtml; if(navInner){ navInner.innerHTML=navHtml; if(navHtml&&typeof translateDom==="function") translateDom(navInner); } }
   const sideCol=document.getElementById("sideCol");

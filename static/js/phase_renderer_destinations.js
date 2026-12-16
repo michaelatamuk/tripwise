@@ -51,11 +51,11 @@ function _destMedia(d){
 
 /* ── phase renderer destinations ──────────────────────────────────────────────── */
 function renderDestinations(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const selDest=window.TripStore?TripStore.getSelections().destination:S.selectedDest;
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Your Top Destinations</h2>
-    <p class="desc">Matches based on your profile, budget, and preferences. Pick one to build your trip around.</p>
+    <h2 class="title">${esc(_t("step.destinations.title","Where would you love to wake up?"))}</h2>
   </div>
   ${!S.destinations.length && !S.loading ? `<div class="card empty-state">
     <div class="empty-icon">${icon("globe")}</div>
@@ -67,7 +67,6 @@ function renderDestinations(){
       ${selDest===i?`<div class="badge">${icon("check")} Selected</div>`:`<div class="select-hint">${icon("check")} ${esc(typeof i18nT==="function"?i18nT("wizard.select","Select"):"Select")}</div>`}
       ${_destMedia(d)}
       <div class="card-title">${esc(d.name)}</div>
-      <div class="card-meta">${icon("plane")} ~${fmtMoney(d.estFlightCost)} · ${icon("bed")} ~${fmtMoney(d.estHotelPerNight)}/night</div>
       <div class="muted card-desc">${esc(d.description)}</div>
       <div class="score-row">${scoreCircle(d.matchScore,"Match")}${scoreCircle(d.budgetScore,"Budget")}${scoreCircle(d.weatherScore,"Weather")}</div>
       <div>${(d.highlights||[]).map(h=>`<span class="chip">${esc(h)}</span>`).join("")}</div>

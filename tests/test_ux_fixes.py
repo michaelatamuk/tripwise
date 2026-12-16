@@ -63,10 +63,10 @@ def test_first_run_recovery_ui_and_more_menu_assets():
     assert "continueWithInstantPreview()" in helpers and "openPlanningModeSettings()" in helpers
     assert "notice-actions" in helpers
     profile = (root / "static" / "js" / "phase_renderer_profile.js").read_text(encoding="utf-8")
-    assert 'data-testid="welcome-note"' in profile and 'data-testid="welcome-sample-btn"' not in profile and "previewFinishedTrip()" not in profile
+    assert 'data-testid="welcome-note"' not in profile and '"profile-more"' in profile and 'data-bind="profile.specialNeeds"' in profile
     rail_js = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
     assert 'data-testid="rail-frame"' not in rail_js and "rail-setup-row" not in rail_js
-    assert "left nav rail already lists Trip details steps" in rail_js
+    assert 'data-testid="rail-empty-draft"' in rail_js and "tripFactsCard" in rail_js
     nav = (root / "static" / "js" / "navigation.js").read_text(encoding="utf-8")
     assert "function continueWithInstantPreview" in nav and "function openPlanningModeSettings" in nav
     weather = (root / "static" / "js" / "weather_fetch.js").read_text(encoding="utf-8")
@@ -75,10 +75,16 @@ def test_first_run_recovery_ui_and_more_menu_assets():
     assert ".trip-more-menu{\n  position:fixed;z-index:1900" in workspace
     assert "closest('#tripMoreMenu [role=\"menuitem\"]')" in weather
     css = (root / "static" / "css" / "style.css").read_text(encoding="utf-8")
-    assert ".welcome-note" in css and ".notice-actions" in css
+    assert ".unified-nav" in css and ".notice-actions" in css
+    rh2 = (root / "static" / "js" / "render_helpers.js").read_text(encoding="utf-8")
+    assert "function renderUnifiedNav" in rh2 and "navTopicBrief" in rh2 and "navYourTrip" in rh2
+    assert "nav-topic-num" not in rh2 and "nav-trip-num" not in rh2
+    assert "skipMap" in rh2 and "nav-skipped-tag" in rh2 and 'icon(skipped?"minus"' in rh2
+    assert "is-skipped" in rail_js and "minus:" in (root / "static" / "js" / "icons.js").read_text(encoding="utf-8")
+    assert "body.wizard-mode .stepper-bar{display:none" in css
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     for key in ("error.useInstantPreview", "error.openPlanningSettings",
-                "profile.welcomeTitle", "profile.sampleBtn"):
+                "rail.tripSummary", "rail.emptyDraftHint", "rail.startsHere", "profile.moreOptions"):
         assert i18n.count(f'"{key}":') == 3, key
 
 
@@ -205,7 +211,10 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     assert "content:\"▸\"" not in comp and "content:\"▾\"" not in comp and "content:\"▸\"" not in ev and "content:\"▾\"" not in ev
     i18n = (root / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
     rail = (root / "static" / "js" / "trip_rail.js").read_text(encoding="utf-8")
-    assert "rail-assistant-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" in rail
+    assert "rail-assistant-log" in rail and "rail-trip-progress" in rail and "destinationEstimateRows" not in rail
+    assert "Costs will appear here as you choose options." in rail
+    assert "function draftHtml(includeProgress)" in rail and "draftHtml(true)" in rail and 'draftHtml()' in rail
+    assert "const progress = includeProgress ? tripProgressCardHtml" in rail
     assert "isOptionsStage && S._railMode" not in rail and 'assistant.appendChild(pending)' in rail
     status = (root / "static" / "js" / "agent_status.js").read_text(encoding="utf-8")
     api = (root / "static" / "js" / "api_call.js").read_text(encoding="utf-8")
@@ -249,14 +258,42 @@ def test_consistency_audit_gui_and_state_contracts():
     rail = js("trip_rail.js")
     assert "rail.mobilePickDest" in rail and 'T("rail.draftTitle", "Trip draft")' in rail
     assert "Available within 15 days of departure." in rail
+    assert 'data-testid="rail-empty-draft"' in rail and "tripFactsCard(m) + budgetCard(m)" in rail
+    assert 'if (phase === 1) return tripFactsCard(m);' in rail and "if (phase >= 2) {" in rail
+    assert "body.wizard-mode .stepper-bar{display:none!important}.main-content{padding-top:0}" in css("style.css")
+    assert 'className = "wizard-step-body"' in js("main_renderer.js")
+    assert ".wizard-step-body{display:flex;flex-direction:column;gap:18px;padding:20px 22px" in css("style.css")
+    budget_js = js("phase_renderer_budget.js")
+    prefs_js = js("phase_renderer_preferences.js")
+    assert 'When would you like to go?' in budget_js and 'class="title"' in budget_js
+    assert 'profile-defaults-hint' in budget_js and 'profile-defaults-hint' in prefs_js
+    assert 'profile.defaultsHint' in budget_js and 'profile.defaultsHint' in prefs_js
+    helpers_js = js("render_helpers.js")
+    assert "wizard-step-hint" not in helpers_js and "wizard-step-hint" not in css("style.css")
+    assert 'class="wizard-next-hint"' not in helpers_js and "btn.title=hint||" in helpers_js
+    assert "wizard.hintReady" not in js("i18n.js")
+    for step_file, key in (("phase_renderer_destinations.js", "step.destinations.title"),
+                           ("phase_renderer_flights.js", "step.flights.title"),
+                           ("phase_renderer_hotels.js", "step.hotels.title"),
+                           ("phase_renderer_cars.js", "step.cars.title"),
+                           ("phase_renderer_attractions.js", "step.attractions.title"),
+                           ("phase_renderer_itinerary.js", "step.itinerary.title")):
+        src = js(step_file)
+        assert key in src and 'class="desc"' not in src.split("step-head", 1)[1][:220], step_file
+    # Selected chips stay quiet (teal) so Next/Save is the only filled orange primary.
+    comp_css = css("components.css")
+    assert ".pill.selected {border-color:rgba(42,157,143,.6)" in comp_css
+    assert ".pill.selected {border-color:var(--accent)" not in comp_css
     ctx = js("context_bar.js")
-    assert 'T("ctx.chooseHint","Pick options to see a running total.")' in ctx
+    assert 'el.style.display="none"' in ctx and "function renderContextBar" in ctx
+    mainr = js("main_renderer.js")
+    assert "wizard-mode" in mainr and "renderUnifiedNav" in mainr and "renderBriefSubtabs" not in mainr
     summary = js("phase_renderer_summary.js")
     assert "_ctxTravelers(tv,t)" in summary and "trip.people" not in summary
     saves = js("save_load_trips.js")
     assert "groupCount = visible.length + (heroTrip && g === 'upcoming' ? 1 : 0)" in saves
     profile = js("phase_renderer_profile.js")
-    assert "Starting defaults:" in profile
+    assert "Prefilled example" in profile and "profile-more" in profile
     weather = js("weather_fetch.js")
     assert "'Stop reading'" in weather
     assert "closest('#tripMoreMenu [role=\"menuitem\"]')" in weather
@@ -293,7 +330,10 @@ def test_consistency_audit_gui_and_state_contracts():
     for key in ("feedback.pickRating", "a11y.budgetUsed", "help.note", "profile.childAgesPh",
                 "rail.itinerary", "settings.memoryLoading", "ctx.chooseHint",
                 "rail.mobilePickDest", "rail.mobilePickFlights", "rail.mobilePickHotels",
-                "rail.mobilePickCar", "rail.mobilePickAttractions"):
+                "rail.mobilePickCar", "rail.mobilePickAttractions",
+                "rail.tripSummary", "rail.emptyDraftHint", "rail.startsHere", "profile.moreOptions",
+                "step.destinations.title", "step.flights.title", "step.hotels.title", "step.cars.title",
+                "step.attractions.title", "step.itinerary.title"):
         assert i18n.count(f'"{key}":') == 3, key
     toasts = js("i18n_toasts.js")
     assert '"Stop reading": ["Остановить чтение", "עצור הקראה", "停止朗读"]' in toasts

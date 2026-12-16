@@ -135,13 +135,16 @@ def run_desktop_flow(browser):
     page.goto(BASE + "/?guard=desktop", wait_until="domcontentloaded")
     page.wait_for_timeout(900)
 
-    check("Who's traveling" in page.locator(".title").inner_text(), "landing loads on Travelers step")
+    check("tell us who's traveling" in page.locator(".title").inner_text().lower(), "landing loads on Travelers step")
     check(page.locator("button:has-text('Preview a finished trip')").count() == 0 and page.locator("#wizardNextBtn").is_visible(), "landing stays focused on the trip form (demo lives in My Trips)")
-    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
-          "landing includes a compact value note without a second sample CTA in the wizard")
+    check(page.locator('[data-testid="welcome-note"]').count() == 0 and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
+          "first screen stays focused: single title, short hint and fields (no welcome block or sample CTA)")
     check(page.locator("#helpOpenBtn").inner_text().strip() == "Help" and page.locator("#aboutOpenBtn").inner_text().strip() == "About",
           "desktop Help and About buttons show their labels (not only icon circles)")
     check(page.locator('[data-testid="profile-defaults-hint"]').is_visible(), "starting example values are labelled as editable defaults")
+    plain_fmt = page.evaluate("""() => ({money: fmtMoney(190), date: fmtDate('2027-01-15')})""")
+    check("$190" in plain_fmt["money"] and "\u2066" not in plain_fmt["money"] and "\u2069" not in plain_fmt["money"]
+          and "\u2066" not in plain_fmt["date"], "English money/date formatting has no invisible bidi control characters", plain_fmt)
     check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden on a fresh untouched trip")
     page.locator("button.header-btn:has-text('My Trips')").click()
     page.wait_for_timeout(300)
@@ -150,11 +153,35 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(200)
     zones = page.evaluate("""() => {
       const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return {l:b.left, r:b.right, t:b.top, b:b.bottom}; };
-      return {nav:r('navRail'), main:r('mainContent'), side:r('sideCol'), ctx:r('contextBar')};
+      return {nav:r('navRail'), main:r('mainContent'), side:r('sideCol')};
     }""")
-    check(zones["nav"]["r"] <= zones["main"]["l"] + 1 and zones["main"]["r"] <= zones["side"]["l"] + 1 and abs(zones["ctx"]["l"] - zones["main"]["l"]) <= 1 and zones["ctx"]["r"] <= zones["main"]["r"] + 1 and (zones["side"]["r"] - zones["side"]["l"]) >= 280,
-          "balanced three-zone workspace: left rail, center workspace and right Assistant activity column; context bar sits inside the center column", zones)
-    check(page.locator("#contextBar").is_visible(), "trip context bar is visible from the first planning step (no layout jump)")
+    check(zones["nav"]["r"] <= zones["main"]["l"] + 1 and zones["main"]["r"] <= zones["side"]["l"] + 1 and (zones["side"]["r"] - zones["side"]["l"]) >= 280,
+          "balanced three-zone workspace: left menu, center workspace and right Trip draft rail", zones)
+    check(not page.locator("#contextBar").is_visible(), "center column has no duplicate trip draft/context strip")
+    frame0 = page.evaluate("""() => {
+      const b=document.querySelector('#app .wizard-step-body'), h=document.querySelector('#app .step-head');
+      if(!b||!h) return null;
+      const cs=getComputedStyle(b), r=b.getBoundingClientRect(), hr=h.getBoundingClientRect();
+      return {border:cs.borderTopWidth, bg:cs.backgroundColor, radius:cs.borderTopLeftRadius,
+              gapAbove:Math.round(r.top-hr.bottom), top:Math.round(r.top), hTop:Math.round(hr.top)};
+    }""")
+    check(frame0 and frame0["border"] != "0px" and frame0["bg"] != "rgba(0, 0, 0, 0)" and
+          frame0["gapAbove"] >= 10 and frame0["top"] > frame0["hTop"],
+          "center content sits in its own framed panel with clear separation below the title row", frame0)
+    unified = page.evaluate("""() => {
+      const n=document.getElementById('navRailInner');
+      const st=document.querySelector('.stepper-bar');
+      const cs=st?getComputedStyle(st):null;
+      return {text:n?n.innerText:'', stepperVisible: !!(st && st.getClientRects().length && cs && cs.display!=='none'),
+              noNums: document.querySelectorAll('#navRailInner .nav-topic-num, #navRailInner .nav-trip-num').length === 0 && !/\d/.test(n?n.innerText:''),
+              brief:!!document.getElementById('navTopicBrief'), plan:!!document.getElementById('navTopicPlan'), trip:!!document.getElementById('navYourTrip')};
+    }""")
+    ut = unified["text"].lower()
+    check(unified["brief"] and unified["plan"] and unified["trip"] and not unified["stepperVisible"] and unified["noNums"] and
+          all(k in ut for k in ("trip details", "who & from where", "dates & budget", "preferences",
+                                "choose options", "destinations", "flights", "hotels", "car rental",
+                                "attractions", "itinerary", "your trip")),
+          "desktop planning uses one clean unified left menu (no numbers) with topics and sub-options (no duplicate top stepper)", unified)
     rail0 = page.evaluate("""() => {
       const rail = document.getElementById('tripDraftRail');
       const chip = document.getElementById('railAssistantChip');
@@ -169,10 +196,10 @@ def run_desktop_flow(browser):
       };
     }""")
     t0 = rail0["text"].lower()
-    check(rail0["draftVisible"] and "budget math" in t0 and "before options" not in t0 and "travelers & departure" not in t0,
-          "right rail shows budget math without duplicating the left Trip details step list", rail0)
+    check(rail0["draftVisible"] and "builds here" in t0 and "budget math" not in t0 and "per person" not in t0 and "before options" not in t0,
+          "right rail starts as a calm empty Trip draft (no budget math guessed from prefilled defaults)", rail0)
     check(not rail0["hasTrack"] and "Paris →" not in rail0["text"] and "$2,000" not in rail0["text"],
-          "trip draft does not repeat route/dates/budget totals already shown in the context bar", rail0)
+          "empty Trip draft shows no dates, route or budget totals on step 0", rail0)
     check(rail0["chipVisible"] and rail0["chipDocked"] and not rail0["eventsVisible"],
           "Assistant chip is docked inside the rail bottom (not overlapping content) while the draft rail is active", rail0)
     check(page.locator("#tripRailTabs .trip-rail-heading").count() == 1 and page.locator("#tripRailTabs [data-rail-mode=assistant]").count() == 0 and page.locator("#railAssistantChip").is_visible(),
@@ -223,6 +250,26 @@ def run_desktop_flow(browser):
     page.wait_for_timeout(150)
     assert_no_overflow(page, "landing")
     shot(page, "desktop_01_landing")
+    # Move to Dates & budget: right rail may only show facts from previous stages,
+    # and the center step head must align with the left menu and right rail tops.
+    click_primary(page, "Next")
+    page.wait_for_timeout(350)
+    rail1 = page.evaluate("""() => {
+      const rail=document.getElementById('tripDraftRail');
+      return {text: rail.innerText, math: !!rail.querySelector('[data-testid=rail-budget-target]'),
+              facts: !!rail.querySelector('[data-testid=rail-trip-facts]')};
+    }""")
+    t1 = rail1["text"].lower()
+    check(page.evaluate("S.phase") == 1 and "from" in t1 and "paris" in t1 and "3 travelers" in t1 and
+          "dates" not in t1 and "budget" not in t1 and "budget math" not in t1 and not rail1["math"],
+          "Dates & budget right rail shows only facts from the previous step (from + travelers), not current-step form values", rail1)
+    align = page.evaluate("""() => {
+      const r=s=>document.querySelector(s)?.getBoundingClientRect();
+      const nav=r('.nav-rail-inner'), side=r('.side-col-inner'), title=r('.step-head .title');
+      return {nav:Math.round(nav.top), side:Math.round(side.top), title:Math.round(title.top),
+              dn:Math.abs(title.top-nav.top), ds:Math.abs(title.top-side.top)};
+    }""")
+    check(align["dn"] <= 4 and align["ds"] <= 4, "center step title top aligns with left menu and right Trip draft tops", align)
 
     # contrast check for primary button
     contrast = page.evaluate("""() => {
@@ -250,13 +297,15 @@ def run_desktop_flow(browser):
     check(pa3["exists"] and not pa3["open"] and pa3["h"] <= 70,
           "planning steps keep the Assistant planner collapsed to a compact bar so the step controls stay primary", pa3)
     dest_ui = page.evaluate("""() => {
-      const btn=document.getElementById('wizardNextBtn'), hint=document.getElementById('wizardNextHint');
+      const btn=document.getElementById('wizardNextBtn');
       const sh=document.querySelector('#app .card.selectable .select-hint');
-      return {disabled: !!(btn && btn.disabled), hint: hint && hint.getClientRects().length ? hint.innerText : '',
+      return {disabled: !!(btn && btn.disabled), reason: btn ? (btn.title || '') : '',
+              noHintLine: !document.getElementById('wizardNextHint'),
               selectHints: document.querySelectorAll('#app .card.selectable .select-hint').length,
               selectHintVisible: !!(sh && sh.getClientRects().length), selectText: sh ? sh.innerText.trim() : ''};
     }""")
-    check(dest_ui["disabled"] and "destination" in dest_ui["hint"].lower(), "disabled Next explains what is needed to continue", dest_ui)
+    check(dest_ui["disabled"] and "destination" in dest_ui["reason"].lower() and dest_ui["noHintLine"],
+          "disabled Next keeps its reason in the accessible title; no redundant helper row above content", dest_ui)
     check(dest_ui["selectHints"] >= 2 and dest_ui["selectHintVisible"] and "select" in dest_ui["selectText"].lower(),
           "unselected option cards show a clear Select affordance", dest_ui)
     page.wait_for_timeout(1800)
@@ -272,14 +321,15 @@ def run_desktop_flow(browser):
     check(sel_check.get("ts") == 0 and sel_check.get("s") == 0, "TripStore records destination selection and mirrors legacy state", sel_check)
     check(page.locator("#app .card.selectable.selected .badge").count() == 1, "selected destination shows Selected badge")
     rail_selected = page.locator("#tripDraftRail").inner_text()
-    check("destination picked" in rail_selected.lower() and "estimated flights" in rail_selected.lower() and "~" in rail_selected and "$" in rail_selected,
-          "rail updates immediately after destination pick and shows destination cost estimates", rail_selected)
+    check("destination picked" in rail_selected.lower() and "estimated flights" not in rail_selected.lower() and
+          "estimated hotel" not in rail_selected.lower() and "≈" not in rail_selected and "\u2066" not in rail_selected,
+          "destination step shows no guessed flight/hotel prices before options are compared", rail_selected)
     click_primary(page, "Find Flights")
     page.wait_for_function("!S.loading && S.phase===4 && S.flights.length>0", timeout=20000)
     page.wait_for_timeout(300)
     rail_flights = page.locator("#tripDraftRail").inner_text()
-    check("estimated flights" in rail_flights.lower() and "pick a flight" in rail_flights.lower(),
-          "flight step keeps destination estimates visible and states the next choice clearly", rail_flights)
+    check("pick a flight" in rail_flights.lower() and "estimated flights" not in rail_flights.lower(),
+          "flight step states the next choice clearly without guessed prices", rail_flights)
     check(page.locator("#tripDraftRail [data-testid=rail-assistant-log]").is_visible(),
           "right rail keeps an Assistant activity log visible on destination/flight steps")
     page.evaluate("S.agentEventLog.push({icon:'plane',text:'Picked Vueling Airlines for Flights',time:'12:00',type:'tool'}); render();")
@@ -287,9 +337,14 @@ def run_desktop_flow(browser):
     rail_log = page.locator("#tripDraftRail [data-testid=rail-assistant-log]").inner_text()
     check("Picked Vueling Airlines" in rail_log and "final answer ready" not in rail_log.lower() and "finished thinking" not in rail_log.lower(),
           "Assistant activity shows meaningful work and filters internal status chatter", rail_log)
-    progress_rail = page.evaluate("""() => { const card=document.querySelector('#tripDraftRail [data-testid=rail-trip-progress]'); return {present: !!card && card.getClientRects().length>0, text: card ? card.innerText : '', rows: card ? card.querySelectorAll('.rail-progress-row').length : 0, done: card ? card.querySelectorAll('.rail-progress-row.is-done').length : 0, h: card ? Math.round(card.getBoundingClientRect().height) : 0}; }""")
-    check(progress_rail["present"] and progress_rail["rows"] == 6 and progress_rail["done"] >= 1 and "Barcelona" in progress_rail["text"] and progress_rail["h"] <= 170,
-          "right rail shows a compact trip-draft progress grid (destination done, not a tall empty checklist)", progress_rail)
+    progress_rail = page.evaluate("""() => {
+      const card=document.querySelector('#tripDraftRail [data-testid=rail-trip-progress]');
+      const nav=document.getElementById('unifiedNav');
+      return {present: !!card, navActive: nav ? nav.querySelector('.plan-subtab.active .plan-subtab-label')?.innerText || '' : '',
+              navDone: nav ? nav.querySelectorAll('.plan-subtab.done').length : 0};
+    }""")
+    check(not progress_rail["present"] and progress_rail["navDone"] >= 2 and progress_rail["navActive"].lower() == "flights",
+          "desktop right rail does not repeat Trip draft progress already shown in the left menu", progress_rail)
     assert_no_overflow(page, "flights")
     shot(page, "desktop_03_flights")
     select_first_card(page)
@@ -348,16 +403,16 @@ def run_desktop_flow(browser):
       return {
         text: rail.innerText,
         hasRoute: rail.innerText.includes('Paris →'),
-        hasMeter: !!rail.querySelector('.rail-budget-track'),
+        hasMeter: !!rail.querySelector('.rail-facts-track'),
         overflow: rail.scrollWidth > rail.clientWidth + 1,
         width: Math.round(r.width)
       };
     }""")
     t8 = rail8["text"].lower()
-    check("cost breakdown" in t8 and "day 1 preview" in t8 and "first stop" in t8 and "forecast" in t8 and "everything fits" in t8,
-          "itinerary right rail shows cost breakdown, Day 1 preview (First stop, forecast) and checks", rail8)
-    check(not rail8["hasRoute"] and not rail8["hasMeter"] and not rail8["overflow"] and rail8["width"] >= 280,
-          "itinerary rail avoids duplicate route/budget meter and stays within the right column", rail8)
+    check("trip summary" in t8 and "cost breakdown" in t8 and "day 1 preview" in t8 and "first stop" in t8 and "forecast" in t8 and "everything fits" in t8,
+          "itinerary right rail shows trip summary, cost breakdown, Day 1 preview (First stop, forecast) and checks", rail8)
+    check(rail8["hasRoute"] and rail8["hasMeter"] and not rail8["overflow"] and rail8["width"] >= 280,
+          "itinerary rail owns route facts + budget meter and stays within the right column", rail8)
     check(page.locator('[data-testid="planning-assistant"]').count() == 0,
           "itinerary step removes the planning composer from the center so route + Next own the flow")
     check(page.locator(".pa-card .btn.primary").count() == 0, "no orange primary button exists inside the Assistant card")
@@ -619,6 +674,15 @@ def run_skip_flow(browser):
     page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===5 && S.hotels.length>0", timeout=20000)
     check(page.evaluate("S.flightsSkipped===true && S.phase===5"), "Skip flights advances to Hotels and marks flights skipped")
+    skipped_nav = page.evaluate("""() => {
+      const el=document.getElementById('planStep-flights');
+      const path=el ? el.querySelector('.plan-subtab-icon svg path') : null;
+      return {navCls: el?el.className:'', navText: el?el.innerText.replace(/\\n/g,' | '):'', navTitle: el?el.getAttribute('title')||'':'',
+              hasCheck: !!(path && (path.getAttribute('d') || '').startsWith('m5 12.5'))};
+    }""")
+    check("skipped" in skipped_nav["navCls"] and "done" not in skipped_nav["navCls"] and
+          "Skipped" in skipped_nav["navText"] and not skipped_nav["hasCheck"],
+          "skipped step is shown as neutral Skipped (dash, not a green done check) in the left menu", skipped_nav)
     page.locator("#wizardSkipBtn").click()
     page.wait_for_function("!S.loading && S.phase===6 && S.carRentals.length>0", timeout=20000)
     check(page.evaluate("S.hotelsSkipped===true && S.phase===6"), "Skip hotels advances to Car Rental")
@@ -643,7 +707,8 @@ def run_skip_flow(browser):
     shot(page, "desktop_12_skip_summary")
     page.locator(".booking-skip:has-text('Add flights') button").click()
     page.wait_for_timeout(600)
-    check(page.evaluate("S.phase===4") and page.locator("#app .empty-state:has-text('your own way')").count() == 1, "Add flights jumps to Flights skipped state with retry option")
+    check(page.evaluate("S.phase===4") and page.locator("#app .empty-state:has-text('Flights: on your own')").count() == 1 and page.locator("#app .empty-state button").count() >= 1,
+          "Add flights jumps to Flights skipped state with retry option")
     check(len(errors) == 0, "skip flow has zero console/page errors", errors[:5])
     ctx.close()
 
@@ -657,10 +722,14 @@ def run_settings_flow(browser):
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
     check(page.evaluate("S.phase") == 1, "Continue moves to Budget")
+    check(page.locator('[data-testid="profile-defaults-hint"]').inner_text() == "Prefilled example — change any field.",
+          "Dates & budget shows the same prefilled-example hint as step 1")
     next_y1 = page.locator("#wizardNextBtn").bounding_box()["y"]
     click_primary(page, "Continue")
     page.wait_for_timeout(300)
     check(page.evaluate("S.phase") == 2, "Continue moves to Preferences")
+    check(page.locator('[data-testid="profile-defaults-hint"]').inner_text() == "Prefilled example — change any field.",
+          "Preferences shows the same prefilled-example hint as step 1")
     next_y2 = page.locator("#wizardNextBtn").bounding_box()["y"]
     check(abs(next_y1 - next_y0) <= 2 and abs(next_y2 - next_y0) <= 2, "Next stays in the same position across Trip details steps (context bar height is stable)", (next_y0, next_y1, next_y2))
     check("Next" in page.locator("#wizardNextBtn").inner_text(), "AI mode Preferences uses the consistent Next CTA")
@@ -694,7 +763,7 @@ def run_settings_flow(browser):
     page.wait_for_timeout(350)
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
-    page.locator("#stageBrief").click()
+    page.locator("#briefStep-profile").click()
     page.wait_for_timeout(500)
     ro = page.evaluate("[...document.querySelectorAll('#app input')].every(i=>i.readOnly||i.disabled)")
     check(ro and page.locator("#app .notice-info").count() == 0, "sample Travelers inputs are read-only without an upsell banner")
@@ -723,15 +792,15 @@ def run_mobile_flow(browser):
     mobile_first = page.evaluate("""() => {
       const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
       const pill=document.getElementById('eventsToggle'), chip=document.getElementById('railAssistantChip'), nav=document.getElementById('navRail'), side=document.getElementById('sideCol'), ctx=document.getElementById('contextBar');
-      const welcome=document.querySelector('.welcome-note')?.getBoundingClientRect();
-      return {pill: vis(pill), chip: vis(chip), nav: vis(nav), side: vis(side), ctx: vis(ctx), welcomeTop: welcome ? Math.round(welcome.top) : null, vh: innerHeight, pa: !!document.querySelector('.pa-card')};
+      const head=document.querySelector('.step-head')?.getBoundingClientRect();
+      return {pill: vis(pill), chip: vis(chip), nav: vis(nav), side: vis(side), ctx: vis(ctx), headTop: head ? Math.round(head.top) : null, vh: innerHeight, pa: !!document.querySelector('.pa-card')};
     }""")
     check(not mobile_first["pill"] and not mobile_first["chip"] and not mobile_first["nav"] and not mobile_first["side"] and not mobile_first["ctx"],
           "mobile first screen folds duplicate chrome/subtabs and hides floating Assistant entry", mobile_first)
     check(page.locator('[data-testid="planning-assistant"]').is_visible() and not page.locator("#paDisclosure").evaluate("d => d.open"),
           "mobile first screen offers the collapsed free-text Plan with Assistant composer (can plan without clicking Next)")
-    check(mobile_first["welcomeTop"] is not None and mobile_first["welcomeTop"] < mobile_first["vh"] - 140,
-          "mobile first screen shows the welcome/value note above the fixed Next bar", mobile_first)
+    check(mobile_first["headTop"] is not None and mobile_first["headTop"] < mobile_first["vh"] - 140 and page.locator('[data-testid="welcome-note"]').count() == 0,
+          "mobile first screen shows a clean heading and fields above the fixed Next bar", mobile_first)
     stepper_fit = page.evaluate("""() => [...document.querySelectorAll('#stepper .step-stage .stage-title')].map(e=>({text:e.innerText.trim(), ok:e.scrollWidth<=e.clientWidth+1, full:getComputedStyle(e.querySelector('.stage-title-full')||e).display}))""")
     check(len(stepper_fit) == 3 and all(x["ok"] for x in stepper_fit) and any("Options" in x["text"] or "Опции" in x["text"] for x in stepper_fit),
           "mobile stepper uses short labels and none are truncated with an ellipsis", stepper_fit)
@@ -749,14 +818,14 @@ def run_mobile_flow(browser):
         eventsPill: !!document.getElementById('eventsToggle') && document.getElementById('eventsToggle').getClientRects().length > 0
       };
     }""")
-    check(md["exists"] and "Trip draft" in md["summary"] and "Budget target" in md["summary"] and not md["open"],
-          "mobile shows a collapsed Trip draft strip near the top (no permanent rail)", md)
+    check(md["exists"] and "Trip draft" in md["summary"] and "Starts here" in md["summary"] and "Budget target" not in md["summary"] and not md["open"],
+          "mobile shows a collapsed Trip draft strip that starts empty (no guessed budget on step 0)", md)
     page.locator("#tripDraftMobile > summary").click()
     page.wait_for_timeout(300)
     mbody = page.evaluate("""() => { const d=document.getElementById('tripDraftMobile'); const b=d.querySelector('.trip-draft-mobile-body'); return {open:d.open, text:b.innerText, sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; }""")
     mb = mbody["text"].lower()
-    check(mbody["open"] and "budget math" in mb and "before options" not in mb and "travelers & departure" not in mb and mbody["sw"] <= mbody["cw"] + 1,
-          "mobile Trip draft expands in place with budget math without duplicating the step checklist or overflowing", mbody)
+    check(mbody["open"] and "builds here" in mb and "budget math" not in mb and "before options" not in mb and "travelers & departure" not in mb and mbody["sw"] <= mbody["cw"] + 1,
+          "mobile Trip draft expands as a calm empty draft hint without guessed budget math, duplicate checklist or overflow", mbody)
     page.locator("#tripDraftMobile > summary").click()
     page.wait_for_timeout(250)
     check(not page.locator("#tripDraftMobile").evaluate("d => d.open"), "mobile Trip draft collapses again from the summary strip")
@@ -776,15 +845,16 @@ def run_mobile_flow(browser):
     m_assist = page.evaluate("""() => {
       const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
       const pill=document.getElementById('eventsToggle'), chip=document.getElementById('railAssistantChip'), pa=document.querySelector('[data-testid=planning-assistant]');
-      const hint=document.getElementById('wizardNextHint'), next=document.getElementById('wizardNextBtn');
+      const next=document.getElementById('wizardNextBtn');
       return {pa: vis(pa), pill: vis(pill), chip: vis(chip), openBtn: !!document.getElementById('paOpenAssistantBtn'),
-              nextDisabled: !!(next && next.disabled), hintVisible: vis(hint), hint: hint ? hint.innerText : '',
+              nextDisabled: !!(next && next.disabled), reason: next ? (next.title || '') : '',
+              noHintLine: !document.getElementById('wizardNextHint'),
               selectVisible: vis(document.querySelector('#app .card.selectable .select-hint'))};
     }""")
     check(m_assist["pa"] and m_assist["openBtn"] and not m_assist["pill"] and not m_assist["chip"],
           "mobile option step has one inline Assistant entry and no floating pill overlapping content", m_assist)
-    check(m_assist["nextDisabled"] and m_assist["hintVisible"] and "destination" in m_assist["hint"].lower(),
-          "mobile disabled Next shows the reason above the fixed bar", m_assist)
+    check(m_assist["nextDisabled"] and "destination" in m_assist["reason"].lower() and m_assist["noHintLine"],
+          "mobile disabled Next keeps its reason in the accessible title without a redundant helper row", m_assist)
     check(m_assist["selectVisible"], "mobile option cards show the Select affordance")
     select_first_card(page)
     page.wait_for_timeout(250)
@@ -1299,7 +1369,7 @@ def run_rich_demo_flow(browser):
     page.wait_for_function("S.phase === 0 && !S.itinerary && !S._richDemo && !S._serverTripId", timeout=8000)
     page.wait_for_timeout(300)
     check(not page.locator("#newTripModal").is_visible(), "Start new trip closes the confirmation and returns to step 1")
-    check("Who's traveling" in page.locator(".title").inner_text() and page.evaluate("localStorage.getItem('tripwise_active_trip')") is None, "New trip starts clean and clears the previous offline snapshot")
+    check("tell us who's traveling" in page.locator(".title").inner_text().lower() and page.evaluate("localStorage.getItem('tripwise_active_trip')") is None, "New trip starts clean and clears the previous offline snapshot")
     check(not page.locator("#newTripHeaderBtn").is_visible(), "Header New trip button is hidden again on the fresh trip")
     page.locator("button.header-btn", has_text="My Trips").click()
     page.wait_for_timeout(300)
@@ -1324,8 +1394,8 @@ def run_first_run_flow(browser):
     expected = cfg.get("default_server_mode") if isinstance(cfg, dict) else None
     mode = page.evaluate("S.serverMode")
     check(bool(expected) and mode == expected, "first visit picks an available planning mode instead of an unreachable default", (mode, expected))
-    check(page.locator('[data-testid="welcome-note"]').is_visible() and page.locator('[data-testid="welcome-sample-btn"]').count() == 0,
-          "first-run welcome explains the product without adding a second sample CTA in the wizard")
+    check(page.locator('[data-testid="welcome-note"]').count() == 0 and page.locator('[data-testid="welcome-sample-btn"]').count() == 0 and "tell us who's traveling" in page.locator(".title").inner_text().lower(),
+          "first-run screen stays a simple one-step form (no duplicate welcome block or sample CTA)")
     assert_no_overflow(page, "first-run landing")
     page.evaluate("S.serverMode='jiuwenswarm'; S.error='Deep Planning needs a local JiuwenSwarm helper that is not running right now.'; render();")
     page.wait_for_timeout(250)

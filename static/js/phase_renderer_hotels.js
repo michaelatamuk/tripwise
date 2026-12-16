@@ -55,13 +55,14 @@ async function fetchFlightImages(){
 
 /* ── phase renderer hotels ──────────────────────────────────────────────── */
 function renderHotels(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const d=S.destinations[S.selectedDest];
   const selHotel=window.TripStore?TripStore.getSelections().hotel:S.selectedHotel;
   if(S.hotelsSkipped && !S.loading){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("bed")}</div>
-    <h2 class="title" style="margin:0">Staying in ${esc(d?.name||'')} on your own terms</h2>
+    <h2 class="title" style="margin:0">${esc(_t("step.hotelsSkip.title","Hotels: on your own"))}</h2>
     <p class="desc" style="max-width:440px;margin:0">Hotels are marked as not included — you're arranging accommodation independently. Change your mind? Search here anytime.</p>
     <button type="button" class="btn secondary" onclick="findHotels()">${icon("search")} Find Hotels Anyway</button>
   </div>
@@ -69,8 +70,7 @@ function renderHotels(){
   if(!S.hotels.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
-    <p class="desc">Stays matched to your style and budget — or skip and book on your own.</p>
+    <h2 class="title">${esc(_t("step.hotels.title","Where would you love to stay?"))}</h2>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("bed")}</div>
@@ -80,8 +80,7 @@ function renderHotels(){
 </div>`;}
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Where to Stay in ${esc(d?.name||"")}</h2>
-    <p class="desc">Stays matched to your style and budget.</p>
+    <h2 class="title">${esc(_t("step.hotels.title","Where would you love to stay?"))}</h2>
   </div>
   <div class="grid-2">${S.hotels.map((h,i)=>{
     const img=S.hotelImages&&S.hotelImages[h.name];

@@ -165,7 +165,44 @@ explicit approval and undo.
   (step 0) through Attractions (step 7), so users can plan without clicking
   Next; on desktop it opens inside the rail Assistant view, on phones it stays
   inline and collapsed. The right rail on Trip details no longer repeats the
-  left step checklist (only Budget math/checks). Shows live destination cost estimates after a pick (replaced by exact
+  left step checklist.
+- **Single menu + one Trip draft:** on desktop, planning uses one unified left
+  menu with numbered topics and sub-options (*Trip details* → Who & from where
+  / Dates & budget / Preferences; *Choose options* → Destinations / Flights /
+  Hotels / Car rental / Attractions / Itinerary; *Your trip*). The duplicate top
+  stepper is hidden during desktop planning (kept on phones and on the finished
+  trip view). The center context bar was removed: the right *Trip draft* rail
+  owns trip facts, cost breakdown, progress and Assistant activity. Step 0
+  shows a calm empty draft hint instead of budget math computed from prefilled
+  defaults; the first-step welcome block was removed, the hint is a single
+  "Prefilled example — change any field." line, and Accessibility & mobility
+  needs sits in an optional collapsed row. Right-rail trip facts are stage-gated:
+  the *Dates & budget* step shows only the previous step's facts (From +
+  Travelers) and hides budget math until the user moves on; every wizard step
+  uses one short warm, personal heading (one line on desktop, no duplicated
+  subtitle) instead of repeating the menu label ("Tell us who's traveling",
+  "When would you like to go?", "What do you love on a trip?", "Where would
+  you love to wake up?", "How would you like to fly?", "Where would you love
+  to stay?", "How would you like to explore?", "What's on your must-see
+  list?", "Does this feel like your trip?"); no separate hint row is shown on
+  wizard steps (Select/Skip and disabled Next are self-explanatory; the reason
+  stays in Next's accessible title) so content never jumps; menu topic numbers
+  are removed; skipped options show a neutral dash + "Skipped" tag instead of a
+  green done check (in the left menu and mobile rail progress); the desktop
+  right rail no longer repeats Trip draft progress already owned by the left
+  menu (progress grid kept only in the mobile Trip draft drawer); wizard
+  content sits inside its own framed panel below the title row for clear
+  separation; the same "Prefilled example — change any field." hint appears
+  inside the panel on all three Trip details steps; selected pills use quiet
+  teal; destination cards and Cost breakdown show no guessed flight/hotel
+  prices before options are compared; money/date strings contain no invisible
+  bidi control characters outside Hebrew RTL (and use plain ≈ wording instead
+  of ~)
+  instead of filled orange so Next/Save remains the only primary; desktop
+  center content top-aligns with the left menu and right rail (no top gap).
+  The Who & from where step orders Departing From first, then Adults/Children
+  in a single compact row (stacked on phones), with optional accessibility
+  collapsed below. Shows live destination cost estimates after a pick (replaced by exact
   picks later), a compact 2-column Trip draft progress checklist, and the
   Assistant activity log. On desktop the inline Plan with Assistant composer
   lives inside the Assistant rail view (single Assistant entry); on phones it

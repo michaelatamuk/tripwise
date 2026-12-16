@@ -87,6 +87,70 @@ function renderStepper(){
   }).join("");
   document.getElementById("stepper").innerHTML=stages;
 }
+function renderUnifiedNav(){
+  const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
+  const reachable=Math.max(S.maxPhase||0,S.phase);
+  const sel=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
+  const res=window.TripStore?TripStore.getResults():{itinerary:S.itinerary};
+  const briefDefs=[
+    {id:"profile", icon:"users", label:t("profile.eyebrow","Who & from where")},
+    {id:"budget", icon:"calendar", label:t("budget.eyebrow","Dates & budget")},
+    {id:"preferences", icon:"target", label:t("prefs.eyebrow","Preferences")},
+  ];
+  const briefItems=briefDefs.map((d,i)=>{
+    const active=S.phase===i;
+    const done=reachable>=i+1&&!active;
+    const canGo=reachable>=i&&!active;
+    const cls="plan-subtab nav-subitem"+(active?" active":"")+(done?" done":"")+(canGo?" clickable":"");
+    const attrs=active?'aria-current="step"':"";
+    const inner=`<span class="plan-subtab-icon">${icon(done?"check":d.icon)}</span><span class="plan-subtab-label">${esc(d.label)}</span>`;
+    return canGo?`<button type="button" id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs} onclick="setPhase(${i})">${inner}</button>`:`<div id="briefStep-${d.id}" class="${cls}" data-brief-step="${i}" ${attrs}>${inner}</div>`;
+  }).join("");
+  const doneMap={
+    destinations: sel.destination!=null,
+    flights: sel.flight!=null,
+    accommodation: sel.hotel!=null,
+    carrental: sel.car!=null,
+    attractions: Array.isArray(sel.attractions)&&sel.attractions.length>0,
+    itinerary: !!(res&&res.itinerary) || !!S.itinerary,
+  };
+  const skipMap={
+    destinations: false,
+    flights: !!S.flightsSkipped,
+    accommodation: !!S.hotelsSkipped,
+    carrental: !!S.carSkipped,
+    attractions: !!S.attractionsSkipped,
+    itinerary: false,
+  };
+  const skippedLabel = t("rail.skipped", "Skipped");
+  const planItems=PHASES.slice(3,9).map((p,k)=>{
+    const idx=3+k;
+    const active=idx===S.phase;
+    const skipped=!!skipMap[p.id]&&!doneMap[p.id]&&!active;
+    const done=!!doneMap[p.id]&&!skipped&&!active;
+    const canGo=idx<=reachable&&!active;
+    const cls="plan-subtab nav-subitem"+(active?" active":"")+(done?" done":"")+(skipped?" skipped":"")+(canGo?" clickable":"");
+    const attrs=active?'aria-current="step"':"";
+    const ico=icon(skipped?"minus":(done?"check":p.icon));
+    const inner=`<span class="plan-subtab-icon">${ico}</span><span class="plan-subtab-label">${esc(t("phase."+p.id,p.label))}</span>${skipped?`<span class="nav-skipped-tag">${esc(skippedLabel)}</span>`:""}`;
+    const title=skipped?` title="${esc(skippedLabel)}"`:"" ;
+    return canGo?`<button type="button" id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs}${title} onclick="setPhase(${idx})">${inner}</button>`:`<div id="planStep-${p.id}" class="${cls}" data-plan-step="${idx}" ${attrs}${title}>${inner}</div>`;
+  }).join("");
+  const tripActive=S.phase===9;
+  const tripCan=reachable>=9||!!S.itinerary;
+  const tripCls="plan-subtab nav-subitem nav-trip-item"+(tripActive?" active":"")+(tripCan&&!tripActive?" clickable":"");
+  const tripInner=`<span class="plan-subtab-icon">${icon("map")}</span><span class="plan-subtab-label">${esc(t("stage.trip","Your trip"))}</span>`;
+  const tripItem=(tripCan&&!tripActive)
+    ? `<button type="button" id="navYourTrip" class="${tripCls}" data-trip-step="9" onclick="setPhase(9)">${tripInner}</button>`
+    : `<div id="navYourTrip" class="${tripCls}" data-trip-step="9"${tripActive?' aria-current="step"':""}>${tripInner}</div>`;
+  return `<div class="plan-subtabs unified-nav" id="unifiedNav" data-testid="unified-nav" role="navigation" aria-label="${esc(t("wizard.nav","Trip planner steps"))}">
+    <div class="nav-topic" id="navTopicBrief"><span>${esc(t("stage.brief","Trip details"))}</span></div>
+    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.brief","Trip details"))}">${briefItems}</div>
+    <div class="nav-topic" id="navTopicPlan"><span>${esc(t("stage.plan","Choose options"))}</span></div>
+    <div class="nav-subitems" role="group" aria-label="${esc(t("stage.plan","Choose options"))}">${planItems}</div>
+    <div class="nav-trip-wrap">${tripItem}</div>
+  </div>`;
+}
 function renderBriefSubtabs(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const reachable=Math.max(S.maxPhase||0,S.phase);
@@ -227,10 +291,9 @@ function renderWizardActions(){
   const skip=m.skip?`<button type="button" class="btn secondary wizard-action-skip" id="wizardSkipBtn" onclick="${m.skip.onclick}" title="${esc(T(m.skip.labelKey,m.skip.label))}">${esc(T(m.skip.labelKey,m.skip.label))}</button>`:"";
   const back=S.phase>0?`<button type="button" class="btn wizard-action-back" id="wizardBackBtn" onclick="setPhase(${S.phase-1})" aria-label="${esc(T("wizard.back","Back"))}" title="${esc(T("wizard.back","Back"))}"><span class="wizard-arrow wizard-arrow-back" aria-hidden="true">←</span></button>`:"";
   const hint=m.next.disabled?_wizardNextHint():"";
-  const hintHtml=hint?`<span class="wizard-next-hint" id="wizardNextHint" role="status">${esc(hint)}</span>`:"";
   const label=T(m.next.labelKey||"wizard.next",m.next.label||"Next");
   return `<div class="wizard-actions" role="group" aria-label="${esc(T("wizard.nav","Trip planner steps"))}" data-wizard-phase="${S.phase}">
-    ${hintHtml}${skip}${back}<button type="button" class="btn primary wizard-action-next" id="wizardNextBtn" onclick="${m.next.onclick}" ${m.next.disabled?"disabled":""} title="${esc(hint||label)}"><span>${esc(label)}</span><span class="wizard-arrow" aria-hidden="true">→</span></button>
+    ${skip}${back}<button type="button" class="btn primary wizard-action-next" id="wizardNextBtn" onclick="${m.next.onclick}" ${m.next.disabled?"disabled":""} title="${esc(hint||label)}"><span>${esc(label)}</span><span class="wizard-arrow" aria-hidden="true">→</span></button>
   </div>`;
 }
 function injectWizardActions(root){
@@ -262,13 +325,6 @@ function syncWizardDock(){
   const m=wizardDockModel();
   btn.disabled=!!m.next.disabled;
   const hint=m.next.disabled?_wizardNextHint():"";
-  const hintEl=document.getElementById("wizardNextHint");
-  if(hintEl){
-    hintEl.textContent=hint;
-    hintEl.hidden=!hint;
-  } else if(hint){
-    btn.insertAdjacentHTML("beforebegin",`<span class="wizard-next-hint" id="wizardNextHint" role="status">${esc(hint)}</span>`);
-  }
   btn.title=hint||((typeof i18nT==="function"?i18nT(m.next.labelKey||"wizard.next",m.next.label||"Next"):(m.next.label||"Next")));
 }
 function _syncLiveInputs(){

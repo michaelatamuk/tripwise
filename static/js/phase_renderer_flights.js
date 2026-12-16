@@ -1,11 +1,12 @@
 /* ── phase renderers flights ──────────────────────────────────────────────── */
 function renderFlights(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const d=S.destinations[S.selectedDest];
   if(S.flightsSkipped && !S.loading){
     return `<div class="column">
   <div class="card empty-state">
     <div class="empty-icon">${icon("plane")}</div>
-    <h2 class="title" style="margin:0">Traveling to ${esc(d?.name||'')} your own way</h2>
+    <h2 class="title" style="margin:0">${esc(_t("step.flightsSkip.title","Flights: on your own"))}</h2>
     <p class="desc" style="max-width:440px;margin:0">Flights are marked as not included — you're arranging them independently. Change your mind? Search here anytime.</p>
     <button type="button" class="btn secondary" onclick="findFlights()">${icon("search")} Find Flights Anyway</button>
   </div>
@@ -13,8 +14,7 @@ function renderFlights(){
   if(!S.flights.length && !S.loading){
     return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Flight Options${d?` to ${esc(d.name)}`:""}</h2>
-    <p class="desc">Search flights for your dates, or skip and book on your own.</p>
+    <h2 class="title">${esc(_t("step.flights.title","How would you like to fly?"))}</h2>
   </div>
   <div class="card empty-state">
     <div class="empty-icon">${icon("plane")}</div>
@@ -26,8 +26,7 @@ function renderFlights(){
   const selFlight=window.TripStore?TripStore.getSelections().flight:S.selectedFlight;
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">Flight Options to ${esc(d?.name||"")}</h2>
-    <p class="desc">Select the best flight for your journey.</p>
+    <h2 class="title">${esc(_t("step.flights.title","How would you like to fly?"))}</h2>
   </div>
   <div class="column" style="gap:12px">${S.flights.map((f,i)=>`
     <div class="card selectable flight-card ${selFlight===i?"selected":""}" role="button" tabindex="0" aria-pressed="${selFlight===i?"true":"false"}" onclick="selectFlight(${i})" onkeydown="cardKey(event)">

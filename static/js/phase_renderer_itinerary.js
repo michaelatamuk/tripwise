@@ -60,19 +60,19 @@ function _itinLegendHtml(){
 }
 
 function renderItinerary(){
+  const _t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
   const itinView=window.TripStore?TripStore.getResults().itineraryView:S.itineraryView;
   const isTimeline=itinView==="timeline";
   return `<div class="column">
   <div class="step-head">
     <div class="title-row">
-      <h2 class="title" style="margin:0">${esc(itinerary?.title||"Your Itinerary")}</h2>
+      <h2 class="title" style="margin:0">${esc(_t("step.itinerary.title","Does this feel like your trip?"))}</h2>
       <div class="view-toggle" role="group" aria-label="Itinerary view">
         <button type="button" class="trip-btn${!isTimeline?' active':''}" aria-pressed="${!isTimeline}" onclick="setItineraryView('list')">${icon("list")} List</button>
         <button type="button" class="trip-btn${isTimeline?' active':''}" aria-pressed="${isTimeline}" onclick="setItineraryView('timeline')">${icon("timeline")} Timeline</button>
       </div>
     </div>
-    <p class="desc" style="margin-bottom:0">${esc(itinerary?.summary||"")}</p>
   </div>
   ${!isTimeline?_itinLegendHtml():''}
   <div class="card itinerary-card">

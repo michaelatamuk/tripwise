@@ -43,8 +43,8 @@ def test_axe_audit_script_vendored_and_serious_fixes_present():
     assert (ROOT / "scripts" / "a11y_audit.py").exists()
     axe = ROOT / "scripts" / "vendor" / "axe.min.js"
     assert axe.exists() and axe.stat().st_size > 100_000
-    ctx = _read("static/js/context_bar.js")
-    assert 'role="progressbar" aria-label=' in ctx and "aria-valuetext" in ctx
+    rail = _read("static/js/trip_rail.js")
+    assert 'role="progressbar" aria-label=' in rail and "aria-valuetext" in rail
     itin = _read("static/js/phase_renderer_itinerary.js")
     # outer row is no longer a nested interactive role=button; map badge is a real button
     assert 'class="map-badge-btn"' in itin and 'aria-label="Show ${esc(item.activity)} on map"' in itin

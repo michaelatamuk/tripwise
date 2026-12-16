@@ -436,7 +436,7 @@
         ${r.flight ? `<div><span class="muted">${_esc(T("pa.step.flights", "Flights"))}</span><strong>${_esc(r.flight)}</strong></div>` : ""}
         ${r.hotel ? `<div><span class="muted">${_esc(T("pa.step.hotels", "Hotels"))}</span><strong>${_esc(r.hotel)}</strong></div>` : ""}
         <div><span class="muted">${_esc(T("pa.step.attractions", "Attractions"))}</span><strong>${_esc(attrs)}</strong></div>
-        <div><span class="muted">${_esc(T("pa.step.itinerary", "Itinerary"))}</span><strong>${_esc(r.itineraryTitle || "—")}${r.days ? ` · ${r.days} d` : ""}${total ? ` · ~${total}` : ""}</strong></div>
+        <div><span class="muted">${_esc(T("pa.step.itinerary", "Itinerary"))}</span><strong>${_esc(r.itineraryTitle || "—")}${r.days ? ` · ${r.days} d` : ""}${total ? ` · ≈ ${total}` : ""}</strong></div>
       </div>
       <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved to My Trips yet. Accept the plan to review every step, or open Assistant to continue. Use Save Trip when you are ready."))}</div>
       <div class="pa-actions">

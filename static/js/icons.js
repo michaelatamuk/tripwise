@@ -29,6 +29,7 @@ const ICONS={
   exchange:_svg('<path d="M4 8.5h14M15 5.5l3 3-3 3M20 15.5H6M9 12.5l-3 3 3 3"/>'),
   refresh: _svg('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>'),
   check:   _svg('<path d="m5 12.5 4.3 4.3L19 7.2"/>'),
+  minus:   _svg('<path d="M6 12h12"/>'),
   chevron: _svg('<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>'),
   info:    _svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/>'),
   warning: _svg('<path d="M12 3.8 21 19H3z"/><path d="M12 9.5v4.3M12 16.6h.01"/>'),

@@ -6,9 +6,9 @@ function renderPreferences(){
   const pillAttrs=(onclick,active)=>`type="button" class="pill ${active?"selected":""}" aria-pressed="${active?"true":"false"}" ${ro?'aria-disabled="true"':`onclick="${onclick}"`}`;
   return `<div class="column">
   <div class="step-head">
-    <h2 class="title">${esc(T("prefs.title","What excites you?"))}</h2>
-    <p class="desc">${esc(T("prefs.desc","Choose your interests and travel style."))}</p>
+    <h2 class="title">${esc(T("prefs.title","What do you love on a trip?"))}</h2>
   </div>
+  <div class="muted profile-defaults-hint" data-testid="profile-defaults-hint">${esc(T("profile.defaultsHint","Prefilled example — change any field."))}</div>
   <div><div class="label" style="margin-bottom:8px">${esc(T("prefs.interests","Interests (pick multiple)"))}</div>
     <div class="pill-row">${INTERESTS.map(i=>`<button ${pillAttrs(`toggleInterest('${esc(i)}')`,prefs.interests.includes(i))}>${esc(i)}</button>`).join("")}</div>
   </div>

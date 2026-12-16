@@ -27,8 +27,15 @@ function fmtMoney(v, opts={}){
   const abs=Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
   const sign=n<0?"\u2212":"";
   const out=opts.codeOnly ? `${sign}${code} ${abs}` : `${sign}${sym}${abs}`;
-  // Isolate the amount so RTL layouts keep the sign/currency order intact.
-  return `\u2066${out}\u2069`;
+  // Only Hebrew needs bidi isolation; other locales keep clean plain text
+  // (no invisible control characters next to ~ estimates).
+  return _bidiIsolate(out);
+}
+function _bidiIsolate(text){
+  try{
+    if(typeof getLocale==="function" && getLocale()==="he") return `\u2066${text}\u2069`;
+  }catch(_){}
+  return text;
 }
 function _dateObj(iso){
   if(!iso) return null;
@@ -49,8 +56,8 @@ function fmtDate(iso, opts={}){
   }catch(_){}
   let out;
   try{ out = d.toLocaleDateString(loc,o); }catch(_){ out = d.toLocaleDateString("en-GB",o); }
-  // Isolate dates so RTL layouts keep day/month/year and ranges in order.
-  return `\u2066${out}\u2069`;
+  // Isolate dates only for Hebrew RTL; keep plain text elsewhere.
+  return _bidiIsolate(out);
 }
 function plural(n, singular, pluralWord){
   const num=Number(n||0);

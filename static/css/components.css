@@ -24,7 +24,8 @@
 .btn:disabled {opacity:.42;cursor:not-allowed;box-shadow:none;transform:none}
 .pill {padding:8px 16px;border-radius:999px;border:1px solid var(--border-strong);background:rgba(255,255,255,.025);color:var(--fg);cursor:pointer;font-size:13.5px;font-family:var(--body);font-weight:500;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .14s ease}
 .pill:hover {border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06);transform:translateY(-1px)}
-.pill.selected {border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
+.pill.selected {border-color:rgba(42,157,143,.6);background:rgba(42,157,143,.16);color:#D9F6F1;font-weight:700}
+.pill.selected:hover {border-color:rgba(42,157,143,.8);background:rgba(42,157,143,.22)}
 .pill[aria-disabled="true"] {cursor:default;pointer-events:none;opacity:.85}
 .pill-row,.btn-row {display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
