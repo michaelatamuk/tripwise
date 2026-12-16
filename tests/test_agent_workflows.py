@@ -143,6 +143,53 @@ def test_calendar_update_workflow_uses_pending_match_and_requires_approval(clien
     after = store.get_trip_state(tid)
     assert after["selections"]["hotel"]["checkInTime"] == "14:30"
     assert after["selections"]["hotel"]["checkInEndTime"] == "15:00"
+    # Approving the agent proposal also consumes the pending calendar match.
+    assert calendar_service.list_matches(tid, "pending") == []
+    assert calendar_service.list_matches(tid, "applied")[0]["id"] == match["id"]
+    rerun = _run_mission(client, tid, "calendar_update", {})
+    assert rerun.status_code == 200 and rerun.json()["status"] == "no_proposal"
+    # Undo restores the trip AND reopens the calendar match for an explicit refresh.
+    undone = proposal_service.undo_proposal(prop["id"])
+    assert undone["status"] == "undone"
+    assert store.get_trip_state(tid)["selections"]["hotel"]["checkInTime"] == "15:00"
+    assert calendar_service.list_matches(tid, "pending")[0]["id"] == match["id"]
+
+
+def test_calendar_update_stale_match_blocks_approval_and_reject_dismisses_match(client):
+    from services.errors import TripWiseError
+    tid = _trip("t_cal_stale")
+    state = store.get_trip_state(tid)
+    state["selections"]["hotel"].update({
+        "confirmation": "HA-7Q4K2M", "checkIn": "2027-06-13", "checkOut": "2027-06-16",
+        "checkInTime": "15:00", "checkInEndTime": "15:30",
+    })
+    store.save_trip(tid, state, label="Seed confirmation", source="manual")
+    m1 = calendar_service.import_ics(tid, ICS_HOTEL)["matches"][0]
+    p1 = _run_mission(client, tid, "calendar_update", {"matchId": m1["id"]}).json()["proposal"]
+    calendar_service.dismiss_match(tid, m1["id"])
+    try:
+        proposal_service.approve_proposal(p1["id"], preview_hash=p1["previewHash"],
+                                          base_revision_seq=p1["baseRevisionSeq"])
+        raise AssertionError("stale calendar match approval should fail")
+    except TripWiseError as exc:
+        assert exc.code == "stale_proposal" and exc.status_code == 409
+    assert proposal_service.get_proposal(p1["id"])["status"] == "stale"
+    assert store.get_trip_state(tid)["selections"]["hotel"]["checkInTime"] == "15:00"
+
+    # Rejecting a calendar proposal dismisses the linked pending match.
+    tid2 = _trip("t_cal_reject")
+    st2 = store.get_trip_state(tid2)
+    st2["selections"]["hotel"].update({
+        "confirmation": "HA-7Q4K2M", "checkIn": "2027-06-13", "checkOut": "2027-06-16",
+        "checkInTime": "15:00", "checkInEndTime": "15:30",
+    })
+    store.save_trip(tid2, st2, label="Seed confirmation", source="manual")
+    m2 = calendar_service.import_ics(tid2, ICS_HOTEL)["matches"][0]
+    p2 = _run_mission(client, tid2, "calendar_update", {"matchId": m2["id"]}).json()["proposal"]
+    rej = proposal_service.reject_proposal(p2["id"], reason="Keep current time")
+    assert rej["status"] == "rejected"
+    assert calendar_service.list_matches(tid2, "pending") == []
+    assert calendar_service.list_matches(tid2, "dismissed")[0]["id"] == m2["id"]
 
 
 def test_watch_trip_event_flight_delay_and_manual_event(client):

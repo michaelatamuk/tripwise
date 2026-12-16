@@ -506,6 +506,10 @@ def run_calendar_update(trip_id: str, *, match_id: str | None = None, actor: str
             base_revision_seq=current_seq, mission_id=mission_id, run_id=run_id,
             actor=actor, auth_mode=auth_mode, title=title, summary=summary,
         )
+        watch_state_service.upsert_watch_state(
+            trip_id, f"calendar_proposal:{prop['id']}",
+            last_value={"matchId": match["id"], "proposalId": prop["id"], "kind": "calendar_update"},
+        )
         trace_steps.append({"step": "propose_calendar_update", "proposalId": prop["id"],
                             "matchId": match["id"]})
         _finish_run(run_id, status="done", steps=len(trace_steps), tool_calls=1,
