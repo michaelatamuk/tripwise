@@ -257,7 +257,10 @@ def run_mission(mission_id: str, *, actor: str | None = None) -> dict[str, Any]:
     elif kind == "plan_trip":
         text = str(goal.get("text") or goal.get("instruction") or "").strip()
         end_to_end = bool(goal.get("endToEnd") or goal.get("fullPlan") or goal.get("mode") == "end_to_end")
-        res = workflows.run_plan_trip(trip_id, text=text, end_to_end=end_to_end, **common)
+        force_sample = True if (goal.get("forceSample") or goal.get("mode") == "sample") else None
+        res = workflows.run_plan_trip(
+            trip_id, text=text, end_to_end=end_to_end,
+            language=str(goal.get("language") or "en"), force_sample=force_sample, **common)
     elif kind == "reflow_day":
         day_index = goal.get("dayIndex")
         if day_index is None:

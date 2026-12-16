@@ -418,7 +418,7 @@
       </div>
       <div class="pa-result-note">${_esc(T("pa.resultNote", "Nothing has been saved yet. Accept the plan to open it as your trip, or review every step and change anything you like."))}</div>
       <div class="pa-actions">
-        <button type="button" class="btn small primary" id="paAcceptBtn">${_esc(T("pa.accept", "Accept plan → Your trip"))}</button>
+        <button type="button" class="btn small secondary pa-teal-btn" id="paAcceptBtn">${_esc(T("pa.accept", "Accept plan → Your trip"))}</button>
         <button type="button" class="btn small secondary" id="paReviewBtn">${_esc(T("pa.review", "Review steps"))}</button>
       </div>
     </div>`;
@@ -435,7 +435,7 @@
         return `<label class="pa-q"><span>${_esc(q.label)}</span><input id="paQ_${esc(q.id)}" class="input" type="text" maxlength="80" placeholder="${_esc(q.placeholder || "")}" value="${_esc(q.value || "")}"></label>`;
       }).join("")}
       <div class="pa-actions">
-        <button type="button" class="btn small primary" id="paContinueBtn">${_esc(T("pa.continue", "Continue planning"))}</button>
+        <button type="button" class="btn small secondary pa-teal-btn" id="paContinueBtn">${_esc(T("pa.continue", "Continue planning"))}</button>
         <button type="button" class="btn small secondary" id="paSkipQuestionsBtn">${_esc(T("pa.skipQuestions", "Skip / use current settings"))}</button>
       </div>
     </div>`;
@@ -444,6 +444,9 @@
   function renderHtml() {
     const u = ui();
     if (!u) return "";
+    // Phase 8 already has the finished itinerary and Next → Your trip; keep the
+    // center free of the planner composer so the main flow owns the screen.
+    if (Number(S.phase) === 8) return "";
     const step = PHASE_STEP[S.phase] || "";
     const busy = u.busy || u.stepBusy;
     const goal = u.goal || "";
@@ -459,25 +462,27 @@
         <span class="pa-hint">${_esc(T("pa.perStepHint", "Picks from the options in this step using your goal and budget; you can change it anytime."))}</span>
       </div>`;
     }
-    let phase8 = "";
-    if (S.phase === 8) {
-      const label = S._serverTripId ? T("pa.openAssistantSaved", "Open Assistant") : T("pa.openAssistant", "Save draft & open Assistant");
-      phase8 = `<div class="pa-phase8">
-        <div class="pa-hint">${_esc(T("pa.phase8Hint", "The itinerary exists — you can already use Assistant for weather and trip-event watches."))}</div>
-        <button type="button" class="btn small secondary" id="paOpenAssistantBtn"${busy ? " disabled" : ""}>${_esc(label)}</button>
-      </div>`;
-    }
-    return `<section class="pa-card" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
-      <div class="pa-head">
-        <div class="pa-title"><span class="pa-spark" aria-hidden="true">✦</span> ${_esc(T("pa.title", "Assistant planner"))}</div>
-        <div class="pa-sub">${_esc(T("pa.subtitle", "Describe your trip in your own words. I will fill the usual steps into a draft — nothing is saved until you accept it."))}</div>
-      </div>
-      <div class="pa-composer">
-        <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
-        <button type="button" class="btn small primary" id="paPlanBtn"${busy ? " disabled" : ""}>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip with Assistant"))}</button>
-      </div>
-      ${asking ? _renderQuestions(u) : ""}
-      ${!asking ? _renderStepList(u) + stepRow + phase8 + note + _renderResult(u) : ""}
+    const open = !!(S._paOpen || busy || asking || u.result || u.error || u.note);
+    return `<section class="pa-card pa-compact" data-testid="planning-assistant" aria-label="${_esc(T("pa.title", "Assistant planner"))}">
+      <details class="pa-disclosure" id="paDisclosure"${open ? " open" : ""}>
+        <summary class="pa-summary">
+          <span class="pa-spark" aria-hidden="true">✦</span>
+          <span class="pa-summary-copy">
+            <span class="pa-summary-title">${_esc(T("pa.trigger", "Plan with Assistant"))}</span>
+            <span class="pa-summary-sub">${_esc(T("pa.triggerHint", "Describe the trip — nothing is saved until you accept."))}</span>
+          </span>
+          <span class="pa-summary-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="pa-body">
+          <div class="pa-sub">${_esc(T("pa.subtitle", "Describe your trip in your own words. I will fill the usual steps into a draft — nothing is saved until you accept it."))}</div>
+          <div class="pa-composer">
+            <textarea id="paGoalInput" class="textarea" rows="2" maxlength="500" placeholder="${_esc(T("pa.goalPh", "e.g. 5 relaxed days, local food, under $2000"))}" aria-label="${_esc(T("pa.goalLabel", "Trip wish"))}">${_esc(goal)}</textarea>
+            <button type="button" class="btn small secondary pa-teal-btn" id="paPlanBtn"${busy ? " disabled" : ""}>${_esc(busy ? T("pa.planning", "Planning…") : T("pa.planBtn", "Plan my trip with Assistant"))}</button>
+          </div>
+          ${asking ? _renderQuestions(u) : ""}
+          ${!asking ? _renderStepList(u) + stepRow + note + _renderResult(u) : ""}
+        </div>
+      </details>
     </section>`;
   }
 
@@ -506,11 +511,12 @@
     if (acceptBtn) acceptBtn.addEventListener("click", acceptPlan);
     const reviewBtn = root.querySelector("#paReviewBtn");
     if (reviewBtn) reviewBtn.addEventListener("click", reviewSteps);
-    const openBtn = root.querySelector("#paOpenAssistantBtn");
-    if (openBtn) openBtn.addEventListener("click", openAssistantFromPlanning);
+    const disclosure = root.querySelector("#paDisclosure");
+    if (disclosure) disclosure.addEventListener("toggle", () => { S._paOpen = !!disclosure.open; });
   }
 
   window.injectPlanningAssistant = injectPlanningAssistant;
+  window.openAssistantFromPlanning = openAssistantFromPlanning;
   window.paRunFullPlan = runFullPlan;
   window.paPickCurrentStep = pickCurrentStep;
 })();

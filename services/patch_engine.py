@@ -1,6 +1,8 @@
 """Trip Patch Engine — the single path for all validated, lock-aware, undoable plan edits."""
 from __future__ import annotations
 
+import re
+
 import copy
 import uuid
 from datetime import date
@@ -361,6 +363,62 @@ def _apply_op(state: dict[str, Any], op: dict[str, Any]) -> bool:
         if isinstance(skipped, dict) and isinstance(state.get("selections"), dict):
             sel["skipped"] = {k: bool(v) for k, v in skipped.items() if k in ("flights", "hotels", "car", "attractions")}
         return (old_sel != sel or old_dest != state.get("destination") or old_itin != (state.get("itinerary") or {}))
+
+    if name == "translate_content":
+        updates = fields.get("updates") if isinstance(fields, dict) else None
+        if updates is None and isinstance(value, dict):
+            updates = value.get("updates")
+        if not isinstance(updates, dict) or not updates:
+            raise PatchError("translate_content requires fields.updates")
+        changed = False
+        day_re = re.compile(r"^itinerary\.days\.(\d+)\.(title)$")
+        item_re = re.compile(r"^itinerary\.days\.(\d+)\.items\.(\d+)\.(activity|location|notes)$")
+        attr_re = re.compile(r"^selections\.attractions\.(\d+)\.(description|tips)$")
+        for path, text_value in updates.items():
+            if not isinstance(path, str) or not isinstance(text_value, str):
+                continue
+            text_value = text_value.strip()[:2000]
+            if not text_value:
+                continue
+            if path in ("itinerary.title", "itinerary.summary"):
+                itin = state.setdefault("itinerary", {})
+                if not isinstance(itin, dict):
+                    continue
+                if itin.get(path.split(".", 1)[1]) != text_value:
+                    itin[path.split(".", 1)[1]] = text_value
+                    changed = True
+            elif day_re.match(path):
+                m = day_re.match(path)
+                di = int(m.group(1))
+                days = _days(state)
+                if 0 <= di < len(days) and isinstance(days[di].get("title"), str) and days[di]["title"] != text_value:
+                    days[di]["title"] = text_value
+                    changed = True
+            elif item_re.match(path):
+                m = item_re.match(path)
+                di, ii, key = int(m.group(1)), int(m.group(2)), m.group(3)
+                days = _days(state)
+                if 0 <= di < len(days):
+                    items = days[di].get("items") or []
+                    if 0 <= ii < len(items) and isinstance(items[ii].get(key), str) and items[ii][key] != text_value:
+                        items[ii][key] = text_value
+                        changed = True
+            elif attr_re.match(path):
+                m = attr_re.match(path)
+                ai, key = int(m.group(1)), m.group(2)
+                atts = sel.get("attractions") or []
+                if 0 <= ai < len(atts) and isinstance(atts[ai], dict) and isinstance(atts[ai].get(key), str) and atts[ai][key] != text_value:
+                    atts[ai][key] = text_value
+                    changed = True
+            elif path in ("selections.hotel.description", "selections.flight.pros"):
+                parts = path.split(".")
+                obj = sel.get(parts[1])
+                if isinstance(obj, dict) and isinstance(obj.get(parts[2]), str) and obj[parts[2]] != text_value:
+                    obj[parts[2]] = text_value
+                    changed = True
+        if not changed:
+            raise PatchError("No-op translation patch (nothing changed)", code="noop")
+        return changed
 
     if name == "add_day":
         if not isinstance(value, dict):

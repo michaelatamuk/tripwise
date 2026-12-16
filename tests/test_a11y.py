@@ -50,3 +50,6 @@ def test_axe_audit_script_vendored_and_serious_fixes_present():
     assert 'class="map-badge-btn"' in itin and 'aria-label="Show ${esc(item.activity)} on map"' in itin
     assert 'class="itinerary-item ${canLink?"map-link":""}${item.locked?" locked-item":""}" data-day="${di+1}" data-seq="${mySeq||""}" ${attrs}>' in itin
     assert 'role="button" tabindex="0" onclick="focusMapStop' not in itin.split("const attrs=canLink?")[1].split(";", 1)[0]
+    trip_map = _read("static/js/trip_map.js")
+    assert 'markerEl.setAttribute("aria-label",label)' in trip_map
+    assert 'hotelEl.setAttribute("aria-label",label)' in trip_map

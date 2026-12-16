@@ -49,6 +49,9 @@ html[lang="he"] .trips-title{letter-spacing:0;}
 .trips-hero-title{margin:0;font-family:var(--heading);font-weight:700;font-size:28px;line-height:1.15;color:#FFFDF9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .trips-hero-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;line-height:1.4;color:#E1D5CC;}
 .trips-hero-cta{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 18px;border-radius:12px;border:0;background:var(--tr-accent);color:var(--tr-ink);font:700 13.5px 'DM Sans','Segoe UI',system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 10px 20px -12px rgba(0,0,0,.8);}
+.trips-hero-actions{position:relative;z-index:1;display:flex;align-items:center;gap:6px;flex:none;}
+.trips-hero .saved-trip-del{width:42px;height:42px;min-height:42px;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#E1D5CC;background:rgba(0,0,0,.14);}
+.trips-hero .saved-trip-del:hover,.trips-hero .saved-trip-del:focus-visible{color:#FFD2C4;background:rgba(0,0,0,.28);}
 .trips-hero-cta:hover{background:var(--tr-accent-hover);}
 .trips-hero-cta:active{transform:scale(.985);}
 /* Sticky search + filters */

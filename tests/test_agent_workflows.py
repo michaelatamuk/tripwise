@@ -83,7 +83,7 @@ def test_plan_trip_end_to_end_draft_proposal_apply_and_undo(client):
     state["title"] = "Draft trip"
     store.create_trip(state, label="Created", source="manual")
     rr = _run_mission(client, "t_plan_full", "plan_trip",
-                      {"endToEnd": True, "text": "5 relaxed days, local food"})
+                      {"endToEnd": True, "forceSample": True, "text": "5 relaxed days, local food"})
     assert rr.status_code == 200, rr.text
     data = rr.json()
     assert data["status"] == "proposal_created"
@@ -112,6 +112,63 @@ def test_plan_trip_end_to_end_draft_proposal_apply_and_undo(client):
     restored = store.get_trip_state("t_plan_full")
     assert not (restored.get("itinerary") or {}).get("days")
     assert not (restored.get("selections") or {}).get("hotel")
+
+
+def test_plan_trip_end_to_end_live_model_path(client, monkeypatch):
+    from services.agent import planning_draft
+
+    async def fake_live_task(task, state, brief, user_message, language):
+        if task == "destinations":
+            return [{"name": "Porto", "country": "Portugal", "matchScore": 92, "budgetScore": 85,
+                     "weatherScore": 80, "estFlightCost": 120, "estHotelPerNight": 110,
+                     "description": "Riverside city", "highlights": ["Ribeira"]}]
+        if task == "flights":
+            return [{"airline": "TAP Air Portugal", "route": "Paris CDG → Porto OPO", "departTime": "09:10",
+                     "arriveTime": "10:40", "duration": "2h 30m", "stops": 0, "price": 145,
+                     "class": "Economy", "pros": "Direct", "returnRoute": "Porto OPO → Paris CDG",
+                     "returnDepartTime": "17:00", "returnArriveTime": "20:30", "returnDuration": "2h 30m"}]
+        if task == "hotels":
+            return [{"name": "Porto Ribeira Boutique", "type": "Boutique Hotel", "neighborhood": "Ribeira",
+                     "pricePerNight": 120, "rating": 4.8, "matchScore": 93, "amenities": ["Breakfast"]}]
+        if task == "carrental":
+            return [{"company": "Guerin", "model": "Fiat 500", "carType": "Compact", "pricePerDay": 32,
+                     "pickupLocation": "Porto Airport", "transmission": "Manual", "features": ["AC"], "rating": 4.2}]
+        if task == "attractions":
+            return [{"name": "Livraria Lello", "type": "Landmark", "description": "Historic bookshop",
+                     "estimatedCost": 8, "duration": "1 hour", "rating": 4.8, "tips": "Go early", "url": ""}]
+        return {"title": "Porto Days", "summary": "Two days by the Douro.",
+                "totalEstimatedCost": 680, "days": [
+                    {"day": 1, "title": "Ribeira", "items": [
+                        {"time": "09:00", "activity": "Ribeira walk", "location": "Porto", "cost": 0,
+                         "notes": "Start by the river", "lat": 41.14, "lng": -8.61}]}]}
+
+    monkeypatch.setattr(planning_draft, "_live_planner_available", lambda: True)
+    monkeypatch.setattr(planning_draft, "_live_task", fake_live_task)
+    state = sample_v2.build_sample_state("t_plan_live")
+    state["selections"] = {"flight": {}, "hotel": {}, "car": {}, "attractions": []}
+    state["itinerary"] = {"days": []}
+    state["destination"] = ""
+    state["title"] = "Draft trip"
+    store.create_trip(state, label="Created", source="manual")
+    rr = _run_mission(client, "t_plan_live", "plan_trip",
+                      {"endToEnd": True, "text": "Long weekend in Porto", "language": "en"})
+    assert rr.status_code == 200, rr.text
+    data = rr.json()
+    assert data["status"] == "proposal_created"
+    assert data["draft"]["source"] == "live_planner"
+    assert data["draft"]["destination"] == "Porto"
+    prop = data["proposal"]
+    assert prop["evidenceIds"]
+    ev = evidence_service.get_evidence("t_plan_live", prop["evidenceIds"][0])
+    assert ev["provider"] == "model_planner" and ev["method"] == "live_model_planner_steps"
+    ap = proposal_service.approve_proposal(
+        prop["id"], preview_hash=prop["previewHash"], base_revision_seq=prop["baseRevisionSeq"])
+    assert ap["status"] == "approved"
+    after = store.get_trip_state("t_plan_live")
+    assert after["destination"] == "Porto"
+    assert after["selections"]["hotel"]["name"] == "Porto Ribeira Boutique"
+    assert after["selections"]["flight"]["airline"] == "TAP Air Portugal"
+    assert (after["itinerary"]["days"][0]["items"][0]["activity"]) == "Ribeira walk"
 
 
 def test_plan_trip_no_change_is_honest_no_proposal(client):

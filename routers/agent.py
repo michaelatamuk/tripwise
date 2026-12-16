@@ -12,7 +12,7 @@ from services.errors import TripWiseError
 from services.agent import (
     access, brief as brief_service, config, events as events_service,
     missions as mission_service, planning_guard, proposals as proposal_service,
-    watch_state as watch_state_service, workflows,
+    translation as translation_service, watch_state as watch_state_service, workflows,
 )
 
 router = APIRouter(prefix="/api")
@@ -231,6 +231,17 @@ async def stream_agent_events(trip_id: str, request: Request, afterSeq: int = 0)
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
     })
+
+
+@router.post("/trips/{trip_id}/translate")
+def translate_saved_trip(trip_id: str, request: Request, body: dict[str, Any] = Body(default_factory=dict)):
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, allow_disabled=False)
+    prop = translation_service.create_translation_proposal(
+        trip_id, str(body.get("language") or "en"),
+        actor=_actor_id(actor), auth_mode=actor.get("authMode"),
+    )
+    return {"status": "proposal_created", "proposal": prop}
 
 
 @router.post("/travel/planning-advisories")

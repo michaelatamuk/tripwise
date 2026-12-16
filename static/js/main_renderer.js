@@ -46,6 +46,7 @@ function render(){
   bindInputs();
   if(typeof injectWizardActions==="function") injectWizardActions(app);
   if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
+  if(typeof injectTripRailMobile==="function") injectTripRailMobile(app);
   if(onSummary&&typeof saveActiveTripSnapshot==="function") saveActiveTripSnapshot();
   const navRail=document.getElementById("navRail");
   const navInner=document.getElementById("navRailInner");
@@ -73,6 +74,7 @@ function render(){
   }
   applyEventsOpenState();
   if(showSide) renderEvents();
+  if(typeof renderTripRail==="function") renderTripRail();
   if(typeof translateDom==="function") translateDom(app);
   localizeStaticChrome();
   if(typeof schedulePlanningAdvisories==="function") schedulePlanningAdvisories();

@@ -50,11 +50,12 @@ function _itinLegendHtml(){
   const itinerary=window.TripStore?TripStore.getItinerary():S.itinerary;
   const anyCoords=(itinerary?.days||[]).some(d=>(d.items||[]).some(i=>i.lat&&i.lng));
   if(!anyCoords) return "";
+  const T=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   return `<div class="itin-legend">
-    <span class="itin-legend-label">Map colors:</span>
+    <span class="itin-legend-label">${esc(T("itin.mapColors","Map colors:"))}</span>
     ${(itinerary?.days||[]).map((d,di)=>`
-      <span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>Day ${esc(d.day)}</span>`).join('')}
-    <span class="itin-legend-note">Numbers match the map pins</span>
+      <span class="itin-legend-item"><span class="itin-legend-dot" style="background:${_DAY_COLORS[di%_DAY_COLORS.length]}"></span>${esc(T("itin.mapDay","Day {day}").replace("{day}",String(d.day)))}</span>`).join('')}
+    <span class="itin-legend-note">${esc(T("itin.pinNumbers","Numbers match the map pins"))}</span>
   </div>`;
 }
 

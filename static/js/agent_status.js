@@ -9,6 +9,38 @@ function getEventClass(evt){
   return "";
 }
 function _now24(){ return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}); }
+function _eventT(key,fallback){
+  try{ if(typeof i18nT==="function"){ const v=i18nT(key,fallback); if(v&&v!==key) return v; } }catch(_){}
+  return fallback;
+}
+/* Turn raw engine/tool log lines into short human updates (used in rail + activity). */
+function humanizeEventText(text){
+  const raw=String(text==null?"":text).trim();
+  if(!raw) return "";
+  let m=raw.match(/^Asking specialist agent "([^"]+)" for help/i);
+  if(m){
+    const sample=/sample/i.test(m[1]);
+    return sample?_eventT("events.preparing","Preparing the sample trip…"):_eventT("events.specialistWorking","Assistant is working on your trip…");
+  }
+  if(/^Loading the pre-built sample trip/i.test(raw)) return _eventT("events.sampleLoading","Loading the sample trip…");
+  if(/^Preparing example itinerary/i.test(raw)) return _eventT("events.itineraryPreparing","Building your itinerary…");
+  if(/^Sample trip ready/i.test(raw)) return _eventT("events.sampleReady","Sample trip ready");
+  if(/^Connecting to the planner/i.test(raw)) return _eventT("events.connecting","Connecting to the planner…");
+  if(/^Connected$/i.test(raw)) return _eventT("events.connected","Connected");
+  if(/^Acknowledged$/i.test(raw)) return _eventT("events.ack","Acknowledged");
+  if(/^Session started$/i.test(raw)) return _eventT("events.sessionStarted","Session started");
+  if(/^Thinking about your trip/i.test(raw)) return _eventT("events.thinking","Thinking about your trip…");
+  if(/^Finished thinking$/i.test(raw)) return _eventT("events.thought","Finished thinking");
+  if(/^Refining the plan/i.test(raw)) return _eventT("events.refining","Refining the plan…");
+  if(/^Plan refined$/i.test(raw)) return _eventT("events.refined","Plan refined");
+  if(/^Final answer ready$/i.test(raw)) return _eventT("events.finalReady","Final answer ready");
+  if(/^Response complete$/i.test(raw)) return _eventT("events.responseComplete","Response complete");
+  if(/^(Specialist is using a tool|Specialist received tool results|Specialist activity|Running \w+|Updating |Model call|Token usage|Context usage)/i.test(raw)) {
+    return _eventT("events.working","Assistant is working…");
+  }
+  return raw.length>180?raw.slice(0,180)+"…":raw;
+}
+if(typeof window!=="undefined") window.humanizeEventText=humanizeEventText;
 
 let _deltaFlushTimer=null;
 function _flushDelta(){
@@ -131,14 +163,15 @@ function renderEvents(){
   applyEventsOpenState();
   if(!el) return;
   if(S.agentEventLog.length===0){
-    el.innerHTML=`<div class="events-empty"><div class="events-empty-icon">${icon("bot")}</div><div>Activity will appear here as the agent works.</div></div>`;
+    el.innerHTML=`<div class="events-empty"><div class="events-empty-icon">${icon("bot")}</div><div>${esc(_eventT("events.emptyLog","Activity will appear here as the assistant works."))}</div></div>`;
     return;
   }
   el.innerHTML=S.agentEventLog.map((e,i)=>{
+    const friendly=typeof humanizeEventText==="function"?humanizeEventText(e.text):e.text;
     const cls=getEventClass(e.icon+e.text);
     const isLatest=i===S.agentEventLog.length-1;
     const latestCls=isLatest?"latest":"";
-    const hasDetail=_hasDetail(e);
+    const hasDetail=_hasDetail(e) && !!S.techLogOpen; // raw technical payloads only in expanded technical mode
     const collapsed=hasDetail && (S.techLogOpen?false:!!e.collapsed);
     const preview=hasDetail?String(e.raw||"").replace(/\s+/g," ").trim().slice(0,150):"";
     const toggleAttrs=hasDetail
@@ -147,7 +180,7 @@ function renderEvents(){
     return `<div class="event-item ${cls} ${latestCls} ${hasDetail?"expandable":""} ${collapsed?"collapsed":""}" ${toggleAttrs}>
       <div class="event-icon">${_eventIconHtml(e.icon)}</div>
       <div class="event-content">
-        <div class="event-text">${esc(e.text)}</div>
+        <div class="event-text">${esc(friendly)}</div>
         ${hasDetail && collapsed?`<div class="event-preview">${esc(preview)}</div>`:""}
         ${hasDetail && !collapsed?`<pre class="event-detail">${esc(e.raw)}</pre>`:""}
         <div class="event-meta">

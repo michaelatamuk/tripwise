@@ -43,7 +43,8 @@ function applyEventsOpenState(){
   const count=S.agentEventLog.length;
   if(chip){
     const _u=s=>typeof uiText==="function"?uiText(s):s;
-    const last=(S.agentStatus&&S.agentStatus.text)?S.agentStatus.text:"";
+    const rawLast=(S.agentStatus&&S.agentStatus.text)?S.agentStatus.text:"";
+    const last=rawLast&&typeof humanizeEventText==="function"?humanizeEventText(rawLast):rawLast;
     if(S.loading) chip.textContent=last||_u("Working…");
     else if(count) chip.textContent=S.error?`${_u("Stopped with an issue")} · ${count}`:`${_u("Completed")} · ${count}`;
     else chip.textContent=_u("No activity yet");

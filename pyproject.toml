@@ -36,3 +36,12 @@ dev = [
 # Script-based FastAPI app (flat modules at repo root), not an installable package.
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: pure logic or service-level tests without HTTP TestClient",
+    "api: FastAPI/TestClient/database/API workflow tests",
+    "ui: static HTML/CSS/JS, i18n, accessibility, docs and asset-contract tests",
+    "slow: heavier integration/audit tests skipped by fast local runs",
+]

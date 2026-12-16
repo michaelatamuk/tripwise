@@ -209,6 +209,12 @@ async function initTripMap(){
     const marker=L.marker([p._lat,p._lng],{icon:_makeMarkerIcon(color,seqLabel)})
       .addTo(map)
       .bindPopup(`<div class="map-popup"><span class="popup-day" style="color:${color}">Day ${p.day} · Stop ${p.seq}</span>${timeStr}<br><strong>${esc(p.label)}</strong><br><span class="popup-loc">${icon("compass")} ${esc(p.location||'')}</span>${costStr}${noteStr}<br><button type="button" class="popup-link" onclick="scrollToItineraryStop(${p.day},${p.seq})">Show in itinerary →</button></div>`);
+    const markerEl=marker.getElement();
+    if(markerEl){
+      const label=_mapUi("Day")+" "+p.day+" · "+_mapUi("Stop")+" "+p.seq+(p.label?" · "+p.label:"");
+      markerEl.setAttribute("aria-label",label);
+      markerEl.setAttribute("title",label);
+    }
     marker.on("click",()=>scrollToItineraryStop(p.day,p.seq));
     _mapMarkers.push({marker,day:p.day,seq:p.seq,lat:p._lat,lng:p._lng});
   });
@@ -231,9 +237,15 @@ async function initTripMap(){
         if(hit||token!==_mapCurrentToken||_mapInstance!==map) break;
       }
       if(!hit||token!==_mapCurrentToken||_mapInstance!==map) return;
-      L.marker([Number(hit.lat),Number(hit.lon)],{icon:_hotelMarkerIcon()})
+      const hotelMarker=L.marker([Number(hit.lat),Number(hit.lon)],{icon:_hotelMarkerIcon()})
         .addTo(map)
         .bindPopup(`<div class="map-popup"><span class="popup-day">Stay</span><br><strong>${icon("bed")} ${esc(ht.name)}</strong><br><span class="popup-loc">${esc(ht.neighborhood||"")}</span></div>`);
+      const hotelEl=hotelMarker.getElement();
+      if(hotelEl){
+        const label=_mapUi("Stay")+": "+ht.name;
+        hotelEl.setAttribute("aria-label",label);
+        hotelEl.setAttribute("title",label);
+      }
     })();
   }
 

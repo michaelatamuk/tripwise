@@ -290,7 +290,8 @@
 
   function missionDisplayTitle(m) {
     const t = String((m && m.title) || "").trim();
-    if (m && m.kind === "today_briefing" && (!t || t === "Today briefing" || t === "??????? ?? ???????")) {
+    const briefingLabels = ["Today briefing", "Брифинг на сегодня", "תדריך היום", "今日简报"];
+    if (m && m.kind === "today_briefing" && (!t || briefingLabels.includes(t) || t === kindLabel("today_briefing"))) {
       return kindLabel("today_briefing");
     }
     return t || kindLabel((m && m.kind) || "");
@@ -557,6 +558,11 @@
         <input id="agentBriefTz" type="hidden" value="${escHtml(tz)}">
         <div class="agent-muted">${escHtml(at("agent.timezoneNote", "Times use your device time zone"))}: ${escHtml(tz)}</div>
       </fieldset>
+      <div class="agent-translate-box">
+        <span class="agent-field-label">${escHtml(at("agent.translateTitle", "Trip language"))}</span>
+        <span class="agent-field-hint">${escHtml(at("agent.translateHint", "Saved trip text keeps the language it was created in. Create a translation proposal for the current UI language — nothing changes until you approve it."))}</span>
+        <button type="button" class="btn small secondary" id="agentTranslateBtn">${escHtml(at("agent.translateBtn", "Translate saved trip text"))}</button>
+      </div>
       <div class="agent-muted">${escHtml(at("agent.limitsNote", "Built-in safety limits keep every request short and predictable."))}</div>
       <div class="agent-prop-actions">
         <button type="submit" class="btn small primary" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save preferences"))}</button>
@@ -848,6 +854,28 @@
         state.loading = false; renderSheet();
       }
     });
+    const translateBtn = body.querySelector("#agentTranslateBtn");
+    if (translateBtn) translateBtn.addEventListener("click", async () => {
+      if (state.busy) return;
+      const tid = state.tripId || await ensureTripId();
+      if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); return; }
+      state.busy = true; translateBtn.disabled = true;
+      setMessage(at("agent.translating", "Translating…"), "");
+      try {
+        const language = (typeof getLocale === "function" ? getLocale() : "en");
+        await apiFetch(`/api/trips/${tid}/translate`, { method: "POST", body: JSON.stringify({ language: language }) });
+        state.busy = false; state.tab = "proposals";
+        setMessage(at("agent.translationReady", "Translation proposal ready — review it in Proposals."), "ok");
+        await loadAll(false);
+      } catch (e) {
+        state.busy = false;
+        const msg = e.code === "translation_unavailable"
+          ? at("agent.translationUnavailable", "Translation needs a model key. Add one in Settings → Quick Planning.")
+          : (e.message || at("agent.requestFailed", "Assistant request failed"));
+        setMessage(msg, "info");
+        renderSheet();
+      }
+    });
     const form = body.querySelector("#agentBriefForm");
     if (form) form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -975,12 +1003,17 @@
     const caps = await capabilities();
     const mast = document.querySelector(".trip-masthead");
     const existing = document.getElementById("agentOpenBtn");
-    const show = !!(caps && caps.agentEnabled && mast && typeof S !== "undefined" && S && S.phase === 9);
+    const s = (typeof S !== "undefined") ? S : null;
+    const onTrip = !!(s && Number(s.phase) === 9);
+    const show = !!(caps && caps.agentEnabled && mast && onTrip);
     if (!show) {
       if (existing) existing.remove();
       mast?.querySelectorAll(".agent-masthead-divider").forEach((el) => el.remove());
-      if (state.open) closeSheet();
-      stopEventWatch();
+      // A sheet opened explicitly from planning (phase <= 8) must survive
+      // normal re-renders; close it only when there is no saved trip context.
+      const keepOpenFromPlanning = !!(state.open && s && Number(s.phase) <= 8 && s._serverTripId);
+      if (state.open && !keepOpenFromPlanning) closeSheet();
+      if (!keepOpenFromPlanning) stopEventWatch();
       return;
     }
     if (existing && !mast.contains(existing)) existing.remove();

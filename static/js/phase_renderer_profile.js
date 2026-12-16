@@ -16,5 +16,5 @@ function renderProfile(){
   </div>
   ${Number(inp.travelers.children)>0?`<label class="label">${esc(T("profile.childAges","Children's Ages (comma separated)"))}<input class="${cls}" data-bind="profile.childAges" value="${esc(inp.childAges)}" placeholder="${esc(T("profile.childAgesPh","e.g. 4, 8, 12"))}" ${roAttrs}/></label>`:""}
   <label class="label">${esc(T("profile.origin","Departing From (City)"))}<input class="${cls}" data-bind="profile.origin" value="${esc(inp.origin)}" placeholder="${esc(T("profile.originPh","e.g. Paris, New York"))}" ${roAttrs}/></label>
-  <label class="label">${esc(T("profile.specialNeeds","Special Needs"))}<input class="${cls}" data-bind="profile.specialNeeds" value="${esc(inp.specialNeeds)}" placeholder="${esc(T("profile.specialNeedsPh","e.g. wheelchair access, vegetarian"))}" ${roAttrs}/></label>
+  <label class="label">${esc(T("profile.specialNeeds","Accessibility & mobility needs"))}<input class="${cls}" data-bind="profile.specialNeeds" value="${esc(inp.specialNeeds)}" placeholder="${esc(T("profile.specialNeedsPh","e.g. wheelchair access, step-free routes"))}" ${roAttrs}/></label>
 </div>`;}

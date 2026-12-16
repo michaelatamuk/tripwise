@@ -551,13 +551,18 @@ function _savedHeroHtml(t) {
   const meta = [range, nights > 0 ? _tripNightsText(nights) : ''].filter(Boolean).join(' · ');
   const initial = String(t.name || '?').trim().slice(0, 1).toUpperCase();
   const openCall = _tripOpenCall(t);
-  return `<div class="trips-hero" data-initial="${esc(initial)}">
+  const heroKey = `${t.kind}:${t.kind === 'local' ? t.idx : t.id}`;
+  const heroDelCall = `deleteTripEntry('${t.kind}', ${t.kind === 'local' ? t.idx : `'${esc(t.id)}'`}, event)`;
+  return `<div class="trips-hero" data-initial="${esc(initial)}" data-trip-key="${esc(heroKey)}">
     <div class="trips-hero-copy">
       <div class="trips-hero-eyebrow">${esc(eyebrow)}</div>
       <h3 class="trips-hero-title" translate="no">${esc(t.name)}</h3>
       <div class="trips-hero-meta">${esc(meta)}${meta ? ' · ' : ''}<span class="mode-marker"><span class="mode-dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px;background:${mode.cls==='deep'?'var(--tr-accent)':mode.cls==='quick'?'var(--tr-teal)':mode.cls==='instant'?'var(--tr-gold)':'var(--tr-text-3)'}"></span>${esc(_tr(mode.label))}</span></div>
     </div>
-    <button type="button" class="trips-hero-cta" onclick="${openCall}">${esc(_tr('Open trip'))} <span class="hero-arrow" aria-hidden="true">→</span></button>
+    <div class="trips-hero-actions">
+      <button type="button" class="trips-hero-cta" onclick="${openCall}">${esc(_tr('Open trip'))} <span class="hero-arrow" aria-hidden="true">→</span></button>
+      <button type="button" class="saved-trip-del hero-del" data-del-key="${esc(heroKey)}" onclick="${heroDelCall}" aria-label="${esc(_tr('Delete'))} ${esc(t.name)}" title="${esc(_tr('Delete'))}">${icon('trash')}</button>
+    </div>
   </div>`;
 }
 function renderSavedTripsList() {
@@ -620,7 +625,9 @@ function renderSavedTripsList() {
     if (el) el.innerHTML = confirmHtml + (draftHtml ? draftHtml : `<div class="trips-empty"><div class="trips-empty-icon">${icon('search')}</div><h3 class="trips-empty-title">${esc(_tr('No trips match “{q}”', { q }))}</h3><button type="button" class="btn small" onclick="clearSavedTripsSearch()">${esc(_tr('Clear search'))}</button></div>`);
     return;
   }
-  const heroTrip = (!filtered) ? groupsAll.upcoming[0] || null : null;
+  const topUpcoming = groupsAll.upcoming[0] || null;
+  const topKey = topUpcoming ? `${topUpcoming.kind}:${topUpcoming.kind === 'local' ? topUpcoming.idx : topUpcoming.id}` : null;
+  const heroTrip = (!filtered && topUpcoming && S._confirmDeleteTrip !== topKey) ? topUpcoming : null;
   if (heroEl) heroEl.innerHTML = heroTrip ? _savedHeroHtml(heroTrip) : '';
   const listItems = heroTrip ? items.filter(t => !(t === heroTrip || (t.kind === heroTrip.kind && (t.idx === heroTrip.idx) && t.id === heroTrip.id))) : items;
   if (ql) {
