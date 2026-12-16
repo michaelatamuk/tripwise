@@ -10,14 +10,14 @@ def _read(rel: str) -> str:
 
 def test_agent_ui_assets_wired_and_cache_bumped():
     html = _read("static/index.html")
-    assert "/static/js/agent.js?v=188" in html
-    assert "/static/js/agent_panel.js?v=188" in html
-    assert "/static/js/offline_queue_ui.js?v=188" in html
-    assert "/static/css/style.css?v=188" in html
+    assert "/static/js/agent.js?v=189" in html
+    assert "/static/js/agent_panel.js?v=189" in html
+    assert "/static/js/offline_queue_ui.js?v=189" in html
+    assert "/static/css/style.css?v=189" in html
     style = _read("static/css/style.css")
-    assert '@import "agent.css?v=188";' in style
+    assert '@import "agent.css?v=189";' in style
     sw = _read("static/sw.js")
-    assert "tripwise-shell-v161" in sw
+    assert "tripwise-shell-v162" in sw
     assert "'/static/css/agent.css'" in sw
     assert "'/static/js/agent.js'" in sw and "'/static/js/agent_panel.js'" in sw
     assert "'/static/js/offline_queue_ui.js'" in sw
@@ -62,6 +62,7 @@ def test_agent_ui_localized_all_languages_and_keyboard_accessible():
     assert "renderBriefingCard" in js and "agent-today-card" in js
     assert "renderActivity" in js and "data-agent-tab=\"activity\"" in js
     assert "proposalDiffRows" in js and "agent-diff-list" in js
+    assert "ArrowRight" in js and "role=\"tabpanel\"" in js and "aria-controls=\"agentSheetBody\"" in js
     assert "while_open" in js and "everySeconds: 3600" in js
     assert "agentShadowBadge" in js and "shadowWatches" in js
     assert "data-mission-toggle" in js and "agent.missionPaused" in js

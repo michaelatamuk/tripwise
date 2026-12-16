@@ -67,20 +67,34 @@
         </div>
       </div>
       <div class="agent-tabs" role="tablist" aria-label="${escHtml(at("agent.sections", "Agent sections"))}">
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-selected="true">${escHtml(at("agent.proposals", "Proposals"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-selected="false">${escHtml(at("agent.missions", "Missions"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="brief" aria-selected="false">${escHtml(at("agent.brief", "Brief"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-selected="false">${escHtml(at("agent.activity", "Activity"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-controls="agentSheetBody" aria-selected="true">${escHtml(at("agent.proposals", "Proposals"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.missions", "Missions"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="brief" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.brief", "Brief"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.activity", "Activity"))}</button>
       </div>
-      <div class="agent-sheet-body" id="agentSheetBody"></div>
+      <div class="agent-sheet-body" id="agentSheetBody" role="tabpanel"></div>
       <div class="agent-sheet-msg" id="agentSheetMsg" role="status" aria-live="polite" hidden></div>
     </aside>`;
     document.body.appendChild(el);
     el.addEventListener("click", (ev) => { if (ev.target === el) closeSheet(); });
     document.getElementById("agentSheetClose").addEventListener("click", closeSheet);
     document.getElementById("agentRefreshBtn").addEventListener("click", () => loadAll(true));
-    el.querySelectorAll("[data-agent-tab]").forEach((btn) => {
+    const tabButtons = Array.from(el.querySelectorAll("[data-agent-tab]"));
+    tabButtons.forEach((btn, idx) => {
       btn.addEventListener("click", () => { state.tab = btn.getAttribute("data-agent-tab"); state.message = ""; renderSheet(); });
+      btn.addEventListener("keydown", (ev) => {
+        let next = null;
+        if (ev.key === "ArrowRight") next = tabButtons[(idx + 1) % tabButtons.length];
+        else if (ev.key === "ArrowLeft") next = tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length];
+        else if (ev.key === "Home") next = tabButtons[0];
+        else if (ev.key === "End") next = tabButtons[tabButtons.length - 1];
+        if (!next) return;
+        ev.preventDefault();
+        state.tab = next.getAttribute("data-agent-tab");
+        state.message = "";
+        renderSheet();
+        next.focus();
+      });
     });
     el.addEventListener("keydown", (ev) => {
       if (!state.open || ev.key !== "Tab") return;
