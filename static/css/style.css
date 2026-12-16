@@ -1,15 +1,15 @@
-@import "theme.css?v=307";
-@import "app-shell.css?v=307";
-@import "components.css?v=307";
-@import "events.css?v=307";
-@import "itinerary.css?v=307";
-@import "responsive.css?v=307";
-@import "agent.css?v=307";
-@import "settings.css?v=307";
-@import "help.css?v=307";
-@import "trips.css?v=307";
-@import "workspace.css?v=307";
-@import "group.css?v=307";
+@import "theme.css?v=308";
+@import "app-shell.css?v=308";
+@import "components.css?v=308";
+@import "events.css?v=308";
+@import "itinerary.css?v=308";
+@import "responsive.css?v=308";
+@import "agent.css?v=308";
+@import "settings.css?v=308";
+@import "help.css?v=308";
+@import "trips.css?v=308";
+@import "workspace.css?v=308";
+@import "group.css?v=308";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -853,4 +853,30 @@ body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-
 @media (max-width:980px){
   body:has(#app.entry-stage) .content.entry-shell,body:has(#app.entry-stage.entry-expanded) .content.entry-shell{padding:12px 16px 24px!important}
   #app.entry-stage,#app.entry-stage.entry-expanded{min-height:calc(100dvh - 64px)!important}
+}
+
+/* Mid-size screens: compact icon rail; 821-1099 also folds Trip draft into a collapsible strip */
+@media (min-width:821px) and (max-width:1359px){
+  .content.planning-shell:not(.entry-shell){gap:14px!important;padding-left:16px!important;padding-right:16px!important}
+  .content.planning-shell:not(.entry-shell) .nav-rail{width:68px!important;min-width:68px!important;flex:0 0 68px!important;padding:8px 6px!important}
+  .content.planning-shell .nav-rail .nav-topic{height:1px!important;padding:0!important;margin:8px 4px!important;background:rgba(255,255,255,.08);overflow:hidden;font-size:0!important;gap:0!important}
+  .content.planning-shell .nav-rail .nav-subitems{margin:0!important;padding:0!important;border:0!important;gap:4px!important}
+  .content.planning-shell .nav-rail .unified-nav .plan-subtab{justify-content:center;padding:7px 0!important;min-height:40px;gap:0}
+  .content.planning-shell .nav-rail .plan-subtab-label,.content.planning-shell .nav-rail .nav-skipped-tag,.content.planning-shell .nav-rail .nav-trip-go{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .content.planning-shell .nav-rail .unified-nav .plan-subtab .plan-subtab-icon{width:26px!important;height:26px!important;border-radius:8px!important}
+  .content.planning-shell .nav-rail .nav-trip-item{padding:7px 0!important;justify-content:center}
+  .content.planning-shell .nav-rail .nav-trip-wrap{padding-top:8px;margin-top:8px}
+  .content.planning-shell:not(.entry-shell) .side-col{width:260px!important;min-width:260px!important;flex:0 0 260px!important}
+  .content.planning-shell .side-col-inner{padding:12px!important}
+  .content.planning-shell .main-content{min-width:0!important}
+  .content.planning-shell .step-head .title{font-size:clamp(24px,2.4vw,32px)!important;line-height:1.12}
+  .content.planning-shell .step-head.has-wizard-actions{gap:10px!important}
+  .content.planning-shell .wizard-actions{gap:4px!important}
+  .content.planning-shell .wizard-actions .btn.primary{min-height:40px;padding:0 14px;font-size:13px}
+  .content.planning-shell .wizard-step-body{padding:16px!important}
+}
+@media (min-width:821px) and (max-width:1099px){
+  .content.planning-shell:not(.entry-shell) .side-col{display:none!important}
+  .content.planning-shell .trip-draft-mobile{display:block!important;margin:0 0 10px!important}
+  .content.planning-shell .main-content{max-width:none!important}
 }
