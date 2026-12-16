@@ -1,15 +1,15 @@
-@import "theme.css?v=330";
-@import "app-shell.css?v=330";
-@import "components.css?v=330";
-@import "events.css?v=330";
-@import "itinerary.css?v=330";
-@import "responsive.css?v=330";
-@import "agent.css?v=330";
-@import "settings.css?v=330";
-@import "help.css?v=330";
-@import "trips.css?v=330";
-@import "workspace.css?v=330";
-@import "group.css?v=330";
+@import "theme.css?v=331";
+@import "app-shell.css?v=331";
+@import "components.css?v=331";
+@import "events.css?v=331";
+@import "itinerary.css?v=331";
+@import "responsive.css?v=331";
+@import "agent.css?v=331";
+@import "settings.css?v=331";
+@import "help.css?v=331";
+@import "trips.css?v=331";
+@import "workspace.css?v=331";
+@import "group.css?v=331";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1207,3 +1207,26 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
 
 /* Map clusters for dense multi-day overview */
 .map-cluster{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#171C27;border:3px solid #E9C46A;color:#F7F3EC;font:700 13px var(--body);box-shadow:0 5px 14px -4px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12);box-sizing:border-box}
+
+
+/* Good to know mobile: calm single-column cards, no overlapping clock digits, readable forecast strip */
+@media (max-width:820px){
+  .summary-extras .summary-info-grid{grid-template-columns:1fr!important;gap:12px!important}
+  .summary-extras .summary-info-grid > .weather-card,.summary-extras .summary-info-grid > .before-you-go{grid-column:auto!important}
+  .summary-extras .info-card{padding:14px 16px!important;height:auto!important;gap:8px!important}
+  .summary-extras .dual-clock{grid-template-columns:1fr 1fr!important;gap:16px!important}
+  .summary-extras .clock-box{min-width:0}
+  .summary-extras .clock-time{font-size:22px!important;white-space:nowrap!important;letter-spacing:0!important}
+  .summary-extras .clock-label{font-size:11px!important}
+  .summary-extras .weather-widget{display:flex!important;grid-template-columns:none!important;gap:8px!important;overflow-x:auto!important;padding:2px 0 6px!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .summary-extras .weather-day{flex:0 0 74px!important;min-width:74px!important;padding:8px 6px!important;scroll-snap-align:start}
+  .summary-extras .weather-day .w-date{font-size:12px!important}
+  .summary-extras .weather-day .w-temp{font-size:12.5px!important}
+  .summary-extras .weather-day .w-precip{font-size:12px!important}
+  .summary-extras .weather-card .info-card-head{gap:6px!important}
+  .summary-extras .ccy-card{gap:4px!important}
+  .summary-extras .ccy-card .ccy-rate{font-size:19px!important;line-height:1.25!important}
+  .summary-extras .ccy-card .meta-label{margin-top:6px!important}
+  .summary-extras .ccy-card .ccy-local{font-size:26px!important;line-height:1.15!important}
+  .summary-extras .ccy-card .card-foot-note{display:none!important}
+}
