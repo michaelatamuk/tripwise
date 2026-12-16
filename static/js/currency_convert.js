@@ -29,7 +29,10 @@ async function fetchCurrencyRate(){
   const isSummary=()=>PHASES[S.phase]?.id==="summary";
   if(!to||to===from){S.currencyRate=null;S.currencyStatus="same";S.currencyError="";return;}
   S.currencyStatus="loading"; S.currencyError="";
-  if(isSummary()) render();
+  if(isSummary()){
+    if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+    else render();
+  }
   try{
     const fromL=from.toLowerCase(), toL=to.toLowerCase();
     const res=await _fetchTimeout(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${fromL}.json`,{},9000);
@@ -40,11 +43,17 @@ async function fetchCurrencyRate(){
     const totalBudget=Number((window.TripStore?TripStore.getInput().budget.total:S.budget.total)||0);
     S.currencyRate={from,to,rate,budget:totalBudget,asOf:new Date().toISOString()};
     S.currencyStatus="ok";
-    if(isSummary()) render();
+    if(isSummary()){
+      if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+      else render();
+    }
   }catch(e){
     console.warn('Currency fetch failed:',e);
     S.currencyRate=null; S.currencyStatus="error"; S.currencyError="Exchange rate unavailable";
-    if(isSummary()) render();
+    if(isSummary()){
+      if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+      else render();
+    }
   }
 }
 function _ccyUi(s){return typeof uiText==="function"?uiText(s):s;}

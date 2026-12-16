@@ -3,6 +3,83 @@ function _expandCard(key,summaryHtml,detailHtml){
   return `${summaryHtml}
     <div class="expand-body open">${detailHtml}</div>`;
 }
+/* In-place summary patches: async photo/weather/currency updates must not rebuild the whole page (no flicker). */
+function _patchSummaryHero(img, destName){
+  const hero=document.querySelector('.summary-hero');
+  if(!hero||!img) return false;
+  let el=hero.querySelector('.summary-hero-img');
+  if(!el){
+    const initial=hero.querySelector('.hero-initial'); if(initial) initial.remove();
+    el=document.createElement('img');
+    el.className='summary-hero-img';
+    el.alt=destName||'';
+    el.addEventListener('error',()=>{ el.remove(); hero.classList.add('summary-hero-fallback'); });
+    hero.insertBefore(el, hero.firstChild);
+    hero.classList.remove('summary-hero-fallback');
+  }
+  if((el.getAttribute('src')||'')!==img) el.src=img;
+  const mast=document.querySelector('[data-testid="trip-masthead"] .trip-masthead-thumb');
+  if(mast && mast.tagName!=='IMG'){
+    const mi=document.createElement('img'); mi.className='trip-masthead-thumb'; mi.src=img; mi.alt='';
+    mast.replaceWith(mi);
+  }
+  return true;
+}
+function _patchSummaryBookingMedia(){
+  let changed=false;
+  const rd=window.TripStore?TripStore.getResults():{destinations:S.destinations,flights:S.flights,hotels:S.hotels,carRentals:S.carRentals,attractions:S.attractions};
+  const sd=window.TripStore?TripStore.getSelections():{destination:S.selectedDest,flight:S.selectedFlight,hotel:S.selectedHotel,car:S.selectedCar,attractions:S.selectedAttractions};
+  const setLogo=(kind,src,alt,fit)=>{
+    if(!src) return;
+    const card=document.querySelector(`.booking-card[data-booking-card="${kind}"]`);
+    if(!card) return;
+    const logo=card.querySelector('.booking-logo'); if(!logo) return;
+    let im=logo.querySelector('img');
+    if(im && (im.getAttribute('src')||'')===src) return;
+    if(!im){
+      logo.innerHTML='';
+      im=document.createElement('img');
+      im.alt=alt||'';
+      im.style.cssText=`width:100%;height:100%;object-fit:${fit||'cover'}`;
+      im.addEventListener('error',()=>{ im.style.display='none'; });
+      logo.appendChild(im);
+    }
+    im.src=src; changed=true;
+  };
+  const fl=sd.flight!=null?rd.flights[sd.flight]:null;
+  if(fl && S.flightImages && S.flightImages[fl.airline]) setLogo('flight', S.flightImages[fl.airline], fl.airline||'Flight', 'contain');
+  const ht=sd.hotel!=null?rd.hotels[sd.hotel]:null;
+  if(ht && S.hotelImages && S.hotelImages[ht.name]) setLogo('hotel', S.hotelImages[ht.name], ht.name||'Hotel', 'cover');
+  const car=sd.car!=null?rd.carRentals[sd.car]:null;
+  const ck=car?`${car.company||''} ${car.model||''}`.trim():'';
+  if(car && S.carImages && S.carImages[ck]) setLogo('car', S.carImages[ck], ck||'Car rental', 'cover');
+  const attrs=(sd.attractions||[]).map(i=>rd.attractions[i]).filter(Boolean);
+  if(attrs.length && S.attractionImages){
+    const setAttr=(el,name,src)=>{
+      if(!el||!src) return;
+      if(el.tagName==='IMG'){ if((el.getAttribute('src')||'')!==src){ el.src=src; changed=true; } return; }
+      const im=document.createElement('img');
+      im.alt=name; im.title=name; im.src=src;
+      im.addEventListener('error',()=>{ im.style.display='none'; });
+      if(el.style.width==='48px') im.style.cssText='width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0';
+      el.replaceWith(im); changed=true;
+    };
+    attrs.forEach(a=>{
+      const src=S.attractionImages[a.name]; if(!src) return;
+      document.querySelectorAll('[data-attr-thumb]').forEach(el=>{ if(el.getAttribute('data-attr-thumb')===a.name) setAttr(el,a.name,src); });
+    });
+  }
+  return changed;
+}
+function _patchSummaryInfoCards(){
+  const host=document.querySelector('.summary-info-grid');
+  if(!host) return false;
+  const cards=[renderDualClock(),renderWeatherCard(),renderCurrencyCard(),typeof renderBeforeYouGoCard==="function"?renderBeforeYouGoCard():""].filter(Boolean);
+  if(!cards.length) return false;
+  host.innerHTML=cards.join("");
+  if(typeof startLocalTime==="function") startLocalTime();
+  return true;
+}
 
 function _skipCard(ico,label,msg,step,cta){
   return `<div class="booking-skip">
@@ -208,8 +285,8 @@ function renderSummary(){
   const actDetail=selAttrObjs.length
     ? selAttrObjs.map(a=>{
         const aImg=S.attractionImages&&S.attractionImages[a.name];
-        const thumb=aImg?`<img src="${esc(aImg)}" alt="${esc(a.name || 'Activity')}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0" onerror="this.style.display='none'">`
-          :`<span class="attr-thumb-fallback" style="width:48px;height:48px">${icon("ticket")}</span>`;
+        const thumb=aImg?`<img src="${esc(aImg)}" alt="${esc(a.name || 'Activity')}" data-attr-thumb="${esc(a.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0" onerror="this.style.display='none'">`
+          :`<span class="attr-thumb-fallback" data-attr-thumb="${esc(a.name)}" style="width:48px;height:48px">${icon("ticket")}</span>`;
         const linkHtml=a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="learn-more" onclick="event.stopPropagation()">${icon("external")} Learn more</a>`:'';
         return `<div class="attr-detail-row">
           ${thumb}
@@ -231,8 +308,8 @@ function renderSummary(){
         ${selAttrObjs.slice(0,4).map(a=>{
           const aImg=S.attractionImages&&S.attractionImages[a.name];
           return aImg
-            ?`<img src="${esc(aImg)}" alt="${esc(a.name)}" title="${esc(a.name)}" onerror="this.style.display='none'">`
-            :`<span class="attr-thumb-fallback" title="${esc(a.name)}">${icon("ticket")}</span>`;
+            ?`<img src="${esc(aImg)}" alt="${esc(a.name)}" title="${esc(a.name)}" data-attr-thumb="${esc(a.name)}" onerror="this.style.display='none'">`
+            :`<span class="attr-thumb-fallback" title="${esc(a.name)}" data-attr-thumb="${esc(a.name)}">${icon("ticket")}</span>`;
         }).join('')}
         ${selAttrObjs.length>4?`<span class="attr-more">+${selAttrObjs.length-4}</span>`:''}
       </div>`:""}
@@ -313,10 +390,10 @@ function renderSummary(){
         ${renderTripHealthScore()}
         <section class="rail-bookings" id="sm-bookings" aria-label="Bookings">
           <h3 class="section-title">${icon("book")} ${esc(t("summary.yourBookings","Your bookings"))}</h3>
-          <div class="card booking-card">${flightCard}</div>
-          <div class="card booking-card">${hotelCard}</div>
-          <div class="card booking-card">${carCard}</div>
-          <div class="card booking-card">${actCard}</div>
+          <div class="card booking-card" data-booking-card="flight">${flightCard}</div>
+          <div class="card booking-card" data-booking-card="hotel">${hotelCard}</div>
+          <div class="card booking-card" data-booking-card="car">${carCard}</div>
+          <div class="card booking-card" data-booking-card="activities">${actCard}</div>
         </section>
       </aside>
       <section class="summary-extras" id="sm-extras">

@@ -1,15 +1,15 @@
-@import "theme.css?v=316";
-@import "app-shell.css?v=316";
-@import "components.css?v=316";
-@import "events.css?v=316";
-@import "itinerary.css?v=316";
-@import "responsive.css?v=316";
-@import "agent.css?v=316";
-@import "settings.css?v=316";
-@import "help.css?v=316";
-@import "trips.css?v=316";
-@import "workspace.css?v=316";
-@import "group.css?v=316";
+@import "theme.css?v=317";
+@import "app-shell.css?v=317";
+@import "components.css?v=317";
+@import "events.css?v=317";
+@import "itinerary.css?v=317";
+@import "responsive.css?v=317";
+@import "agent.css?v=317";
+@import "settings.css?v=317";
+@import "help.css?v=317";
+@import "trips.css?v=317";
+@import "workspace.css?v=317";
+@import "group.css?v=317";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1011,3 +1011,7 @@ body:has(#app.entry-stage.entry-expanded) .main-content>.container.wizard-full{
   .content.planning-shell:not(.entry-shell) .wizard-actions .btn{min-height:40px}
   .content.planning-shell:not(.entry-shell) .step-head.has-wizard-actions{position:sticky;top:64px;z-index:30;margin-top:-8px;padding:8px 0 10px;background:#0D1017;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 }
+
+
+/* Planning mode chip in the live build progress (Quick vs Deep) */
+.entry-panel .pa-hero .pa-mode-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid rgba(42,157,143,.4);background:rgba(42,157,143,.12);color:#BFE9E2;font:600 10.5px/1.4 var(--body);letter-spacing:.02em;white-space:nowrap}

@@ -13,7 +13,10 @@ async function fetchCarImages(){
     return [key, src];
   }));
   for(const [key,src] of results){ if(src) S.carImages[key]=src; }
-  if(S.phase===6||S.phase===9) render();
+  if(S.phase===9){
+    if(typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    render();
+  } else if(S.phase===6) render();
 }
 
 /* ── phase renderer cars ──────────────────────────────────────────────── */

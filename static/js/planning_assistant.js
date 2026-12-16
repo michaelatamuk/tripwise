@@ -358,10 +358,13 @@
     const title = u.busy
       ? (active ? T("pa.buildingStep", "Building your trip — {step}…").replace("{step}", active.label) : T("pa.building", "Building your trip…"))
       : T("pa.draftReady", "Draft ready");
-    return `<div class="pa-steps is-live" role="status" aria-live="polite">
+    const modeRaw = typeof modeDisplay === "function" ? modeDisplay(S.serverMode) : (S.serverMode === "openjiuwen" ? "Quick Planning" : S.serverMode === "sample" ? "Instant Preview" : "Deep Planning");
+    const modeLabel = S.serverMode === "jiuwenswarm" ? T("arena.deep", modeRaw) : S.serverMode === "openjiuwen" ? T("arena.quick", modeRaw) : modeRaw;
+    return `<div class="pa-steps is-live" role="status" aria-live="polite" data-plan-mode="${_esc(S.serverMode || "")}">
       <div class="pa-steps-head">
         <span class="pa-steps-title">${u.busy ? '<span class="pa-spin" aria-hidden="true"></span>' : ""}${_esc(title)}</span>
         <span class="pa-steps-head-right">
+          <span class="pa-mode-chip" title="${_esc(modeLabel)}">${_esc(modeLabel)}</span>
           <span class="pa-steps-count">${stepNum} / ${total}</span>
           <button type="button" class="pa-stop-btn" id="paStopBtn"${u.stopRequested ? " disabled" : ""}>${_esc(u.stopRequested ? T("pa.stopping", "Stopping…") : T("pa.stop", "Stop"))}</button>
         </span>

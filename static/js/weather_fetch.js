@@ -34,7 +34,10 @@ async function fetchDestWeather(){
   if(!dest||!wDateFrom||!wDateTo){ S.weatherStatus="idle"; return; }
   const isSummary=()=>PHASES[S.phase]?.id==="summary";
   S.weatherStatus="loading"; S.weatherError="";
-  if(isSummary()) render();
+  if(isSummary()){
+    if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+    else render();
+  }
   try{
     const geo=await _fetchTimeout(`/api/geocode?q=${encodeURIComponent(dest.name+', '+dest.country)}`,{},9000);
     if(!geo.ok) throw new Error("Location lookup failed");
@@ -94,13 +97,19 @@ async function fetchDestWeather(){
       })),
     };
     S.weatherStatus="ok"; S.weatherError="";
-    if(isSummary()){ render(); setTimeout(initTripMap,50); }
+    if(isSummary()){
+      if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+      else render();
+    }
     startLocalTime();
   }catch(e){
     console.warn('Weather fetch failed:',e);
     if(token!==_weatherToken) return;
     S.weatherStatus="error"; S.weatherError="Weather unavailable";
-    if(isSummary()) render();
+    if(isSummary()){
+      if(typeof _patchSummaryInfoCards==="function") _patchSummaryInfoCards();
+      else render();
+    }
   }
 }
 

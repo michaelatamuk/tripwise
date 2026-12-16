@@ -41,7 +41,10 @@ async function fetchAttractionImages(){
   for(const [name, src] of results){
     if(src) S.attractionImages[name]=src;
   }
-  if(S.phase===7||S.phase===9) render();
+  if(S.phase===9){
+    if(typeof _patchSummaryBookingMedia==="function" && _patchSummaryBookingMedia()) return;
+    render();
+  } else if(S.phase===7) render();
 }
 
 /* ── phase renderer attractions ──────────────────────────────────────────────── */

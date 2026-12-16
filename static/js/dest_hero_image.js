@@ -14,7 +14,13 @@ async function fetchDestHeroImage(){
     if(!res.ok) return;
     const data=await res.json();
     const img=(data.originalimage&&data.originalimage.source)||(data.thumbnail&&data.thumbnail.source);
-    if(img){ S.destHeroImage=img; if(PHASES[S.phase]?.id==="summary") render(); }
+    if(img){
+      S.destHeroImage=img;
+      if(PHASES[S.phase]?.id==="summary"){
+        const patched=typeof _patchSummaryHero==="function"?_patchSummaryHero(img,dest.name):false;
+        if(!patched) render();
+      }
+    }
   }catch(_){}
 }
 function _summaryHeroImg(dest){
