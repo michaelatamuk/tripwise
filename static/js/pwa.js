@@ -87,6 +87,7 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
 
+  const _hadSwController = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
@@ -101,7 +102,7 @@
       }).catch(function () { /* PWA optional on http or unsupported */ });
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (reloadPending) { window.location.reload(); return; }
-        if (!window.__twSwAutoReloaded) {
+        if (_hadSwController && !window.__twSwAutoReloaded) {
           window.__twSwAutoReloaded = true;
           setTimeout(function () { window.location.reload(); }, 60);
         }
