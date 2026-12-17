@@ -431,9 +431,9 @@
     return String(m.kind || "");
   }
 
-  function missionGroups() {
+  function missionGroups(sourceRows) {
     const groups = new Map();
-    (state.missions || []).forEach((m) => {
+    (Array.isArray(sourceRows) ? sourceRows : (state.missions || [])).forEach((m) => {
       const key = missionGroupKey(m);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(m);
@@ -466,7 +466,8 @@
   }
 
   function renderMissions() {
-    const rows = state.missions || [];
+    const CHECK_KINDS = new Set(["watch_weather", "today_briefing", "watch_trip_event", "calendar_update", "watch_prices"]);
+    const rows = (state.missions || []).filter((m) => CHECK_KINDS.has(String((m && m.kind) || "")));
     const iconFor = (kind) => (typeof icon === "function" ? icon(missionIconName(kind)) : "");
     const alertsNote = (state.capabilities && state.capabilities.shadowWatches)
       ? `<div class="agent-preview-note-line" data-testid="agent-alerts-preview-note"><span class="agent-note-dot" aria-hidden="true"></span><span>${escHtml(at("agent.alertsPreviewNote", "Alerts are preview only — nothing is sent to you."))}</span></div>`
@@ -480,7 +481,7 @@
     }
     const now = Date.now();
     return head + `<div class="agent-mission-list">` +
-      missionGroups().map(({ key, primary: m, extras }) => {
+      missionGroups(rows).map(({ key, primary: m, extras }) => {
         const until = state.manualCooldown[m.id] || 0;
         const remaining = Math.max(0, Math.ceil((until - now) / 1000));
         const runLabel = remaining > 0
@@ -615,7 +616,15 @@
       const kind = String(p.missionKind || "");
       main = clean(p.missionTitle || missionTitle(p.missionId) || kindText(kind));
       const proposalIds = Array.isArray(p.proposalIds) ? p.proposalIds : [];
-      if (kind === "today_briefing") {
+      if (p.chat) {
+        if (proposalIds.length) {
+          const firstTitle = clean(p.title || propTitle(proposalIds[0]));
+          detail = firstTitle ? at("agent.act.runProposedTitle", "Proposal ready: “{title}” — open Assistant to review.").replace("{title}", firstTitle)
+            : at("agent.act.runProposed", "Found something for you — open Assistant to review.");
+        } else {
+          detail = at("agent.act.chatNoChange", "Answered in chat — no trip changes proposed.");
+        }
+      } else if (kind === "today_briefing") {
         detail = at("agent.act.briefingReady", "Today's briefing is ready.");
       } else if (proposalIds.length) {
         const firstTitle = clean(p.title || propTitle(proposalIds[0]));
@@ -653,7 +662,8 @@
     return head + `<div class="agent-activity-feed">` +
       rows.map((e) => {
         const type = String(e.type || "");
-        const label = eventLabel(type);
+        const isChatRun = type === "run.done" && !!(e.payload && e.payload.chat);
+        const label = isChatRun ? at("agent.event.chatReply", "Assistant reply") : eventLabel(type);
         const d = describeActivity(e);
         const detail = d.detail && d.detail !== d.main ? d.detail : "";
         return `<div class="agent-activity-row" data-event-type="${escHtml(type)}">
@@ -879,6 +889,43 @@
     }
   }
 
+  async function runChatEdit(instruction) {
+    const text = String(instruction || "").trim();
+    const tid = state.tripId || await ensureTripId();
+    if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); renderSheet(); return; }
+    if (!text) return;
+    state.tripId = tid;
+    loadThreadForTrip(tid);
+    if (state.busy) return;
+    pushUserTurn(text);
+    state.busy = true;
+    state.message = "";
+    state.messageKind = "";
+    renderMessage();
+    state.tab = "proposals";
+    renderSheet();
+    try {
+      const res = await apiFetch(`/api/trips/${tid}/agent/chat`, { method: "POST", body: JSON.stringify({ instruction: text }) });
+      state.busy = false;
+      state.tab = "proposals";
+      if (res.status === "proposal_created") {
+        pushAssistantTurn({ kind: "proposal", proposalId: (res.proposal && res.proposal.id) || null, text: at("agent.proposalReady", "Proposal ready — review it.") });
+      } else if (res.status === "no_proposal") {
+        pushAssistantTurn({ kind: "text", tone: "info", text: noProposalText(res.reason, "") });
+      } else {
+        pushAssistantTurn({ kind: "text", tone: "ok", text: at("agent.done", "Done.") });
+      }
+      await loadAll(false);
+      scrollThreadToBottom();
+    } catch (e) {
+      state.busy = false;
+      pushAssistantTurn({ kind: "text", tone: "error", text: e.message || at("agent.requestFailed", "Assistant request failed") });
+      state.loading = false;
+      renderSheet();
+      scrollThreadToBottom();
+    }
+  }
+
   function bindSheetActions() {
     const body = document.getElementById("agentSheetBody");
     const sheet = document.getElementById("agentSheetOverlay");
@@ -906,7 +953,7 @@
         delete input.dataset.quickSchedule;
         if (isQuick) { runMission(qk, qGoal, qTitle, qSchedule); return; }
         if (/^(remember|save preference|запомни|זכור|记住)/i.test(text)) runMission("memory_proposal", { text }, text.slice(0, 80));
-        else runMission("edit_trip", { instruction: text }, text.slice(0, 120));
+        else runChatEdit(text);
       };
       ask.addEventListener("click", submit);
       input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });

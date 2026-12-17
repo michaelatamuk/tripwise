@@ -125,6 +125,15 @@ def _emit(trip_id: str, event_type: str, payload: dict[str, Any]) -> None:
         pass
 
 
+def _patch_notes_reason(notes: Any, fallback: str) -> str:
+    items = [str(n).strip() for n in (notes or []) if str(n).strip()]
+    if not items:
+        return fallback
+    if len(items) > 1:
+        return "I couldn't match that to a trip change.\nTry one of these commands:\n• " + "\n• ".join(x.rstrip(".") for x in items)
+    return items[0]
+
+
 def run_edit_trip(trip_id: str, instruction: str, *, base_revision_seq: int | None = None,
                   actor: str | None = None, auth_mode: str | None = None,
                   mission_id: str | None = None) -> dict[str, Any]:
@@ -149,10 +158,10 @@ def run_edit_trip(trip_id: str, instruction: str, *, base_revision_seq: int | No
         patch, notes = replan_service.build_deterministic_patch(state_no_seq, instruction)
         trace_steps.append({"step": "build_patch", "found": bool(patch), "notes": notes or []})
         if not patch:
-            reason = " ".join(notes).strip() if notes else "This deterministic command is not supported without a model."
+            reason = _patch_notes_reason(notes, "This deterministic command is not supported without a model.")
             _finish_run(run_id, status="done", steps=2, tool_calls=1, trace_steps=trace_steps,
                         extra_trace={"noProposalReason": reason})
-            _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": []})
+            _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [], "missionKind": "edit_trip", "missionTitle": instruction.strip()[:120], "chat": mission_id is None})
             return {"status": "no_proposal", "reason": reason, "run": get_run(run_id), "proposal": None}
         prop = proposal_service.create_proposal(
             trip_id, patch=patch, kind="plan_edit", base_revision_seq=current_seq,
@@ -163,7 +172,7 @@ def run_edit_trip(trip_id: str, instruction: str, *, base_revision_seq: int | No
         if prop.get("deduped"):
             extra["deduped"] = True
         _finish_run(run_id, status="done", steps=2, tool_calls=1, trace_steps=trace_steps, extra_trace=extra)
-        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]]})
+        _emit(trip_id, "run.done", {"runId": run_id, "status": "done", "proposalIds": [prop["id"]], "missionKind": "edit_trip", "missionTitle": instruction.strip()[:120], "chat": mission_id is None})
         return {"status": "proposal_created", "run": get_run(run_id), "proposal": prop}
     except TripWiseError as exc:
         _finish_run(run_id, status="failed", steps=len(trace_steps), tool_calls=1,
@@ -446,7 +455,7 @@ def run_plan_trip(trip_id: str, *, text: str = "", end_to_end: bool = False,
                 trace_steps.append({"step": "trim_to_brief_budget", "briefBudget": brief_total,
                                     "estimate": estimate, "found": bool(patch)})
         if not patch:
-            reason = " ".join(notes).strip() if notes else "The trip already matches this brief; no change proposed."
+            reason = _patch_notes_reason(notes, "The trip already matches this brief; no change proposed.")
             return _no_proposal(trip_id, run_id, reason, trace_steps, 1)
         prop = proposal_service.create_proposal(
             trip_id, patch=patch, kind="plan_edit", base_revision_seq=current_seq,

@@ -144,6 +144,17 @@ def undo_agent_proposal(proposal_id: str, request: Request, body: dict[str, Any]
     return proposal_service.undo_proposal(proposal_id, idempotency_key=body.get("idempotencyKey"), actor=_actor_id(actor))
 
 
+@router.post("/trips/{trip_id}/agent/chat")
+def chat_agent_edit(trip_id: str, request: Request, body: dict[str, Any] = Body(...)):
+    """One-off free-text request from Assistant chat (does not create a reusable mission)."""
+    store.init_db()
+    actor = access.require_trip_access(trip_id, request, write=True, allow_disabled=False)
+    instruction = str((body or {}).get("instruction") or "").strip()
+    if not instruction:
+        raise TripWiseError("Tell the agent what to change.", code="invalid_request", status_code=422)
+    return workflows.run_edit_trip(trip_id, instruction, actor=_actor_id(actor), auth_mode=actor.get("authMode"))
+
+
 @router.post("/trips/{trip_id}/agent/missions")
 def create_agent_mission(trip_id: str, request: Request, body: dict[str, Any] = Body(...)):
     store.init_db()
