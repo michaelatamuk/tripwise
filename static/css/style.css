@@ -1,15 +1,15 @@
-@import "theme.css?v=370";
-@import "app-shell.css?v=370";
-@import "components.css?v=370";
-@import "events.css?v=370";
-@import "itinerary.css?v=370";
-@import "responsive.css?v=370";
-@import "agent.css?v=370";
-@import "settings.css?v=370";
-@import "help.css?v=370";
-@import "trips.css?v=370";
-@import "workspace.css?v=370";
-@import "group.css?v=370";
+@import "theme.css?v=371";
+@import "app-shell.css?v=371";
+@import "components.css?v=371";
+@import "events.css?v=371";
+@import "itinerary.css?v=371";
+@import "responsive.css?v=371";
+@import "agent.css?v=371";
+@import "settings.css?v=371";
+@import "help.css?v=371";
+@import "trips.css?v=371";
+@import "workspace.css?v=371";
+@import "group.css?v=371";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1856,3 +1856,18 @@ html[dir="rtl"] .agent-brief-form .select{background-position:left 13px center!i
   .agent-quiet-row{grid-template-columns:1fr 1fr!important}
   .agent-activity-row{padding:12px 13px!important}
 }
+
+
+/* Assistant preferences are a settings sub-view, not a primary tab */
+.agent-tabs .agent-tab{flex:1 1 0!important}
+.agent-tabs[hidden]{display:none!important}
+.agent-icon-btn .ico{width:17px!important;height:17px!important}
+.agent-icon-btn.is-active{background:rgba(233,196,106,.12)!important;border-color:rgba(233,196,106,.38)!important;color:#F2D79B!important}
+.agent-subview-head{display:flex;align-items:center;gap:8px;margin:0 0 2px}
+.agent-back-btn{appearance:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 11px 0 6px;border:0;border-radius:999px;background:rgba(255,255,255,.045);color:#D9D3C9;font:600 12px var(--body);cursor:pointer}
+.agent-back-btn:hover,.agent-back-btn:active{background:rgba(255,255,255,.085);color:#F4F0E8}
+.agent-back-ico{width:14px!important;height:14px!important;transform:rotate(90deg)}
+html[dir="rtl"] .agent-back-ico{transform:rotate(-90deg)}
+.agent-subview-title{margin:0;font:600 24px/1.15 var(--heading);letter-spacing:-.01em;color:#F7F3EC}
+.agent-brief-form>.agent-subview-title{padding:0 2px}
+.agent-brief-form>.agent-subview-head{padding:0 0 2px}
