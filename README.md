@@ -40,12 +40,12 @@
 
 ## What TripWise is
 
-TripWise is a trip planner that runs on your computer. You describe the trip in plain language — where you want to go, dates, budget and what you like — and it builds a full plan with flights, stays, a car, attractions and a day-by-day map. From there you can ask for changes, check the plan and keep bookings and spending in one place. Nothing is applied, booked or charged without your approval.
+TripWise is a trip planner. Describe the trip in plain language — where you want to go, dates, budget and what you like — and it builds a full plan with flights, stays, a car, attractions and a day-by-day map. From there you can ask for changes, check the plan and keep bookings and spending in one place. Nothing is applied, booked or charged without your approval.
 
 - **One request, a full plan.** Destination, flights, hotels, car, things to do and a day-by-day itinerary.
 - **You approve every change.** Ask in chat, review each suggestion, then apply, dismiss or undo it.
 - **Plan, bookings and spending together.** A clean trip view for reading, plus focused tools for edits and checks.
-- **Local-first.** Trips are saved on your computer and in your browser — no account or subscription needed.
+- **Local-first data.** Trips are stored in the app's SQLite database and in your browser; no account is required, and TripWise can run locally or be self-hosted.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
