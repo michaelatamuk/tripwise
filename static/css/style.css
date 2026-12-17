@@ -1,15 +1,15 @@
-@import "theme.css?v=364";
-@import "app-shell.css?v=364";
-@import "components.css?v=364";
-@import "events.css?v=364";
-@import "itinerary.css?v=364";
-@import "responsive.css?v=364";
-@import "agent.css?v=364";
-@import "settings.css?v=364";
-@import "help.css?v=364";
-@import "trips.css?v=364";
-@import "workspace.css?v=364";
-@import "group.css?v=364";
+@import "theme.css?v=365";
+@import "app-shell.css?v=365";
+@import "components.css?v=365";
+@import "events.css?v=365";
+@import "itinerary.css?v=365";
+@import "responsive.css?v=365";
+@import "agent.css?v=365";
+@import "settings.css?v=365";
+@import "help.css?v=365";
+@import "trips.css?v=365";
+@import "workspace.css?v=365";
+@import "group.css?v=365";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1661,3 +1661,8 @@ body.mwp-sheet-open{overflow:hidden!important}
 .pa-mode-info{gap:4px!important}
 .pa-mode-ico{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;color:#8F8A82!important}
 .pa-mode-ico .ico{width:12px!important;height:12px!important}
+
+
+/* Safety net: never show wizard navigation on the entry screen */
+body:has(#app.entry-stage) > .wizard-actions.mobile-wizard-actions,
+body:has(.entry-stage) > .wizard-actions{display:none!important}

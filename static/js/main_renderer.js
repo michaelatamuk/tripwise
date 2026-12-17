@@ -113,6 +113,12 @@ function render(){
     }
   }
   bindInputs();
+  if(entryScreen){
+    // Leaving the wizard (New trip / logo / Back to start) must remove the
+    // body-attached mobile action dock, otherwise Next lingers on the entry screen.
+    document.querySelectorAll('body > .wizard-actions.mobile-wizard-actions').forEach(n=>n.remove());
+    if(typeof window.closeMobileDraftSheet==="function" && document.getElementById("mobileDraftSheet")) window.closeMobileDraftSheet();
+  }
   if(!entryScreen && typeof injectWizardActions==="function") injectWizardActions(app);
   if(typeof injectPlanningAssistant==="function") injectPlanningAssistant(app);
   _syncEntryOverflow();
