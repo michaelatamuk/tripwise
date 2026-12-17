@@ -142,17 +142,15 @@ Once a trip exists, two buttons at the top let you switch views:
   </picture>
 </p>
 
-**Start with a sentence.** Type a trip and press **Build my trip**, or open **See a sample trip** to look around first.
+TripWise turns a short trip request into a full plan. The start screen accepts a one-line description, a step-by-step wizard, or a ready-made sample; planning then moves through three stages.
 
-**Or go step by step:**
+1. **Trip details** — travelers, dates and budget, and preferences.
+2. **Choose options** — destinations, flights, hotels, car, attractions and itinerary; each section can be chosen, regenerated or skipped.
+3. **Your trip** — **View trip** shows the finished plan; **Work on trip** contains the editing and checking tools.
 
-1. **Trip details** — travelers, dates & budget, preferences.
-2. **Choose options** — destinations, flights, hotels, car, attractions, itinerary. Pick, skip or go back.
-3. **Your trip** — **View trip** for the clean plan; **Work on trip** opens the tools.
+**Planning modes:** Quick Planning runs with a model key, Deep Planning with a local JiuwenSwarm server, and Instant Preview uses a pre-built sample.
 
-**Three ways to plan:** **Quick Planning** (fast, needs a model key) · **Deep Planning** (fuller, needs a local JiuwenSwarm server) · **Instant Preview** (ready-made sample, no key).
-
-**On phones:** the wizard is one column with a slim progress strip and floating **Back / Next**; **Trip draft** opens as a bottom sheet; **Work on trip** is a simple list with a focused screen and **← Back** per tool.
+**On phones:** the wizard is a single column with a progress strip and floating **Back / Next** controls; the desktop summary becomes a **Trip draft** bottom sheet; **Work on trip** opens one tool per screen with **← Back**.
 
 ### Small details that matter
 
