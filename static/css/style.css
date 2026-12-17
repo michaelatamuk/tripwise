@@ -1,15 +1,15 @@
-@import "theme.css?v=361";
-@import "app-shell.css?v=361";
-@import "components.css?v=361";
-@import "events.css?v=361";
-@import "itinerary.css?v=361";
-@import "responsive.css?v=361";
-@import "agent.css?v=361";
-@import "settings.css?v=361";
-@import "help.css?v=361";
-@import "trips.css?v=361";
-@import "workspace.css?v=361";
-@import "group.css?v=361";
+@import "theme.css?v=362";
+@import "app-shell.css?v=362";
+@import "components.css?v=362";
+@import "events.css?v=362";
+@import "itinerary.css?v=362";
+@import "responsive.css?v=362";
+@import "agent.css?v=362";
+@import "settings.css?v=362";
+@import "help.css?v=362";
+@import "trips.css?v=362";
+@import "workspace.css?v=362";
+@import "group.css?v=362";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1631,3 +1631,8 @@ body.mwp-sheet-open{overflow:hidden!important}
 @media (prefers-reduced-motion:reduce){
   .mwp-sheet-backdrop,.mwp-sheet{transition:none!important}
 }
+
+
+/* Trip draft sheet matches the desktop right rail: plain title, no step chrome */
+.mwp-sheet-head{align-items:center!important;padding:6px 18px 12px!important}
+.mwp-sheet-title{font:600 24px/1.15 var(--heading)!important;letter-spacing:-.01em!important;color:#F7F3EC!important;margin:0!important}

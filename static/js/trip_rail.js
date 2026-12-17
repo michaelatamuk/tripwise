@@ -380,23 +380,20 @@
     if (typeof S === "undefined" || !S || Number(S.phase) > 8) return;
     const old = document.getElementById("mobileDraftSheet");
     if (old) old.remove();
-    const phase = Number(S.phase || 0);
     const wrap = document.createElement("div");
     wrap.className = "mwp-sheet-backdrop";
     wrap.id = "mobileDraftSheet";
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
     wrap.setAttribute("aria-labelledby", "mobileDraftSheetTitle");
+    // Same content as the desktop right rail: no mobile-only progress card.
     wrap.innerHTML = `<div class="mwp-sheet" role="document">
       <div class="mwp-sheet-handle" aria-hidden="true"></div>
       <div class="mwp-sheet-head">
-        <div class="mwp-sheet-title-wrap">
-          <span class="mwp-sheet-kicker">${_e(T("rail.title", "Trip draft"))} · ${_e(T("rail.stepOf", "Step"))} ${phase + 1}/9</span>
-          <h2 class="mwp-sheet-title" id="mobileDraftSheetTitle">${_e(T("rail.sheetTitle", "Your trip so far"))}</h2>
-        </div>
+        <h2 class="mwp-sheet-title" id="mobileDraftSheetTitle">${_e(T("rail.title", "Trip draft"))}</h2>
         <button type="button" class="mwp-sheet-close" id="mobileDraftCloseBtn" aria-label="${_e(T("rail.close", "Close"))}">${typeof icon === "function" ? icon("close") : "×"}</button>
       </div>
-      <div class="mwp-sheet-body" id="mobileDraftSheetBody">${draftHtml(true)}</div>
+      <div class="mwp-sheet-body" id="mobileDraftSheetBody">${draftHtml(false)}</div>
     </div>`;
     document.body.appendChild(wrap);
     document.body.classList.add("mwp-sheet-open");
