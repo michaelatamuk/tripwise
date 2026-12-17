@@ -40,12 +40,12 @@
 
 ## Why TripWise
 
-**A trip planner that shows its work — and asks before it changes anything.**
+**Plan a whole trip in plain language. Change it only when you say so.**
 
-- **From one line to a full plan.** Describe the trip — or pick a sample — and get destinations, flights, stays, a car, things to do and a day-by-day map.
-- **An assistant, not autopilot.** Ask in plain language, run quick checks like weather or the day briefing, and approve or undo every proposed change. Nothing is booked or charged.
-- **A plan you can actually use.** A clean trip view for the itinerary, budget, bookings and useful details — plus a focused workspace for edits, checks and days on the go.
-- **Local-first by default.** Trips stay on your computer and in your browser; no account, cloud or subscription is required.
+- **One request, a full plan.** Say where you want to go and TripWise builds destinations, flights, stays, a car, things to do and a day-by-day map.
+- **Nothing changes without your approval.** Ask for edits in chat; each change is a preview you can apply, dismiss or undo. Nothing is booked or charged.
+- **Everything in one place.** A clean trip view for the plan, budget, bookings and useful details, plus focused tools for edits and checks.
+- **Your data stays with you.** Trips are saved on your computer and in your browser — no account or subscription needed.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
