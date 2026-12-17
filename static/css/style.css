@@ -1,15 +1,15 @@
-@import "theme.css?v=362";
-@import "app-shell.css?v=362";
-@import "components.css?v=362";
-@import "events.css?v=362";
-@import "itinerary.css?v=362";
-@import "responsive.css?v=362";
-@import "agent.css?v=362";
-@import "settings.css?v=362";
-@import "help.css?v=362";
-@import "trips.css?v=362";
-@import "workspace.css?v=362";
-@import "group.css?v=362";
+@import "theme.css?v=363";
+@import "app-shell.css?v=363";
+@import "components.css?v=363";
+@import "events.css?v=363";
+@import "itinerary.css?v=363";
+@import "responsive.css?v=363";
+@import "agent.css?v=363";
+@import "settings.css?v=363";
+@import "help.css?v=363";
+@import "trips.css?v=363";
+@import "workspace.css?v=363";
+@import "group.css?v=363";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1636,3 +1636,20 @@ body.mwp-sheet-open{overflow:hidden!important}
 /* Trip draft sheet matches the desktop right rail: plain title, no step chrome */
 .mwp-sheet-head{align-items:center!important;padding:6px 18px 12px!important}
 .mwp-sheet-title{font:600 24px/1.15 var(--heading)!important;letter-spacing:-.01em!important;color:#F7F3EC!important;margin:0!important}
+
+
+/* Planning mode shown as plain status metadata, never as a clickable-looking pill */
+.loader-sub{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;max-width:340px!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#8F8A82!important;font:500 12px/1.45 var(--body)!important;letter-spacing:0!important;text-align:center!important;cursor:default!important;pointer-events:none!important;user-select:none!important}
+.loader-mode-ico{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;color:#8F8A82!important}
+.loader-mode-ico .ico{width:13px!important;height:13px!important}
+.loader-mode-text{display:inline-flex!important;align-items:baseline!important;justify-content:center!important;flex-wrap:wrap!important;gap:4px!important;min-width:0!important}
+.loader-mode-label{font:700 9.5px var(--body)!important;letter-spacing:.1em!important;text-transform:uppercase!important;color:#6F6A63!important;white-space:nowrap!important}
+.loader-mode-sep{color:#4F4A43!important;font-weight:700!important}
+.loader-mode-value{font:600 12px var(--body)!important;color:#B7B1A7!important}
+@media (max-width:820px){
+  body.wizard-mode .loader-sub{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;font-size:12px!important;color:#8F8A82!important}
+}
+.pa-mode-info{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important}
+.pa-mode-label{font:700 9px var(--body)!important;letter-spacing:.1em!important;text-transform:uppercase!important;color:#746F68!important;white-space:nowrap!important}
+.entry-panel .pa-hero .pa-mode-chip,
+.pa-mode-chip{display:inline!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#B7B1A7!important;font:600 11px/1.4 var(--body)!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;box-shadow:none!important;cursor:default!important;pointer-events:none!important}
