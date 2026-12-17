@@ -422,13 +422,12 @@ function loader(){
   const sub=S.serverMode==="sample"
     ? esc(_t("sample.loadingSub","Instant Preview · pre-built example, no AI model"))
     : esc(SERVER_LABELS[S.serverMode]||S.serverMode);
-  const modeLabel=_t("settings.planningMode","Planning mode");
   const modeIcon=(typeof icon==="function")?icon("sparkles"):"";
   return `<div class="loader" role="status" aria-live="polite">
     <div class="loader-top">
       <div class="spinner" aria-hidden="true"></div>
       <span class="loader-title">${esc(title)}</span>
     </div>
-    <div class="loader-sub" role="note"><span class="loader-mode-ico" aria-hidden="true">${modeIcon}</span><span class="loader-mode-text"><span class="loader-mode-label">${esc(modeLabel)}</span><span class="loader-mode-sep" aria-hidden="true">·</span><span class="loader-mode-value">${sub}</span></span></div>
+    <div class="loader-sub" role="note"><span class="loader-mode-ico" aria-hidden="true">${modeIcon}</span><span class="loader-mode-value">${sub}</span></div>
   </div>`;
 }

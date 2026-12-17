@@ -367,7 +367,7 @@
         <button type="button" class="pa-stop-btn" id="paStopBtn"${u.stopRequested ? " disabled" : ""}>${_esc(u.stopRequested ? T("pa.stopping", "Stopping\u2026") : T("pa.stop", "Stop"))}</button>
       </div>
       <div class="pa-steps-meta">
-        <span class="pa-mode-info"><span class="pa-mode-label">${_esc(T("settings.planningMode", "Planning mode"))}</span><span class="pa-mode-chip" title="${_esc(modeLabel)}">${_esc(modeLabel)}</span></span>
+        <span class="pa-mode-info"><span class="pa-mode-ico" aria-hidden="true">${icon("sparkles")}</span><span class="pa-mode-chip" title="${_esc(modeLabel)}">${_esc(modeLabel)}</span></span>
         <span class="pa-steps-count">${stepNum} / ${total}</span>
       </div>
       <div class="pa-live-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${stepNum}" aria-label="${_esc(T("pa.building", "Building your trip\u2026"))}"><i style="width:${Math.max(8, pct)}%"></i></div>

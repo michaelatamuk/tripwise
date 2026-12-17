@@ -1,15 +1,15 @@
-@import "theme.css?v=363";
-@import "app-shell.css?v=363";
-@import "components.css?v=363";
-@import "events.css?v=363";
-@import "itinerary.css?v=363";
-@import "responsive.css?v=363";
-@import "agent.css?v=363";
-@import "settings.css?v=363";
-@import "help.css?v=363";
-@import "trips.css?v=363";
-@import "workspace.css?v=363";
-@import "group.css?v=363";
+@import "theme.css?v=364";
+@import "app-shell.css?v=364";
+@import "components.css?v=364";
+@import "events.css?v=364";
+@import "itinerary.css?v=364";
+@import "responsive.css?v=364";
+@import "agent.css?v=364";
+@import "settings.css?v=364";
+@import "help.css?v=364";
+@import "trips.css?v=364";
+@import "workspace.css?v=364";
+@import "group.css?v=364";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1653,3 +1653,11 @@ body.mwp-sheet-open{overflow:hidden!important}
 .pa-mode-label{font:700 9px var(--body)!important;letter-spacing:.1em!important;text-transform:uppercase!important;color:#746F68!important;white-space:nowrap!important}
 .entry-panel .pa-hero .pa-mode-chip,
 .pa-mode-chip{display:inline!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#B7B1A7!important;font:600 11px/1.4 var(--body)!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;box-shadow:none!important;cursor:default!important;pointer-events:none!important}
+
+
+/* Mode metadata: icon + mode name only (no duplicate "Planning" wording) */
+.loader-sub{gap:5px!important}
+.loader-mode-value{font:600 12px var(--body)!important;color:#A9A39A!important}
+.pa-mode-info{gap:4px!important}
+.pa-mode-ico{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;color:#8F8A82!important}
+.pa-mode-ico .ico{width:12px!important;height:12px!important}
