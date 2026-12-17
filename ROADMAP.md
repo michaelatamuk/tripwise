@@ -18,7 +18,7 @@ This roadmap is public and living; it describes priorities rather than guarantee
 ### 2. Community and maintainership
 - Attract and mentor additional contributors; nominate committers under `GOVERNANCE.md`.
 - Create at least one additional maintainer/committer for an area such as planner providers, localization, accessibility, or security reviews.
-- Enable public GitHub Discussions (or another listed channel) for usage questions and design conversations.
+- Grow public GitHub Discussions (enabled at launch) for usage questions and design conversations.
 - Collect and publish honest adoption stories from external users/pilots (with permission).
 
 ### 3. Security and quality posture

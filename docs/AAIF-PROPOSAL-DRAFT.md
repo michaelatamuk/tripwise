@@ -123,7 +123,7 @@ https://michaelatamuk.github.io/tripwise/
 
 ## Links to Social Media Accounts
 
-None. Official public channel: GitHub Issues (https://github.com/michaelatamuk/tripwise/issues). No Discord/Slack/mailing list is operated at this time.
+None. Official public channels: GitHub Issues (https://github.com/michaelatamuk/tripwise/issues) and GitHub Discussions (https://github.com/michaelatamuk/tripwise/discussions). No Discord/Slack/mailing list is operated at this time.
 
 ## Trademark and accounts
 

@@ -23,6 +23,7 @@ None yet.
 ## Contact
 
 - General project questions, bugs and proposals: [GitHub Issues](https://github.com/michaelatamuk/tripwise/issues)
+- Open-ended questions and design conversations: [GitHub Discussions](https://github.com/michaelatamuk/tripwise/discussions)
 - Security reports: private GitHub Security Advisories (see `SECURITY.md`)
 - Code of Conduct concerns: see `CODE_OF_CONDUCT.md`
 

@@ -285,7 +285,7 @@ Run the UX guardrails (server on `:3025`, Playwright Chromium installed): `pytho
 - **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · **Governance:** [`GOVERNANCE.md`](GOVERNANCE.md) · **Maintainers:** [`MAINTAINERS.md`](MAINTAINERS.md)
 - **Security:** [`SECURITY.md`](SECURITY.md) (threat model: [`docs/TW-4.0-SECURITY.md`](docs/TW-4.0-SECURITY.md)) · **Code of Conduct:** [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 - **Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Third-party notices:** [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
-- **Issues:** [github.com/michaelatamuk/tripwise/issues](https://github.com/michaelatamuk/tripwise/issues)
+- **Issues:** [github.com/michaelatamuk/tripwise/issues](https://github.com/michaelatamuk/tripwise/issues) · **Discussions:** [github.com/michaelatamuk/tripwise/discussions](https://github.com/michaelatamuk/tripwise/discussions)
 
 ## License
 

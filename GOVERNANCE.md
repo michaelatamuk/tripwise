@@ -47,6 +47,7 @@ TripWise is an open-source, personal trip planner with memory and a safety-first
 ## Communication channels
 
 - **Issues and pull requests:** [github.com/michaelatamuk/tripwise/issues](https://github.com/michaelatamuk/tripwise/issues) — the official public project record.
+- **Questions and open-ended design conversations:** [GitHub Discussions](https://github.com/michaelatamuk/tripwise/discussions).
 - **Security reports:** private GitHub Security Advisories (see `SECURITY.md`).
 - **Code of Conduct reports:** contact the maintainer as described in `CODE_OF_CONDUCT.md`.
 - No official Discord/Slack/mailing list is operated at this time; if one is created it will be listed in `README.md` and `MAINTAINERS.md`.
