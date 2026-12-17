@@ -1,15 +1,15 @@
-@import "theme.css?v=357";
-@import "app-shell.css?v=357";
-@import "components.css?v=357";
-@import "events.css?v=357";
-@import "itinerary.css?v=357";
-@import "responsive.css?v=357";
-@import "agent.css?v=357";
-@import "settings.css?v=357";
-@import "help.css?v=357";
-@import "trips.css?v=357";
-@import "workspace.css?v=357";
-@import "group.css?v=357";
+@import "theme.css?v=358";
+@import "app-shell.css?v=358";
+@import "components.css?v=358";
+@import "events.css?v=358";
+@import "itinerary.css?v=358";
+@import "responsive.css?v=358";
+@import "agent.css?v=358";
+@import "settings.css?v=358";
+@import "help.css?v=358";
+@import "trips.css?v=358";
+@import "workspace.css?v=358";
+@import "group.css?v=358";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1534,3 +1534,10 @@ body:has(#app.entry-stage).entry-needs-scroll{overflow-y:auto!important}
   .content.work-shell .work-tool-view .edit-panel-col .card{padding:14px!important}
   .content.work-shell .work-tool-view .edit-panel-col .replan-bar .replan-sub{display:block!important}
 }
+
+
+/* While planning, only the progress card is shown - no wizard/sample links */
+body:has(.pa-steps) .entry-panel .entry-alts,
+body:has(.pa-hero.is-busy) .entry-panel .entry-alts,
+body:has(.pa-steps) .entry-panel .pa-trust-line,
+body:has(.pa-hero.is-busy) .entry-panel .pa-trust-line{display:none!important}
