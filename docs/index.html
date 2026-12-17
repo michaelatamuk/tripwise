@@ -45,6 +45,7 @@
   .gallery figure{margin:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel)}
   .gallery img{display:block;width:100%;height:auto}
   .gallery figcaption{padding:11px 14px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line)}
+  .gallery figure.wide{grid-column:1/-1}
   pre{background:#0a0d13;border:1px solid var(--line);border-radius:16px;padding:16px 18px;overflow:auto;font-size:13px;line-height:1.55;color:#d9e2ee}
   .steps{counter-reset:s;display:grid;gap:10px}
   .step{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.02)}
@@ -84,7 +85,7 @@
         <div class="note">No frontend build step · Python + FastAPI + vanilla JS · EN / RU / HE / ZH</div>
       </div>
       <div class="shot">
-        <img src="assets/screens/view-overview-v1.webp" alt="TripWise trip overview with map, day-by-day itinerary, budget and trip health" width="1280" height="900">
+        <img src="assets/screens/entry-hero-v1.webp" alt="TripWise start screen with Where to next? prompt, Build my trip button and trip idea chips" width="1440" height="900">
       </div>
     </section>
 
@@ -117,6 +118,7 @@
       <h2>A look inside</h2>
       <p class="sub">Real captures from the built-in sample trip.</p>
       <div class="gallery">
+        <figure class="wide"><img src="assets/screens/agentic-build-v1.webp" alt="TripWise building a trip from one prompt, with a progress bar, Stop button and six planning steps" width="1440" height="900"><figcaption>Agentic build — one prompt starts the whole plan: Destinations, Flights, Hotels, Car, Attractions, Itinerary, with live progress and a Stop button.</figcaption></figure>
         <figure><img src="assets/screens/view-overview-v1.webp" alt="Trip overview screen" width="1280" height="900"><figcaption>Trip overview — map day pins, budget, health and daily plan.</figcaption></figure>
         <figure><img src="assets/screens/itinerary-v7.webp" alt="Itinerary detail screen" width="1280" height="900"><figcaption>Day-by-day itinerary — timed stops, costs and notes.</figcaption></figure>
         <figure><img src="assets/screens/good-to-know-v1.webp" alt="Good to know screen with weather, rates, checklist and phrases" width="1280" height="900"><figcaption>Good to know — weather, exchange rates, checklist and useful phrases.</figcaption></figure>
