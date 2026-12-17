@@ -753,9 +753,6 @@
     }
     const moreBtn = document.getElementById("agentMoreBtn");
     if (moreBtn) moreBtn.classList.toggle("is-active", state.tab !== "proposals");
-    const moreMenu = document.getElementById("agentMoreMenu");
-    if (moreMenu) moreMenu.hidden = true;
-    if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
     const composer = document.getElementById("agentComposer");
     if (state.tab === "brief") state.tab = "proposals";
     if (state.loading) {
