@@ -40,21 +40,12 @@
 
 ## Why TripWise
 
-TripWise plans a trip with you, in plain words.
+**A trip planner that shows its work — and asks before it changes anything.**
 
-- **You answer a few questions** — who is going, dates, budget and what you like.
-- **It suggests a full trip** — where to go, flights, hotels, a car, what to see, and a day-by-day plan on a map.
-- **You can change and check the plan** — ask for changes in plain words, pick a ready plan style, check the trip for problems, test a day, and keep bookings and spending in one place.
-- **It stays on your computer** — no account, cloud or subscription needed. Your trips are saved on your computer, and the app also keeps a copy in your browser.
-
-While the plan is being made, the screen has three simple parts: steps and options on the left, the main content in the middle with a short trip summary at the top, and an **Agent Activity** panel on the right that shows what the planner is doing. You do not need to learn any tools before you start.
-
-Once a trip exists, two buttons at the top let you switch views:
-
-- **View trip** — a clean reading screen with your map, day-by-day plan, budget, bookings and good-to-know cards.
-- **Work on trip** — a separate working screen opened from the **Trip details** row. On desktop it shows a tool rail; on mobile it becomes a clean hub list with **Plan** (**Make changes**, **Trip check**, **Trip style**, **Compare planners**, **Multi-city**) and **Manage trip** (**Bookings & prices**, **Today & alerts**, **Spending**, **Calendar sync**). Each tool opens as a focused screen with **← Back**.
-
-**New trip** appears in the header once a trip has some progress. **Save Trip** updates the same trip in **My Trips**, so you do not get duplicate copies.
+- **From one line to a full plan.** Describe the trip — or pick a sample — and get destinations, flights, stays, a car, things to do and a day-by-day map.
+- **An assistant, not autopilot.** Ask in plain language, run quick checks like weather or the day briefing, and approve or undo every proposed change. Nothing is booked or charged.
+- **A plan you can actually use.** A clean trip view for the itinerary, budget, bookings and useful details — plus a focused workspace for edits, checks and days on the go.
+- **Local-first by default.** Trips stay on your computer and in your browser; no account, cloud or subscription is required.
 
 <details>
 <summary><strong>All trip tools — after you know the basics</strong></summary>
