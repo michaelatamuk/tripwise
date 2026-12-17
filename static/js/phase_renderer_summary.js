@@ -409,9 +409,8 @@ function renderSummary(){
       </section>
     </div>
   </div>`;
-  const manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
-    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
-    <div class="wizard-return-card" data-testid="wizard-return-card">
+  const _mobWork = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 820px)").matches;
+  const _wizardCard = `<div class="wizard-return-card" data-testid="wizard-return-card">
       <button type="button" class="wizard-return-row" id="openTripWizardBtn" onclick="openTripWizard()">
         <span class="wizard-return-ico" aria-hidden="true">${icon("edit")}</span>
         <span class="wizard-return-text">
@@ -420,7 +419,33 @@ function renderSummary(){
         </span>
         <span class="wizard-return-chev" aria-hidden="true">${icon("chevron")}</span>
       </button>
+    </div>`;
+  const _workOpen = !!S._workToolOpen;
+  let manageHtml;
+  if (_mobWork && !_workOpen) {
+    manageHtml = `<section class="summary-manage work-hub" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
+    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
+    ${_wizardCard}
+    ${renderWorkRail()}
+  </section>`;
+  } else if (_mobWork && _workOpen) {
+    const meta = (typeof _workToolMeta === "function" ? _workToolMeta(t) : []).find(x => x.id === editTool) || { label: t("summary.changeTrip","Make changes"), ico: "edit" };
+    manageHtml = `<section class="summary-manage work-tool-view" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
+    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(meta.label)}</h1>
+    <div class="work-tool-shell" id="summaryTools" data-testid="edit-workspace">
+      <div class="work-tool-top">
+        <button type="button" class="work-tool-back" onclick="closeEditTool()">&larr; ${esc(t("work.back","Back"))}</button>
+        <div class="work-tool-title">${icon(meta.ico)} <span>${esc(meta.label)}</span></div>
+      </div>
+      <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
+        ${editPanel(editTool, renderEditPanelHtml(editTool))}
+      </div>
     </div>
+  </section>`;
+  } else {
+    manageHtml = `<section class="summary-manage" id="summaryManage" data-testid="summary-manage" aria-labelledby="summaryManageTitle">
+    <h1 class="sr-only" id="summaryManageTitle" tabindex="-1">${esc(t("trip.workTitle","Work on your trip"))}</h1>
+    ${_wizardCard}
     <div class="work-layout" id="summaryTools" data-testid="edit-workspace">
       ${renderWorkRail()}
       <div class="edit-panel-col" id="editPanelHost" aria-live="polite">
@@ -428,6 +453,7 @@ function renderSummary(){
       </div>
     </div>
   </section>`;
+  }
   if(view==="manage"){
     return `<div class="summary-dash is-manage">
   <div class="trip-masthead-band">${masthead}</div>
@@ -477,22 +503,38 @@ function renderSummaryFooter(){
     </div>
   </footer>`;
 }
+function _workToolMeta(t){
+  return [
+    { id:"change", ico:"edit", group:"plan", label:t("summary.changeTrip","Make changes"), desc:t("work.short.change","Ask AI to adjust the trip") },
+    { id:"check", ico:"check", group:"plan", label:t("summary.checkTrip","Trip check"), desc:t("work.short.check","Find issues and apply safe fixes") },
+    { id:"styles", ico:"sparkles", group:"plan", label:t("summary.planStyles","Trip style"), desc:t("work.short.styles","Value, balanced or experience") },
+    { id:"arena", ico:"lightning", group:"plan", label:t("summary.planArena","Compare planners"), desc:t("work.short.arena","Quick vs Deep side by side") },
+    { id:"multicity", ico:"compass", group:"plan", label:t("summary.multicity","Multi-city"), desc:t("work.short.multicity","Add another stop to the route") },
+    { id:"bookings", ico:"ticket", group:"manage", label:t("summary.bookingInbox","Bookings & prices"), desc:t("work.short.bookings","Reservations and price checks") },
+    { id:"today", ico:"clock", group:"manage", label:t("summary.todayWatch","Today & alerts"), desc:t("work.short.today","What's next and Trip Watch") },
+    { id:"spending", ico:"wallet", group:"manage", label:t("summary.spending","Spending"), desc:t("work.short.spending","Track real costs") },
+    { id:"offline", ico:"refresh", group:"manage", label:t("summary.calendarSync","Calendar sync"), desc:t("work.short.calendar","Sync bookings with your calendar") },
+  ];
+}
 function renderWorkRail(){
   const t=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
-  const editToolIds=["change","check","styles","arena","multicity","bookings","today","spending","offline"];
-  const editTool=editToolIds.includes(S._editTool)?S._editTool:"change";
   const isMobile=typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(max-width:820px)").matches;
-  const items=[
-    {id:"change",ico:"edit",label:t("summary.changeTrip","Make changes"),desc:t("work.desc.change","Ask for a change and preview it before anything is applied.")},
-    {id:"styles",ico:"sparkles",label:t("summary.planStyles","Trip style"),desc:t("work.desc.planStyles","Choose a ready style for this trip - Value, Balanced or Experience.")},
-    {id:"check",ico:"check",label:t("summary.checkTrip","Trip check"),desc:t("work.desc.check","Find problems, check facts and apply safe fixes.")},
-    {id:"arena",ico:"lightning",label:t("summary.planArena","Compare planners"),desc:t("work.desc.arena","Run Quick and Deep planning on this trip and compare real results.")},
-    {id:"multicity",ico:"compass",label:t("summary.multicity","Multi-city"),desc:t("tools.multicityDesc","Sketch an open-jaw or one-way route with estimates.")},
-    {id:"bookings",ico:"ticket",label:t("summary.bookingInbox","Bookings"),desc:t("work.desc.bookings","Reservations, live prices and provider booking links.")},
-    {id:"today",ico:"clock",label:t("summary.todayWatch","Today & alerts"),desc:t("work.desc.today","What is now and next, test a day, the forecast and Trip Watch alerts.")},
-    {id:"spending",ico:"wallet",label:t("summary.spending","Spending"),desc:t("tools.spendDesc","Log real costs and see what is left for the trip.")},
-    {id:"offline",ico:"refresh",label:t("summary.calendarSync","Calendar"),desc:t("work.desc.calendarSync","Match calendar events with bookings - only apply after preview.")},
-  ];
+  const meta=_workToolMeta(t);
+  if(isMobile){
+    const row=(it)=>`<button type="button" class="summary-tool-btn edit-tool-btn work-hub-row" data-edit-tool="${it.id}" onclick="openEditTool('${it.id}')">
+      <span class="edit-tool-icon" aria-hidden="true">${icon(it.ico)}</span>
+      <span class="edit-tool-text"><span class="edit-tool-label">${esc(it.label)}</span><span class="edit-tool-desc">${esc(it.desc)}</span></span>
+      <span class="work-hub-chev" aria-hidden="true">${icon("chevron")}</span>
+    </button>`;
+    const grp=(title,group)=>`<div class="work-hub-section-title">${esc(title)}</div><div class="work-hub-card">${meta.filter(x=>x.group===group).map(row).join("")}</div>`;
+    return `<div class="work-rail work-rail-mobile work-hub-rail">
+      <div class="edit-tool-list work-hub-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
+        ${grp(t("work.groupPlan","Plan"),"plan")}
+        ${grp(t("work.groupManage","Manage trip"),"manage")}
+      </div>
+    </div>`;
+  }
+  const editTool=["change","check","styles","arena","multicity","bookings","today","spending","offline"].includes(S._editTool)?S._editTool:"change";
   const btn=(it)=>{
     const on=editTool===it.id;
     return `<button type="button" class="summary-tool-btn edit-tool-btn${on?" active":""}" data-edit-tool="${it.id}" aria-pressed="${on?"true":"false"}" onclick="setEditTool('${it.id}',{focus:true})" title="${esc(it.desc)}">
@@ -500,21 +542,14 @@ function renderWorkRail(){
       <span class="edit-tool-text"><span class="edit-tool-label">${esc(it.label)}</span><span class="edit-tool-desc">${esc(it.desc)}</span></span>
     </button>`;
   };
-  if(isMobile){
-    return `<div class="work-rail work-rail-mobile">
-      <div class="edit-tool-list mobile-tool-chips" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
-        ${items.map(btn).join("")}
-      </div>
-    </div>`;
-  }
-  const gbtn=(id)=>btn(items.find(x=>x.id===id));
+  const gbtn=(id)=>btn(meta.find(x=>x.id===id));
   const group=(id,title,html)=>`<details class="edit-tool-group" data-tool-group="${id}" open>
       <summary class="edit-tool-group-title">${esc(title)}</summary>
       <div class="edit-tool-group-btns">${html}</div>
     </details>`;
   return `<div class="work-rail">
     <div class="edit-tool-list" id="summaryToolsStrip" data-testid="summary-tools-strip" role="group" aria-label="${esc(t("trip.workTitle","Work on your trip"))}">
-      ${group("plan",t("work.groupPlan","Plan"),gbtn("change")+gbtn("styles")+gbtn("check")+gbtn("arena")+gbtn("multicity"))}
+      ${group("plan",t("work.groupPlan","Plan"),gbtn("change")+gbtn("check")+gbtn("styles")+gbtn("arena")+gbtn("multicity"))}
       ${group("book",t("work.groupBook","Book"),gbtn("bookings"))}
       ${group("day",t("work.groupDay","On the day"),gbtn("today")+gbtn("spending")+gbtn("offline"))}
     </div>

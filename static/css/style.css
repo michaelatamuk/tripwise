@@ -1,15 +1,15 @@
-@import "theme.css?v=355";
-@import "app-shell.css?v=355";
-@import "components.css?v=355";
-@import "events.css?v=355";
-@import "itinerary.css?v=355";
-@import "responsive.css?v=355";
-@import "agent.css?v=355";
-@import "settings.css?v=355";
-@import "help.css?v=355";
-@import "trips.css?v=355";
-@import "workspace.css?v=355";
-@import "group.css?v=355";
+@import "theme.css?v=356";
+@import "app-shell.css?v=356";
+@import "components.css?v=356";
+@import "events.css?v=356";
+@import "itinerary.css?v=356";
+@import "responsive.css?v=356";
+@import "agent.css?v=356";
+@import "settings.css?v=356";
+@import "help.css?v=356";
+@import "trips.css?v=356";
+@import "workspace.css?v=356";
+@import "group.css?v=356";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1502,4 +1502,35 @@ body:has(#app.entry-stage).entry-needs-scroll{overflow-y:auto!important}
   .summary-glance .glance-health.is-ok .glance-value{color:#8FE0D3!important}
   .summary-glance .glance-health.is-warn .glance-value{color:#E9C46A!important}
   .summary-glance .glance-health.is-danger .glance-value{color:#F0A48F!important}
+}
+
+
+/* Work on trip mobile rethink: clean hub list + focused tool detail */
+@media (max-width:820px){
+  .content.work-shell .summary-body{padding:12px 12px 40px!important}
+  .work-hub-rail{position:static!important;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;gap:0!important}
+  .work-hub-list{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important}
+  .work-hub-section-title{font:700 10px var(--body);letter-spacing:.11em;text-transform:uppercase;color:#8F8A82;padding:14px 4px 6px}
+  .work-hub-card{border:1px solid rgba(255,255,255,.085);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));overflow:hidden}
+  .work-hub-card .work-hub-row{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:62px!important;padding:10px 12px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.065)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;color:#F4F0E8!important}
+  .work-hub-card .work-hub-row:last-child{border-bottom:0!important}
+  .work-hub-card .work-hub-row:hover,.work-hub-card .work-hub-row:active{background:rgba(255,255,255,.045)!important}
+  .work-hub-card .work-hub-row .edit-tool-icon{width:36px!important;height:36px!important;border-radius:11px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;background:rgba(231,111,81,.12)!important;color:#F0A48F!important}
+  .work-hub-card .work-hub-row:nth-child(2) .edit-tool-icon{background:rgba(42,157,143,.13)!important;color:#8ED9D0!important}
+  .work-hub-card .work-hub-row:nth-child(3) .edit-tool-icon{background:rgba(233,196,106,.12)!important;color:#E9C46A!important}
+  .work-hub-card .work-hub-row .edit-tool-icon svg{width:17px!important;height:17px!important}
+  .work-hub-card .work-hub-row .edit-tool-text{display:flex!important;flex-direction:column!important;gap:1px!important;min-width:0!important;flex:1 1 auto!important}
+  .work-hub-card .work-hub-row .edit-tool-label{font:650 14px/1.3 var(--body)!important;color:#F4F0E8!important}
+  .work-hub-card .work-hub-row .edit-tool-desc{display:block!important;font:500 11.5px/1.35 var(--body)!important;color:#8F8A82!important}
+  .work-hub-chev{display:inline-flex!important;color:#6F6A63!important;flex:none!important;transform:rotate(-90deg)}
+  .work-hub-chev .ico{width:16px!important;height:16px!important}
+  html[dir="rtl"] .work-hub-chev{transform:rotate(90deg)}
+  .work-tool-top{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important;padding:2px 0 12px!important}
+  .work-tool-back{appearance:none;display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:40px!important;padding:0 13px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.035)!important;color:#D9D3C9!important;font:600 12.5px var(--body)!important;cursor:pointer!important}
+  .work-tool-title{display:inline-flex!important;align-items:center!important;gap:7px!important;font:700 15px var(--body)!important;color:#F4F0E8!important}
+  .work-tool-title .ico{width:16px!important;height:16px!important;color:var(--accent-soft)!important}
+  .content.work-shell .work-tool-view .edit-panel-col .review-title,
+  .content.work-shell .work-tool-view .edit-panel-col .review-sub{display:none!important}
+  .content.work-shell .work-tool-view .edit-panel-col .card{padding:14px!important}
+  .content.work-shell .work-tool-view .edit-panel-col .replan-bar .replan-sub{display:block!important}
 }

@@ -101,6 +101,7 @@ const _EDIT_TOOL_FOCUS = { change: 'replanInput', check: 'reviewRunBtn', styles:
 function _editToolId(v) { return _EDIT_TOOL_IDS.includes(v) ? v : 'change'; }
 function setEditTool(tool, opts) {
   const next = _editToolId(tool);
+  S._workToolOpen = true;
   if (next !== 'arena' && typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
   S._editTool = next;
   if (S._summaryView !== 'manage' || !document.getElementById('summaryTools')) {
@@ -143,10 +144,29 @@ function setEditTool(tool, opts) {
     }, 70);
   }
 }
+function openEditTool(tool) {
+  S._summaryView = 'manage';
+  S._workToolOpen = true;
+  S._editTool = _editToolId(tool);
+  setEditTool(S._editTool, { focus: true });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function closeEditTool() {
+  S._workToolOpen = false;
+  S._summaryView = 'manage';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const el = document.querySelector('.work-hub-row');
+    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+  }, 60);
+}
+if (typeof window !== "undefined") { window.openEditTool = openEditTool; window.closeEditTool = closeEditTool; }
 function setSummaryView(view) {
   const next = view === 'manage' ? 'manage' : 'overview';
   if (typeof window.arenaCancelIfRunning === 'function') window.arenaCancelIfRunning();
   S._summaryView = next;
+  S._workToolOpen = false;
   S._summaryToolsOpen = next === 'manage';
   if (next === 'manage') S._editTool = _editToolId(S._editTool);
   render();
@@ -161,6 +181,7 @@ function openManageTrip() {
   S.maxPhase = Math.max(S.maxPhase || 0, 9);
   S.editingFromSummary = false;
   S._summaryView = 'manage';
+  S._workToolOpen = false;
   S._summaryToolsOpen = true;
   S._editTool = _editToolId(S._editTool);
   S.error = ""; S.info = "";
@@ -176,6 +197,7 @@ function openSummaryTools(tool) {
   const next = map[tool] || 'change';
   S._summaryView = 'manage';
   S._summaryToolsOpen = true;
+  S._workToolOpen = true;
   S._editTool = next;
   if (!document.getElementById('summaryTools')) render();
   else setEditTool(next);
