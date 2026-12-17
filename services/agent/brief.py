@@ -112,7 +112,103 @@ def _validate_limits(value: Any) -> dict[str, int]:
     return out
 
 
+PREF_SETTING_KEY = "assistant_preferences"
+PREF_FIELDS = ("goal", "pace", "walkingLimitKmPerDay", "quietHours")
+
+
+def default_preferences() -> dict[str, Any]:
+    return {
+        "goal": "",
+        "pace": "balanced",
+        "walkingLimitKmPerDay": 6.0,
+        "quietHours": default_quiet_hours(),
+    }
+
+
+def get_preferences() -> dict[str, Any]:
+    """App-wide assistant defaults (work even when no trip is open)."""
+    store.init_db()
+    saved = store.get_settings().get(PREF_SETTING_KEY)
+    out = default_preferences()
+    if isinstance(saved, dict):
+        if isinstance(saved.get("goal"), str):
+            out["goal"] = saved["goal"].strip()[:2000]
+        if saved.get("pace") in ("relaxed", "balanced", "full"):
+            out["pace"] = saved["pace"]
+        wl = saved.get("walkingLimitKmPerDay")
+        if isinstance(wl, (int, float)) and not isinstance(wl, bool) and 0.5 <= wl <= 50:
+            out["walkingLimitKmPerDay"] = float(wl)
+        try:
+            out["quietHours"] = _validate_quiet_hours(saved.get("quietHours"))
+        except TripWiseError:
+            pass
+    return out
+
+
+def _apply_preferences_to_existing(prefs: dict[str, Any]) -> None:
+    """Keep existing trip briefs in sync with global assistant defaults."""
+    store.init_db()
+    now = clock.iso()
+    with store.tx() as conn:
+        rows = conn.execute("SELECT trip_id, brief_json FROM trip_agent_briefs").fetchall()
+        for raw in rows:
+            row = dict(raw)
+            try:
+                body = json.loads(row.get("brief_json") or "{}")
+            except Exception:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            body["goal"] = prefs["goal"]
+            body["pace"] = prefs["pace"]
+            body["walkingLimitKmPerDay"] = prefs["walkingLimitKmPerDay"]
+            body["updatedAt"] = now
+            conn.execute(
+                "UPDATE trip_agent_briefs SET brief_json=?, quiet_hours_json=?, updated_at=? WHERE trip_id=?",
+                (json.dumps(body, ensure_ascii=False), json.dumps(prefs["quietHours"], ensure_ascii=False), now, row["trip_id"]),
+            )
+
+
+def put_preferences(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise _invalid("Preferences must be an object")
+    unknown = set(payload.keys()) - set(PREF_FIELDS)
+    if unknown:
+        raise _invalid(f"Unknown preference field: {sorted(unknown)[0]}")
+    base = {
+        "autonomyLevel": 1,
+        "goal": "",
+        "origin": "",
+        "dates": {"from": None, "to": None, "flexible": "none"},
+        "travelers": {"adults": 1, "children": 0},
+        "budget": {"total": 0, "currency": "USD", "hardCap": False},
+        "pace": "balanced",
+        "walkingLimitKmPerDay": 6.0,
+        "interests": [],
+        "mustSee": [],
+        "avoid": [],
+        "lockedItemIds": [],
+        "lockedDays": [],
+        "quietHours": dict(prefs["quietHours"]),
+        "limits": dict(DEFAULT_LIMITS),
+        "memoryIds": [],
+    }
+    validated = validate_brief("__global__", payload, base)
+    out = {key: validated[key] for key in PREF_FIELDS}
+    store.set_setting(PREF_SETTING_KEY, out)
+    _apply_preferences_to_existing(out)
+    return out
+
+
+def delete_preferences() -> dict[str, Any]:
+    out = default_preferences()
+    store.set_setting(PREF_SETTING_KEY, out)
+    _apply_preferences_to_existing(out)
+    return out
+
+
 def default_brief_from_trip(state: dict[str, Any]) -> dict[str, Any]:
+    prefs = get_preferences()
     travelers = state.get("travelers") if isinstance(state.get("travelers"), dict) else {}
     budget = state.get("budget") if isinstance(state.get("budget"), dict) else {}
     locks = state.get("locks") if isinstance(state.get("locks"), dict) else {}
@@ -121,7 +217,7 @@ def default_brief_from_trip(state: dict[str, Any]) -> dict[str, Any]:
         "schemaVersion": SCHEMA_VERSION,
         "tripId": state.get("id", ""),
         "autonomyLevel": 1,
-        "goal": "",
+        "goal": prefs["goal"],
         "origin": str(state.get("origin") or ""),
         "dates": {"from": state.get("dateFrom"), "to": state.get("dateTo"), "flexible": "none"},
         "travelers": {"adults": int(travelers.get("adults") or 1), "children": int(travelers.get("children") or 0)},
@@ -130,8 +226,8 @@ def default_brief_from_trip(state: dict[str, Any]) -> dict[str, Any]:
             "currency": str(budget.get("currency") or state.get("currency") or "USD").upper()[:3],
             "hardCap": False,
         },
-        "pace": "balanced",
-        "walkingLimitKmPerDay": 6,
+        "pace": prefs["pace"],
+        "walkingLimitKmPerDay": prefs["walkingLimitKmPerDay"],
         "interests": [],
         "mustSee": [],
         "avoid": [],

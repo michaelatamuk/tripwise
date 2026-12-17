@@ -607,7 +607,8 @@
     return "UTC";
   }
 
-  function renderBrief() {
+  function renderBrief(opts) {
+    const showTranslate = !(opts && opts.showTranslate === false);
     const b = state.brief || {};
     const q = b.quietHours || {};
     const tz = detectDeviceTimezone();
@@ -644,11 +645,11 @@
         <input id="agentBriefTz" type="hidden" value="${escHtml(tz)}">
         <div class="agent-muted agent-tz-note">${escHtml(at("agent.timezoneNote", "Times use your device time zone"))}: ${escHtml(tz)}</div>
       </div>
-      <div class="agent-translate-box">
+      ${showTranslate ? `<div class="agent-translate-box">
         <span class="agent-field-label">${escHtml(at("agent.translateTitle", "Trip language"))}</span>
         <span class="agent-field-hint">${escHtml(at("agent.translateHint", "Saved trip text keeps the language it was created in. Create a translation proposal for the current UI language — nothing changes until you approve it."))}</span>
         <button type="button" class="btn small secondary" id="agentTranslateBtn">${escHtml(at("agent.translateBtn", "Translate saved trip text"))}</button>
-      </div>
+      </div>` : ""}
       <div class="agent-safety-note">${checkIcon}<span>${escHtml(at("agent.safetyNote", "The assistant only suggests changes. You approve every proposal before anything is applied."))}</span></div>
       <div class="agent-form-actions">
         <button type="submit" class="btn primary agent-save-btn" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save preferences"))}</button>
@@ -1093,9 +1094,9 @@
       if (state.busy) return;
       state.busy = true; resetBrief.disabled = true;
       try {
-        await apiFetch(`/api/trips/${tid}/agent/brief`, { method: "DELETE" });
-        state.busy = false; state.brief = null;
-        notify(at("agent.briefReset", "Brief reset to trip defaults."), "ok");
+        const res = await apiFetch(`/api/agent/preferences`, { method: "DELETE" });
+        state.busy = false; state.brief = (res && res.preferences) || null;
+        notify(at("agent.briefReset", "Preferences reset to defaults."), "ok");
         if (typeof opts.after === "function") await opts.after();
       } catch (e) {
         state.busy = false; resetBrief.disabled = false;
@@ -1105,6 +1106,7 @@
     const translateBtn = root.querySelector("#agentTranslateBtn");
     if (translateBtn) translateBtn.addEventListener("click", async () => {
       if (state.busy) return;
+      if (!tid) { notify(at("agent.saveFirst", "Open a trip first to translate its text."), "info"); return; }
       state.busy = true; translateBtn.disabled = true;
       notify(at("agent.translating", "Translating…"), "");
       try {
@@ -1127,7 +1129,6 @@
         goal: (root.querySelector("#agentBriefGoal") || {}).value || "",
         pace: (root.querySelector("#agentBriefPace") || {}).value || "balanced",
         walkingLimitKmPerDay: Number((root.querySelector("#agentBriefWalking") || {}).value || 6),
-        autonomyLevel: Number((state.brief && state.brief.autonomyLevel) || 1),
         quietHours: {
           timezone: String((root.querySelector("#agentBriefTz") || {}).value || "UTC").trim() || "UTC",
           start: (root.querySelector("#agentBriefQuietStart") || {}).value || "22:00",
@@ -1136,10 +1137,10 @@
       };
       state.busy = true; btnDisabled(form.querySelector("#agentBriefSave"), true); notify(at("agent.saving", "Saving…"), "");
       try {
-        const res = await apiFetch(`/api/trips/${tid}/agent/brief`, { method: "PUT", body: JSON.stringify(payload) });
-        state.busy = false; state.brief = res.brief || state.brief;
+        const res = await apiFetch(`/api/agent/preferences`, { method: "PUT", body: JSON.stringify(payload) });
+        state.busy = false; state.brief = (res && res.preferences) || state.brief;
         btnDisabled(form.querySelector("#agentBriefSave"), false);
-        notify(at("agent.briefSaved", "Brief saved."), "ok");
+        notify(at("agent.briefSaved", "Preferences saved."), "ok");
       } catch (e) {
         state.busy = false; btnDisabled(form.querySelector("#agentBriefSave"), false);
         notify(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
@@ -1158,23 +1159,18 @@
       el.className = "muted settings-test-result" + (kind ? " is-" + kind : "");
     };
     host.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`;
-    const tid = await ensureTripId();
-    if (!tid) {
-      host.innerHTML = `<div class="agent-empty">${escHtml(at("agent.saveFirst", "Save or open a trip first."))}</div>`;
-      return;
-    }
-    state.tripId = tid;
+    const tid = (typeof S !== "undefined" && S && S._serverTripId) ? S._serverTripId : null;
+    if (tid) state.tripId = tid;
     try {
-      const res = await apiFetch(`/api/trips/${tid}/agent/brief`);
-      state.brief = res.brief || null;
-      state.role = res.role || null;
-      host.innerHTML = renderBrief();
+      const res = await apiFetch(`/api/agent/preferences`);
+      state.brief = res.preferences || null;
+      host.innerHTML = renderBrief({ showTranslate: !!tid });
       bindBriefForm(host, tid, {
         notify: setStatus,
         after: () => mountAssistantSettingsPane(),
       });
     } catch (e) {
-      host.innerHTML = `<div class="agent-empty">${escHtml(e.message || at("agent.loadError", "Could not load agent data"))}</div>`;
+      host.innerHTML = `<div class="agent-empty">${escHtml(e.message || at("agent.loadError", "Could not load assistant preferences"))}</div>`;
     }
   }
 

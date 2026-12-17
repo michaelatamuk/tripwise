@@ -30,6 +30,28 @@ def get_agent_capabilities(request: Request):
     return config.build_capabilities(enabled, actor["authMode"])
 
 
+@router.get("/agent/preferences")
+def get_agent_preferences(request: Request):
+    store.init_db()
+    access.resolve_actor(request)
+    return {"preferences": brief_service.get_preferences()}
+
+
+@router.put("/agent/preferences")
+def put_agent_preferences(request: Request, body: dict[str, Any] = Body(...)):
+    store.init_db()
+    access.resolve_actor(request)
+    prefs = brief_service.put_preferences(body if isinstance(body, dict) else {})
+    return {"preferences": prefs}
+
+
+@router.delete("/agent/preferences")
+def delete_agent_preferences(request: Request):
+    store.init_db()
+    access.resolve_actor(request)
+    return {"preferences": brief_service.delete_preferences()}
+
+
 @router.get("/trips/{trip_id}/agent/brief")
 def get_agent_brief(trip_id: str, request: Request):
     store.init_db()
