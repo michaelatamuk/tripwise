@@ -67,15 +67,29 @@
           <div class="agent-sheet-badges"><span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Shows which alerts would be sent without actually sending them."))}" hidden>${escHtml(at("agent.shadowBadge", "Alert previews"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div>
         </div>
         <div class="agent-sheet-head-actions">
-          <button type="button" class="agent-icon-btn" id="agentPrefsBtn" data-agent-tab="brief" title="${escHtml(at("agent.prefsTitle", "Assistant preferences"))}" aria-label="${escHtml(at("agent.prefsTitle", "Assistant preferences"))}" aria-pressed="false">${typeof icon === "function" ? icon("settings") : "⚙"}</button>
+          <div class="agent-more-wrap">
+            <button type="button" class="agent-icon-btn" id="agentMoreBtn" title="${escHtml(at("agent.more", "More"))}" aria-label="${escHtml(at("agent.more", "More"))}" aria-haspopup="menu" aria-expanded="false">${typeof icon === "function" ? icon("more") : "⋯"}</button>
+            <div class="agent-more-menu" id="agentMoreMenu" role="menu" hidden>
+              <button type="button" class="agent-more-item" role="menuitem" aria-controls="agentSheetBody" data-agent-tab="missions" data-agent-open-tab="missions">
+                <span class="agent-more-ico" aria-hidden="true">${typeof icon === "function" ? icon("refresh") : ""}</span>
+                <span class="agent-more-text"><strong>${escHtml(at("agent.tabChecks", "Checks"))}</strong><span>${escHtml(at("agent.moreChecksHint", "Weather, briefings, bookings"))}</span></span>
+                <span class="agent-more-chev" aria-hidden="true">${typeof icon === "function" ? icon("chevron") : ""}</span>
+              </button>
+              <button type="button" class="agent-more-item" role="menuitem" aria-controls="agentSheetBody" data-agent-tab="activity" data-agent-open-tab="activity">
+                <span class="agent-more-ico" aria-hidden="true">${typeof icon === "function" ? icon("timeline") : ""}</span>
+                <span class="agent-more-text"><strong>${escHtml(at("agent.tabHistory", "History"))}</strong><span>${escHtml(at("agent.moreHistoryHint", "What the assistant did"))}</span></span>
+                <span class="agent-more-chev" aria-hidden="true">${typeof icon === "function" ? icon("chevron") : ""}</span>
+              </button>
+              <button type="button" class="agent-more-item" role="menuitem" aria-controls="agentSheetBody" data-agent-tab="brief" data-agent-open-tab="brief">
+                <span class="agent-more-ico" aria-hidden="true">${typeof icon === "function" ? icon("settings") : ""}</span>
+                <span class="agent-more-text"><strong>${escHtml(at("agent.prefsMenu", "Preferences"))}</strong><span>${escHtml(at("agent.morePrefsHint", "Pace, quiet hours, language"))}</span></span>
+                <span class="agent-more-chev" aria-hidden="true">${typeof icon === "function" ? icon("chevron") : ""}</span>
+              </button>
+            </div>
+          </div>
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
         </div>
-      </div>
-      <div class="agent-tabs" role="tablist" aria-label="${escHtml(at("agent.sections", "Assistant sections"))}">
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-controls="agentSheetBody" aria-selected="true">${escHtml(at("agent.tabAsk", "Ask"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.tabChecks", "Checks"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.tabHistory", "History"))}</button>
       </div>
       <div class="agent-sheet-msg" id="agentSheetMsg" role="status" aria-live="polite" hidden></div>
       <div class="agent-sheet-body" id="agentSheetBody" role="tabpanel"></div>
@@ -85,32 +99,44 @@
     el.addEventListener("click", (ev) => { if (ev.target === el) closeSheet(); });
     document.getElementById("agentSheetClose").addEventListener("click", closeSheet);
     document.getElementById("agentRefreshBtn").addEventListener("click", () => loadAll(true));
-    const tabButtons = Array.from(el.querySelectorAll(".agent-tabs [data-agent-tab]"));
-    tabButtons.forEach((btn, idx) => {
-      btn.addEventListener("click", () => { state.tab = btn.getAttribute("data-agent-tab"); state.message = ""; renderSheet(); });
-      btn.addEventListener("keydown", (ev) => {
-        let next = null;
-        if (ev.key === "ArrowRight") next = tabButtons[(idx + 1) % tabButtons.length];
-        else if (ev.key === "ArrowLeft") next = tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length];
-        else if (ev.key === "Home") next = tabButtons[0];
-        else if (ev.key === "End") next = tabButtons[tabButtons.length - 1];
-        if (!next) return;
-        ev.preventDefault();
-        state.tab = next.getAttribute("data-agent-tab");
-        state.message = "";
-        renderSheet();
-        next.focus();
+    const moreBtn = document.getElementById("agentMoreBtn");
+    const moreMenu = document.getElementById("agentMoreMenu");
+    const closeMoreMenu = () => { if (!moreMenu || !moreBtn) return; moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); };
+    if (moreBtn && moreMenu) {
+      moreBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const willOpen = moreMenu.hidden;
+        moreMenu.hidden = !willOpen;
+        moreBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen) { const first = moreMenu.querySelector('[role="menuitem"]'); if (first) first.focus(); }
       });
-    });
-    document.getElementById("agentPrefsBtn").addEventListener("click", () => {
-      state.message = "";
-      if (state.tab === "brief") {
-        state.tab = state._prefsReturnTab || "proposals";
-      } else {
-        state._prefsReturnTab = state.tab || "proposals";
-        state.tab = "brief";
-      }
-      renderSheet();
+      const menuItems = Array.from(moreMenu.querySelectorAll('[role="menuitem"]'));
+      moreMenu.querySelectorAll("[data-agent-open-tab]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          state.tab = btn.getAttribute("data-agent-open-tab") || "proposals";
+          state.message = "";
+          closeMoreMenu();
+          renderSheet();
+        });
+      });
+      menuItems.forEach((item, idx) => {
+        item.addEventListener("keydown", (ev) => {
+          let next = null;
+          if (ev.key === "ArrowDown" || ev.key === "ArrowRight") next = menuItems[(idx + 1) % menuItems.length];
+          else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") next = menuItems[(idx - 1 + menuItems.length) % menuItems.length];
+          else if (ev.key === "Home") next = menuItems[0];
+          else if (ev.key === "End") next = menuItems[menuItems.length - 1];
+          if (!next) return;
+          ev.preventDefault();
+          next.focus();
+        });
+      });
+    }
+    document.addEventListener("click", (ev) => {
+      if (!state.open || !moreMenu || moreMenu.hidden) return;
+      if (ev.target && ev.target.closest && ev.target.closest(".agent-more-wrap")) return;
+      closeMoreMenu();
     });
     el.addEventListener("keydown", (ev) => {
       if (!state.open || ev.key !== "Tab") return;
@@ -122,7 +148,11 @@
     });
     document.addEventListener("keydown", (ev) => {
       if (!state.open) return;
-      if (ev.key === "Escape") { ev.preventDefault(); closeSheet(); }
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        if (moreMenu && !moreMenu.hidden) { closeMoreMenu(); return; }
+        closeSheet();
+      }
     });
   }
 
@@ -361,6 +391,10 @@
     return match.find((m) => m.status === "active") || match[0] || null;
   }
 
+  function subviewBackHtml() {
+    return `<div class="agent-subview-head"><button type="button" class="agent-back-btn" data-agent-back="proposals">${typeof icon === "function" ? icon("chevron", "agent-back-ico") : "←"}<span>${escHtml(at("agent.prefsBack", "Back"))}</span></button></div>`;
+  }
+
   function missionIconName(kind) {
     const map = {
       watch_weather: "sun", today_briefing: "list", watch_trip_event: "ticket",
@@ -374,7 +408,7 @@
   function renderMissions() {
     const rows = state.missions || [];
     const iconFor = (kind) => (typeof icon === "function" ? icon(missionIconName(kind)) : "");
-    const head = `<div class="agent-panel-head">
+    const head = `${subviewBackHtml()}<h3 class="agent-subview-title">${escHtml(at("agent.tabChecks", "Checks"))}</h3><div class="agent-panel-head">
       <p class="agent-panel-sub">${escHtml(at("agent.missionsSub", "Checks the assistant can run for this trip."))}</p>
       <button type="button" class="agent-pill-btn" id="agentNewEditBtn">${typeof icon === "function" ? icon("edit") : ""}<span>${escHtml(at("agent.newEditShort", "Edit trip"))}</span></button>
     </div>`;
@@ -549,7 +583,7 @@
 
   function renderActivity() {
     const rows = (state.events || []).slice().sort((a, b) => Number(b.seq || 0) - Number(a.seq || 0));
-    const head = `<div class="agent-panel-head"><p class="agent-panel-sub">${escHtml(at("agent.activitySub", "What the assistant checked and changed recently."))}</p></div>`;
+    const head = `${subviewBackHtml()}<h3 class="agent-subview-title">${escHtml(at("agent.tabHistory", "History"))}</h3><div class="agent-panel-head"><p class="agent-panel-sub">${escHtml(at("agent.activitySub", "What the assistant checked and changed recently."))}</p></div>`;
     if (!rows.length) {
       return head + `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent assistant activity yet."))}</div>`;
     }
@@ -592,7 +626,7 @@
     const checkIcon = typeof icon === "function" ? icon("check") : "";
     return `<form id="agentBriefForm" class="agent-brief-form">
       <div class="agent-subview-head">
-        <button type="button" class="agent-back-btn" id="agentPrefsBackBtn">${typeof icon === "function" ? icon("chevron", "agent-back-ico") : "←"}<span>${escHtml(at("agent.prefsBack", "Back"))}</span></button>
+        <button type="button" class="agent-back-btn" id="agentPrefsBackBtn" data-agent-back="proposals">${typeof icon === "function" ? icon("chevron", "agent-back-ico") : "←"}<span>${escHtml(at("agent.prefsBack", "Back"))}</span></button>
       </div>
       <h3 class="agent-subview-title">${escHtml(at("agent.prefsTitle", "Assistant preferences"))}</h3>
       <p class="agent-panel-sub">${escHtml(at("agent.prefsSub", "How the assistant should shape suggestions for this trip."))}</p>
@@ -648,17 +682,11 @@
         capBadge.title = planCap.reason || at("agent.sampleOnlyHint", "Add a model key for live planning.");
       }
     }
-    document.querySelectorAll("#agentSheetOverlay .agent-tabs [data-agent-tab]").forEach((b) => {
-      const active = b.getAttribute("data-agent-tab") === state.tab;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    const prefsBtn = document.getElementById("agentPrefsBtn");
-    if (prefsBtn) {
-      const on = state.tab === "brief";
-      prefsBtn.classList.toggle("is-active", on);
-      prefsBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    }
+    const moreBtn = document.getElementById("agentMoreBtn");
+    if (moreBtn) moreBtn.classList.toggle("is-active", state.tab !== "proposals");
+    const moreMenu = document.getElementById("agentMoreMenu");
+    if (moreMenu) moreMenu.hidden = true;
+    if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
     const composer = document.getElementById("agentComposer");
     if (state.loading) {
       body.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`;
@@ -925,12 +953,11 @@
         renderSheet();
       }
     }));
-    const prefsBack = body.querySelector("#agentPrefsBackBtn");
-    if (prefsBack) prefsBack.addEventListener("click", () => {
-      state.tab = state._prefsReturnTab || "proposals";
+    body.querySelectorAll("[data-agent-back]").forEach((btn) => btn.addEventListener("click", () => {
+      state.tab = "proposals";
       state.message = "";
       renderSheet();
-    });
+    }));
     const resetBrief = body.querySelector("#agentBriefReset");
     if (resetBrief) resetBrief.addEventListener("click", async () => {
       if (state.busy) return;
@@ -1075,7 +1102,7 @@
     ensureSheet();
     state.opener = document.activeElement;
     state.lastFocus = document.activeElement;
-    state.open = true; state.message = ""; state.briefing = null;
+    state.open = true; state.message = ""; state.briefing = null; state.tab = "proposals";
     const overlay = document.getElementById("agentSheetOverlay");
     overlay.hidden = false;
     document.body.classList.add("agent-sheet-open");
