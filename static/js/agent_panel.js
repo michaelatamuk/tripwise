@@ -577,6 +577,8 @@
       ["balanced", at("agent.paceBalanced", "Balanced — a mix of plans and free time")],
       ["full", at("agent.paceFull", "Packed — see as much as possible")],
     ];
+    const paceShort = (label) => String(label).split(/[—–]/)[0].trim() || String(label);
+    const selectedPace = paceOptions.find(([v]) => v === (b.pace || "balanced")) || paceOptions[1];
     const checkIcon = typeof icon === "function" ? icon("check") : "";
     return `<form id="agentBriefForm" class="agent-brief-form">
       <p class="agent-panel-sub">${escHtml(at("agent.prefsSub", "How the assistant should shape suggestions for this trip."))}</p>
@@ -588,8 +590,8 @@
       </div>
       <div class="agent-form-card">
         <label class="agent-field"><span>${escHtml(at("agent.pace", "How full should your days be?"))}</span><select id="agentBriefPace" class="select agent-input">
-          ${paceOptions.map(([v, label]) => `<option value="${v}"${b.pace === v ? " selected" : ""}>${escHtml(label)}</option>`).join("")}
-        </select></label>
+          ${paceOptions.map(([v, label]) => `<option value="${v}" data-full="${escHtml(label)}"${b.pace === v ? " selected" : ""}>${escHtml(paceShort(label))}</option>`).join("")}
+        </select><span class="agent-field-hint" id="agentPaceHint">${escHtml(selectedPace[1])}</span></label>
         <label class="agent-field"><span>${escHtml(at("agent.walking", "How much walking per day? (km)"))}</span><input id="agentBriefWalking" class="input agent-input" type="number" min="0.5" max="50" step="0.5" value="${escHtml(b.walkingLimitKmPerDay != null ? b.walkingLimitKmPerDay : 6)}">
           <span class="agent-field-hint">${escHtml(at("agent.walkingHint", "Keeps suggested routes realistic for your group."))}</span>
         </label>
@@ -941,6 +943,12 @@
       }
     });
     const form = body.querySelector("#agentBriefForm");
+    const paceSelect = body.querySelector("#agentBriefPace");
+    const paceHint = body.querySelector("#agentPaceHint");
+    if (paceSelect && paceHint) paceSelect.addEventListener("change", () => {
+      const opt = paceSelect.options[paceSelect.selectedIndex];
+      if (opt) paceHint.textContent = opt.getAttribute("data-full") || opt.textContent || "";
+    });
     if (form) form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       if (state.busy) return;
