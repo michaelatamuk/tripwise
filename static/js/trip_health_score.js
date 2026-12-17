@@ -107,27 +107,45 @@ function renderSummaryGlance(){
   const tx=(k,d)=>typeof i18nT==="function"?i18nT(k,d):d;
   const b=(typeof computeBudget==="function")?computeBudget():null;
   const m=_healthReviewModel();
-  let healthText="", healthCls="ok";
+  let healthValue="", healthSub="", healthCls="ok";
   if(m){
     const blockers=(m.findings||[]).filter(f=>f.severity==="blocker").length;
     const warnings=(m.findings||[]).filter(f=>f.severity==="warning").length;
-    if(blockers){ healthText=tx("health.state.blockers","Blockers: {n}").replace("{n}",String(blockers)); healthCls="danger"; }
-    else if(warnings){ healthText=tx("health.state.warnings","Warnings: {n}").replace("{n}",String(warnings)); healthCls="warn"; }
-    else healthText=tx("health.state.clear","Clear");
-    healthText += " \u00b7 " + m.score + "/100";
+    if(blockers){
+      healthValue = blockers===1 ? tx("summary.oneBlocker","1 blocker") : blockers + " " + tx("summary.blockers","blockers");
+      healthSub = warnings ? (warnings===1 ? tx("summary.oneWarning","1 warning") : warnings + " " + tx("summary.warnings","warnings")) : tx("summary.tapReview","Tap to review");
+      healthCls="danger";
+    } else if(warnings){
+      healthValue = warnings===1 ? tx("summary.oneWarning","1 warning") : warnings + " " + tx("summary.warnings","warnings");
+      healthSub = tx("summary.tapReview","Tap to review");
+      healthCls="warn";
+    } else {
+      healthValue = tx("summary.glanceClear","No issues");
+      healthSub = tx("summary.glanceNoBlockers","No blockers or warnings");
+      healthCls="ok";
+    }
   } else if(typeof _computeHealthScore==="function"){
-    healthText = tx("health.state.clear","Clear") + " \u00b7 " + _computeHealthScore().total + "/100";
+    healthValue = tx("summary.glanceClear","No issues");
+    healthSub = tx("summary.tapReview","Tap to review");
   }
-  let budgetText="";
+  let budgetValue="", budgetSub="";
   if(b && b.budget){
-    const ofTxt=tx("of","of");
-    const rem = b.remaining>=0 ? `${fmtMoney(b.remaining)} ${tx("ctx.left","left")}` : `${fmtMoney(b.over)} ${tx("rail.overBudget","over budget")}`;
-    budgetText = `${fmtMoney(b.total)} ${ofTxt} ${fmtMoney(b.budget)} \u00b7 ${rem}`;
+    budgetValue = fmtMoney(b.total);
+    if(b.remaining>=0) budgetSub = `${tx("of","of")} ${fmtMoney(b.budget)} \u00b7 ${fmtMoney(b.remaining)} ${tx("ctx.left","left")}`;
+    else budgetSub = `${tx("of","of")} ${fmtMoney(b.budget)} \u00b7 ${fmtMoney(b.over)} ${tx("rail.overBudget","over budget")}`;
   }
-  if(!healthText && !budgetText) return "";
+  if(!healthValue && !budgetValue) return "";
   return `<div class="summary-glance" data-testid="summary-glance">
-    <button type="button" class="glance-item glance-health is-${healthCls}" onclick="openSummaryCheck()">${icon("heart")} <span>${esc(healthText)}</span></button>
-    ${budgetText?`<a class="glance-item glance-budget" href="#sm-budget">${icon("wallet")} <span>${esc(budgetText)}</span></a>`:""}
+    <button type="button" class="glance-tile glance-health is-${healthCls}" onclick="openSummaryCheck()">
+      <span class="glance-label">${icon("heart")} ${esc(tx("summary.glanceTripCheck","Trip check"))}</span>
+      <strong class="glance-value">${esc(healthValue)}</strong>
+      <span class="glance-sub">${esc(healthSub || tx("summary.tapReview","Tap to review"))}</span>
+    </button>
+    ${budgetValue?`<a class="glance-tile glance-budget" href="#sm-budget">
+      <span class="glance-label">${icon("wallet")} ${esc(tx("summary.glanceBudget","Estimated cost"))}</span>
+      <strong class="glance-value">${esc(budgetValue)}</strong>
+      <span class="glance-sub">${esc(budgetSub)}</span>
+    </a>`:""}
   </div>`;
 }
 function openSummaryCheck(){
