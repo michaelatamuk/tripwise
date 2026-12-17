@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement or new capability for TripWise
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Problem or need
+      description: What user problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    attributes:
+      label: Safety and data expectations
+      options:
+        - label: This does not require automatic booking, payment or spending without explicit user approval.
+        - label: I understand free-text assistant changes and live data may have limitations and should be labelled honestly.

@@ -1,0 +1,10 @@
+# Default code owners for TripWise
+* @michaelatamuk
+
+# Safety-critical areas
+/services/agent/ @michaelatamuk
+/routers/agent.py @michaelatamuk
+/services/patch_engine.py @michaelatamuk
+/main.py @michaelatamuk
+/GOVERNANCE.md @michaelatamuk
+/SECURITY.md @michaelatamuk

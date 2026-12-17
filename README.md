@@ -277,7 +277,15 @@ docs/                             screenshots, tour, deployment and guides
 
 Run the tests with `uv run pytest` — the suite covers planning modes, trip edits and undo, checks, Quick vs Deep, tradeoff choices, Booking Inbox, Today and alerts, offline pack, spending, Travel memory, day simulation, calendar, groups, deployment and supporting features.
 
-Run the UX guardrail (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` — desktop + 390px mobile flows, inline panels, Trip Room, New trip, downloads, overflow and console checks. Accessibility audit: `python scripts/a11y_audit.py --url http://localhost:3025` — axe-core across 19 screens.
+Run the UX guardrails (server on `:3025`, Playwright Chromium installed): `python scripts/ux_guardrail.py` and `python scripts/agent_ux_guardrail.py` — desktop + 390px mobile flows, Assistant chat/checks/history, inline panels, Trip Room, New trip, downloads, overflow and console checks. Accessibility audit: `python scripts/a11y_audit.py --url http://localhost:3025` — axe-core across screens in EN.
+
+## Project
+
+- **Website:** [michaelatamuk.github.io/tripwise](https://michaelatamuk.github.io/tripwise/)
+- **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · **Governance:** [`GOVERNANCE.md`](GOVERNANCE.md) · **Maintainers:** [`MAINTAINERS.md`](MAINTAINERS.md)
+- **Security:** [`SECURITY.md`](SECURITY.md) (threat model: [`docs/TW-4.0-SECURITY.md`](docs/TW-4.0-SECURITY.md)) · **Code of Conduct:** [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- **Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Third-party notices:** [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+- **Issues:** [github.com/michaelatamuk/tripwise/issues](https://github.com/michaelatamuk/tripwise/issues)
 
 ## License
 

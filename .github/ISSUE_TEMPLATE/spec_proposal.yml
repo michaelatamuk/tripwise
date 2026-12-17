@@ -1,0 +1,44 @@
+name: Spec / RFC proposal
+description: Propose a significant change to APIs, data contracts, agent safety/approval behavior, access control, governance or roadmap
+title: "[Spec] "
+labels: ["spec"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Significant changes stay open for community comment for at least 7 calendar days before a maintainer decision (see `GOVERNANCE.md`).
+  - type: textarea
+    attributes:
+      label: Summary
+      description: One paragraph describing the proposal.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Motivation
+      description: What problem or risk does this address? Who benefits?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed design / contract
+      description: APIs, data schemas, approval/verification behavior, UI flow or governance change.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Safety, security and privacy impact
+      description: Consider approval-only guarantees, access control, CSRF, secrets, local-first data and model output handling.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Compatibility and migration
+      description: Backward compatibility, data migration, deprecation and rollout.
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    attributes:
+      label: Test and documentation plan
+      description: How will this be tested, audited and documented across EN/RU/HE/ZH?

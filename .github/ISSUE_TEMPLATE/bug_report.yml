@@ -1,0 +1,48 @@
+name: Bug report
+description: Report something that is broken or behaves unexpectedly in TripWise
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Do not file security vulnerabilities here** — use the private reporting process in `SECURITY.md`.
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Where did it happen?
+      options:
+        - Desktop browser
+        - Mobile browser (390px or phone)
+        - Local server / CLI
+        - Docker / self-hosted
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version or commit
+      description: Release tag or commit SHA if known.
+  - type: input
+    attributes:
+      label: Planning mode
+      description: Deep Planning, Quick Planning, Instant Preview / sample, or not planning-related.
+  - type: textarea
+    attributes:
+      label: Logs, screenshots or extra context
+      description: Remove API keys, personal trip data and booking confirmation numbers before posting.

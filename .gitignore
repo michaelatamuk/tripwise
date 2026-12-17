@@ -21,3 +21,9 @@ logs/
 
 # Local TripWise data (SQLite, uploads, local settings)
 data/
+
+# Generated audit/eval reports
+a11y-report.json
+eval-report.json
+eval-report.csv
+agent-eval-report.json
