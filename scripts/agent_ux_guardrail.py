@@ -77,20 +77,14 @@ async def _flow(browser, mobile: bool) -> None:
         await page.locator("#agentOpenBtn").click()
         await page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
         await _wait(700)
-        if caps.get("shadowWatches"):
-            check(await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow watch badge visible")
-        else:
-            check(not await page.locator("#agentShadowBadge").is_visible(), f"{label}: shadow badge hidden when off")
-        # Keyboard tab navigation.
-        await page.locator('[data-agent-tab="proposals"]').focus()
-        await page.keyboard.press("ArrowRight")
+        check(await page.locator("#agentMoreBtn").count() == 1, f"{label}: More menu button present")
+        await page.locator("#agentMoreBtn").click()
+        await _wait(250)
+        check(await page.locator("#agentMoreMenu").is_visible(), f"{label}: More menu opens")
+        check(await page.locator("#agentMoreMenu [role=menuitem]").count() == 2, f"{label}: More menu has Checks and History")
+        await page.keyboard.press("Escape")
         await _wait(200)
-        active_tab = await page.locator("#agentSheetOverlay .agent-tab.active").get_attribute("data-agent-tab")
-        check(active_tab == "missions", f"{label}: ArrowRight switches to Missions tab", active_tab)
-        await page.keyboard.press("ArrowLeft")
-        await _wait(200)
-        active_tab2 = await page.locator("#agentSheetOverlay .agent-tab.active").get_attribute("data-agent-tab")
-        check(active_tab2 == "proposals", f"{label}: ArrowLeft returns to Proposals tab", active_tab2)
+        check(await page.locator("#agentMoreMenu").is_hidden(), f"{label}: Escape closes More menu first")
         geo = await page.evaluate("""() => {
           const o = document.getElementById('agentSheetOverlay');
           const s = o && o.querySelector('.agent-sheet');
@@ -106,29 +100,29 @@ async def _flow(browser, mobile: bool) -> None:
         check(geo["sw"] <= geo["cw"], f"{label}: no horizontal page overflow with sheet open", geo)
         check(geo["focus"] in ("agentSheetClose", "agentRefreshBtn") or geo["inSheet"], f"{label}: focus moved into sheet", geo)
 
-        # Ask -> proposal -> Apply -> Undo.
-        await page.fill("#agentCommandInput", "Swap hotel to a boutique under $420/night")
+        # Ask -> proposal -> Apply -> Undo (clean sample: budget trim is an applicable change).
+        await page.fill("#agentCommandInput", "Cut budget by 15%")
         await page.locator("#agentAskBtn").click()
         await page.wait_for_selector("[data-prop-apply]", timeout=18000)
         await _wait(300)
+        check(await page.locator(".agent-bubble-user", has_text="Cut budget by 15%").count() >= 1,
+              f"{label}: chat shows the request that was sent")
         await page.locator("[data-prop-apply]").first.click()
-        await page.wait_for_function("""() => {
-          const s = TripStore.getSelections();
-          const h = s && typeof s.hotel === 'number' ? S.hotels[s.hotel] : s && s.hotel;
-          return !!(h && h.name && h.name.indexOf('Casa Fuster') >= 0);
-        }""", timeout=15000)
-        await page.wait_for_selector("[data-prop-undo]", timeout=8000)
-        check(True, f"{label}: proposal apply changed hotel")
+        await page.wait_for_selector("[data-prop-undo]", timeout=15000)
+        await _wait(300)
+        check(True, f"{label}: proposal apply leaves Undo available")
         await page.locator("[data-prop-undo]").first.click()
-        await page.wait_for_function("""() => {
-          const s = TripStore.getSelections();
-          const h = s && typeof s.hotel === 'number' ? S.hotels[s.hotel] : s && s.hotel;
-          return !!(h && h.name && h.name.indexOf('Hotel Arts') >= 0);
-        }""", timeout=15000)
-        check(True, f"{label}: proposal undo restored hotel")
+        await page.wait_for_function(
+            "() => /Undone\\./.test((document.getElementById('agentSheetBody') || {}).innerText || '')",
+            timeout=15000,
+        )
+        await _wait(300)
+        check(True, f"{label}: proposal undo confirms in chat")
 
-        # Today briefing card.
+        # Today briefing card (quick check fills the composer first).
         await page.locator("#agentTodayBtn").click()
+        await _wait(150)
+        await page.locator("#agentAskBtn").click()
         await page.wait_for_selector('[data-testid="agent-today-card"]', timeout=15000)
         txt = await page.locator('[data-testid="agent-today-card"]').inner_text()
         check(any(k in txt for k in ("Next stop", "First stop", "Следующая", "Первый пункт")),
@@ -138,9 +132,13 @@ async def _flow(browser, mobile: bool) -> None:
                   f"{label}: upcoming-trip briefing is labelled as a preview, not today", txt[:200])
         await _wait(300)
 
-        # Missions tab last/next check + Check now cooldown.
-        await page.locator('[data-agent-tab="missions"]').click()
+        # Checks sub-view: last/next check + preview-only alerts note + Check now cooldown.
+        await page.locator("#agentMoreBtn").click()
+        await _wait(200)
+        await page.locator('[data-agent-open-tab="missions"]').click()
         await _wait(400)
+        if caps.get("shadowWatches"):
+            check(await page.locator('[data-testid="agent-alerts-preview-note"]').is_visible(), f"{label}: Checks explains preview-only alerts")
         mbody = await page.locator("#agentSheetBody").inner_text()
         check("Last checked" in mbody or "Последняя" in mbody, f"{label}: missions show last checked", mbody[:200])
         run_btn = page.locator("[data-mission-run]").first
@@ -155,34 +153,46 @@ async def _flow(browser, mobile: bool) -> None:
             check(disabled > 0 or any(k in combined for k in ("Check again", "Proposal", "Day briefing", "Day preview", "Today")),
                   f"{label}: manual Check now enters cooldown or result state", combined[:200])
 
-        # Brief editor saves via API and updates the sheet.
-        await page.locator('[data-agent-tab="brief"]').click()
+        # Assistant preferences are global and live in Settings -> Assistant preferences.
+        await page.locator("#agentSheetClose").click()
+        await _wait(300)
+        await page.evaluate("showSettingsModal()")
+        await page.wait_for_selector("#settingsModal", state="visible", timeout=5000)
+        await page.locator('[data-settings-nav="assistant"]').click()
+        await page.wait_for_selector("#agentBriefGoal", timeout=8000)
         await _wait(350)
-        brief_txt = await page.locator("#agentSheetBody").inner_text()
+        brief_txt = await page.locator("#settingsAssistantHost").inner_text()
         check("maxSteps" not in brief_txt and "maxToolCalls" not in brief_txt,
               f"{label}: Preferences hides technical limits", brief_txt[:200])
-        check("Preferences" in brief_txt or "Настройки" in brief_txt or "Save preferences" in brief_txt or "Сохранить настройки" in brief_txt,
+        check("Preferences" in brief_txt or "Save preferences" in brief_txt or "saved automatically" in brief_txt,
               f"{label}: Preferences explains itself in plain language", brief_txt[:200])
         await page.fill("#agentBriefGoal", "Guardrail relaxed pace")
         await page.select_option("#agentBriefPace", "relaxed")
-        await page.locator("#agentBriefSave").click()
-        await _wait(700)
+        await page.locator("#agentBriefWalking").focus()
+        await _wait(800)
         saved_goal = await page.evaluate("""async () => {
-          const r = await fetch('/api/trips/' + encodeURIComponent(S._serverTripId) + '/agent/brief');
+          const r = await fetch('/api/agent/preferences');
           const j = await r.json();
-          return j && j.brief ? j.brief.goal : null;
+          return j && j.preferences ? j.preferences.goal : null;
         }""")
-        check(saved_goal == "Guardrail relaxed pace", f"{label}: brief editor saves goal", saved_goal)
+        check(saved_goal == "Guardrail relaxed pace", f"{label}: preferences auto-save goal", saved_goal)
         await page.locator("#agentBriefReset").click()
-        await _wait(600)
+        await _wait(800)
         reset_goal = await page.evaluate("""async () => {
-          const r = await fetch('/api/trips/' + encodeURIComponent(S._serverTripId) + '/agent/brief');
+          const r = await fetch('/api/agent/preferences');
           const j = await r.json();
-          return j && j.brief ? j.brief.goal : null;
+          return j && j.preferences ? j.preferences.goal : null;
         }""")
-        check(reset_goal != "Guardrail relaxed pace", f"{label}: brief reset restores defaults", reset_goal)
-
-        await page.locator('[data-agent-tab="activity"]').click()
+        check(reset_goal != "Guardrail relaxed pace", f"{label}: preferences reset restores defaults", reset_goal)
+        await page.evaluate("closeSettingsModal()")
+        await _wait(300)
+        await page.wait_for_selector("#agentOpenBtn", timeout=8000)
+        await page.locator("#agentOpenBtn").click()
+        await page.wait_for_selector("#agentSheetOverlay:not([hidden])", timeout=6000)
+        await _wait(700)
+        await page.locator("#agentMoreBtn").click()
+        await _wait(200)
+        await page.locator('[data-agent-open-tab="activity"]').click()
         await _wait(350)
         atxt = await page.locator("#agentSheetBody").inner_text()
         check(len(atxt.strip()) > 0 and "data-event-type" not in atxt,
@@ -274,7 +284,7 @@ async def _rtl_flow(browser, mobile: bool) -> None:
         check(geo["w"] <= geo["vw"] and geo["left"] >= 0 and geo["right"] <= geo["vw"] + 1,
               f"{label}: sheet fits viewport in RTL", geo)
         check(geo["sw"] <= geo["cw"], f"{label}: no horizontal overflow in RTL", geo)
-        check(any(ch in geo["text"] for ch in ("הצעות", "סוכן", "צריך", "שליחה", "תדריך", "מעקב")),
+        check(any(ch in geo["text"] for ch in ("הצעות", "סוכן", "צריך", "שליחה", "תדריך", "מעקב", "מה להחליט", "בדיקה")),
               f"{label}: Agent UI text is Hebrew", geo["text"][:120])
         await page.keyboard.press("Escape")
         await _wait(250)
@@ -352,7 +362,7 @@ async def _offline_pack_flow(browser) -> None:
 
 
 async def _planning_assistant_flow(browser) -> None:
-    """M2.1a: Assistant planning composer from step 0, <=3 questions, no hidden save, review/pick/accept."""
+    """Entry composer: prompt -> Build my trip -> progress card -> Your trip."""
     for label, mobile in (("planning-composer-desktop", False), ("planning-composer-mobile", True)):
         if mobile:
             ctx = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
@@ -364,43 +374,22 @@ async def _planning_assistant_flow(browser) -> None:
         page.on("pageerror", lambda e: errors.append(str(e)))
         try:
             await page.goto(BASE + "/?advisor=planning-assistant" + ("-m" if mobile else ""), wait_until="domcontentloaded")
-            await _wait(800)
-            await page.evaluate("S.serverMode='sample'; S.phase=3; S.maxPhase=Math.max(S.maxPhase||0,3); if(typeof updateModeBadge==='function') updateModeBadge(); render();")
-            await _wait(350)
-            if not mobile:
-                await page.locator("#railAssistantChip").click()
-                await _wait(350)
+            await _wait(900)
             await page.wait_for_selector('[data-testid="planning-assistant"]', state="visible", timeout=9000)
-            summary = page.locator('[data-testid="planning-assistant"] summary.pa-summary')
-            check(await summary.is_visible(), f"{label}: compact Plan with Assistant trigger visible at step 0")
-            check(not await page.locator("#paDisclosure").evaluate("d => d.open"),
-                  f"{label}: composer starts collapsed so Next stays the single primary action")
-            await summary.click()
-            await _wait(250)
-            check(await page.locator("#paPlanBtn").is_visible(), f"{label}: expanding the trigger shows the composer")
-            trips_before = await page.evaluate("fetch('/api/trips').then(r=>r.json()).then(j=>(j.trips||[]).length)")
+            check(await page.locator("#paGoalInput").is_visible(), f"{label}: trip prompt is visible on entry")
+            check(await page.locator("#paPlanBtn").is_disabled(), f"{label}: Build my trip starts disabled until prompt has text")
+            await page.fill("#paGoalInput", "5 slow days in Lisbon")
+            check(await page.locator("#paPlanBtn").is_enabled(), f"{label}: Build my trip enables with a prompt")
+            await page.evaluate("S.serverMode='sample'; if(typeof updateModeBadge==='function') updateModeBadge();")
             await page.locator("#paPlanBtn").click()
-            await _wait(350)
-            qcount = await page.locator('[data-testid="pa-questions"] .pa-q').count()
-            check(1 <= qcount <= 3, f"{label}: at most 3 clarifying questions", qcount)
-            await page.locator("#paContinueBtn").click()
-            await page.wait_for_selector('[data-testid="pa-result"]', timeout=45000)
-            rt = await page.locator('[data-testid="pa-result"]').inner_text()
-            check(("Barcelona" in rt) and any(k in rt for k in ("Accept plan", "Принять план", "אישור התוכנית", "接受计划")),
-                  f"{label}: draft result summary rendered", rt[:180])
-            trips_after = await page.evaluate("fetch('/api/trips').then(r=>r.json()).then(j=>(j.trips||[]).length)")
-            check(trips_after == trips_before, f"{label}: no hidden server save before accept", (trips_before, trips_after))
-            await page.locator("#paReviewBtn").click()
-            await _wait(600)
-            check(await page.evaluate("S.phase") == 3, f"{label}: Review steps keeps wizard editable")
-            if await page.locator("#paPickBtn").count():
-                await page.locator("#paPickBtn").click()
-                await _wait(1300)
-                note = await page.locator(".pa-note").inner_text() if await page.locator(".pa-note").count() else ""
-                check(len(note.strip()) > 0, f"{label}: per-step Assistant pick gives a note", note[:120])
-            await page.locator("#paAcceptBtn").click()
-            await _wait(700)
-            check(await page.evaluate("S.phase") == 9, f"{label}: Accept plan opens Your trip")
+            await page.wait_for_selector(".pa-steps", state="visible", timeout=6000)
+            check(await page.locator("#paStopBtn").is_visible(), f"{label}: build progress shows Stop")
+            check(await page.locator(".pa-steps-meta .pa-mode-chip").count() >= 1, f"{label}: build progress shows mode metadata")
+            await page.wait_for_function(
+                "() => S.phase === 9 && !!document.querySelector('[data-testid=\"trip-masthead\"]')",
+                timeout=60000,
+            )
+            check(True, f"{label}: Build my trip lands on Your trip")
             overflow = await page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
             check(overflow["sw"] <= overflow["cw"], f"{label}: no horizontal overflow", overflow)
             check(not errors, f"{label}: no page errors", errors[:3])

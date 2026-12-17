@@ -1,0 +1,109 @@
+{
+  "url": "http://127.0.0.1:3025",
+  "screens": [
+    {
+      "screen": "welcome",
+      "violations": []
+    },
+    {
+      "screen": "demo-overview",
+      "violations": []
+    },
+    {
+      "screen": "agent-sheet-proposals",
+      "violations": []
+    },
+    {
+      "screen": "agent-sheet-checks",
+      "violations": []
+    },
+    {
+      "screen": "settings-assistant",
+      "violations": []
+    },
+    {
+      "screen": "agent-sheet-history",
+      "violations": []
+    },
+    {
+      "screen": "offline-queue-modal",
+      "violations": []
+    },
+    {
+      "screen": "plan-destinations",
+      "violations": []
+    },
+    {
+      "screen": "demo-manage",
+      "violations": []
+    },
+    {
+      "screen": "today-panel",
+      "violations": []
+    },
+    {
+      "screen": "test-day-panel",
+      "violations": []
+    },
+    {
+      "screen": "plan-styles-panel",
+      "violations": []
+    },
+    {
+      "screen": "check-facts-panel",
+      "violations": []
+    },
+    {
+      "screen": "spending-panel",
+      "violations": []
+    },
+    {
+      "screen": "calendar-sync-panel",
+      "violations": []
+    },
+    {
+      "screen": "optimizer-modal",
+      "violations": []
+    },
+    {
+      "screen": "multicity-panel",
+      "violations": []
+    },
+    {
+      "screen": "settings-modal",
+      "violations": []
+    },
+    {
+      "screen": "settings-notifications",
+      "violations": []
+    },
+    {
+      "screen": "settings-privacy",
+      "violations": []
+    },
+    {
+      "screen": "settings-memory",
+      "violations": []
+    },
+    {
+      "screen": "help-modal",
+      "violations": []
+    },
+    {
+      "screen": "feedback-modal",
+      "violations": []
+    },
+    {
+      "screen": "mobile-390-manage",
+      "violations": []
+    },
+    {
+      "screen": "mobile-390-agent-sheet",
+      "violations": []
+    }
+  ],
+  "pageErrors": [],
+  "failingCount": 0,
+  "totalViolationTypes": 0,
+  "maxImpact": "moderate"
+}

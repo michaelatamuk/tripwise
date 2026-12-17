@@ -93,7 +93,7 @@
     document.getElementById("agentSheetClose").addEventListener("click", closeSheet);
     const moreBtn = document.getElementById("agentMoreBtn");
     const moreMenu = document.getElementById("agentMoreMenu");
-    const closeMoreMenu = () => { if (!moreMenu || !moreBtn) return; moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); };
+    const closeMoreMenu = (restoreFocus) => { if (!moreMenu || !moreBtn) return; moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); if (restoreFocus) { try { moreBtn.focus(); } catch (_) {} } };
     if (moreBtn && moreMenu) {
       moreBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -142,7 +142,7 @@
       if (!state.open) return;
       if (ev.key === "Escape") {
         ev.preventDefault();
-        if (moreMenu && !moreMenu.hidden) { closeMoreMenu(); return; }
+        if (moreMenu && !moreMenu.hidden) { closeMoreMenu(true); return; }
         closeSheet();
       }
     });
@@ -765,8 +765,28 @@
       return;
     }
     if (state.tab === "proposals") {
+      const oldInput = document.getElementById("agentCommandInput");
+      const draft = (oldInput && oldInput.value) ? {
+        value: oldInput.value,
+        dataset: Object.assign({}, oldInput.dataset),
+        focused: document.activeElement === oldInput,
+        start: oldInput.selectionStart,
+        end: oldInput.selectionEnd,
+      } : null;
       body.innerHTML = renderProposalsBody();
-      if (composer) { composer.hidden = false; composer.innerHTML = renderProposalsComposer(); }
+      if (composer) {
+        composer.hidden = false;
+        composer.innerHTML = renderProposalsComposer();
+        if (draft) {
+          const nextInput = composer.querySelector("#agentCommandInput");
+          if (nextInput) {
+            nextInput.value = draft.value;
+            Object.keys(draft.dataset).forEach((k) => { if (k.indexOf("quick") === 0) nextInput.dataset[k] = draft.dataset[k]; });
+            if (draft.focused) nextInput.focus();
+            try { nextInput.setSelectionRange(draft.start, draft.end); } catch (_) {}
+          }
+        }
+      }
     } else {
       if (composer) { composer.hidden = true; composer.innerHTML = ""; }
       if (state.tab === "missions") body.innerHTML = renderMissions();

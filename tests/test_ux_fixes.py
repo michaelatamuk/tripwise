@@ -197,7 +197,7 @@ def test_p2_ux_polish_debrief_editing_and_consistency(env):
     helpjs = (root / "static" / "js" / "help.js").read_text(encoding="utf-8")
     assert "data/tripwise.db" not in helpjs
     agent = (root / "static" / "js" / "agent_panel.js").read_text(encoding="utf-8")
-    assert "Shadow watches" not in agent and "Alert previews" in agent
+    assert "Shadow watches" not in agent and ("Alert previews" in agent or "Alerts are preview only" in agent)
     helpers = (root / "static" / "js" / "helpers.js").read_text(encoding="utf-8")
     assert "function tripDisplayTitle" in helpers
     rh = (root / "static" / "js" / "render_helpers.js").read_text(encoding="utf-8")
