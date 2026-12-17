@@ -1,15 +1,15 @@
-@import "theme.css?v=366";
-@import "app-shell.css?v=366";
-@import "components.css?v=366";
-@import "events.css?v=366";
-@import "itinerary.css?v=366";
-@import "responsive.css?v=366";
-@import "agent.css?v=366";
-@import "settings.css?v=366";
-@import "help.css?v=366";
-@import "trips.css?v=366";
-@import "workspace.css?v=366";
-@import "group.css?v=366";
+@import "theme.css?v=367";
+@import "app-shell.css?v=367";
+@import "components.css?v=367";
+@import "events.css?v=367";
+@import "itinerary.css?v=367";
+@import "responsive.css?v=367";
+@import "agent.css?v=367";
+@import "settings.css?v=367";
+@import "help.css?v=367";
+@import "trips.css?v=367";
+@import "workspace.css?v=367";
+@import "group.css?v=367";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1758,3 +1758,13 @@ body:has(.entry-stage) > .wizard-actions{display:none!important}
   .agent-today-card{padding:14px!important}
   .agent-today-title{font-size:19px!important}
 }
+
+
+/* Assistant metadata badges read as plain status text, not clickable pills */
+.agent-sheet-badges{gap:10px!important}
+.agent-shadow-badge,.agent-capability-badge{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;font:700 9px/1.5 var(--body)!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+.agent-shadow-badge{color:#C9B584!important}
+.agent-capability-badge{color:#8FD3CA!important}
+.agent-shadow-badge::before,.agent-capability-badge::before{content:"";width:5px;height:5px;border-radius:50%;flex:none}
+.agent-shadow-badge::before{background:#E9C46A;opacity:.85}
+.agent-capability-badge::before{background:#57C7B8;opacity:.9}

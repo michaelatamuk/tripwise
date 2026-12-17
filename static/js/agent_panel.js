@@ -248,7 +248,7 @@
         <div class="agent-prop-actions">${p.status === "approved" ? `<button type="button" class="agent-link-btn" data-prop-undo="${escHtml(p.id)}">${escHtml(at("agent.undo", "Undo"))}</button>` : ""}</div>
       </div>`).join("");
     }
-    if (!html) {
+    if (!html && !state.message) {
       html = `<div class="agent-zero" data-testid="agent-zero">
         <span class="agent-zero-ico" aria-hidden="true">${typeof icon === "function" ? icon("sparkles") : ""}</span>
         <strong>${escHtml(at("agent.emptyProposals", "Nothing needs your decision."))}</strong>
