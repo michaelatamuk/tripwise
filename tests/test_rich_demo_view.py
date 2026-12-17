@@ -53,7 +53,7 @@ def test_rich_snapshot_projection_and_api_attach(env):
 
     from main import app
     with TestClient(app) as client:
-        r = client.post("/api/trips/sample")
+        r = client.post("/api/trips/sample?clean=0")
         assert r.status_code == 201
         trip = r.json()["trip"]
         assert trip["id"] == "sample_bca_5d"
@@ -63,14 +63,14 @@ def test_rich_snapshot_projection_and_api_attach(env):
         assert r.status_code == 200
         _assert_rich_snapshot(r.json()["trip"]["legacySnapshot"])
         # idempotent sample creation returns same trip with a fresh projection
-        r2 = client.post("/api/trips/sample")
+        r2 = client.post("/api/trips/sample?clean=0")
         assert r2.json()["trip"]["id"] == "sample_bca_5d"
 
 
 def test_rich_snapshot_reflects_review_fix_and_undo(env):
     from main import app
     with TestClient(app) as client:
-        client.post("/api/trips/sample")
+        client.post("/api/trips/sample?clean=0")
         r = client.post("/api/trips/sample_bca_5d/review/apply",
                         json={"findingIds": ["f-budget"], "baseRevisionSeq": 1})
         assert r.status_code == 200, r.text

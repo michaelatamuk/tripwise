@@ -277,8 +277,8 @@ def test_api_trip_lifecycle_and_errors(client):
     assert imp.status_code == 201 and imp.json()["trip"]["id"] != tid
     # invalid import
     assert client.post("/api/trips/import", json={"bad": 1}).status_code == 422
-    # sample + checks + claims + patch API
-    r = client.post("/api/trips/sample")
+    # sample + checks + claims + patch API (seeded fixture for evidence claims)
+    r = client.post("/api/trips/sample?clean=0")
     assert r.status_code == 201
     sid = r.json()["trip"]["id"]
     assert sid == "sample_bca_5d"
