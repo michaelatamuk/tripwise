@@ -41,7 +41,7 @@ See `docs/AAIF-THESIS.md` for the full 1–2 page Sandbox thesis.
 
 ## Relation to Existing AAIF Projects
 
-TripWise has **no documented code-level integration with an AAIF-hosted project** at submission and makes no integration claim. It uses openJiuwen/JiuwenSwarm as an external planner dependency. It is complementary to AAIF working groups on Accuracy & Reliability, Observability & Traceability, Security & Privacy, Agentic Commerce, and Workflows & Process Integration as a reference application demonstrating approval-only agent workflows. Future interoperability work (for example, tool/MCP-compatible adapters or shared evaluation schemas) would be proposed publicly through the project's governance process.
+TripWise is complementary to AAIF's founding projects. It follows the **AGENTS.md** convention for repository-level agent guidance (`AGENTS.md`) and shares **goose**'s focus on practical, user-controlled agent workflows from an application/reference-implementation angle. It does **not** currently integrate Model Context Protocol (MCP) or goose at code level and makes no code-level integration claim. It uses openJiuwen/JiuwenSwarm as an external planner dependency and is complementary to AAIF working groups on Accuracy & Reliability, Observability & Traceability, Security & Privacy, Agentic Commerce, and Workflows & Process Integration as a reference application demonstrating approval-only agent workflows. Future interoperability work (for example, MCP-compatible tool adapters or shared evaluation schemas) would be proposed publicly through the project's governance process.
 
 ## Example Use Cases and Evidence of Adoption
 

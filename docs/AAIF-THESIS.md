@@ -60,7 +60,7 @@ TripWise intends to apply for Growth after meeting AAIF's Growth criteria:
 ## Relationship to AAIF mission and existing projects
 
 - **Mission alignment:** TripWise advances open, transparent, secure and reliable agentic AI by providing inspectable code and operational patterns for approval gates, verification, observability and privacy-respecting deployment.
-- **Relation to existing AAIF projects:** at submission there is no documented code-level integration with AAIF-hosted projects. TripWise uses openJiuwen/JiuwenSwarm as an external planner dependency and is complementary to AAIF working groups on accuracy/reliability, observability, security/privacy, agentic commerce and workflow integration. It does not claim integration it does not have; future integrations (for example, tool/MCP-compatible adapters or shared evaluation schemas) would be proposed publicly under `GOVERNANCE.md`.
+- **Relation to existing AAIF projects:** TripWise is complementary to AAIF's founding projects. It follows the **AGENTS.md** convention for repository-level agent guidance (see `AGENTS.md`), and shares **goose**'s goal of practical, user-controlled agent workflows from an application/reference-implementation angle. It does **not** currently integrate Model Context Protocol (MCP) or goose at code level and makes no compatibility claim beyond the AGENTS.md convention; MCP-compatible tool adapters or shared evaluation schemas are possible future work and would be proposed publicly under `GOVERNANCE.md`. TripWise uses openJiuwen/JiuwenSwarm as an external planner dependency and is complementary to AAIF working groups on accuracy/reliability, observability, security/privacy, agentic commerce and workflow integration.
 
 ## Licensing, assets and governance commitments
 
