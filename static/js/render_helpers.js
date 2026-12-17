@@ -320,7 +320,7 @@ function injectWizardActions(root){
     col.insertAdjacentHTML('afterbegin', `<div class="wizard-actions-standalone">${html}</div>`);
   }
   const bar=root.querySelector('.wizard-actions');
-  if(bar && typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width:640px)').matches){
+  if(bar && typeof window!=='undefined' && window.matchMedia && window.matchMedia('(max-width:820px)').matches){
     bar.classList.add('mobile-wizard-actions');
     document.body.appendChild(bar);
   }

@@ -85,7 +85,17 @@ function render(){
   app.classList.toggle("plan-stage", inPlan);
   const banner=S.editingFromSummary&&S.itinerary?editingBanner():"";
   let bodyHtml=renderCurrent();
-  app.innerHTML=msgs()+banner+bodyHtml;
+  let wizardProgress="";
+  if(S.phase<=8 && !entryScreen){
+    const stepsTotal=9;
+    const pct=Math.round(((S.phase+1)/stepsTotal)*100);
+    const stageName=(PHASES[S.phase]&&PHASES[S.phase].label)||"";
+    wizardProgress=`<div class="mobile-wizard-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${stepsTotal}" aria-valuenow="${S.phase+1}" aria-label="Planning progress">
+      <div class="mwp-head"><span class="mwp-count">Step ${S.phase+1} of ${stepsTotal}</span><span class="mwp-name">${esc(stageName)}</span></div>
+      <div class="mwp-track"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }
+  app.innerHTML=msgs()+banner+wizardProgress+bodyHtml;
   // Give wizard content its own framed panel so the title area and the form
   // content are visually separated instead of floating on the dark canvas.
   if (S.phase <= 8 && !entryScreen) {
