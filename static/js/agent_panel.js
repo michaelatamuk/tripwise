@@ -72,10 +72,10 @@
         </div>
       </div>
       <div class="agent-tabs" role="tablist" aria-label="${escHtml(at("agent.sections", "Assistant sections"))}">
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-controls="agentSheetBody" aria-selected="true">${escHtml(at("agent.proposals", "Proposals"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.missions", "Missions"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="proposals" aria-controls="agentSheetBody" aria-selected="true">${escHtml(at("agent.tabAsk", "Ask"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="missions" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.tabChecks", "Checks"))}</button>
         <button type="button" class="agent-tab" role="tab" data-agent-tab="brief" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.brief", "Preferences"))}</button>
-        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.activity", "Activity"))}</button>
+        <button type="button" class="agent-tab" role="tab" data-agent-tab="activity" aria-controls="agentSheetBody" aria-selected="false">${escHtml(at("agent.tabHistory", "History"))}</button>
       </div>
       <div class="agent-sheet-msg" id="agentSheetMsg" role="status" aria-live="polite" hidden></div>
       <div class="agent-sheet-body" id="agentSheetBody" role="tabpanel"></div>
@@ -226,11 +226,11 @@
   function renderProposalsBody() {
     const rows = state.proposals || [];
     const pending = rows.filter((p) => p.status === "pending");
-    const rest = rows.filter((p) => p.status !== "pending").slice(0, 5);
+    const rest = rows.filter((p) => p.status === "approved" || p.status === "undone").slice(0, 5);
     let html = "";
     if (state.briefing) html += renderBriefingCard(state.briefing);
     if (pending.length) {
-      html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))} · ${pending.length}</div>`;
+      html += `<div class="agent-section-label">${escHtml(at("agent.needsApproval", "Needs your approval"))} · ${pending.length}</div>`;
       html += pending.map((p) => `<article class="agent-proposal" data-proposal="${escHtml(p.id)}">
         <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip agent-confidence">${escHtml(p.confidence || "")}</span></div>
         <p class="agent-prop-why">${escHtml(p.why || p.summary || "")}</p>
@@ -243,8 +243,8 @@
       </article>`).join("");
     }
     if (rest.length) {
-      html += `<div class="agent-section-label">${escHtml(at("agent.history", "Recent"))}</div>` + rest.map((p) => `<div class="agent-proposal is-history" data-proposal="${escHtml(p.id)}">
-        <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip">${escHtml(p.status)}</span></div>
+      html += `<div class="agent-section-label">${escHtml(at("agent.recentApplied", "Recently applied"))}</div>` + rest.map((p) => `<div class="agent-proposal is-history" data-proposal="${escHtml(p.id)}">
+        <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip">${escHtml(statusLabel(p.status))}</span></div>
         <div class="agent-prop-actions">${p.status === "approved" ? `<button type="button" class="agent-link-btn" data-prop-undo="${escHtml(p.id)}">${escHtml(at("agent.undo", "Undo"))}</button>` : ""}</div>
       </div>`).join("");
     }
