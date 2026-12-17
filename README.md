@@ -49,25 +49,26 @@ TripWise is a personal trip planner with memory. Describe the trip in plain lang
 - **Local-first data.** Trips are stored in the app's SQLite database and in your browser; no account is required, and TripWise can run locally or be self-hosted.
 
 <details>
-<summary><strong>All trip tools — after you know the basics</strong></summary>
+<summary><strong>All trip tools</strong> — the full list, grouped</summary>
 
-| View trip | Work on trip | Your data |
-|---|---|---|
-| **Map & plan** — numbered pins by day, list or timeline view, budget, trip health and daily costs | **Plan:** **Make changes** (say what to change, preview it, apply or undo; locked items offer alternatives), **Trip check** (Issues + Facts & sources), **Trip style** (ready Value / Balanced / Experience versions), **Compare planners** (Quick vs Deep), **Multi-city** | **My Trips** — saved trips with change history and duplicate copies grouped together; shows the current unsaved trip as a draft with **Save to My Trips**; **New trip** starts fresh (with confirmation) and keeps language, mode and Travel memory |
-| **Actions** — Save Trip, Share trip link, **Plan together**, WhatsApp, Email, Packing List, Read Aloud, Print/PDF | **Manage trip:** **Bookings & prices** (Booking Inbox: paste or upload text, email, PDF or photo; text recognition stays on your computer; card numbers hidden; live prices when provider keys are connected), **Today & alerts** + **Test a day**, **Spending** (real costs and CSV export), **Calendar sync** (paste `.ics` or connect calendar links, review proposed time updates before Apply) | **Settings** — Planning & AI (three modes, model key/endpoint, results per step), **Assistant preferences** (global defaults saved automatically: trip goal, pace, walking limit, quiet hours; applies to every trip), **Travel memory**, Account & sync, Language & format, Notifications, Privacy & data |
-| **More** — Trip debrief, Copy itinerary, **Download offline pack**, **Add to calendar (.ics)**, History | On phones, **Work on trip** is a compact grouped list (**Plan** / **Manage trip**) and each tool opens as its own screen with **← Back** — no cramped chip grid. | **Help center** — four languages, with **Feedback** at the top (saved on this device only, never sent anywhere) · **5-day demo** — `My Trips → Open sample` (clean sample: Barcelona, Casa Fuster Hotel, $3,260 estimated of $3,400, 0 blockers/warnings) |
+**🧭 View trip**
+- **Plan & map** — day pins, list or timeline itinerary, budget, trip health, daily costs.
+- **Actions** — Save, Share link, Plan together, WhatsApp, Email, Packing list, Read aloud, Print/PDF.
+- **More** — Trip debrief, Copy itinerary, Offline pack, Calendar (.ics), History.
 
-- **Plan together** opens a **Trip Room** for that trip: People (members, roles, invite code, join with code), Discussion, Votes, and Confirmations (a private forwarding address, plus paste or import a confirmation). Accounts and sync are optional and live in Settings.
-- **Share trip link** copies a ready-to-share snapshot of the current trip. No server record is needed.
-- **Assistant:** a daily conversation in the **Assistant** sheet. Ask a question or tap a **Quick check** — it fills the composer so you can edit before pressing **Send**; your messages and replies stay in one persistent thread per trip. Suggested changes arrive as proposals with **Apply / Dismiss** and **Undo** — nothing is changed automatically. The **⋯** menu holds the occasional screens: **Checks** (reusable watches such as Watch weather, Day briefing, Check booking, Check calendar, with Check now / Pause / Remove) and **History** (what the assistant checked and changed). One-off chat requests never create checks. Alerts are preview-only and are not sent. Global **Assistant preferences** live in **Settings → Plan → Assistant preferences** and auto-save for all trips. Free-text edits in the deterministic local agent understand four built-in commands (swap hotel to a boutique, cut budget by 15%, make Day 2 kid-friendly and less walking, add one day in Girona) and otherwise answer with those suggestions instead of inventing a change.
-- **Local-first details:** Travel memory and preferences never leave your device. **Feedback** is stored on your device in the local database table `user_feedback`; on the free hosted demo it disappears when the server restarts. Scans and photo confirmations are read on your computer.
-- **Watch the plan being made:** the **Agent Activity** panel shows each planning step's progress and timing. Trip Watch can also check weather and send optional email or phone alerts when notifications are set up.
-- **Optional AI suggestions:** the AI can suggest fixes or one extra plan idea; every suggestion is checked first and waits for your approval.
-- **One page for your trip:** map, local time, weather, exchange rates, phrases, budget, packing list, sharing and print/PDF.
-- **Three ways to plan:** **Deep Planning** (JiuwenSwarm — slower and more thorough), **Quick Planning** (openJiuwen Native with a model key — fast), and **Instant Preview** (a ready-made sample with no key or model).
-- **Prices are estimates:** in Quick, Deep and the sample, prices are estimates from the planner — not live booking quotes — unless a live provider is connected.
-- **The 5-day sample in My Trips** is a ready-made trip for trying every tool without an AI key.
+**🛠️ Work on trip**
+- **Plan** — Make changes, Trip check, Trip style, Compare planners, Multi-city.
+- **Manage trip** — Bookings & prices, Today & alerts, Spending, Calendar sync.
+- **On phones** — a compact list, one tool per screen with **← Back**.
 
+**⚙️ Settings & help**
+- **My Trips** — saved trips, drafts, change history, duplicate grouping.
+- **Settings** — Planning & AI, Assistant preferences, Travel memory, Account & sync, Language & format, Notifications, Privacy & data.
+- **Help** — Help center, Feedback, clean 5-day sample (Barcelona · Casa Fuster Hotel · $3,260 / $3,400 · 0 blockers/warnings).
+
+**💡 Good to know**
+- **Plan together** — Trip Room with People, Discussion, Votes and Confirmations.
+- **Honest numbers** — estimates are labelled as estimates; live prices only with provider keys. Nothing is booked or charged.
 </details>
 
 ---
