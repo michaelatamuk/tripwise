@@ -1045,8 +1045,6 @@ function renderSettingsModal(){
 
     <section class="settings-pane" data-settings-pane="assistant" ${active==='assistant'?'':'hidden'}>
       <div class="sc-card" id="settingsAssistant">
-        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("agent.prefsTitle","Assistant preferences"))}</h4></div>
-        <div class="sc-helper">${esc(_t("agent.prefsSub","How the assistant should shape suggestions for this trip."))}</div>
         <div id="settingsAssistantStatus" class="muted settings-test-result" role="status" aria-live="polite" hidden></div>
         <div id="settingsAssistantHost" class="settings-assistant-host"><div class="muted">${esc(_t("agent.loading","Loading…"))}</div></div>
       </div>
