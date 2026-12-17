@@ -142,26 +142,26 @@ Once a trip exists, two buttons at the top let you switch views:
   </picture>
 </p>
 
-TripWise starts with a simple **Where to next?** prompt: describe the trip in one line and press **Build my trip**, choose **Or build it step by step** for the guided wizard, or open **See a sample trip** first. The wizard walks through **three stages**. While you plan on desktop, the screen has three parts: steps and options on the left, the workspace in the middle with a short trip summary, and the **Agent Activity** panel on the right. On phones the wizard is a single column: a slim `Step X of 9` progress strip, one clean form card and a floating **Back / Next** dock; the `Trip draft` sheet shows the same choices and budget breakdown as the desktop right panel. The top summary shows the route, dates, travelers, budget, chosen flight and hotel, and a budget meter; when it is full, **Trip details** opens the rest. Once a trip exists, the buttons at the top switch between **View trip** and **Work on trip**.
+**Start with a sentence.** Type a trip and press **Build my trip**, or open **See a sample trip** to look around first.
 
-1. **Trip details** — three quick steps:
-   - **Who & from where** — travelers, departure city, special needs.
-   - **Dates & budget** — dates and flexibility first, then total and currency.
-   - **Preferences** — interests, travel style and main priority.
-2. **Choose options** — six sections, with only the active one on screen: **Destinations**, **Flights**, **Hotels**, **Car Rental**, **Attractions** and **Itinerary**. Pick an option, skip a section or go back; finished sections get a check mark.
-3. **Your trip** — **View trip** is the clean reading screen: map pins by day, day-by-day plan, budget, trip health, bookings and good-to-know cards. **Work on trip** opens from the **Trip details** row and groups nine tools under **Plan** (**Make changes**, **Trip check**, **Trip style**, **Compare planners**, **Multi-city**) and **Manage trip** (**Bookings & prices**, **Today & alerts**, **Spending**, **Calendar sync**), with a focused tool view and **← Back** on mobile. **New trip** in the header (and in My Trips) is hidden on a blank first step, appears once the trip has progress, asks before resetting, and keeps your language, planning mode and Travel memory.
+**Or go step by step:**
 
-Each step remembers your earlier answers. Results appear as cards: pick one, generate again, skip a section or go back and change your mind. **Quick Planning** gives fast results from your AI model; **Deep Planning** takes longer and builds a fuller plan; **Instant Preview** uses a ready-made sample and needs no model or key.
+1. **Trip details** — travelers, dates & budget, preferences.
+2. **Choose options** — destinations, flights, hotels, car, attractions, itinerary. Pick, skip or go back.
+3. **Your trip** — **View trip** for the clean plan; **Work on trip** opens the tools.
+
+**Three ways to plan:** **Quick Planning** (fast, needs a model key) · **Deep Planning** (fuller, needs a local JiuwenSwarm server) · **Instant Preview** (ready-made sample, no key).
+
+**On phones:** the wizard is one column with a slim progress strip and floating **Back / Next**; **Trip draft** opens as a bottom sheet; **Work on trip** is a simple list with a focused screen and **← Back** per tool.
 
 ### Small details that matter
 
-- **Plan:** photos, ratings, prices, pros and cons, skip steps, list or timeline itinerary, and a multi-city builder.
-- **Explore:** map pins by day with day filters, local clocks, weather, exchange rates, budget charts, phrases and before-you-go links.
-- **Take it with you:** saved trips with duplicate copies grouped together and changes you can undo, a shareable trip link, an offline pack in one HTML file, calendar `.ics` export, install as an app, a spending tracker, packing list, read aloud, print/PDF, and Trip Room collaboration (people, discussion, votes, confirmations).
-- **Calendar sync:** paste or load an `.ics` file, or connect a calendar link for reading. TripWise matches events to confirmed flights, stays and cars by confirmation or flight number and suggests time updates. Nothing changes until you press **Apply**.
-- **On phones:** a 390px-friendly layout with a compact header, itinerary and collapsible day accordion first, a dark clustered map, a bottom-sheet Assistant and focused tool screens — no horizontal scrolling.
-- **Clear states:** an unsaved trip appears as a draft in My Trips until you save it; **Save Trip** updates the same entry on repeat clicks; search, empty states and errors are clear, not silent.
-
+- **Plan:** photos, ratings, prices, pros & cons, skip steps, list or timeline itinerary, multi-city.
+- **Explore:** day pins, local clocks, weather, exchange rates, budget charts, phrases, before-you-go.
+- **Take it with you:** saved trips with undo, share link, offline HTML pack, `.ics`, install as app, spending, packing list, read aloud, print/PDF, Trip Room.
+- **Calendar sync:** import `.ics` or connect a read-only calendar; time changes wait for **Apply**.
+- **Phones:** compact header, itinerary first with collapsible days, clustered dark map, bottom-sheet Assistant, focused tools.
+- **Clear states:** unsaved trips show as drafts; **Save Trip** updates the same entry; empty and error states are explicit.
 ---
 
 ## Run it in a minute
