@@ -622,7 +622,7 @@
     const checkIcon = typeof icon === "function" ? icon("check") : "";
     return `<form id="agentBriefForm" class="agent-brief-form settings-assistant-form">
       <div class="agent-form-card">
-        <label class="agent-field"><span>${escHtml(at("agent.goal", "What matters most on this trip?"))}</span>
+        <label class="agent-field"><span>${escHtml(at("agent.goal", "What matters most on your trips?"))}</span>
           <textarea id="agentBriefGoal" class="textarea agent-input" rows="2" maxlength="2000" placeholder="${escHtml(at("agent.goalPlaceholder", "e.g. quiet mornings, local food, fewer transfers"))}">${escHtml(b.goal || "")}</textarea>
           <span class="agent-field-hint">${escHtml(at("agent.goalHint", "Optional. Used to shape the assistant's suggestions."))}</span>
         </label>

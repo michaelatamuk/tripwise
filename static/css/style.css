@@ -1,15 +1,15 @@
-@import "theme.css?v=375";
-@import "app-shell.css?v=375";
-@import "components.css?v=375";
-@import "events.css?v=375";
-@import "itinerary.css?v=375";
-@import "responsive.css?v=375";
-@import "agent.css?v=375";
-@import "settings.css?v=375";
-@import "help.css?v=375";
-@import "trips.css?v=375";
-@import "workspace.css?v=375";
-@import "group.css?v=375";
+@import "theme.css?v=376";
+@import "app-shell.css?v=376";
+@import "components.css?v=376";
+@import "events.css?v=376";
+@import "itinerary.css?v=376";
+@import "responsive.css?v=376";
+@import "agent.css?v=376";
+@import "settings.css?v=376";
+@import "help.css?v=376";
+@import "trips.css?v=376";
+@import "workspace.css?v=376";
+@import "group.css?v=376";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }

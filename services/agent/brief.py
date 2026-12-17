@@ -189,7 +189,7 @@ def put_preferences(payload: Any) -> dict[str, Any]:
         "avoid": [],
         "lockedItemIds": [],
         "lockedDays": [],
-        "quietHours": dict(prefs["quietHours"]),
+        "quietHours": default_quiet_hours(),
         "limits": dict(DEFAULT_LIMITS),
         "memoryIds": [],
     }
@@ -233,7 +233,7 @@ def default_brief_from_trip(state: dict[str, Any]) -> dict[str, Any]:
         "avoid": [],
         "lockedItemIds": [str(x) for x in (locks.get("items") or [])],
         "lockedDays": [str(x) for x in (locks.get("days") or [])],
-        "quietHours": default_quiet_hours(),
+        "quietHours": dict(prefs["quietHours"]),
         "limits": dict(DEFAULT_LIMITS),
         "memoryIds": [],
         "createdAt": now,
