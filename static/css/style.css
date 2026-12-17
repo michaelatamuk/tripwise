@@ -1,15 +1,15 @@
-@import "theme.css?v=372";
-@import "app-shell.css?v=372";
-@import "components.css?v=372";
-@import "events.css?v=372";
-@import "itinerary.css?v=372";
-@import "responsive.css?v=372";
-@import "agent.css?v=372";
-@import "settings.css?v=372";
-@import "help.css?v=372";
-@import "trips.css?v=372";
-@import "workspace.css?v=372";
-@import "group.css?v=372";
+@import "theme.css?v=373";
+@import "app-shell.css?v=373";
+@import "components.css?v=373";
+@import "events.css?v=373";
+@import "itinerary.css?v=373";
+@import "responsive.css?v=373";
+@import "agent.css?v=373";
+@import "settings.css?v=373";
+@import "help.css?v=373";
+@import "trips.css?v=373";
+@import "workspace.css?v=373";
+@import "group.css?v=373";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1893,3 +1893,14 @@ html[dir="rtl"] .agent-more-menu{right:auto;left:0}
 html[dir="rtl"] .agent-more-chev{transform:rotate(90deg)}
 .agent-sheet-body{padding-top:12px!important}
 .agent-subview-titleRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+
+/* Assistant preferences now live in Settings -> Assistant */
+.settings-assistant-host{margin-top:10px}
+.settings-assistant-host .agent-brief-form{gap:12px}
+.settings-assistant-host .agent-form-card{padding:13px;border-radius:16px;background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.07)}
+.settings-assistant-host .agent-safety-note{padding:0 2px!important}
+.settings-assistant-host .agent-form-actions{padding-top:4px}
+.settings-test-result.is-ok{color:#9FE6DD!important}
+.settings-test-result.is-error{color:#FFC6BA!important}
+.settings-test-result.is-info{color:#EFE4C8!important}

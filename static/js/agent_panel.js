@@ -80,11 +80,6 @@
                 <span class="agent-more-text"><strong>${escHtml(at("agent.tabHistory", "History"))}</strong><span>${escHtml(at("agent.moreHistoryHint", "What the assistant did"))}</span></span>
                 <span class="agent-more-chev" aria-hidden="true">${typeof icon === "function" ? icon("chevron") : ""}</span>
               </button>
-              <button type="button" class="agent-more-item" role="menuitem" aria-controls="agentSheetBody" data-agent-tab="brief" data-agent-open-tab="brief">
-                <span class="agent-more-ico" aria-hidden="true">${typeof icon === "function" ? icon("settings") : ""}</span>
-                <span class="agent-more-text"><strong>${escHtml(at("agent.prefsMenu", "Preferences"))}</strong><span>${escHtml(at("agent.morePrefsHint", "Pace, quiet hours, language"))}</span></span>
-                <span class="agent-more-chev" aria-hidden="true">${typeof icon === "function" ? icon("chevron") : ""}</span>
-              </button>
             </div>
           </div>
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
@@ -624,12 +619,7 @@
     const paceShort = (label) => String(label).split(/[—–]/)[0].trim() || String(label);
     const selectedPace = paceOptions.find(([v]) => v === (b.pace || "balanced")) || paceOptions[1];
     const checkIcon = typeof icon === "function" ? icon("check") : "";
-    return `<form id="agentBriefForm" class="agent-brief-form">
-      <div class="agent-subview-head">
-        <button type="button" class="agent-back-btn" id="agentPrefsBackBtn" data-agent-back="proposals">${typeof icon === "function" ? icon("chevron", "agent-back-ico") : "←"}<span>${escHtml(at("agent.prefsBack", "Back"))}</span></button>
-      </div>
-      <h3 class="agent-subview-title">${escHtml(at("agent.prefsTitle", "Assistant preferences"))}</h3>
-      <p class="agent-panel-sub">${escHtml(at("agent.prefsSub", "How the assistant should shape suggestions for this trip."))}</p>
+    return `<form id="agentBriefForm" class="agent-brief-form settings-assistant-form">
       <div class="agent-form-card">
         <label class="agent-field"><span>${escHtml(at("agent.goal", "What matters most on this trip?"))}</span>
           <textarea id="agentBriefGoal" class="textarea agent-input" rows="2" maxlength="2000" placeholder="${escHtml(at("agent.goalPlaceholder", "e.g. quiet mornings, local food, fewer transfers"))}">${escHtml(b.goal || "")}</textarea>
@@ -688,6 +678,7 @@
     if (moreMenu) moreMenu.hidden = true;
     if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
     const composer = document.getElementById("agentComposer");
+    if (state.tab === "brief") state.tab = "proposals";
     if (state.loading) {
       body.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`;
       if (composer) { composer.hidden = true; composer.innerHTML = ""; }
@@ -700,8 +691,7 @@
     } else {
       if (composer) { composer.hidden = true; composer.innerHTML = ""; }
       if (state.tab === "missions") body.innerHTML = renderMissions();
-      else if (state.tab === "activity") body.innerHTML = renderActivity();
-      else body.innerHTML = renderBrief();
+      else body.innerHTML = renderActivity();
     }
     renderMessage();
     bindSheetActions();
@@ -958,71 +948,6 @@
       state.message = "";
       renderSheet();
     }));
-    const resetBrief = body.querySelector("#agentBriefReset");
-    if (resetBrief) resetBrief.addEventListener("click", async () => {
-      if (state.busy) return;
-      state.busy = true; resetBrief.disabled = true;
-      try {
-        await apiFetch(`/api/trips/${state.tripId}/agent/brief`, { method: "DELETE" });
-        state.busy = false;
-        setMessage(at("agent.briefReset", "Brief reset to trip defaults."), "ok");
-        await loadAll(false);
-      } catch (e) {
-        state.busy = false;
-        setMessage(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
-        state.loading = false; renderSheet();
-      }
-    });
-    const translateBtn = body.querySelector("#agentTranslateBtn");
-    if (translateBtn) translateBtn.addEventListener("click", async () => {
-      if (state.busy) return;
-      const tid = state.tripId || await ensureTripId();
-      if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); return; }
-      state.busy = true; translateBtn.disabled = true;
-      setMessage(at("agent.translating", "Translating…"), "");
-      try {
-        const language = (typeof getLocale === "function" ? getLocale() : "en");
-        await apiFetch(`/api/trips/${tid}/translate`, { method: "POST", body: JSON.stringify({ language: language }) });
-        state.busy = false; state.tab = "proposals";
-        setMessage(at("agent.translationReady", "Translation proposal ready — review it in Proposals."), "ok");
-        await loadAll(false);
-      } catch (e) {
-        state.busy = false;
-        const msg = e.code === "translation_unavailable"
-          ? at("agent.translationUnavailable", "Translation needs a model key. Add one in Settings → Quick Planning.")
-          : (e.message || at("agent.requestFailed", "Assistant request failed"));
-        setMessage(msg, "info");
-        renderSheet();
-      }
-    });
-    const form = body.querySelector("#agentBriefForm");
-    const paceSelect = body.querySelector("#agentBriefPace");
-    const paceHint = body.querySelector("#agentPaceHint");
-    if (paceSelect && paceHint) paceSelect.addEventListener("change", () => {
-      const opt = paceSelect.options[paceSelect.selectedIndex];
-      if (opt) paceHint.textContent = opt.getAttribute("data-full") || opt.textContent || "";
-    });
-    if (form) form.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      if (state.busy) return;
-      const payload = {
-        goal: (body.querySelector("#agentBriefGoal") || {}).value || "",
-        pace: (body.querySelector("#agentBriefPace") || {}).value || "balanced",
-        walkingLimitKmPerDay: Number((body.querySelector("#agentBriefWalking") || {}).value || 6),
-        autonomyLevel: Number((state.brief && state.brief.autonomyLevel) || 1),
-        quietHours: {
-          timezone: String((body.querySelector("#agentBriefTz") || {}).value || "UTC").trim() || "UTC",
-          start: (body.querySelector("#agentBriefQuietStart") || {}).value || "22:00",
-          end: (body.querySelector("#agentBriefQuietEnd") || {}).value || "07:00",
-        },
-      };
-      state.busy = true; btnDisabled(form.querySelector("#agentBriefSave"), true); setMessage(at("agent.saving", "Saving…"), "");
-      try {
-        const res = await apiFetch(`/api/trips/${state.tripId}/agent/brief`, { method: "PUT", body: JSON.stringify(payload) });
-        state.busy = false; state.brief = res.brief; setMessage(at("agent.briefSaved", "Brief saved."), "ok");
-        renderSheet();
-      } catch (e) { state.busy = false; setMessage(e.message || at("agent.saveBriefError", "Could not save brief"), "error"); renderSheet(); }
-    });
   }
 
   function btnDisabled(btn, val) { if (btn) btn.disabled = !!val; }
@@ -1153,6 +1078,107 @@
     if (S._serverTripId) startEventWatch(S._serverTripId);
   }
 
+  function bindBriefForm(root, tid, handlers) {
+    const opts = handlers || {};
+    const notify = (text, kind) => { if (typeof opts.notify === "function") opts.notify(text || "", kind || ""); };
+    const form = root.querySelector("#agentBriefForm");
+    const paceSelect = root.querySelector("#agentBriefPace");
+    const paceHint = root.querySelector("#agentPaceHint");
+    if (paceSelect && paceHint) paceSelect.addEventListener("change", () => {
+      const opt = paceSelect.options[paceSelect.selectedIndex];
+      if (opt) paceHint.textContent = opt.getAttribute("data-full") || opt.textContent || "";
+    });
+    const resetBrief = root.querySelector("#agentBriefReset");
+    if (resetBrief) resetBrief.addEventListener("click", async () => {
+      if (state.busy) return;
+      state.busy = true; resetBrief.disabled = true;
+      try {
+        await apiFetch(`/api/trips/${tid}/agent/brief`, { method: "DELETE" });
+        state.busy = false; state.brief = null;
+        notify(at("agent.briefReset", "Brief reset to trip defaults."), "ok");
+        if (typeof opts.after === "function") await opts.after();
+      } catch (e) {
+        state.busy = false; resetBrief.disabled = false;
+        notify(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
+      }
+    });
+    const translateBtn = root.querySelector("#agentTranslateBtn");
+    if (translateBtn) translateBtn.addEventListener("click", async () => {
+      if (state.busy) return;
+      state.busy = true; translateBtn.disabled = true;
+      notify(at("agent.translating", "Translating…"), "");
+      try {
+        const language = (typeof getLocale === "function" ? getLocale() : "en");
+        await apiFetch(`/api/trips/${tid}/translate`, { method: "POST", body: JSON.stringify({ language: language }) });
+        state.busy = false; translateBtn.disabled = false;
+        notify(at("agent.translationReady", "Translation proposal ready — review it in Assistant."), "ok");
+      } catch (e) {
+        state.busy = false; translateBtn.disabled = false;
+        const msg = e.code === "translation_unavailable"
+          ? at("agent.translationUnavailable", "Translation needs a model key. Add one in Settings → Quick Planning.")
+          : (e.message || at("agent.requestFailed", "Assistant request failed"));
+        notify(msg, "info");
+      }
+    });
+    if (form) form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (state.busy) return;
+      const payload = {
+        goal: (root.querySelector("#agentBriefGoal") || {}).value || "",
+        pace: (root.querySelector("#agentBriefPace") || {}).value || "balanced",
+        walkingLimitKmPerDay: Number((root.querySelector("#agentBriefWalking") || {}).value || 6),
+        autonomyLevel: Number((state.brief && state.brief.autonomyLevel) || 1),
+        quietHours: {
+          timezone: String((root.querySelector("#agentBriefTz") || {}).value || "UTC").trim() || "UTC",
+          start: (root.querySelector("#agentBriefQuietStart") || {}).value || "22:00",
+          end: (root.querySelector("#agentBriefQuietEnd") || {}).value || "07:00",
+        },
+      };
+      state.busy = true; btnDisabled(form.querySelector("#agentBriefSave"), true); notify(at("agent.saving", "Saving…"), "");
+      try {
+        const res = await apiFetch(`/api/trips/${tid}/agent/brief`, { method: "PUT", body: JSON.stringify(payload) });
+        state.busy = false; state.brief = res.brief || state.brief;
+        btnDisabled(form.querySelector("#agentBriefSave"), false);
+        notify(at("agent.briefSaved", "Brief saved."), "ok");
+      } catch (e) {
+        state.busy = false; btnDisabled(form.querySelector("#agentBriefSave"), false);
+        notify(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
+      }
+    });
+  }
+
+  async function mountAssistantSettingsPane() {
+    const host = document.getElementById("settingsAssistantHost");
+    if (!host) return;
+    const setStatus = (text, kind) => {
+      const el = document.getElementById("settingsAssistantStatus");
+      if (!el) return;
+      el.hidden = !text;
+      el.textContent = text || "";
+      el.className = "muted settings-test-result" + (kind ? " is-" + kind : "");
+    };
+    host.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`;
+    const tid = await ensureTripId();
+    if (!tid) {
+      host.innerHTML = `<div class="agent-empty">${escHtml(at("agent.saveFirst", "Save or open a trip first."))}</div>`;
+      return;
+    }
+    state.tripId = tid;
+    try {
+      const res = await apiFetch(`/api/trips/${tid}/agent/brief`);
+      state.brief = res.brief || null;
+      state.role = res.role || null;
+      host.innerHTML = renderBrief();
+      bindBriefForm(host, tid, {
+        notify: setStatus,
+        after: () => mountAssistantSettingsPane(),
+      });
+    } catch (e) {
+      host.innerHTML = `<div class="agent-empty">${escHtml(e.message || at("agent.loadError", "Could not load agent data"))}</div>`;
+    }
+  }
+
+  window.mountAssistantSettingsPane = mountAssistantSettingsPane;
   window.tripwiseAgentCapabilities = capabilities;
   window.openAgentSheet = openSheet;
   window.closeAgentSheet = closeSheet;

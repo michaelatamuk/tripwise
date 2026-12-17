@@ -69,6 +69,7 @@ function _restoreSettingsFocus(selector){
 /* ── Control Room shell: panes, nav, search, disclosures ── */
 const _SETTINGS_NAV=[
   {group:'navPlan', id:'planning', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/></svg>', titleKey:'settings.pane.planning', titleDef:'Planning & AI', descKey:'settings.pane.planningDesc', descDef:'Choose how TripWise plans your trip.'},
+  {group:'navPlan', id:'assistant', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16l-1.7-4.5L5.7 9.8l4.6-1.7z"/><path d="M18.5 15.5v4M16.5 17.5h4"/></svg>', titleKey:'agent.prefsTitle', titleDef:'Assistant preferences', descKey:'agent.prefsSub', descDef:'How the assistant should shape suggestions for this trip.'},
   {group:'navPlan', id:'memory', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-.7c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/></svg>', titleKey:'settings.pane.memory', titleDef:'Travel memory', descKey:'settings.pane.memoryDesc', descDef:'Preferences TripWise remembers for future plans.'},
   {group:'navTrip', id:'account', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 19.2c.9-3 3.4-4.6 6.8-4.6s5.9 1.6 6.8 4.6"/></svg>', titleKey:'settings.pane.account', titleDef:'Account & sync', descKey:'settings.pane.accountDesc', descDef:'Sign in to sync trips across devices and plan together.'},
   {group:'navApp', id:'region', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.4 3.4 5.2 3.4 8.2s-1.1 5.8-3.4 8.2c-2.3-2.4-3.4-5.2-3.4-8.2S9.7 6.2 12 3.8z"/></svg>', titleKey:'settings.pane.region', titleDef:'Language & format', descKey:'settings.pane.regionDesc', descDef:'Language, date & number format, distance units and exchange rates.'},
@@ -78,6 +79,7 @@ const _SETTINGS_NAV=[
 const _SETTINGS_SEARCH_INDEX=[
   {section:'planning', title:'Planning mode', keywords:'deep quick instant preview engine planning mode', target:''},
   {section:'planning', title:'Results per step', keywords:'destinations flights hotels car rentals attractions counts results', target:'.counts-strip'},
+  {section:'assistant', title:'Assistant preferences', keywords:'assistant preferences goal pace walking quiet hours language translate', target:''},
   {section:'planning', title:'AI connection', keywords:'api key model base url openjiuwen quick planning', target:'#setOpenjiuwenKey'},
   {section:'memory', title:'Travel memory', keywords:'memory preferences travel style interests budget pace hotels', target:'#settingsMemory'},
   {section:'account', title:'Sign in', keywords:'account email magic link sign in code login', target:'#settingsAccountEmail'},
@@ -183,6 +185,7 @@ function settingsSelectPane(key, target){
   if(title) setTimeout(()=>{ try{ title.focus({preventScroll:true}); }catch(_){} }, 20);
   if(_settingsIsMobile()){ const back=document.getElementById('settingsBackBtn'); if(back) setTimeout(()=>{ try{ back.focus({preventScroll:true}); }catch(_){} }, 20); }
   if(key==='memory' && typeof window.loadMemories==='function') setTimeout(()=>{ try{ window.loadMemories(); }catch(_){} }, 0);
+  if(key==='assistant' && typeof window.mountAssistantSettingsPane==='function') setTimeout(()=>{ try{ window.mountAssistantSettingsPane(); }catch(_){} }, 0);
 }
 function settingsMobileBack(){
   const u=_settingsUI(); u.mobileView='list'; u.query='';
@@ -1040,6 +1043,15 @@ function renderSettingsModal(){
       </div>`}
     </section>
 
+    <section class="settings-pane" data-settings-pane="assistant" ${active==='assistant'?'':'hidden'}>
+      <div class="sc-card" id="settingsAssistant">
+        <div class="sc-card-head"><h4 class="sc-card-title">${esc(_t("agent.prefsTitle","Assistant preferences"))}</h4></div>
+        <div class="sc-helper">${esc(_t("agent.prefsSub","How the assistant should shape suggestions for this trip."))}</div>
+        <div id="settingsAssistantStatus" class="muted settings-test-result" role="status" aria-live="polite" hidden></div>
+        <div id="settingsAssistantHost" class="settings-assistant-host"><div class="muted">${esc(_t("agent.loading","Loading…"))}</div></div>
+      </div>
+    </section>
+
     <section class="settings-pane" data-settings-pane="memory" ${active==='memory'?'':'hidden'}>
       <div class="sc-card" id="settingsMemory">
         <div class="sc-helper">${esc(_t('settings.memoryNote','Preferences and notes TripWise uses to personalize future plans. Stored with your data on this device only.'))}</div>
@@ -1148,6 +1160,7 @@ function renderSettingsModal(){
     </section>`;
   _settingsUpdateChrome();
   if(typeof translateDom==='function') translateDom(el);
+  if(active==='assistant' && typeof window.mountAssistantSettingsPane==='function') setTimeout(()=>{ try{ window.mountAssistantSettingsPane(); }catch(_){} }, 0);
   if(active==='memory' && typeof window.loadMemories==='function') setTimeout(()=>{ try{ window.loadMemories(); }catch(_){} }, 0);
 }
 
