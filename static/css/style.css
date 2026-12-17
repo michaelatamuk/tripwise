@@ -1,15 +1,15 @@
-@import "theme.css?v=376";
-@import "app-shell.css?v=376";
-@import "components.css?v=376";
-@import "events.css?v=376";
-@import "itinerary.css?v=376";
-@import "responsive.css?v=376";
-@import "agent.css?v=376";
-@import "settings.css?v=376";
-@import "help.css?v=376";
-@import "trips.css?v=376";
-@import "workspace.css?v=376";
-@import "group.css?v=376";
+@import "theme.css?v=378";
+@import "app-shell.css?v=378";
+@import "components.css?v=378";
+@import "events.css?v=378";
+@import "itinerary.css?v=378";
+@import "responsive.css?v=378";
+@import "agent.css?v=378";
+@import "settings.css?v=378";
+@import "help.css?v=378";
+@import "trips.css?v=378";
+@import "workspace.css?v=378";
+@import "group.css?v=378";
 
 /* Accessibility: skip link, focus outline, reduced motion, touch targets */
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; background: #E9C46A; color: #10141d; padding: 8px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: top .15s ease; }
@@ -1904,3 +1904,33 @@ html[dir="rtl"] .agent-more-chev{transform:rotate(90deg)}
 .settings-test-result.is-ok{color:#9FE6DD!important}
 .settings-test-result.is-error{color:#FFC6BA!important}
 .settings-test-result.is-info{color:#EFE4C8!important}
+
+
+/* Assistant as a real conversation: persistent user/assistant turns, newest at bottom */
+.agent-thread{display:flex;flex-direction:column;gap:12px;padding:2px 0 4px}
+.agent-turn{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.agent-turn-user{justify-content:flex-end}
+.agent-bubble{max-width:86%;padding:10px 13px;border-radius:16px;font:500 13px/1.45 var(--body);overflow-wrap:anywhere;white-space:pre-wrap;box-sizing:border-box}
+.agent-bubble-user{background:linear-gradient(180deg,#F28A6C,#E76F51);color:#1C0F0B;border-bottom-right-radius:5px;font-weight:600;box-shadow:0 10px 20px -16px rgba(231,111,81,.9)}
+.agent-bubble-assistant{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.085);color:#E7E2DA;border-top-left-radius:5px}
+.agent-bubble-assistant.is-error{border-color:rgba(255,139,122,.4);background:rgba(255,139,122,.08);color:#FFC6BA}
+.agent-bubble-assistant.is-info{border-color:rgba(233,196,106,.28);background:rgba(233,196,106,.07);color:#F0E5C9}
+.agent-bubble-assistant.is-ok{border-color:rgba(42,157,143,.35);background:rgba(42,157,143,.08);color:#D5F0EB}
+.agent-turn-avatar{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(42,157,143,.11);border:1px solid rgba(42,157,143,.24);color:#8FD9CF;margin-top:2px}
+.agent-turn-avatar .ico{width:14px!important;height:14px!important}
+.agent-turn-content{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.agent-turn-content .agent-proposal,.agent-turn-content .agent-today-card{width:100%;max-width:100%}
+.agent-typing{display:inline-flex;align-items:center;gap:8px;color:#A9A39A}
+.agent-typing-dots{display:inline-flex;gap:3px}
+.agent-typing-dots i{width:4px;height:4px;border-radius:50%;background:#8F8A82;animation:agentTypingDot 1s infinite ease-in-out}
+.agent-typing-dots i:nth-child(2){animation-delay:.15s}
+.agent-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes agentTypingDot{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.agent-typing-dots i{animation:none}}
+
+/* Checks: plain-language notice about preview-only alerts */
+.agent-preview-note-line{display:flex;align-items:flex-start;gap:7px;padding:2px 4px 0;color:#8F8A82;font:500 11.5px/1.45 var(--body)}
+.agent-note-dot{width:6px;height:6px;border-radius:50%;background:#C9B584;flex:none;margin-top:5px}
+
+/* Assistant preferences auto-save */
+.agent-autosave-note{display:block;text-align:center;color:#7F7A73;font:500 11.5px/1.4 var(--body);padding:2px 0 0}

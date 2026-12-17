@@ -5,7 +5,7 @@
     proposals: [], missions: [], events: [], brief: null, loading: false, busy: false,
     message: "", messageKind: "", briefing: null, opener: null, lastFocus: null,
     eventSource: null, eventPoll: null, watchTripId: null, lastSeq: 0,
-    manualCooldown: {},
+    manualCooldown: {}, thread: [], threadTripId: null,
   };
   const EVENT_TYPES = ["proposal.created", "proposal.resolved", "proposal.updated", "mission.updated", "run.done", "run.failed", "shadow.would_notify", "notification.deferred_quiet", "briefing.created"];
 
@@ -64,7 +64,6 @@
         <div class="agent-sheet-head-main">
           <h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2>
           <div class="agent-sheet-sub">${escHtml(at("agent.sheetSubtitle", "Ask about your trip or run a quick check."))}</div>
-          <div class="agent-sheet-badges"><span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Shows which alerts would be sent without actually sending them."))}" hidden>${escHtml(at("agent.shadowBadge", "Alert previews"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div>
         </div>
         <div class="agent-sheet-head-actions">
           <div class="agent-more-wrap">
@@ -82,7 +81,6 @@
               </button>
             </div>
           </div>
-          <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
         </div>
       </div>
@@ -93,7 +91,6 @@
     document.body.appendChild(el);
     el.addEventListener("click", (ev) => { if (ev.target === el) closeSheet(); });
     document.getElementById("agentSheetClose").addEventListener("click", closeSheet);
-    document.getElementById("agentRefreshBtn").addEventListener("click", () => loadAll(true));
     const moreBtn = document.getElementById("agentMoreBtn");
     const moreMenu = document.getElementById("agentMoreMenu");
     const closeMoreMenu = () => { if (!moreMenu || !moreBtn) return; moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); };
@@ -162,9 +159,40 @@
     if (txt) txt.textContent = state.message;
   }
 
+  function threadStorageKey(tid) { return "tw_agent_thread_v1:" + String(tid || "local"); }
+  function loadThreadForTrip(tid) {
+    if (!tid || state.threadTripId === tid) return;
+    state.threadTripId = tid;
+    state.thread = [];
+    try {
+      const raw = localStorage.getItem(threadStorageKey(tid));
+      const arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) state.thread = arr.filter((x) => x && typeof x === "object" && (x.role === "user" || x.role === "assistant")).slice(-30);
+    } catch (_) { state.thread = []; }
+  }
+  function saveThread() {
+    try { localStorage.setItem(threadStorageKey(state.tripId), JSON.stringify((state.thread || []).slice(-30))); } catch (_) {}
+  }
+  function pushThread(entry) {
+    state.thread.push(Object.assign({ ts: Date.now() }, entry));
+    if (state.thread.length > 30) state.thread = state.thread.slice(-30);
+    saveThread();
+  }
+  function pushUserTurn(text) {
+    const clean = String(text == null ? "" : text).trim();
+    if (clean) pushThread({ role: "user", text: clean.slice(0, 500) });
+  }
+  function pushAssistantTurn(payload) {
+    pushThread(Object.assign({ role: "assistant", kind: "text" }, payload || {}));
+  }
+  function scrollThreadToBottom() {
+    const body = document.getElementById("agentSheetBody");
+    if (!body) return;
+    requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
+  }
+
   function noProposalText(reason, label) {
-    const prefix = label || at("agent.answerPrefix", "Assistant");
-    return prefix + ": " + (reason || at("agent.noProposal", "No change proposed."));
+    return reason || at("agent.noProposal", "No change proposed.");
   }
 
   function impactChips(impact) {
@@ -258,15 +286,10 @@
     </section>`;
   }
 
-  function renderProposalsBody() {
-    const rows = state.proposals || [];
-    const pending = rows.filter((p) => p.status === "pending");
-    const rest = rows.filter((p) => p.status === "approved" || p.status === "undone").slice(0, 5);
-    let html = "";
-    if (state.briefing) html += renderBriefingCard(state.briefing);
-    if (pending.length) {
-      html += `<div class="agent-section-label">${escHtml(at("agent.needsApproval", "Needs your approval"))} · ${pending.length}</div>`;
-      html += pending.map((p) => `<article class="agent-proposal" data-proposal="${escHtml(p.id)}">
+  function proposalCardHtml(p) {
+    if (!p) return "";
+    if (p.status === "pending") {
+      return `<article class="agent-proposal" data-proposal="${escHtml(p.id)}">
         <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip agent-confidence">${escHtml(p.confidence || "")}</span></div>
         <p class="agent-prop-why">${escHtml(p.why || p.summary || "")}</p>
         ${proposalDiffRows(p)}
@@ -275,15 +298,57 @@
           <button type="button" class="btn small primary" data-prop-apply="${escHtml(p.id)}">${escHtml(at("agent.apply", "Apply"))}</button>
           <button type="button" class="btn small secondary" data-prop-reject="${escHtml(p.id)}">${escHtml(at("agent.dismiss", "Dismiss"))}</button>
         </div>
-      </article>`).join("");
+      </article>`;
     }
-    if (rest.length) {
-      html += `<div class="agent-section-label">${escHtml(at("agent.recentApplied", "Recently applied"))}</div>` + rest.map((p) => `<div class="agent-proposal is-history" data-proposal="${escHtml(p.id)}">
-        <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip">${escHtml(statusLabel(p.status))}</span></div>
-        <div class="agent-prop-actions">${p.status === "approved" ? `<button type="button" class="agent-link-btn" data-prop-undo="${escHtml(p.id)}">${escHtml(at("agent.undo", "Undo"))}</button>` : ""}</div>
-      </div>`).join("");
+    const rejected = p.status === "rejected";
+    return `<div class="agent-proposal is-history" data-proposal="${escHtml(p.id)}">
+      <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip${rejected ? " agent-chip-warn" : ""}">${escHtml(statusLabel(p.status))}</span></div>
+      <div class="agent-prop-actions">${p.status === "approved" ? `<button type="button" class="agent-link-btn" data-prop-undo="${escHtml(p.id)}">${escHtml(at("agent.undo", "Undo"))}</button>` : ""}</div>
+    </div>`;
+  }
+
+  function renderThreadTurns() {
+    let html = "";
+    (state.thread || []).forEach((turn) => {
+      if (turn.role === "user") {
+        html += `<div class="agent-turn agent-turn-user"><div class="agent-bubble agent-bubble-user">${escHtml(turn.text || "")}</div></div>`;
+        return;
+      }
+      let inner = "";
+      if (turn.kind === "briefing" && turn.briefing) {
+        inner = renderBriefingCard(turn.briefing);
+      } else if (turn.kind === "proposal" && turn.proposalId) {
+        const prop = (state.proposals || []).find((x) => x.id === turn.proposalId);
+        inner = prop ? proposalCardHtml(prop) : `<div class="agent-bubble agent-bubble-assistant">${escHtml(turn.text || at("agent.proposalReady", "Proposal ready — review it."))}</div>`;
+      } else {
+        const tone = turn.tone ? ` is-${escHtml(turn.tone)}` : "";
+        inner = `<div class="agent-bubble agent-bubble-assistant${tone}">${escHtml(turn.text || "")}</div>`;
+      }
+      html += `<div class="agent-turn agent-turn-assistant"><span class="agent-turn-avatar" aria-hidden="true">${typeof icon === "function" ? icon("sparkles") : ""}</span><div class="agent-turn-content">${inner}</div></div>`;
+    });
+    if (state.busy) {
+      html += `<div class="agent-turn agent-turn-assistant is-typing"><span class="agent-turn-avatar" aria-hidden="true">${typeof icon === "function" ? icon("sparkles") : ""}</span><div class="agent-turn-content"><div class="agent-bubble agent-bubble-assistant agent-typing"><span class="agent-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${escHtml(at("agent.working", "Assistant is working…"))}</span></div></div></div>`;
     }
-    if (!html && !state.message) {
+    return html;
+  }
+
+  function renderProposalsBody() {
+    const rows = state.proposals || [];
+    const pending = rows.filter((p) => p.status === "pending");
+    const recent = rows.filter((p) => p.status === "approved" || p.status === "undone").slice(0, 5);
+    const threadPropIds = new Set((state.thread || []).filter((t) => t.role === "assistant" && t.kind === "proposal" && t.proposalId).map((t) => t.proposalId));
+    const orphanPending = pending.filter((p) => !threadPropIds.has(p.id));
+    const orphanRecent = recent.filter((p) => !threadPropIds.has(p.id));
+    let html = "";
+    if (orphanPending.length) {
+      html += `<div class="agent-section-label">${escHtml(at("agent.needsApproval", "Needs your approval"))} · ${orphanPending.length}</div>` + orphanPending.map(proposalCardHtml).join("");
+    }
+    if (orphanRecent.length) {
+      html += `<div class="agent-section-label">${escHtml(at("agent.recentApplied", "Recently applied"))}</div>` + orphanRecent.map(proposalCardHtml).join("");
+    }
+    const turns = renderThreadTurns();
+    if (turns) html += `<div class="agent-thread" data-testid="agent-thread">${turns}</div>`;
+    if (!html) {
       html = `<div class="agent-zero" data-testid="agent-zero">
         <span class="agent-zero-ico" aria-hidden="true">${typeof icon === "function" ? icon("sparkles") : ""}</span>
         <strong>${escHtml(at("agent.emptyProposals", "Nothing needs your decision."))}</strong>
@@ -300,10 +365,6 @@
     const showGroup = !capMap.group_consensus || capMap.group_consensus.state !== "disabled";
     const showDebrief = !capMap.post_trip_debrief || capMap.post_trip_debrief.state !== "disabled";
     return `<div class="agent-composer-inner">
-      <div class="agent-ask-row">
-        <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPh", "Ask the agent to change your trip…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
-        <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.askBtn", "Ask"))}</button>
-      </div>
       <div class="agent-quick-label">${escHtml(at("agent.quickChecks", "Quick checks"))}</div>
       <div class="agent-quick-row" role="group" aria-label="${escHtml(at("agent.quickChecks", "Quick checks"))}">
         <button type="button" class="agent-quick-btn" id="agentWeatherBtn">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
@@ -313,6 +374,10 @@
         ${showMemory ? `<button type="button" class="agent-quick-btn" id="agentMemoryBtn">${escHtml(at("agent.suggestMemory", "Suggest memory"))}</button>` : ""}
         ${showGroup ? `<button type="button" class="agent-quick-btn" id="agentGroupBtn">${escHtml(at("agent.summarizeGroup", "Summarize group"))}</button>` : ""}
         ${showDebrief ? `<button type="button" class="agent-quick-btn" id="agentDebriefBtn">${escHtml(at("agent.postTripDebrief", "Trip debrief"))}</button>` : ""}
+      </div>
+      <div class="agent-ask-row">
+        <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPhChat", "Ask about your trip or request a change…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
+        <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.sendBtn", "Send"))}</button>
       </div>
     </div>`;
   }
@@ -403,10 +468,13 @@
   function renderMissions() {
     const rows = state.missions || [];
     const iconFor = (kind) => (typeof icon === "function" ? icon(missionIconName(kind)) : "");
+    const alertsNote = (state.capabilities && state.capabilities.shadowWatches)
+      ? `<div class="agent-preview-note-line" data-testid="agent-alerts-preview-note"><span class="agent-note-dot" aria-hidden="true"></span><span>${escHtml(at("agent.alertsPreviewNote", "Alerts are preview only — nothing is sent to you."))}</span></div>`
+      : "";
     const head = `${subviewBackHtml()}<h3 class="agent-subview-title">${escHtml(at("agent.tabChecks", "Checks"))}</h3><div class="agent-panel-head">
       <p class="agent-panel-sub">${escHtml(at("agent.missionsSub", "Checks the assistant can run for this trip."))}</p>
       <button type="button" class="agent-pill-btn" id="agentNewEditBtn">${typeof icon === "function" ? icon("edit") : ""}<span>${escHtml(at("agent.newEditShort", "Edit trip"))}</span></button>
-    </div>`;
+    </div>${alertsNote}`;
     if (!rows.length) {
       return head + `<div class="agent-empty">${escHtml(at("agent.emptyMissions", "Nothing here yet. Quick checks like Watch weather or Check calendar will appear here."))}</div>`;
     }
@@ -652,8 +720,8 @@
       </div>` : ""}
       <div class="agent-safety-note">${checkIcon}<span>${escHtml(at("agent.safetyNote", "The assistant only suggests changes. You approve every proposal before anything is applied."))}</span></div>
       <div class="agent-form-actions">
-        <button type="submit" class="btn primary agent-save-btn" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save preferences"))}</button>
-        <button type="button" class="agent-link-btn agent-reset-btn" id="agentBriefReset">${escHtml(at("agent.resetBrief", "Reset to trip defaults"))}</button>
+        <span class="agent-autosave-note">${escHtml(at("agent.autoSaveNote", "Changes are saved automatically."))}</span>
+        <button type="button" class="agent-link-btn agent-reset-btn" id="agentBriefReset">${escHtml(at("agent.resetBrief", "Reset to defaults"))}</button>
       </div>
     </form>`;
   }
@@ -697,6 +765,7 @@
     renderMessage();
     bindSheetActions();
     scheduleCooldownTick();
+    if (state.tab === "proposals" && (state.thread || []).length) scrollThreadToBottom();
   }
 
   function scheduleCooldownTick() {
@@ -724,6 +793,7 @@
   async function loadAll(showLoading) {
     const tid = await ensureTripId();
     state.tripId = tid;
+    if (tid) loadThreadForTrip(tid);
     if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); renderSheet(); return; }
     if (showLoading !== false) { state.loading = true; renderSheet(); }
     try {
@@ -763,10 +833,18 @@
 
   async function runMission(kind, goal, title, schedule) {
     const tid = state.tripId || await ensureTripId();
-    if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); return; }
+    if (!tid) { setMessage(at("agent.saveFirst", "Save or open a trip first."), "error"); renderSheet(); return; }
+    state.tripId = tid;
+    loadThreadForTrip(tid);
     if (state.busy) return;
-    state.busy = true; setMessage(at("agent.working", "Assistant is working…"), "");
-    if (kind !== "today_briefing") state.briefing = null;
+    const userText = (kind === "edit_trip" && goal && goal.instruction) ? goal.instruction : (title || kindLabel(kind));
+    pushUserTurn(userText);
+    state.busy = true;
+    state.message = "";
+    state.messageKind = "";
+    renderMessage();
+    state.tab = "proposals";
+    renderSheet();
     try {
       let mission = missionFindReusable(kind, goal);
       if (mission) {
@@ -780,20 +858,24 @@
       }
       const res = await apiFetch(`/api/agent/missions/${mission.id}/run`, { method: "POST", body: JSON.stringify({}) });
       state.busy = false;
+      state.tab = "proposals";
       if (res.status === "proposal_created") {
-        state.tab = "proposals"; setMessage(at("agent.proposalReady", "Proposal ready — review it."), "ok");
+        pushAssistantTurn({ kind: "proposal", proposalId: (res.proposal && res.proposal.id) || null, text: at("agent.proposalReady", "Proposal ready — review it.") });
       } else if (res.status === "no_proposal") {
-        setMessage(noProposalText(res.reason, kind === "edit_trip" ? "" : (title || "")), "info");
+        pushAssistantTurn({ kind: "text", tone: "info", text: noProposalText(res.reason, kind === "edit_trip" ? "" : (title || "")) });
       } else if (res.status === "briefing") {
-        state.briefing = res.briefing; state.tab = "proposals"; setMessage("");
+        pushAssistantTurn({ kind: "briefing", briefing: res.briefing });
       } else {
-        setMessage(at("agent.done", "Done."), "ok");
+        pushAssistantTurn({ kind: "text", tone: "ok", text: at("agent.done", "Done.") });
       }
       await loadAll(false);
+      scrollThreadToBottom();
     } catch (e) {
       state.busy = false;
-      setMessage(e.message || at("agent.requestFailed", "Assistant request failed"), "error");
-      state.loading = false; renderSheet();
+      pushAssistantTurn({ kind: "text", tone: "error", text: e.message || at("agent.requestFailed", "Assistant request failed") });
+      state.loading = false;
+      renderSheet();
+      scrollThreadToBottom();
     }
   }
 
@@ -805,62 +887,96 @@
     const input = sheet.querySelector("#agentCommandInput");
     if (ask && input) {
       const submit = () => {
+        if (state.busy) return;
         const text = input.value.trim();
         if (!text) return;
-        if (/^(remember|save preference|запомни|记住|תזכור)/i.test(text)) runMission("memory_proposal", { text }, text.slice(0, 80));
-        else runMission("edit_trip", { instruction: text }, text.slice(0, 80));
+        const qk = input.dataset.quickKind || "";
+        const qTitle = input.dataset.quickTitle || "";
+        const isQuick = !!qk && text === qTitle;
+        let qGoal = {};
+        let qSchedule = {};
+        if (isQuick) {
+          try { qGoal = JSON.parse(input.dataset.quickGoal || "{}"); } catch (_) { qGoal = {}; }
+          try { qSchedule = JSON.parse(input.dataset.quickSchedule || "{}"); } catch (_) { qSchedule = {}; }
+        }
+        input.value = "";
+        delete input.dataset.quickKind;
+        delete input.dataset.quickTitle;
+        delete input.dataset.quickGoal;
+        delete input.dataset.quickSchedule;
+        if (isQuick) { runMission(qk, qGoal, qTitle, qSchedule); return; }
+        if (/^(remember|save preference|запомни|זכור|记住)/i.test(text)) runMission("memory_proposal", { text }, text.slice(0, 80));
+        else runMission("edit_trip", { instruction: text }, text.slice(0, 120));
       };
       ask.addEventListener("click", submit);
       input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });
+      input.addEventListener("input", () => {
+        if (input.value.trim() !== (input.dataset.quickTitle || "")) delete input.dataset.quickKind;
+      });
     }
-    const weatherBtn = sheet.querySelector("#agentWeatherBtn") || body.querySelector("#agentWeatherBtn2");
-    if (weatherBtn) weatherBtn.addEventListener("click", () => runMission("watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather"), { mode: "while_open", everySeconds: 3600 }));
-    const todayBtn = sheet.querySelector("#agentTodayBtn");
-    if (todayBtn) todayBtn.addEventListener("click", () => runMission("today_briefing", {}, at("agent.today", "Day briefing")));
-    const bookingBtn = sheet.querySelector("#agentBookingBtn");
-    if (bookingBtn) bookingBtn.addEventListener("click", () => runMission(
-      "watch_trip_event", { eventType: "booking_mismatch" }, at("agent.checkBooking", "Check booking")));
-    const calendarBtn = sheet.querySelector("#agentCalendarBtn");
-    if (calendarBtn) calendarBtn.addEventListener("click", () => runMission(
-      "calendar_update", {}, at("agent.checkCalendar", "Check calendar")));
-    const memoryBtn = sheet.querySelector("#agentMemoryBtn");
-    if (memoryBtn) memoryBtn.addEventListener("click", () => runMission(
-      "memory_proposal", {}, at("agent.suggestMemory", "Suggest memory")));
-    const groupBtn = sheet.querySelector("#agentGroupBtn");
-    if (groupBtn) groupBtn.addEventListener("click", () => runMission(
-      "group_consensus", {}, at("agent.summarizeGroup", "Summarize group")));
-    const debriefBtn = sheet.querySelector("#agentDebriefBtn");
-    if (debriefBtn) debriefBtn.addEventListener("click", () => runMission(
-      "post_trip_debrief", { suggestMemory: true }, at("agent.postTripDebrief", "Trip debrief")));
+    const setQuick = (btn, kind, goal, title, schedule) => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        if (!input) return;
+        input.value = title;
+        input.dataset.quickKind = kind;
+        input.dataset.quickTitle = title;
+        input.dataset.quickGoal = JSON.stringify(goal || {});
+        input.dataset.quickSchedule = JSON.stringify(schedule || {});
+        input.focus();
+        try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) {}
+      });
+    };
+    setQuick(sheet.querySelector("#agentWeatherBtn") || body.querySelector("#agentWeatherBtn2"), "watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather"), { mode: "while_open", everySeconds: 3600 });
+    setQuick(sheet.querySelector("#agentTodayBtn"), "today_briefing", {}, at("agent.today", "Day briefing"));
+    setQuick(sheet.querySelector("#agentBookingBtn"), "watch_trip_event", { eventType: "booking_mismatch" }, at("agent.checkBooking", "Check booking"));
+    setQuick(sheet.querySelector("#agentCalendarBtn"), "calendar_update", {}, at("agent.checkCalendar", "Check calendar"));
+    setQuick(sheet.querySelector("#agentMemoryBtn"), "memory_proposal", {}, at("agent.suggestMemory", "Suggest memory"));
+    setQuick(sheet.querySelector("#agentGroupBtn"), "group_consensus", {}, at("agent.summarizeGroup", "Summarize group"));
+    setQuick(sheet.querySelector("#agentDebriefBtn"), "post_trip_debrief", { suggestMemory: true }, at("agent.postTripDebrief", "Trip debrief"));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-apply");
       const p = state.proposals.find((x) => x.id === id); if (!p || state.busy) return;
-      state.busy = true; btn.disabled = true; setMessage(at("agent.applying", "Applying…"), "");
+      state.busy = true; btn.disabled = true;
       try {
-        const res = await apiFetch(`/api/agent/proposals/${id}/approve`, { method: "POST", body: JSON.stringify({ previewHash: p.previewHash, baseRevisionSeq: p.baseRevisionSeq, idempotencyKey: uid() }) });
+        await apiFetch(`/api/agent/proposals/${id}/approve`, { method: "POST", body: JSON.stringify({ previewHash: p.previewHash, baseRevisionSeq: p.baseRevisionSeq, idempotencyKey: uid() }) });
         state.busy = false;
-        setMessage(at("agent.applied", "Applied."), "ok");
+        pushAssistantTurn({ kind: "text", tone: "ok", text: at("agent.applied", "Applied.") });
         await reloadTrip();
         await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || at("agent.applyError", "Could not apply"), "error"); renderSheet(); }
+      } catch (e) {
+        state.busy = false;
+        pushAssistantTurn({ kind: "text", tone: "error", text: e.message || at("agent.applyError", "Could not apply") });
+        renderSheet();
+      }
     }));
     body.querySelectorAll("[data-prop-reject]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-reject"); if (state.busy) return;
       state.busy = true; btn.disabled = true;
       try {
         await apiFetch(`/api/agent/proposals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason: at("agent.dismissReason", "Dismissed in Assistant panel") }) });
-        state.busy = false; setMessage(at("agent.dismissed", "Dismissed."), "ok");
+        state.busy = false;
+        pushAssistantTurn({ kind: "text", text: at("agent.dismissed", "Dismissed.") });
         await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || at("agent.dismissError", "Could not dismiss"), "error"); renderSheet(); }
+      } catch (e) {
+        state.busy = false;
+        pushAssistantTurn({ kind: "text", tone: "error", text: e.message || at("agent.dismissError", "Could not dismiss") });
+        renderSheet();
+      }
     }));
     body.querySelectorAll("[data-prop-undo]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-prop-undo"); if (state.busy) return;
       state.busy = true; btn.disabled = true;
       try {
         await apiFetch(`/api/agent/proposals/${id}/undo`, { method: "POST", body: JSON.stringify({ idempotencyKey: uid() }) });
-        state.busy = false; setMessage(at("agent.undone", "Undone."), "ok");
+        state.busy = false;
+        pushAssistantTurn({ kind: "text", text: at("agent.undone", "Undone.") });
         await reloadTrip(); await loadAll(false);
-      } catch (e) { state.busy = false; setMessage(e.message || at("agent.undoError", "Could not undo"), "error"); renderSheet(); }
+      } catch (e) {
+        state.busy = false;
+        pushAssistantTurn({ kind: "text", tone: "error", text: e.message || at("agent.undoError", "Could not undo") });
+        renderSheet();
+      }
     }));
     body.querySelectorAll("[data-mission-run]").forEach((btn) => btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-mission-run"); if (state.busy) return;
@@ -1122,8 +1238,7 @@
         notify(msg, "info");
       }
     });
-    if (form) form.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
+    const savePreferences = async () => {
       if (state.busy) return;
       const payload = {
         goal: (root.querySelector("#agentBriefGoal") || {}).value || "",
@@ -1135,17 +1250,22 @@
           end: (root.querySelector("#agentBriefQuietEnd") || {}).value || "07:00",
         },
       };
-      state.busy = true; btnDisabled(form.querySelector("#agentBriefSave"), true); notify(at("agent.saving", "Saving…"), "");
+      state.busy = true; notify(at("agent.saving", "Saving…"), "");
       try {
         const res = await apiFetch(`/api/agent/preferences`, { method: "PUT", body: JSON.stringify(payload) });
         state.busy = false; state.brief = (res && res.preferences) || state.brief;
-        btnDisabled(form.querySelector("#agentBriefSave"), false);
         notify(at("agent.briefSaved", "Preferences saved."), "ok");
       } catch (e) {
-        state.busy = false; btnDisabled(form.querySelector("#agentBriefSave"), false);
-        notify(e.message || at("agent.saveBriefError", "Could not save brief"), "error");
+        state.busy = false;
+        notify(e.message || at("agent.saveBriefError", "Could not save preferences"), "error");
       }
-    });
+    };
+    if (form) {
+      form.addEventListener("submit", (ev) => { ev.preventDefault(); savePreferences(); });
+      form.addEventListener("change", (ev) => {
+        if (ev.target && ev.target.matches && ev.target.matches("#agentBriefGoal,#agentBriefPace,#agentBriefWalking,#agentBriefQuietStart,#agentBriefQuietEnd")) savePreferences();
+      });
+    }
   }
 
   async function mountAssistantSettingsPane() {
