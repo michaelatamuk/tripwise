@@ -157,7 +157,7 @@ def extract_booking(text: str, trip_id: str, state: dict[str, Any]) -> dict[str,
     conf = ""
     m = re.search(r"(?im)^\s*confirmation(?:\s*(?:number|no\.?|#|id))?\s*[:：]\s*([A-Z0-9\-]+)", t)
     if m:
-        conf = m.group(1).strip()
+        conf = m.group(1).strip().upper()
     price = None
     m = re.search(r"(?i)\btotal\s*[:：]\s*(?:usd|eur|gbp|chf|\$|€|£)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", t)
     if m:
@@ -316,8 +316,9 @@ def _normalize_ocr_text(text: str) -> str:
     t = re.sub(r"(?i)\bcheck[\s\-]*[o0]ut\b", "Check-out", t)
     t = re.sub(r"(?i)\bcheck[\s\-]*[i1]n\b", "Check-in", t)
     t = re.sub(r"(?i)\bho\s+tel\b", "Hotel", t)
-    # OCR sometimes glues CamelCase words from a single text line.
-    t = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)
+    # OCR sometimes glues CamelCase words from a single text line. Avoid splitting
+    # codes like "OcR123456" (uppercase followed by digits) into separate tokens.
+    t = re.sub(r"(?<=[a-z]{2})(?=[A-Z][a-z])", " ", t)
     lines = [ln.strip() for ln in t.splitlines()]
     return "\n".join(ln for ln in lines if ln)
 
