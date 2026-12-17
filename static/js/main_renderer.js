@@ -90,8 +90,12 @@ function render(){
     const stepsTotal=9;
     const pct=Math.round(((S.phase+1)/stepsTotal)*100);
     const stageName=(PHASES[S.phase]&&PHASES[S.phase].label)||"";
+    const draftLabel=(typeof i18nT==="function")?i18nT("rail.title","Trip draft"):"Trip draft";
     wizardProgress=`<div class="mobile-wizard-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${stepsTotal}" aria-valuenow="${S.phase+1}" aria-label="Planning progress">
-      <div class="mwp-head"><span class="mwp-count">Step ${S.phase+1} of ${stepsTotal}</span><span class="mwp-name">${esc(stageName)}</span></div>
+      <div class="mwp-head">
+        <span class="mwp-count">Step ${S.phase+1} of ${stepsTotal} <span class="mwp-sep" aria-hidden="true">·</span> <span class="mwp-name">${esc(stageName)}</span></span>
+        <button type="button" class="mwp-draft-btn" id="mobileDraftBtn" onclick="openMobileDraftSheet(this)" aria-haspopup="dialog" aria-label="${esc(draftLabel)}">${esc(draftLabel)} ${icon("chevron","mwp-draft-chev")}</button>
+      </div>
       <div class="mwp-track"><i style="width:${pct}%"></i></div>
     </div>`;
   }

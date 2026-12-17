@@ -365,6 +365,66 @@
     }
   }
 
+  function closeMobileDraftSheet() {
+    const el = document.getElementById("mobileDraftSheet");
+    if (el) {
+      el.classList.remove("is-open");
+      setTimeout(() => { if (el && el.parentNode) el.remove(); }, 180);
+    }
+    document.body.classList.remove("mwp-sheet-open");
+    const btn = document.getElementById("mobileDraftBtn");
+    if (btn && typeof btn.focus === "function") btn.focus({ preventScroll: true });
+  }
+
+  function openMobileDraftSheet() {
+    if (typeof S === "undefined" || !S || Number(S.phase) > 8) return;
+    const old = document.getElementById("mobileDraftSheet");
+    if (old) old.remove();
+    const phase = Number(S.phase || 0);
+    const wrap = document.createElement("div");
+    wrap.className = "mwp-sheet-backdrop";
+    wrap.id = "mobileDraftSheet";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-labelledby", "mobileDraftSheetTitle");
+    wrap.innerHTML = `<div class="mwp-sheet" role="document">
+      <div class="mwp-sheet-handle" aria-hidden="true"></div>
+      <div class="mwp-sheet-head">
+        <div class="mwp-sheet-title-wrap">
+          <span class="mwp-sheet-kicker">${_e(T("rail.title", "Trip draft"))} · ${_e(T("rail.stepOf", "Step"))} ${phase + 1}/9</span>
+          <h2 class="mwp-sheet-title" id="mobileDraftSheetTitle">${_e(T("rail.sheetTitle", "Your trip so far"))}</h2>
+        </div>
+        <button type="button" class="mwp-sheet-close" id="mobileDraftCloseBtn" aria-label="${_e(T("rail.close", "Close"))}">${typeof icon === "function" ? icon("close") : "×"}</button>
+      </div>
+      <div class="mwp-sheet-body" id="mobileDraftSheetBody">${draftHtml(true)}</div>
+    </div>`;
+    document.body.appendChild(wrap);
+    document.body.classList.add("mwp-sheet-open");
+    wrap.addEventListener("click", (ev) => { if (ev.target === wrap) closeMobileDraftSheet(); });
+    const closeBtn = wrap.querySelector("#mobileDraftCloseBtn");
+    if (closeBtn) closeBtn.addEventListener("click", closeMobileDraftSheet);
+    wrap.querySelectorAll("[data-rail-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = Number(btn.getAttribute("data-rail-jump"));
+        closeMobileDraftSheet();
+        if (Number.isFinite(p) && typeof setPhase === "function") setPhase(p);
+      });
+    });
+    requestAnimationFrame(() => {
+      wrap.classList.add("is-open");
+      const c = wrap.querySelector("#mobileDraftCloseBtn");
+      if (c && typeof c.focus === "function") c.focus({ preventScroll: true });
+    });
+  }
+
+  if (typeof window !== "undefined") {
+    window.openMobileDraftSheet = openMobileDraftSheet;
+    window.closeMobileDraftSheet = closeMobileDraftSheet;
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && document.getElementById("mobileDraftSheet")) closeMobileDraftSheet();
+    });
+  }
+
   window.renderTripRail = renderTripRail;
   window.injectTripRailMobile = injectTripRailMobile;
   window.setRailMode = setRailMode;
