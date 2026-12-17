@@ -310,7 +310,7 @@
     const sch = m.schedule || {};
     if (!sch.mode || sch.mode === "manual") return at("agent.runsWhenAsked", "Runs when you ask");
     const schedOn = !!(state.capabilities && state.capabilities.schedulerEnabled);
-    if (!schedOn) return at("agent.checksWhileOpen", "Checks while TripWise is open — paused while the server is asleep.");
+    if (!schedOn) return at("agent.checksWhileOpenShort", "While TripWise is open");
     return at("agent.scheduledActive", "Scheduled checks are active while the server is awake.");
   }
 
@@ -351,19 +351,28 @@
     return match.find((m) => m.status === "active") || match[0] || null;
   }
 
+  function missionIconName(kind) {
+    const map = {
+      watch_weather: "sun", today_briefing: "list", watch_trip_event: "ticket",
+      calendar_update: "calendar", edit_trip: "edit", reflow_day: "refresh",
+      memory_proposal: "sparkles", group_consensus: "users", post_trip_debrief: "book",
+      group_choice: "users",
+    };
+    return map[kind] || "bot";
+  }
+
   function renderMissions() {
     const rows = state.missions || [];
-    const intro = `<div class="agent-missions-intro">${escHtml(at("agent.missionsIntro", "Checks and watches your assistant can do for this trip. Pause or remove any you do not need."))}</div>`;
+    const iconFor = (kind) => (typeof icon === "function" ? icon(missionIconName(kind)) : "");
+    const head = `<div class="agent-panel-head">
+      <p class="agent-panel-sub">${escHtml(at("agent.missionsSub", "Checks the assistant can run for this trip."))}</p>
+      <button type="button" class="agent-pill-btn" id="agentNewEditBtn">${typeof icon === "function" ? icon("edit") : ""}<span>${escHtml(at("agent.newEditShort", "Edit trip"))}</span></button>
+    </div>`;
     if (!rows.length) {
-      return intro + `<div class="agent-empty">${escHtml(at("agent.emptyMissions", "Nothing here yet. Quick checks like Watch weather or Check calendar will appear here."))}</div>
-        <div class="agent-mission-create">
-          <button type="button" class="btn small secondary" id="agentNewEditBtn">${escHtml(at("agent.newEdit", "Edit trip with a command"))}</button>
-        </div>`;
+      return head + `<div class="agent-empty">${escHtml(at("agent.emptyMissions", "Nothing here yet. Quick checks like Watch weather or Check calendar will appear here."))}</div>`;
     }
     const now = Date.now();
-    return intro + `<div class="agent-mission-create">
-        <button type="button" class="btn small secondary" id="agentNewEditBtn">${escHtml(at("agent.newEdit", "Edit trip with a command"))}</button>
-      </div>` +
+    return head + `<div class="agent-mission-list">` +
       missionGroups().map(({ key, primary: m, extras }) => {
         const until = state.manualCooldown[m.id] || 0;
         const remaining = Math.max(0, Math.ceil((until - now) / 1000));
@@ -381,21 +390,25 @@
           ? `${escHtml(at("agent.lastChecked", "Last checked"))}: ${escHtml(fmtActivityTime(m.lastRunAt))}`
           : escHtml(at("agent.neverChecked", "Not checked yet"));
         let when = "";
-        if (paused) when = escHtml(at("agent.pausedNote", "Paused — checks will not run until you resume."));
+        if (paused) when = escHtml(at("agent.pausedShort", "Paused — won't run"));
         else if (m.nextRunAt) when = `${escHtml(at("agent.nextCheck", "Next check"))}: ${escHtml(fmtActivityTime(m.nextRunAt))}`;
         else when = escHtml(missionScheduleNote(m));
-        return `<div class="agent-mission" data-mission="${escHtml(m.id)}">
-        <div class="agent-prop-head"><strong>${escHtml(missionDisplayTitle(m))}</strong>${statusChip}</div>
-        <div class="agent-muted">${lastChecked}</div>
-        <div class="agent-muted">${when}</div>
-        <div class="agent-prop-actions">
-          <button type="button" class="btn small secondary" data-mission-run="${escHtml(m.id)}"${remaining > 0 ? " disabled" : ""}>${escHtml(runLabel)}</button>
-          ${showToggle ? `<button type="button" class="btn small secondary" data-mission-toggle="${escHtml(m.id)}" data-next-status="${nextStatus}">${escHtml(toggleLabel)}</button>` : ""}
-          <button type="button" class="agent-link-btn agent-mission-remove" data-mission-delete="${escHtml(m.id)}">${escHtml(at("agent.removeTask", "Remove"))}</button>
-        </div>
-        ${extras.length ? `<div class="agent-mission-dupes">${escHtml(at("agent.duplicateTasks", "Earlier copies hidden"))}: ${extras.length} <button type="button" class="agent-link-btn" data-mission-tidy="${escHtml(key)}">${escHtml(at("agent.removeExtras", "Remove extra copies"))}</button></div>` : ""}
-      </div>`;
-      }).join("");
+        return `<article class="agent-mission" data-mission="${escHtml(m.id)}">
+          <div class="agent-mission-top">
+            <span class="agent-mission-ico" aria-hidden="true">${iconFor(m.kind)}</span>
+            <div class="agent-mission-body">
+              <div class="agent-mission-head"><strong>${escHtml(missionDisplayTitle(m))}</strong>${statusChip}</div>
+              <div class="agent-mission-meta">${lastChecked} <span class="agent-dot-sep" aria-hidden="true">·</span> ${when}</div>
+            </div>
+          </div>
+          <div class="agent-mission-actions">
+            <button type="button" class="agent-btn-soft" data-mission-run="${escHtml(m.id)}"${remaining > 0 ? " disabled" : ""}>${typeof icon === "function" ? icon("refresh") : ""}<span>${escHtml(runLabel)}</span></button>
+            ${showToggle ? `<button type="button" class="agent-btn-soft" data-mission-toggle="${escHtml(m.id)}" data-next-status="${nextStatus}">${escHtml(toggleLabel)}</button>` : ""}
+            <button type="button" class="agent-icon-soft agent-mission-remove" data-mission-delete="${escHtml(m.id)}" aria-label="${escHtml(at("agent.removeTask", "Remove"))}" title="${escHtml(at("agent.removeTask", "Remove"))}">${typeof icon === "function" ? icon("trash") : "×"}</button>
+          </div>
+          ${extras.length ? `<div class="agent-mission-dupes">${escHtml(at("agent.duplicateTasks", "Earlier copies hidden"))}: ${extras.length} <button type="button" class="agent-link-btn" data-mission-tidy="${escHtml(key)}">${escHtml(at("agent.removeExtras", "Remove extra copies"))}</button></div>` : ""}
+        </article>`;
+      }).join("") + `</div>`;
   }
 
   function fmtActivityTime(value) {
@@ -526,22 +539,25 @@
 
   function renderActivity() {
     const rows = (state.events || []).slice().sort((a, b) => Number(b.seq || 0) - Number(a.seq || 0));
-    const intro = `<div class="agent-activity-intro">${escHtml(at("agent.activityIntro", "What your assistant checked and changed recently. Nothing changes without your approval."))}</div>`;
+    const head = `<div class="agent-panel-head"><p class="agent-panel-sub">${escHtml(at("agent.activitySub", "What the assistant checked and changed recently."))}</p></div>`;
     if (!rows.length) {
-      return intro + `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent assistant activity yet."))}</div>`;
+      return head + `<div class="agent-empty">${escHtml(at("agent.emptyActivity", "No recent assistant activity yet."))}</div>`;
     }
-    return `<div class="agent-section-label">${escHtml(at("agent.recentActivity", "Recent activity"))}</div>` + intro +
+    return head + `<div class="agent-activity-feed">` +
       rows.map((e) => {
         const type = String(e.type || "");
         const label = eventLabel(type);
         const d = describeActivity(e);
         const detail = d.detail && d.detail !== d.main ? d.detail : "";
         return `<div class="agent-activity-row" data-event-type="${escHtml(type)}">
-          <div class="agent-activity-head"><span class="agent-chip">${escHtml(label)}</span><span class="agent-muted agent-activity-time">${escHtml(fmtActivityTime(e.ts))}</span></div>
-          ${d.main ? `<div class="agent-activity-main">${escHtml(d.main)}</div>` : ""}
-          ${detail ? `<div class="agent-activity-detail">${escHtml(detail)}</div>` : ""}
+          <span class="agent-activity-dot" aria-hidden="true"></span>
+          <div class="agent-activity-body">
+            <div class="agent-activity-head"><span class="agent-activity-type">${escHtml(label)}</span><span class="agent-muted agent-activity-time">${escHtml(fmtActivityTime(e.ts))}</span></div>
+            ${d.main ? `<div class="agent-activity-main">${escHtml(d.main)}</div>` : ""}
+            ${detail ? `<div class="agent-activity-detail">${escHtml(detail)}</div>` : ""}
+          </div>
         </div>`;
-      }).join("");
+      }).join("") + `</div>`;
   }
 
   function detectDeviceTimezone() {
@@ -561,38 +577,42 @@
       ["balanced", at("agent.paceBalanced", "Balanced — a mix of plans and free time")],
       ["full", at("agent.paceFull", "Packed — see as much as possible")],
     ];
+    const checkIcon = typeof icon === "function" ? icon("check") : "";
     return `<form id="agentBriefForm" class="agent-brief-form">
-      <p class="agent-brief-intro">${escHtml(at("agent.briefIntro", "Tell the assistant how you like to travel. It uses these preferences when suggesting changes — nothing is booked or changed without your approval."))}</p>
-      <label class="agent-field"><span>${escHtml(at("agent.goal", "What matters most on this trip?"))}</span>
-        <textarea id="agentBriefGoal" class="textarea" rows="2" maxlength="2000" placeholder="${escHtml(at("agent.goalPlaceholder", "e.g. quiet mornings, local food, fewer transfers"))}">${escHtml(b.goal || "")}</textarea>
-        <span class="agent-field-hint">${escHtml(at("agent.goalHint", "Optional. Used to shape the assistant's suggestions."))}</span>
-      </label>
-      <label class="agent-field"><span>${escHtml(at("agent.pace", "How full should your days be?"))}</span><select id="agentBriefPace" class="select">
-        ${paceOptions.map(([v, label]) => `<option value="${v}"${b.pace === v ? " selected" : ""}>${escHtml(label)}</option>`).join("")}
-      </select></label>
-      <label class="agent-field"><span>${escHtml(at("agent.walking", "How much walking per day? (km)"))}</span><input id="agentBriefWalking" class="input" type="number" min="0.5" max="50" step="0.5" value="${escHtml(b.walkingLimitKmPerDay != null ? b.walkingLimitKmPerDay : 6)}">
-        <span class="agent-field-hint">${escHtml(at("agent.walkingHint", "Keeps suggested routes realistic for your group."))}</span>
-      </label>
-      <div class="agent-safety-note">${escHtml(at("agent.safetyNote", "The assistant only suggests changes. You approve every proposal before anything is applied."))}</div>
-      <fieldset class="agent-quiet-fieldset">
-        <legend>${escHtml(at("agent.quietTitle", "Quiet hours"))}</legend>
-        <p class="agent-field-hint">${escHtml(at("agent.quietHint", "The assistant won't send notifications during these hours."))}</p>
+      <p class="agent-panel-sub">${escHtml(at("agent.prefsSub", "How the assistant should shape suggestions for this trip."))}</p>
+      <div class="agent-form-card">
+        <label class="agent-field"><span>${escHtml(at("agent.goal", "What matters most on this trip?"))}</span>
+          <textarea id="agentBriefGoal" class="textarea agent-input" rows="2" maxlength="2000" placeholder="${escHtml(at("agent.goalPlaceholder", "e.g. quiet mornings, local food, fewer transfers"))}">${escHtml(b.goal || "")}</textarea>
+          <span class="agent-field-hint">${escHtml(at("agent.goalHint", "Optional. Used to shape the assistant's suggestions."))}</span>
+        </label>
+      </div>
+      <div class="agent-form-card">
+        <label class="agent-field"><span>${escHtml(at("agent.pace", "How full should your days be?"))}</span><select id="agentBriefPace" class="select agent-input">
+          ${paceOptions.map(([v, label]) => `<option value="${v}"${b.pace === v ? " selected" : ""}>${escHtml(label)}</option>`).join("")}
+        </select></label>
+        <label class="agent-field"><span>${escHtml(at("agent.walking", "How much walking per day? (km)"))}</span><input id="agentBriefWalking" class="input agent-input" type="number" min="0.5" max="50" step="0.5" value="${escHtml(b.walkingLimitKmPerDay != null ? b.walkingLimitKmPerDay : 6)}">
+          <span class="agent-field-hint">${escHtml(at("agent.walkingHint", "Keeps suggested routes realistic for your group."))}</span>
+        </label>
+      </div>
+      <div class="agent-form-card agent-quiet-fieldset" role="group" aria-labelledby="agentQuietTitle">
+        <div class="agent-field-label" id="agentQuietTitle">${escHtml(at("agent.quietTitle", "Quiet hours"))}</div>
+        <p class="agent-field-hint agent-quiet-hint">${escHtml(at("agent.quietHint", "The assistant won't send notifications during these hours."))}</p>
         <div class="agent-field-row agent-quiet-row">
-          <label class="agent-field"><span>${escHtml(at("agent.quietStart", "From"))}</span><input id="agentBriefQuietStart" class="input" type="time" value="${escHtml(q.start || "22:00")}"></label>
-          <label class="agent-field"><span>${escHtml(at("agent.quietEnd", "To"))}</span><input id="agentBriefQuietEnd" class="input" type="time" value="${escHtml(q.end || "07:00")}"></label>
+          <label class="agent-field"><span>${escHtml(at("agent.quietStart", "From"))}</span><input id="agentBriefQuietStart" class="input agent-input" type="time" value="${escHtml(q.start || "22:00")}"></label>
+          <label class="agent-field"><span>${escHtml(at("agent.quietEnd", "To"))}</span><input id="agentBriefQuietEnd" class="input agent-input" type="time" value="${escHtml(q.end || "07:00")}"></label>
         </div>
         <input id="agentBriefTz" type="hidden" value="${escHtml(tz)}">
-        <div class="agent-muted">${escHtml(at("agent.timezoneNote", "Times use your device time zone"))}: ${escHtml(tz)}</div>
-      </fieldset>
+        <div class="agent-muted agent-tz-note">${escHtml(at("agent.timezoneNote", "Times use your device time zone"))}: ${escHtml(tz)}</div>
+      </div>
       <div class="agent-translate-box">
         <span class="agent-field-label">${escHtml(at("agent.translateTitle", "Trip language"))}</span>
         <span class="agent-field-hint">${escHtml(at("agent.translateHint", "Saved trip text keeps the language it was created in. Create a translation proposal for the current UI language — nothing changes until you approve it."))}</span>
         <button type="button" class="btn small secondary" id="agentTranslateBtn">${escHtml(at("agent.translateBtn", "Translate saved trip text"))}</button>
       </div>
-      <div class="agent-muted">${escHtml(at("agent.limitsNote", "Built-in safety limits keep every request short and predictable."))}</div>
-      <div class="agent-prop-actions">
-        <button type="submit" class="btn small primary" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save preferences"))}</button>
-        <button type="button" class="btn small secondary" id="agentBriefReset">${escHtml(at("agent.resetBrief", "Reset to trip defaults"))}</button>
+      <div class="agent-safety-note">${checkIcon}<span>${escHtml(at("agent.safetyNote", "The assistant only suggests changes. You approve every proposal before anything is applied."))}</span></div>
+      <div class="agent-form-actions">
+        <button type="submit" class="btn primary agent-save-btn" id="agentBriefSave">${escHtml(at("agent.saveBrief", "Save preferences"))}</button>
+        <button type="button" class="agent-link-btn agent-reset-btn" id="agentBriefReset">${escHtml(at("agent.resetBrief", "Reset to trip defaults"))}</button>
       </div>
     </form>`;
   }
