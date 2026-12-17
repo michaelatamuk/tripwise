@@ -59,8 +59,13 @@
     el.className = "agent-overlay";
     el.hidden = true;
     el.innerHTML = `<aside class="agent-sheet" role="dialog" aria-modal="true" aria-labelledby="agentSheetTitle" tabindex="-1">
+      <div class="agent-sheet-handle" aria-hidden="true"></div>
       <div class="agent-sheet-head">
-        <div><div class="agent-sheet-kicker">TripWise 4.0 <span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Shows which alerts would be sent without actually sending them."))}" hidden>${escHtml(at("agent.shadowBadge", "Alert previews"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div><h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2></div>
+        <div class="agent-sheet-head-main">
+          <h2 id="agentSheetTitle" class="agent-sheet-title">${escHtml(at("agent.title", "Assistant"))}</h2>
+          <div class="agent-sheet-sub">${escHtml(at("agent.sheetSubtitle", "Ask about your trip or run a quick check."))}</div>
+          <div class="agent-sheet-badges"><span class="agent-shadow-badge" id="agentShadowBadge" title="${escHtml(at("agent.shadowBadgeHint", "Shows which alerts would be sent without actually sending them."))}" hidden>${escHtml(at("agent.shadowBadge", "Alert previews"))}</span><span class="agent-capability-badge" id="agentCapabilityBadge" hidden></span></div>
+        </div>
         <div class="agent-sheet-head-actions">
           <button type="button" class="agent-icon-btn" id="agentRefreshBtn" title="${escHtml(at("agent.refresh", "Refresh"))}" aria-label="${escHtml(at("agent.refresh", "Refresh"))}">⟳</button>
           <button type="button" class="agent-icon-btn" id="agentSheetClose" title="${escHtml(at("agent.close", "Close"))}" aria-label="${escHtml(at("agent.close", "Close"))}">×</button>
@@ -74,6 +79,7 @@
       </div>
       <div class="agent-sheet-msg" id="agentSheetMsg" role="status" aria-live="polite" hidden></div>
       <div class="agent-sheet-body" id="agentSheetBody" role="tabpanel"></div>
+      <div class="agent-composer" id="agentComposer" hidden></div>
     </aside>`;
     document.body.appendChild(el);
     el.addEventListener("click", (ev) => { if (ev.target === el) closeSheet(); });
@@ -115,8 +121,10 @@
     if (!msg) return;
     if (!state.message) { msg.hidden = true; msg.textContent = ""; msg.className = "agent-sheet-msg"; return; }
     msg.hidden = false;
-    msg.textContent = state.message;
     msg.className = "agent-sheet-msg" + (state.messageKind ? " is-" + state.messageKind : "");
+    msg.innerHTML = `<span class="agent-msg-kicker">${escHtml(at("agent.answerPrefix", "Assistant"))}</span><span class="agent-msg-text"></span>`;
+    const txt = msg.querySelector(".agent-msg-text");
+    if (txt) txt.textContent = state.message;
   }
 
   function noProposalText(reason, label) {
@@ -215,33 +223,14 @@
     </section>`;
   }
 
-  function renderProposals() {
+  function renderProposalsBody() {
     const rows = state.proposals || [];
     const pending = rows.filter((p) => p.status === "pending");
     const rest = rows.filter((p) => p.status !== "pending").slice(0, 5);
-    const capMap = (state.capabilities && state.capabilities.capabilities) || {};
-    const memCap = capMap.memory_proposal;
-    const showMemory = !memCap || memCap.state !== "disabled";
-    const showGroup = !capMap.group_consensus || capMap.group_consensus.state !== "disabled";
-    const showDebrief = !capMap.post_trip_debrief || capMap.post_trip_debrief.state !== "disabled";
-    let html = `<div class="agent-ask-row">
-      <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPh", "Ask the agent to change your trip…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
-      <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.askBtn", "Ask"))}</button>
-    </div>
-    <div class="agent-quick-row">
-      <button type="button" class="agent-quick-btn" id="agentWeatherBtn">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
-      <button type="button" class="agent-quick-btn" id="agentTodayBtn">${escHtml(at("agent.today", "Day briefing"))}</button>
-      <button type="button" class="agent-quick-btn" id="agentBookingBtn">${escHtml(at("agent.checkBooking", "Check booking"))}</button>
-      <button type="button" class="agent-quick-btn" id="agentCalendarBtn">${escHtml(at("agent.checkCalendar", "Check calendar"))}</button>
-      ${showMemory ? `<button type="button" class="agent-quick-btn" id="agentMemoryBtn">${escHtml(at("agent.suggestMemory", "Suggest memory"))}</button>` : ""}
-      ${showGroup ? `<button type="button" class="agent-quick-btn" id="agentGroupBtn">${escHtml(at("agent.summarizeGroup", "Summarize group"))}</button>` : ""}
-      ${showDebrief ? `<button type="button" class="agent-quick-btn" id="agentDebriefBtn">${escHtml(at("agent.postTripDebrief", "Trip debrief"))}</button>` : ""}
-    </div>`;
+    let html = "";
     if (state.briefing) html += renderBriefingCard(state.briefing);
-    html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))}${pending.length ? ` (${pending.length})` : ""}</div>`;
-    if (!pending.length) {
-      html += `<div class="agent-empty">${escHtml(at("agent.emptyProposals", "Nothing needs your decision."))}</div>`;
-    } else {
+    if (pending.length) {
+      html += `<div class="agent-section-label">${escHtml(at("agent.needsYou", "Needs you"))} · ${pending.length}</div>`;
       html += pending.map((p) => `<article class="agent-proposal" data-proposal="${escHtml(p.id)}">
         <div class="agent-prop-head"><strong>${escHtml(p.title)}</strong><span class="agent-chip agent-confidence">${escHtml(p.confidence || "")}</span></div>
         <p class="agent-prop-why">${escHtml(p.why || p.summary || "")}</p>
@@ -259,7 +248,38 @@
         <div class="agent-prop-actions">${p.status === "approved" ? `<button type="button" class="agent-link-btn" data-prop-undo="${escHtml(p.id)}">${escHtml(at("agent.undo", "Undo"))}</button>` : ""}</div>
       </div>`).join("");
     }
+    if (!html) {
+      html = `<div class="agent-zero" data-testid="agent-zero">
+        <span class="agent-zero-ico" aria-hidden="true">${typeof icon === "function" ? icon("sparkles") : ""}</span>
+        <strong>${escHtml(at("agent.emptyProposals", "Nothing needs your decision."))}</strong>
+        <span>${escHtml(at("agent.zeroHint", "Ask a question or pick a quick check below."))}</span>
+      </div>`;
+    }
     return html;
+  }
+
+  function renderProposalsComposer() {
+    const capMap = (state.capabilities && state.capabilities.capabilities) || {};
+    const memCap = capMap.memory_proposal;
+    const showMemory = !memCap || memCap.state !== "disabled";
+    const showGroup = !capMap.group_consensus || capMap.group_consensus.state !== "disabled";
+    const showDebrief = !capMap.post_trip_debrief || capMap.post_trip_debrief.state !== "disabled";
+    return `<div class="agent-composer-inner">
+      <div class="agent-ask-row">
+        <input type="text" id="agentCommandInput" class="input agent-command-input" placeholder="${escHtml(at("agent.askPh", "Ask the agent to change your trip…"))}" aria-label="${escHtml(at("agent.ask", "Ask the agent"))}">
+        <button type="button" class="btn small primary" id="agentAskBtn">${escHtml(at("agent.askBtn", "Ask"))}</button>
+      </div>
+      <div class="agent-quick-label">${escHtml(at("agent.quickChecks", "Quick checks"))}</div>
+      <div class="agent-quick-row" role="group" aria-label="${escHtml(at("agent.quickChecks", "Quick checks"))}">
+        <button type="button" class="agent-quick-btn" id="agentWeatherBtn">${escHtml(at("agent.watchWeather", "Watch weather"))}</button>
+        <button type="button" class="agent-quick-btn" id="agentTodayBtn">${escHtml(at("agent.today", "Day briefing"))}</button>
+        <button type="button" class="agent-quick-btn" id="agentBookingBtn">${escHtml(at("agent.checkBooking", "Check booking"))}</button>
+        <button type="button" class="agent-quick-btn" id="agentCalendarBtn">${escHtml(at("agent.checkCalendar", "Check calendar"))}</button>
+        ${showMemory ? `<button type="button" class="agent-quick-btn" id="agentMemoryBtn">${escHtml(at("agent.suggestMemory", "Suggest memory"))}</button>` : ""}
+        ${showGroup ? `<button type="button" class="agent-quick-btn" id="agentGroupBtn">${escHtml(at("agent.summarizeGroup", "Summarize group"))}</button>` : ""}
+        ${showDebrief ? `<button type="button" class="agent-quick-btn" id="agentDebriefBtn">${escHtml(at("agent.postTripDebrief", "Trip debrief"))}</button>` : ""}
+      </div>
+    </div>`;
   }
 
   function kindLabel(kind) {
@@ -597,11 +617,22 @@
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
     });
-    if (state.loading) { body.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`; renderMessage(); return; }
-    if (state.tab === "proposals") body.innerHTML = renderProposals();
-    else if (state.tab === "missions") body.innerHTML = renderMissions();
-    else if (state.tab === "activity") body.innerHTML = renderActivity();
-    else body.innerHTML = renderBrief();
+    const composer = document.getElementById("agentComposer");
+    if (state.loading) {
+      body.innerHTML = `<div class="agent-loading"><span class="spinner small"></span> ${escHtml(at("agent.loading", "Loading…"))}</div>`;
+      if (composer) { composer.hidden = true; composer.innerHTML = ""; }
+      renderMessage();
+      return;
+    }
+    if (state.tab === "proposals") {
+      body.innerHTML = renderProposalsBody();
+      if (composer) { composer.hidden = false; composer.innerHTML = renderProposalsComposer(); }
+    } else {
+      if (composer) { composer.hidden = true; composer.innerHTML = ""; }
+      if (state.tab === "missions") body.innerHTML = renderMissions();
+      else if (state.tab === "activity") body.innerHTML = renderActivity();
+      else body.innerHTML = renderBrief();
+    }
     renderMessage();
     bindSheetActions();
     scheduleCooldownTick();
@@ -707,9 +738,10 @@
 
   function bindSheetActions() {
     const body = document.getElementById("agentSheetBody");
-    if (!body) return;
-    const ask = body.querySelector("#agentAskBtn");
-    const input = body.querySelector("#agentCommandInput");
+    const sheet = document.getElementById("agentSheetOverlay");
+    if (!body || !sheet) return;
+    const ask = sheet.querySelector("#agentAskBtn");
+    const input = sheet.querySelector("#agentCommandInput");
     if (ask && input) {
       const submit = () => {
         const text = input.value.trim();
@@ -720,23 +752,23 @@
       ask.addEventListener("click", submit);
       input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });
     }
-    const weatherBtn = body.querySelector("#agentWeatherBtn") || body.querySelector("#agentWeatherBtn2");
+    const weatherBtn = sheet.querySelector("#agentWeatherBtn") || body.querySelector("#agentWeatherBtn2");
     if (weatherBtn) weatherBtn.addEventListener("click", () => runMission("watch_weather", { threshold: 0.4 }, at("agent.watchWeather", "Watch weather"), { mode: "while_open", everySeconds: 3600 }));
-    const todayBtn = body.querySelector("#agentTodayBtn");
+    const todayBtn = sheet.querySelector("#agentTodayBtn");
     if (todayBtn) todayBtn.addEventListener("click", () => runMission("today_briefing", {}, at("agent.today", "Day briefing")));
-    const bookingBtn = body.querySelector("#agentBookingBtn");
+    const bookingBtn = sheet.querySelector("#agentBookingBtn");
     if (bookingBtn) bookingBtn.addEventListener("click", () => runMission(
       "watch_trip_event", { eventType: "booking_mismatch" }, at("agent.checkBooking", "Check booking")));
-    const calendarBtn = body.querySelector("#agentCalendarBtn");
+    const calendarBtn = sheet.querySelector("#agentCalendarBtn");
     if (calendarBtn) calendarBtn.addEventListener("click", () => runMission(
       "calendar_update", {}, at("agent.checkCalendar", "Check calendar")));
-    const memoryBtn = body.querySelector("#agentMemoryBtn");
+    const memoryBtn = sheet.querySelector("#agentMemoryBtn");
     if (memoryBtn) memoryBtn.addEventListener("click", () => runMission(
       "memory_proposal", {}, at("agent.suggestMemory", "Suggest memory")));
-    const groupBtn = body.querySelector("#agentGroupBtn");
+    const groupBtn = sheet.querySelector("#agentGroupBtn");
     if (groupBtn) groupBtn.addEventListener("click", () => runMission(
       "group_consensus", {}, at("agent.summarizeGroup", "Summarize group")));
-    const debriefBtn = body.querySelector("#agentDebriefBtn");
+    const debriefBtn = sheet.querySelector("#agentDebriefBtn");
     if (debriefBtn) debriefBtn.addEventListener("click", () => runMission(
       "post_trip_debrief", { suggestMemory: true }, at("agent.postTripDebrief", "Trip debrief")));
     body.querySelectorAll("[data-prop-apply]").forEach((btn) => btn.addEventListener("click", async () => {
